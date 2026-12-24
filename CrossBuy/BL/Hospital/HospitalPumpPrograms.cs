@@ -188,8 +188,10 @@ namespace CrossBuy.BL.Hospital
 									&& r.ReceivedAt >= since && a.Status == HospitalAdmissionStatus.Active
 							  orderby r.ReceivedAt descending, r.ID descending
 							  select new { r.Device, AdmissionId = a.ID, PatientId = p.ID, r.BedCode, p.Name, p.NameEn, p.Mrn, r.Drug, r.RateMlH, r.ReceivedAt }).Take(500).ToListAsync(ct);
+			// the pump picker is a staff board: a restricted file keeps its bed and number (the programme sent to the pump stays whole)
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			return rows.GroupBy(x => x.Device).Select(g => g.First())
-				.Select(x => new HospitalPumpChoice(x.Device, x.AdmissionId, x.PatientId, x.BedCode, x.Name, x.NameEn, x.Mrn, x.Drug, x.RateMlH, x.ReceivedAt)).ToList();
+				.Select(x => new HospitalPumpChoice(x.Device, x.AdmissionId, x.PatientId, x.BedCode, mask.Name(x.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.PatientId, x.NameEn), x.Mrn, x.Drug, x.RateMlH, x.ReceivedAt)).ToList();
 		}
 
 		/// The admission's active intravenous orders, each with the rate the doctor wrote and why it cannot go to a pump.
@@ -207,12 +209,15 @@ namespace CrossBuy.BL.Hospital
 							join p0 in _db.HospitalPatients.AsNoTracking() on x.PatientId equals p0.ID into pp
 							from p in pp.DefaultIfEmpty()
 							select new { x, p };
+				// the programme card: a restricted file keeps its bed and number, found by its exact MRN, device, drug or bed
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(status)) query = query.Where(r => r.x.Status == status);
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
 					query = query.Where(r => r.x.Device.Contains(t) || r.x.Drug.Contains(t) || (r.x.BedCode != null && r.x.BedCode.Contains(t))
-						|| (r.p != null && (r.p.Name.Contains(t) || r.p.NameEn.Contains(t) || r.p.Mrn.Contains(t))));
+						|| (r.p != null && (hidden.Contains(r.p.ID) ? r.p.Mrn == t : r.p.Name.Contains(t) || r.p.NameEn.Contains(t) || r.p.Mrn.Contains(t))));
 				}
 				int total = await query.CountAsync(ct);
 				int mismatches = await Programs(ctx).CountAsync(x => x.Status == HospitalPumpProgramStatus.Mismatch, ct);
@@ -225,7 +230,7 @@ namespace CrossBuy.BL.Hospital
 				var oids = rows.Select(r => r.x.OrderId).Distinct().ToList();
 				var doseRates = (await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => oids.Contains(o.ID) && o.CompanyId == ctx.CompanyId).ToListAsync(ct))
 					.ToDictionary(o => o.ID, HospitalIvRateRules.DoseRate);
-				return new(true, rows.Select(r => new HospitalPumpProgramRow(r.x, r.p?.Name, r.p?.NameEn, r.p?.Mrn,
+				return new(true, rows.Select(r => new HospitalPumpProgramRow(r.x, r.p?.Name == null ? null : mask.Name(r.p.ID, r.p.Name), r.p?.NameEn == null ? null : mask.NameEn(r.p.ID, r.p.NameEn), r.p?.Mrn,
 					r.x.SentByEmployeeId is int sb && people.TryGetValue(sb, out var n) ? n : null, doseRates.GetValueOrDefault(r.x.OrderId))).ToList(), total, mismatches);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException e) when (Missing(e)) { _db.ChangeTracker.Clear(); return new(false, Array.Empty<HospitalPumpProgramRow>(), 0, 0); }

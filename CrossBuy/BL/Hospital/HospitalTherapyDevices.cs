@@ -271,18 +271,22 @@ namespace CrossBuy.BL.Hospital
 							join p0 in _db.HospitalPatients.AsNoTracking() on r.PatientId equals p0.ID into pp
 							from p in pp.DefaultIfEmpty()
 							select new { r, p };
+				// the incoming readings: a restricted file keeps its bed and number, found by its exact MRN, device, drug or bed
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(kind)) query = query.Where(x => x.r.DeviceKind == kind);
 				if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.r.Status == status);
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					query = query.Where(x => x.r.Device.Contains(t) || (x.r.BedCode != null && x.r.BedCode.Contains(t)) || (x.r.Mrn != null && x.r.Mrn.Contains(t)) || (x.r.Drug != null && x.r.Drug.Contains(t))
-						|| (x.p != null && (x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))));
+					query = query.Where(x => x.r.Device.Contains(t) || (x.r.BedCode != null && x.r.BedCode.Contains(t)) || (x.r.Drug != null && x.r.Drug.Contains(t))
+						|| (x.r.Mrn != null && (hidden.Contains(x.r.PatientId ?? 0) ? x.r.Mrn == t : x.r.Mrn.Contains(t)))
+						|| (x.p != null && (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))));
 				}
 				int total = await query.CountAsync(ct);
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.r.ReceivedAt).ThenByDescending(x => x.r.ID).Skip((page - 1) * size).Take(size).ToListAsync(ct);
-				return (rows.Select(x => new HospitalTherapyRow(x.r, x.p?.Name, x.p?.NameEn, x.p?.Mrn)).ToList(), total, true);
+				return (rows.Select(x => new HospitalTherapyRow(x.r, x.p?.Name == null ? null : mask.Name(x.p.ID, x.p.Name), x.p?.NameEn == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.p?.Mrn)).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { return (Array.Empty<HospitalTherapyRow>(), 0, false); }
 		}

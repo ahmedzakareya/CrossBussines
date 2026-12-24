@@ -157,11 +157,14 @@ namespace CrossBuy.BL.Hospital
 							join p0 in _db.HospitalPatients.AsNoTracking() on o.PatientId equals p0.ID into pp
 							from p in pp.DefaultIfEmpty()
 							select new { m, o, p };
+				// the analyser messages: a restricted file keeps its accession and number, found by its exact MRN
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.m.Status == status);
-				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.m.Device.Contains(t) || x.m.MessageId.Contains(t) || (x.m.AccessionNo != null && x.m.AccessionNo.Contains(t)) || (x.p != null && (x.p.Name.Contains(t) || x.p.Mrn.Contains(t)))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.m.Device.Contains(t) || x.m.MessageId.Contains(t) || (x.m.AccessionNo != null && x.m.AccessionNo.Contains(t)) || (x.p != null && (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.Mrn.Contains(t)))); }
 				int total = await query.CountAsync(ct);
 				var rows = await query.OrderByDescending(x => x.m.ID).Skip((Math.Max(1, page) - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-				return (rows.Select(x => new HospitalDeviceMessageRow(x.m, x.p?.Name, x.p?.NameEn, x.o?.Name, x.o?.NameEn)).ToList(), total, true);
+				return (rows.Select(x => new HospitalDeviceMessageRow(x.m, x.p?.Name == null ? null : mask.Name(x.p.ID, x.p.Name), x.p?.NameEn == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.o?.Name, x.o?.NameEn)).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalDeviceMessageRow>(), 0, false); }
 		}

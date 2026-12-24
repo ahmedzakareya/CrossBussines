@@ -345,19 +345,23 @@ namespace CrossBuy.BL.Hospital
 							join e0 in _db.Employee.AsNoTracking() on v.DecidedByEmployeeId equals e0.ID into ee
 							from e in ee.DefaultIfEmpty()
 							select new { v, p, e };
+				// the incoming readings: a restricted file keeps its bed and number, found by its exact MRN, bed or device
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(status)) query = query.Where(x => x.v.Status == status);
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					query = query.Where(x => x.v.Device.Contains(t) || (x.v.BedCode != null && x.v.BedCode.Contains(t)) || (x.v.Mrn != null && x.v.Mrn.Contains(t))
-						|| (x.p != null && (x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))));
+					query = query.Where(x => x.v.Device.Contains(t) || (x.v.BedCode != null && x.v.BedCode.Contains(t))
+						|| (x.v.Mrn != null && (hidden.Contains(x.v.PatientId ?? 0) ? x.v.Mrn == t : x.v.Mrn.Contains(t)))
+						|| (x.p != null && (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))));
 				}
 				int total = await query.CountAsync(ct);
 				int waiting = await Vitals(ctx).CountAsync(x => x.Status == HospitalDeviceVitalStatus.Pending, ct);
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.v.Status == HospitalDeviceVitalStatus.Pending).ThenByDescending(x => x.v.ReceivedAt).ThenByDescending(x => x.v.ID)
 					.Skip((page - 1) * size).Take(size).ToListAsync(ct);
-				return (rows.Select(x => new HospitalDeviceVitalRow(x.v, x.p?.Name, x.p?.NameEn, x.p?.Mrn, x.v.BedCode, x.e == null ? null : EmployeeNames.Of(x.e))).ToList(), total, waiting, true);
+				return (rows.Select(x => new HospitalDeviceVitalRow(x.v, x.p?.Name == null ? null : mask.Name(x.p.ID, x.p.Name), x.p?.NameEn == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.p?.Mrn, x.v.BedCode, x.e == null ? null : EmployeeNames.Of(x.e))).ToList(), total, waiting, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return (Array.Empty<HospitalDeviceVitalRow>(), 0, 0, false); }
 		}

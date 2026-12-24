@@ -270,10 +270,11 @@ namespace CrossBuy.BL.Hospital
 			var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			string? N(int? id) => id is int i && people.TryGetValue(i, out var n) ? n : null;
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the alarm board and log: a restricted file keeps its bed and number
 			return list.Select(a =>
 			{
 				var p = a.PatientId is int pid && patients.TryGetValue(pid, out var x) ? x : null;
-				return new HospitalDeviceAlarmRow(a, p?.Name, p?.NameEn, p?.Mrn, p?.PhotoPath, a.BedCode, N(a.AcknowledgedByEmployeeId), N(a.EscalatedToEmployeeId), N(a.OnCallEmployeeId));
+				return new HospitalDeviceAlarmRow(a, p?.Name == null ? null : mask.Name(a.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(a.PatientId, p.NameEn), p?.Mrn, mask.Detail(a.PatientId, p?.PhotoPath), a.BedCode, N(a.AcknowledgedByEmployeeId), N(a.EscalatedToEmployeeId), N(a.OnCallEmployeeId));
 			}).ToList();
 		}
 
@@ -308,8 +309,10 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					var pids = _db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId && (p.Name.Contains(s) || (p.NameEn != null && p.NameEn.Contains(s)) || p.Mrn.Contains(s))).Select(p => p.ID);
-					x = x.Where(a => (a.PatientId != null && pids.Contains(a.PatientId.Value)) || (a.Mrn != null && a.Mrn.Contains(s)) || (a.BedCode != null && a.BedCode.Contains(s)) || a.Device.Contains(s));
+					// a restricted file: found by its exact MRN, its bed or the device; never by its name
+					var hidden = (await HospitalNameMask.ForAsync(_db, _access, ctx, ct)).Hidden;
+					var pids = _db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId && (hidden.Contains(p.ID) ? p.Mrn == s : p.Name.Contains(s) || (p.NameEn != null && p.NameEn.Contains(s)) || p.Mrn.Contains(s))).Select(p => p.ID);
+					x = x.Where(a => (a.PatientId != null && pids.Contains(a.PatientId.Value)) || (a.Mrn != null && (hidden.Contains(a.PatientId ?? 0) ? a.Mrn == s : a.Mrn.Contains(s))) || (a.BedCode != null && a.BedCode.Contains(s)) || a.Device.Contains(s));
 				}
 				int total = await x.CountAsync(ct);
 				var list = await x.OrderByDescending(a => a.ID).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
