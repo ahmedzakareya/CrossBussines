@@ -16,6 +16,8 @@
     bool ready = ViewBag.Ready == true, settingsReady = ViewBag.SettingsReady == true, canManage = ViewBag.CanManage == true, canAdmit = ViewBag.CanAdmit == true;
     var s = (HospitalEwsSettings)ViewBag.Settings;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    bool escReady = ViewBag.EscReady == true; int? escDept = ViewBag.EscDept as int?;
+    var depts = (ViewBag.Departments as List<KeyValuePair<int, string>>) ?? new();
     string Link(int p) => Url.Action("EwsAlerts", new { q, status, page = p })!;
     string Ward(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("MM-dd HH:mm", inv);
     string What(HospitalEwsAlert a) => a.Kind == HospitalEwsAlertKind.Trend
@@ -97,6 +99,30 @@
             </div>
         </div>
 
+        @* sg33 — the escalation fallback, shared with the device alarms *@
+        <div class="card card-flush mb-5" data-esc-card>
+            <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["When the patient has no attending doctor"]</span>
+                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["An unanswered device alarm or early warning goes straight to the on-call doctor of this department. With none chosen it reaches no one, and the list shows it in red."]</span></h3></div>
+            <div class="card-body pt-2">
+                @if (!escReady)
+                {
+                    <div class="text-danger fs-7 fw-semibold">@T[HospitalEwsResponseService.NoEscalationTable]</div>
+                }
+                else
+                {
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6"><label class="form-label fs-7 fw-semibold">@T["The on-call doctor of the department"]</label>
+                            <select class="form-select form-select-solid" data-control="select2" data-placeholder="@T["No one"]" data-esc-dept @(canManage ? "" : "disabled")>
+                                <option value="">@T["No one"]</option>
+                                @foreach (var d in depts) {<option value="@d.Key" selected="@(d.Key == escDept)">@d.Value</option>}
+                            </select>
+                            <div class="text-danger fs-7 fw-semibold mt-1 d-none" data-esc-err></div></div>
+                        @if (canManage) {<div class="col-md-6"><button type="button" class="btn btn-primary" data-esc-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>}
+                    </div>
+                }
+            </div>
+        </div>
+
         @if (!ready)
         {
             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5"><div class="fs-6 text-gray-700 fw-semibold">@T[HospitalEwsResponseService.NoTable]</div></div>
@@ -146,6 +172,8 @@
                                         {
                                             <div class="@(late ? "text-danger fw-bold" : "text-gray-600")">@(late ? T["Not answered in time"] : T["Waiting for an answer"])</div>
                                         }
+                                        @if (HospitalEwsRules.NobodyToTell(a, DateTime.UtcNow, s.TrackResponse)) {<div class="text-danger fw-bold" data-ews-nobody>@T["No one to send it to: no attending doctor and no on-call doctor"]</div>}
+                                        @if (HospitalEwsRules.WentStraightToOnCall(a)) {<div class="text-danger">@T["No attending doctor: sent straight to the on-call doctor"]</div>}
                                         @if (row.EscalatedTo != null) {<div class="text-danger">@T["Sent to the attending doctor: {0}", row.EscalatedTo] <span class="hp-num" dir="ltr">@Ward(a.EscalatedAt!.Value)</span></div>}
                                         @if (row.OnCallTo != null) {<div class="text-danger">@T["Sent to the on-call doctor: {0}", row.OnCallTo] <span class="hp-num" dir="ltr">@Ward(a.OnCallAt!.Value)</span></div>}
                                     </td>
@@ -232,6 +260,21 @@
                         if (!res.ok) { red(am, 'data-ea-err', keyField[res.key] || 'note', res.error || W.failed); return; }
                         toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(am).hide(); setTimeout(function () { location.reload(); }, 500); }); });
             });
+
+            // sg33: the escalation fallback (managers); its refusal in red under the field
+            var esc = document.querySelector('[data-esc-card]'), escSave = esc && esc.querySelector('[data-esc-save]');
+            if (escSave) {
+                var escErr = esc.querySelector('[data-esc-err]'), sel = esc.querySelector('[data-esc-dept]');
+                $(sel).on('change', function () { escErr.textContent = ''; escErr.classList.add('d-none'); });
+                escSave.addEventListener('click', function () {
+                    var v = sel.value, name = v ? sel.options[sel.selectedIndex].text : '';
+                    var askTo = @Json.Serialize(T["Send the alarms and early warnings of a patient with no attending doctor to the on-call doctor of {0}?"].Value), askNone = @Json.Serialize(T["Send the alarms and early warnings of a patient with no attending doctor to no one? They will show in red."].Value);
+                    cbConfirm(v ? askTo.replace('{0}', name) : askNone).then(function (ok) { if (!ok) return; escSave.disabled = true;
+                        post(@Json.Serialize(Url.Action("EwsEscalation")), { departmentId: v ? Number(v) : null }).then(function (res) { escSave.disabled = false;
+                            if (!res.ok) { escErr.textContent = res.error || W.failed; escErr.classList.remove('d-none'); return; }
+                            toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); }); });
+                });
+            }
 
             // the settings (managers): every field checked here first, each refusal in red under its own field
             var card = document.querySelector('[data-ews-settings]'), save = card && card.querySelector('[data-ews-settings-save]');

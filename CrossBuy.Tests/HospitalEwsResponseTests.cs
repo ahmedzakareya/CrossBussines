@@ -114,7 +114,9 @@ namespace CrossBuy.Tests
 		public void The_device_alarms_and_the_early_warning_climb_the_same_chain_and_the_board_asks_for_the_note()
 		{
 			var alarms = Src("CrossBuy/BL/Hospital/HospitalDeviceAlarms.cs");
-			Assert.Contains("HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, att, wardTime, ct)", alarms);
+			// sg33: both sweeps ask the shared chain the same way, attending doctor or not
+			Assert.Contains("HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, adm.AttendingEmployeeId, wardTime, ct)", alarms);
+			Assert.Contains("HospitalEscalationChain.Plan(attDue, ocDue, adm.AttendingEmployeeId, onCall)", alarms);
 			Assert.DoesNotContain("HospitalOnCallService.OnCallAtAsync", alarms);   // one lookup, in the shared chain
 			// the early-warning sweep runs on the same loop, outside the alarms' own switch
 			int sw = alarms.IndexOf("if (await HospitalDeviceAlarmService.BackgroundOnAsync(", StringComparison.Ordinal);

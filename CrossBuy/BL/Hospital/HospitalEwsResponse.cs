@@ -97,6 +97,16 @@ namespace CrossBuy.BL.Hospital
 			return list;
 		}
 
+		public const string BadDepartment = "Choose an active department";
+
+		/// sg33: overdue and sent to no one - no attending doctor and no on-call doctor to take it (the screen shows it in
+		/// red). Only while tracking is on: with it off nothing is sent by design.
+		public static bool NobodyToTell(HospitalEwsAlert a, DateTime nowUtc, bool tracking) =>
+			tracking && a.AnsweredAt == null && nowUtc >= a.ResponseDueAt && a.EscalatedAt == null && a.OnCallAt == null;
+
+		/// sg33: the attending step was passed with no attending doctor and the on-call doctor was told straight away.
+		public static bool WentStraightToOnCall(HospitalEwsAlert a) => a.EscalatedAt != null && a.EscalatedToEmployeeId == null && a.OnCallEmployeeId != null;
+
 		/// A trend task's code: "TREND|NEWS2|1-4" (the scale, the lowest and the new score).
 		public static string TrendTitle(string scale, int from, int to) => $"TREND|{scale}|{from}-{to}";
 
@@ -302,6 +312,36 @@ namespace CrossBuy.BL.Hospital
 			catch (Exception e) when (Missing(e)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTable); }
 		}
 
+		/// sg33 — the escalation fallback, shared with the device alarms: whose on-call doctor takes a patient with no
+		/// attending doctor. Ready = the slice is installed.
+		public async Task<(int? DepartmentId, bool Ready)> EscalationAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return (await _db.Set<HospitalEscalationSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.NoAttendingDepartmentId).FirstOrDefaultAsync(ct), true); }
+			catch (Exception e) when (Missing(e)) { return (null, false); }
+		}
+
+		/// Managers only. No department = nobody (the screens then show such an alarm or alert in red).
+		public async Task<HospitalResult> SaveEscalationAsync(BusinessContext ctx, int? departmentId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			if (departmentId is int d && !await _db.HospitalDepartments.AsNoTracking().AnyAsync(x => x.CompanyId == ctx.CompanyId && x.ID == d && x.IsActive, ct))
+				return HospitalResult.Fail(HospitalEwsRules.BadDepartment);
+			try
+			{
+				var row = await _db.Set<HospitalEscalationSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
+				if (row == null) _db.Add(row = new HospitalEscalationSettings { CompanyId = ctx.CompanyId });
+				row.NoAttendingDepartmentId = departmentId; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
+				await _db.SaveChangesAsync(ct);
+				HospitalEscalationBackoff.Shared.Changed();
+				return HospitalResult.Success();
+			}
+			catch (Exception e) when (Missing(e)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoEscalationTable); }
+		}
+
+		public const string BackoffKind = "ews";
+
+		public const string NoEscalationTable = "The escalation fallback table is not created yet (hospital_escalation_fallback.sql).";
+
 		/// Sends the unanswered alerts up the line; the count of people told. Runs from the background loop
 		/// (HospitalDeviceAlarmEscalatorService) and when the alerts screen is read.
 		public async Task<int> MaintainAsync(BusinessContext ctx, DateTime nowUtc, DateTime wardTime, CancellationToken ct = default)
@@ -312,8 +352,9 @@ namespace CrossBuy.BL.Hospital
 			List<HospitalEwsAlert> due;
 			try
 			{
-				due = await Alerts(ctx).AsNoTracking().Where(a => a.AnsweredAt == null && (a.EscalatedAt == null || a.OnCallAt == null) && a.ResponseDueAt <= nowUtc)
-					.OrderBy(a => a.ResponseDueAt).Take(50).ToListAsync(ct);
+				var aside = HospitalEscalationBackoff.Shared.SetAside(BackoffKind, ctx.CompanyId, nowUtc);   // sg33: no starving
+				due = await Alerts(ctx).AsNoTracking().Where(a => a.AnsweredAt == null && (a.EscalatedAt == null || a.OnCallAt == null) && a.ResponseDueAt <= nowUtc && !aside.Contains(a.ID))
+					.OrderBy(a => a.ResponseDueAt).ThenBy(a => a.ID).Take(50).ToListAsync(ct);
 			}
 			catch (Exception e) when (Missing(e)) { return 0; }
 			foreach (var a in due)
@@ -334,14 +375,22 @@ namespace CrossBuy.BL.Hospital
 						NotificationType, a.ID, "/Hospital/Wards/EarlyWarning?status=open", ctx.CompanyId, null,
 						priority: "Critical", category: "hospital", dedupKey: $"hosp-ews:{a.ID}:{level}", icon: "ki-heart-circle");
 				}
-				if (steps.Contains(HospitalEwsRules.Attending) && adm.AttendingEmployeeId is int doc
+				// sg33: the shared plan; with no attending doctor it goes straight to the (fallback) on-call doctor, and with
+				// nobody at all it claims nothing - the list shows it in red and the next pass tries again
+				bool attDue = steps.Contains(HospitalEwsRules.Attending), ocDue = steps.Contains(HospitalEwsRules.OnCall);
+				int? onCall = ocDue || adm.AttendingEmployeeId == null ? await HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, adm.AttendingEmployeeId, wardTime, ct) : null;
+				var plan = HospitalEscalationChain.Plan(attDue, ocDue, adm.AttendingEmployeeId, onCall);
+				if (HospitalEscalationChain.Waits(plan, ocDue)) HospitalEscalationBackoff.Shared.Waiting(BackoffKind, ctx.CompanyId, a.ID, nowUtc);
+				else HospitalEscalationBackoff.Shared.Done(BackoffKind, ctx.CompanyId, a.ID);
+				if (plan.TellAttending is int doc
 					&& await Alerts(ctx).Where(x => x.ID == a.ID && x.EscalatedAt == null && x.AnsweredAt == null)
 						.ExecuteUpdateAsync(u => u.SetProperty(x => x.EscalatedAt, nowUtc).SetProperty(x => x.EscalatedToEmployeeId, doc), ct) == 1)
 					await Tell(doc, HospitalEwsRules.Attending);
-				if (steps.Contains(HospitalEwsRules.OnCall) && adm.AttendingEmployeeId is int att
-					&& await HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, att, wardTime, ct) is int oc
+				// the on-call claim also closes the attending step when it was skipped (no attending: EscalatedTo stays empty)
+				if (plan.TellOnCall is int oc
 					&& await Alerts(ctx).Where(x => x.ID == a.ID && x.OnCallAt == null && x.AnsweredAt == null)
-						.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc), ct) == 1)
+						.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc)
+							.SetProperty(x => x.EscalatedAt, x => x.EscalatedAt ?? nowUtc), ct) == 1)
 					await Tell(oc, HospitalEwsRules.OnCall);
 			}
 			return told;
@@ -351,11 +400,75 @@ namespace CrossBuy.BL.Hospital
 	/// sg32 — the chain an unanswered alarm or alert climbs, shared by the device alarms (SQL-142) and the early-warning
 	/// response: after the attending doctor, the on-call doctor of that doctor's department (H68) — the first shift on
 	/// call now whose doctor is active and has an employee to tell.
+	///
+	/// sg33: a patient with no attending doctor no longer reaches nobody. The chain goes straight to the on-call doctor
+	/// of the company's fallback department (HospitalEscalationSettings) at the attending step's time; with no one at
+	/// all it tells nobody and claims nothing, so the screens show it in red and the next pass tries again (a shift may
+	/// have started).
+	public sealed record HospitalEscalationPlan(int? TellAttending, int? TellOnCall, bool Nobody);
+
+	/// sg33 — keeps the sweeps from starving. A row whose due step found no one to tell (no attending and no on-call
+	/// doctor, or an on-call step with nobody on the rota) stays open, so each sweep would pick it again and, past 50
+	/// such rows, newer ones would wait. Such a row is set aside until something changes - an attending is named, the
+	/// fallback department or the rota is saved (Changed) - or RetryMinutes pass (a shift may simply have started).
+	/// In memory: one app instance; a restart just retries everything once.
+	public sealed class HospitalEscalationBackoff
+	{
+		public const int RetryMinutes = 10;
+		public static readonly HospitalEscalationBackoff Shared = new();
+		private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Kind, int CompanyId, int Id), (DateTime At, long Epoch)> _waiting = new();
+		private long _epoch;
+
+		/// An attending, the fallback department or the rota changed: every set-aside row is tried again.
+		public void Changed() => Interlocked.Increment(ref _epoch);
+		public void Waiting(string kind, int companyId, int id, DateTime nowUtc) => _waiting[(kind, companyId, id)] = (nowUtc, Interlocked.Read(ref _epoch));
+		public void Done(string kind, int companyId, int id) => _waiting.TryRemove((kind, companyId, id), out _);
+
+		/// The rows of this kind and company the next sweep leaves out.
+		public List<int> SetAside(string kind, int companyId, DateTime nowUtc)
+		{
+			long epoch = Interlocked.Read(ref _epoch);
+			var list = new List<int>();
+			foreach (var (k, v) in _waiting)
+			{
+				if (k.Kind != kind || k.CompanyId != companyId) continue;
+				if (v.Epoch != epoch || nowUtc - v.At >= TimeSpan.FromMinutes(RetryMinutes)) _waiting.TryRemove(k, out _);
+				else list.Add(k.Id);
+			}
+			return list;
+		}
+	}
+
 	public static class HospitalEscalationChain
 	{
-		public static async Task<int?> OnCallAsync(CrossDbContext db, int companyId, int attendingEmployeeId, DateTime wardTime, CancellationToken ct)
+		/// Who is told now. With an attending doctor: the attending at their step, the on-call doctor at theirs. Without
+		/// one: the on-call doctor as soon as either step is due; nobody (red) when there is no on-call doctor either.
+		public static HospitalEscalationPlan Plan(bool attendingDue, bool onCallDue, int? attending, int? onCall)
 		{
-			var dept = await db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == companyId && x.EmployeeId == attendingEmployeeId && x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct);
+			if (!attendingDue && !onCallDue) return new(null, null, false);
+			if (attending is int a) return new(attendingDue ? a : null, onCallDue ? onCall : null, false);
+			return onCall is int oc ? new(null, oc, false) : new(null, null, true);
+		}
+
+		/// A due step found no one: nobody at all, or an on-call step with no one on the rota (the attending was told).
+		public static bool Waits(HospitalEscalationPlan plan, bool onCallDue) => plan.Nobody || (onCallDue && plan.TellOnCall == null);
+
+		/// The department a patient with no attending doctor is sent to; null when none is set or the slice is not
+		/// installed.
+		public static async Task<int?> FallbackDepartmentAsync(CrossDbContext db, int companyId, CancellationToken ct)
+		{
+			try { return await db.Set<HospitalEscalationSettings>().AsNoTracking().Where(s => s.CompanyId == companyId).Select(s => s.NoAttendingDepartmentId).FirstOrDefaultAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { return null; }
+		}
+
+		/// The on-call doctor for this patient now: of the attending doctor's department, or, with no attending doctor
+		/// (or one with no department), of the company's fallback department.
+		public static async Task<int?> OnCallAsync(CrossDbContext db, int companyId, int? attendingEmployeeId, DateTime wardTime, CancellationToken ct)
+		{
+			int? dept = attendingEmployeeId is int att
+				? await db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == companyId && x.EmployeeId == att && x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct)
+				: null;
+			dept ??= await FallbackDepartmentAsync(db, companyId, ct);
 			if (dept is not int d) return null;
 			foreach (var shift in await HospitalOnCallService.OnCallAtAsync(db, companyId, d, wardTime, ct))
 			{

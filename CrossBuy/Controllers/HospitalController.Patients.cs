@@ -141,7 +141,13 @@ namespace CrossBuy.Controllers
 			Chrome();
 			ViewBag.CanRegister = await _access.CanAsync(ctx, HospitalActions.Register, null, ct);
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
-			ViewBag.Current = await _admissions.CurrentAsync(ctx, p.ID, ct);
+			var curStay = await _admissions.CurrentAsync(ctx, p.ID, ct);
+			ViewBag.Current = curStay;
+			if (curStay is { } stayNow)   // sg33: the attending doctor
+			{
+				ViewBag.Attending = await _admissions.AttendingAsync(ctx, stayNow.Admission.AttendingEmployeeId, ct);
+				if (ViewBag.CanAdmit == true) ViewBag.AttendingChoices = await _admissions.AttendingChoicesAsync(ctx, ct);
+			}
 			ViewBag.Now = (await WhereSvc.WhereAsync(ctx, new[] { p.ID }, DateTime.Now, ct)).GetValueOrDefault(p.ID);   // H114: where they are now
 			ViewBag.Stays = await _admissions.StaysAsync(ctx, p.ID, ct);
 			var (sick, sickReady) = await SickSvc.ListAsync(ctx, p.ID, ct);   // H56

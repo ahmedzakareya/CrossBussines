@@ -127,6 +127,7 @@ namespace CrossBuy.BL.Hospital
 				};
 				_db.Add(row);
 				await _db.SaveChangesAsync(ct);
+				HospitalEscalationBackoff.Shared.Changed();   // sg33: the rota changed - set-aside escalations are tried again
 				return HospitalResult.Success(row.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
@@ -144,6 +145,7 @@ namespace CrossBuy.BL.Hospital
 				if (string.IsNullOrWhiteSpace(reason)) return HospitalResult.Fail("Write why it is cancelled");
 				row.CancelledAt = nowUtc; row.CancelledByEmployeeId = employeeId; row.CancelReason = Clip(reason, 300);
 				await _db.SaveChangesAsync(ct);
+				HospitalEscalationBackoff.Shared.Changed();   // sg33: the rota changed - set-aside escalations are tried again
 				return HospitalResult.Success(row.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }

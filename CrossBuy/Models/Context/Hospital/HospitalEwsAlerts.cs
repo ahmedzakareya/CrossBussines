@@ -67,6 +67,17 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? UpdatedByEmployeeId { get; set; }
 	}
 
+	/// sg33 (SQL slice hospital_escalation_fallback) — one row per company, shared by both chains an unanswered call
+	/// climbs (the device alarms and the early-warning response): when the patient has no attending doctor, whose
+	/// on-call doctor is told instead. No row, or no department = nobody, and the screens show that in red.
+	public class HospitalEscalationSettings
+	{
+		public int CompanyId { get; set; }
+		public int? NoAttendingDepartmentId { get; set; }
+		public DateTime UpdatedAt { get; set; }
+		public int? UpdatedByEmployeeId { get; set; }
+	}
+
 	public static class HospitalEwsModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -87,6 +98,12 @@ namespace CrossBuy.Models.Context.Hospital
 			b.Entity<HospitalEwsSettings>(e =>
 			{
 				e.ToTable("HospitalEwsSettings");
+				e.HasKey(x => x.CompanyId);
+				e.Property(x => x.CompanyId).ValueGeneratedNever();
+			});
+			b.Entity<HospitalEscalationSettings>(e =>
+			{
+				e.ToTable("HospitalEscalationSettings");   // no DbSet; the key to the department is the slice's
 				e.HasKey(x => x.CompanyId);
 				e.Property(x => x.CompanyId).ValueGeneratedNever();
 			});

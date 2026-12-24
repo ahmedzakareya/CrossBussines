@@ -210,6 +210,45 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(admission.ID);
 		}
 
+		// ====================================================================================
+		// sg33 — THE ATTENDING DOCTOR. An unanswered device alarm or early warning goes to them first; before sg33 no
+		// screen could name one, so every alert climbed to nobody.
+		// ====================================================================================
+		public const string ChooseAttending = "Choose an active doctor";
+		public const string StayEnded = "This stay has ended";
+
+		/// The doctors who may be named: active practitioners with an employee to tell (id → name).
+		public async Task<List<KeyValuePair<int, string>>> AttendingChoicesAsync(BusinessContext ctx, CancellationToken ct = default) =>
+			(await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.EmployeeId != null)
+				.OrderBy(p => p.Name).Select(p => new { p.ID, p.Name, p.NameEn }).ToListAsync(ct))
+				.Select(p => new KeyValuePair<int, string>(p.ID, DisplayName.Of(p.Name, p.NameEn))).ToList();
+
+		/// The practitioner whose employee is this stay's attending doctor (for the file's line and its picker), or null.
+		public async Task<(int Id, string Name)?> AttendingAsync(BusinessContext ctx, int? attendingEmployeeId, CancellationToken ct = default)
+		{
+			if (attendingEmployeeId is not int e) return null;
+			var p = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == e)
+				.OrderByDescending(x => x.IsActive).Select(x => new { x.ID, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
+			return p == null ? null : (p.ID, DisplayName.Of(p.Name, p.NameEn));
+		}
+
+		/// Names the attending doctor of an open stay: an active practitioner with an employee.
+		public async Task<HospitalResult> SetAttendingAsync(BusinessContext ctx, int admissionId, int? practitionerId, CancellationToken ct = default)
+		{
+			if (!await CanAdmitAsync(ctx, ct)) return HospitalResult.Fail("forbidden");
+			var admission = await _db.HospitalAdmissions.FirstOrDefaultAsync(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId, ct);
+			if (admission == null) return HospitalResult.Fail("not_found");
+			if (admission.Status != HospitalAdmissionStatus.Active || admission.DischargedAt != null) return HospitalResult.Fail(StayEnded);
+			if (practitionerId is not int pid) return HospitalResult.Fail(ChooseAttending);
+			var emp = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.ID == pid && p.IsActive && p.EmployeeId != null)
+				.Select(p => p.EmployeeId).FirstOrDefaultAsync(ct);
+			if (emp is not int e) return HospitalResult.Fail(ChooseAttending);
+			admission.AttendingEmployeeId = e;
+			if (!await TrySaveAsync(ct)) return HospitalResult.Fail("The change could not be saved");
+			HospitalEscalationBackoff.Shared.Changed();   // a set-aside alarm or alert of this patient now has someone to reach
+			return HospitalResult.Success(admission.ID);
+		}
+
 		public async Task<HospitalResult> DischargeAsync(BusinessContext ctx, int admissionId, int? employeeId, DateTime now, CancellationToken ct = default)
 		{
 			if (!await CanAdmitAsync(ctx, ct)) return HospitalResult.Fail("forbidden");

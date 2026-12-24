@@ -1478,6 +1478,16 @@
       "gatesCorePath": "No: one nullable column on the pharmacy settings. No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "HARD - HospitalPharmacySettings maps WardAsksNextBag, so every read of the pharmacy settings (the nursing station, the pharmacy screen, the next-bag request) fails without it (207). Needs the pharmacy settings slice and SQL-151 first.",
       "note": "Adds dbo.HospitalPharmacySettings.WardAsksNextBag bit NULL (NULL or 0 = only the pharmacy asks for an infusion's next bag; 1 = the nursing station may ask too). Guard THROW 53562 (the pharmacy settings table or SQL-151 missing); read-back THROW 53563 (the column missing or not a nullable bit)."
+    },
+    {
+      "sliceId": "SQL-157",
+      "slice": "hospital_escalation_fallback.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the escalation fallback: a patient with no attending doctor sends an unanswered device alarm or early warning straight to the on-call doctor of a department the company names, instead of to nobody; no row = nobody, shown in red; Primary 2026-12-25, sg33)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S ., -I, run twice: idempotent; 0 rows, 1 trusted key). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a valid row inserted; an unknown department refused (547); a second row for the same company refused (2627); after the rollback the table is gone. sha256 a635df721ea8021c6b74cffc5a25de25d6334d3d9600dd5924949779d0e5ff3e, 2161 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one new settings table. No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "SOFT - every read of HospitalEscalationSettings catches 207/208 and reads as no fallback department (= the chain as before sg33, nobody for a patient with no attending doctor); saving the setting answers the 'not created yet' refusal. Needs the hospital departments slice first.",
+      "note": "Creates dbo.HospitalEscalationSettings (CompanyId PK, NoAttendingDepartmentId int NULL FK WITH CHECK to HospitalDepartments, UpdatedAt, UpdatedByEmployeeId). Guard THROW 53582 (HospitalDepartments missing); read-back THROW 53583 (four columns and the trusted key)."
     }
   ]
 }

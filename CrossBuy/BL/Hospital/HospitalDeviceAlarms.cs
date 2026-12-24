@@ -373,8 +373,9 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var oldest = nowUtc.AddMinutes(-2);
+				var aside = HospitalEscalationBackoff.Shared.SetAside("alarm", ctx.CompanyId, nowUtc);   // sg33: oldest first, no starving
 				open = await Alarms(ctx).AsNoTracking().Where(a => a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt == null && a.Priority != HospitalAlarmPriority.Low
-					&& (a.EscalatedAt == null || a.OnCallAt == null) && a.ReceivedAt <= oldest).Take(50).ToListAsync(ct);
+					&& (a.EscalatedAt == null || a.OnCallAt == null) && a.ReceivedAt <= oldest && !aside.Contains(a.ID)).OrderBy(a => a.ReceivedAt).ThenBy(a => a.ID).Take(50).ToListAsync(ct);
 			}
 			catch (Exception e) when (Missing(e)) { return 0; }
 			foreach (var a in open)
@@ -401,16 +402,24 @@ namespace CrossBuy.BL.Hospital
 				}
 				// each step is CLAIMED in the database before anyone is told: the ward panel and the alert poll run at once,
 				// and both used to find the alarm due and send it twice; only the read whose claim lands tells
-				if (due.Contains(HospitalDeviceAlarmRules.Attending) && adm.AttendingEmployeeId is int doc
+				// sg32/sg33: who is told comes from the shared chain (HospitalEscalationChain), the same plan the early-warning
+				// response uses - the attending, then the first on-call shift of their department with a signed-in doctor;
+				// with no attending doctor, straight to the on-call doctor of the company's fallback department
+				bool attDue = due.Contains(HospitalDeviceAlarmRules.Attending), ocDue = due.Contains(HospitalDeviceAlarmRules.OnCall);
+				int? onCall = ocDue || adm.AttendingEmployeeId == null ? await HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, adm.AttendingEmployeeId, wardTime, ct) : null;
+				var plan = HospitalEscalationChain.Plan(attDue, ocDue, adm.AttendingEmployeeId, onCall);
+				// sg33: a step that found no one is set aside until something changes, so it cannot starve newer alarms
+				if (HospitalEscalationChain.Waits(plan, ocDue)) HospitalEscalationBackoff.Shared.Waiting("alarm", ctx.CompanyId, a.ID, nowUtc);
+				else HospitalEscalationBackoff.Shared.Done("alarm", ctx.CompanyId, a.ID);
+				if (plan.TellAttending is int doc
 					&& await Alarms(ctx).Where(x => x.ID == a.ID && x.EscalatedAt == null && x.AcknowledgedAt == null)
 						.ExecuteUpdateAsync(u => u.SetProperty(x => x.EscalatedAt, nowUtc).SetProperty(x => x.EscalatedToEmployeeId, doc), ct) == 1)
 					await Tell(doc, HospitalDeviceAlarmRules.Attending);
-				// sg32: the on-call doctor comes from the shared chain (HospitalEscalationChain), the same lookup the
-				// early-warning response uses - the first shift of the attending's department with a signed-in doctor
-				if (due.Contains(HospitalDeviceAlarmRules.OnCall) && adm.AttendingEmployeeId is int att
-					&& await HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, att, wardTime, ct) is int oc
+				// the on-call claim also closes a skipped attending step (no attending: EscalatedTo stays empty)
+				if (plan.TellOnCall is int oc
 					&& await Alarms(ctx).Where(x => x.ID == a.ID && x.OnCallAt == null && x.AcknowledgedAt == null)
-						.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc), ct) == 1)
+						.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc)
+							.SetProperty(x => x.EscalatedAt, x => x.EscalatedAt ?? nowUtc), ct) == 1)
 					await Tell(oc, HospitalDeviceAlarmRules.OnCall);
 			}
 			return told;

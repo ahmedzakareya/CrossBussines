@@ -23,6 +23,8 @@
     var initials = ((parts.Length > 0 ? parts[0][..1] : "") + (parts.Length > 1 ? parts[1][..1] : "")).ToUpperInvariant();
     bool canAdmit = ViewBag.CanAdmit == true;
     var current = ViewBag.Current as (HospitalAdmission Admission, HospitalBedStay Stay, string RoomNumber, string BedCode)?;
+    var attending = ViewBag.Attending as (int Id, string Name)?;   // sg33
+    var attendingChoices = (ViewBag.AttendingChoices as List<KeyValuePair<int, string>>) ?? new();
     var whereNow = (ViewBag.Now as IReadOnlyList<HospitalWhere>) ?? Array.Empty<HospitalWhere>();   // H114
     bool isArNow = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var stays = (ViewBag.Stays as IReadOnlyList<HospitalStayView>) ?? Array.Empty<HospitalStayView>();
@@ -133,6 +135,12 @@
                         @if (Model.Phone != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-phone fs-4 me-1"></i><bdi class="hp-num" dir="ltr">@Model.Phone</bdi></span>}
                         @if (Model.NationalId != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-badge fs-4 me-1"></i><bdi class="hp-num" dir="ltr">@Model.NationalId</bdi></span>}
                         @if (current != null) {<span class="d-flex align-items-center text-primary fw-bold me-5 mb-2"><i class="ki-outline ki-geolocation fs-4 text-primary me-1"></i>@T["Room"]&nbsp;<bdi class="hp-num">@current.Value.RoomNumber</bdi>&nbsp;·&nbsp;@T["Bed"]&nbsp;<bdi class="hp-num">@current.Value.BedCode</bdi></span>}
+                        @if (current != null)
+                        {
+                            @* sg33: the attending doctor — an unanswered alarm or early warning goes to them first *@
+                            <span class="d-flex align-items-center me-5 mb-2 @(attending == null ? "text-danger fw-bold" : "text-gray-700")" data-attending-line><i class="ki-outline ki-user-tick fs-4 me-1 @(attending == null ? "text-danger" : "")"></i>@(attending == null ? T["No attending doctor"] : T["Attending doctor: {0}", attending.Value.Name])
+                                @if (canAdmit) {<button type="button" class="btn btn-icon btn-sm btn-active-light-primary w-25px h-25px ms-1" data-attending-me="@current.Value.Admission.ID" data-current="@(attending?.Id)" title="@T["Name the attending doctor"]" aria-label="@T["Name the attending doctor"]"><i class="ki-outline ki-pencil fs-5"></i></button>}</span>
+                        }
                     </div>
                     <div class="d-flex flex-wrap">
                         @foreach (var (label, n, icon, tone) in new[] { (T["Visits"].Value, visits.Count, "ki-notepad-edit", "primary"), (T["Admissions"].Value, stays.Count, "ki-home-2", "info"),
@@ -503,6 +511,24 @@
         <div class="text-muted fs-9 mt-4">SHA-256</div><div class="fs-9 hp-num text-gray-700 text-break" dir="ltr" data-cs-sha></div></div>
 </div></div></div>
 
+@if (canAdmit && current != null)
+{
+<div class="modal fade" id="hpAttendingModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-user-tick fs-2 text-primary me-2"></i>@T["Name the attending doctor"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900">@name</div>
+        <label class="form-label required fw-bold">@T["Attending doctor"]</label>
+        <select class="form-select form-select-solid" data-at-doctor data-placeholder="@T["Choose an active doctor"]">
+            <option value=""></option>
+            @foreach (var d in attendingChoices) {<option value="@d.Key">@d.Value</option>}
+        </select>
+        <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-at-err></div>
+        <div class="form-text mt-3">@T["An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department."]</div>
+    </div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-at-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
+</div></div></div>
+}
+
 @section Scripts {
     <partial name="_HospitalScripts" />
     <partial name="_HospitalPrompt" />
@@ -604,6 +630,25 @@
                 if (r) r.addEventListener('click', function () { cbPrompt(r.getAttribute('data-ask')).then(function (why) { if (why != null) send(@Json.Serialize(Url.Action("RestrictFile", new { id = Model.ID })), { reason: why }).then(done); }); });
                 var u = document.querySelector('[data-file-unrestrict]');
                 if (u) u.addEventListener('click', function () { cbConfirm(u.getAttribute('data-ask')).then(function (ok) { if (ok) send(@Json.Serialize(Url.Action("UnrestrictFile", new { id = Model.ID }))).then(done); }); });
+            })();
+            // sg33: the attending doctor — the refusal in red under the field, the confirm names the patient and the doctor
+            (function () {
+                var b = document.querySelector('[data-attending-me]'), m = document.getElementById('hpAttendingModal'); if (!b || !m) return;
+                var sel = m.querySelector('[data-at-doctor]'), err = m.querySelector('[data-at-err]'), save = m.querySelector('[data-at-save]');
+                $(sel).select2({ dropdownParent: $(m), placeholder: sel.getAttribute('data-placeholder'), width: '100%' });
+                function red(msg) { err.textContent = msg; err.classList.remove('d-none'); }
+                $(sel).on('change', function () { err.textContent = ''; err.classList.add('d-none'); });
+                b.addEventListener('click', function () { $(sel).val(b.getAttribute('data-current') || '').trigger('change'); bootstrap.Modal.getOrCreateInstance(m).show(); });
+                save.addEventListener('click', function () {
+                    var v = sel.value; if (!v) { red(@Json.Serialize(T[HospitalAdmissionService.ChooseAttending].Value)); return; }
+                    var doc = sel.options[sel.selectedIndex].text;
+                    var ask = @Json.Serialize(T["Make {1} the attending doctor of {0}?"].Value), who = @Json.Serialize(name);
+                    cbConfirm(ask.replace('{0}', who).replace('{1}', doc)).then(function (ok) { if (!ok) return; save.disabled = true;
+                        fetch(@Json.Serialize(Url.Action("SetAttending", new { id = current?.Admission.ID ?? 0 })), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value }, body: JSON.stringify({ practitionerId: Number(v) }) })
+                            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                            .then(function (res) { save.disabled = false; if (!res.ok) { red(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
+                                toastr.success(@Json.Serialize(T["Saved"].Value)); setTimeout(function () { location.reload(); }, 500); }); });
+                });
             })();
             var reload = function () { location.reload(); };   // the file's banner, buttons and tabs all change together
             HospitalAdmit.onChange(reload);

@@ -13323,4 +13323,20 @@
   <data name="Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too." xml:space="preserve">
     <value>عند الإيقاف (كما كان): تطلب الصيدلية وحدها الكيس التالي للتسريب. عند التشغيل: تطلبه محطة التمريض أيضًا.</value>
   </data>
+  <data name="When the patient has no attending doctor" xml:space="preserve"><value>حين لا يكون للمريض طبيب معالج</value></data>
+  <data name="An unanswered device alarm or early warning goes straight to the on-call doctor of this department. With none chosen it reaches no one, and the list shows it in red." xml:space="preserve"><value>يُرسَل إنذار الجهاز أو الإنذار المبكر الذي لم يُجَب عنه مباشرةً إلى الطبيب المناوب في هذا القسم. وإن لم يُختر قسم لم يصل إلى أحد، وتُظهره القائمة بالأحمر.</value></data>
+  <data name="The on-call doctor of the department" xml:space="preserve"><value>الطبيب المناوب في القسم</value></data>
+  <data name="No one" xml:space="preserve"><value>لا أحد</value></data>
+  <data name="Send the alarms and early warnings of a patient with no attending doctor to the on-call doctor of {0}?" xml:space="preserve"><value>هل تُرسَل إنذارات المريض الذي لا طبيب معالج له إلى الطبيب المناوب في قسم {0}؟</value></data>
+  <data name="Send the alarms and early warnings of a patient with no attending doctor to no one? They will show in red." xml:space="preserve"><value>هل تبقى إنذارات المريض الذي لا طبيب معالج له دون أن تُرسَل إلى أحد؟ ستظهر بالأحمر.</value></data>
+  <data name="No one to send it to: no attending doctor and no on-call doctor" xml:space="preserve"><value>لا أحد للإرسال إليه: لا طبيب معالج ولا طبيب مناوب</value></data>
+  <data name="No attending doctor: sent straight to the on-call doctor" xml:space="preserve"><value>لا طبيب معالج: أُرسل مباشرةً إلى الطبيب المناوب</value></data>
+  <data name="Choose an active department" xml:space="preserve"><value>اختر قسمًا مفعّلًا</value></data>
+  <data name="The escalation fallback table is not created yet (hospital_escalation_fallback.sql)." xml:space="preserve"><value>جدول بديل التصعيد لم يُنشأ بعد (hospital_escalation_fallback.sql).</value></data>
+  <data name="No attending doctor" xml:space="preserve"><value>لا طبيب معالج</value></data>
+  <data name="Attending doctor: {0}" xml:space="preserve"><value>الطبيب المعالج: {0}</value></data>
+  <data name="Name the attending doctor" xml:space="preserve"><value>تعيين الطبيب المعالج</value></data>
+  <data name="Choose an active doctor" xml:space="preserve"><value>اختر طبيبًا مفعّلًا</value></data>
+  <data name="An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department." xml:space="preserve"><value>يُرسَل إنذار الجهاز أو الإنذار المبكر لهذا المريض إن لم يُجَب عنه إلى هذا الطبيب أولًا، ثم إلى الطبيب المناوب في قسمه.</value></data>
+  <data name="Make {1} the attending doctor of {0}?" xml:space="preserve"><value>هل يُعيَّن {1} طبيبًا معالجًا للمريض {0}؟</value></data>
 </root>

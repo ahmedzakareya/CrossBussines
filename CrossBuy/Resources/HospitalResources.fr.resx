@@ -13150,4 +13150,20 @@
   <data name="Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too." xml:space="preserve">
     <value>Désactivé (comme avant) : seule la pharmacie demande la poche suivante d'une perfusion. Activé : le poste de soins peut aussi la demander.</value>
   </data>
+  <data name="When the patient has no attending doctor" xml:space="preserve"><value>Quand le patient n'a pas de médecin traitant</value></data>
+  <data name="An unanswered device alarm or early warning goes straight to the on-call doctor of this department. With none chosen it reaches no one, and the list shows it in red." xml:space="preserve"><value>Une alarme d'appareil ou une alerte précoce sans réponse va directement au médecin de garde de ce service. Si aucun n'est choisi, elle n'atteint personne et la liste l'affiche en rouge.</value></data>
+  <data name="The on-call doctor of the department" xml:space="preserve"><value>Le médecin de garde du service</value></data>
+  <data name="No one" xml:space="preserve"><value>Personne</value></data>
+  <data name="Send the alarms and early warnings of a patient with no attending doctor to the on-call doctor of {0}?" xml:space="preserve"><value>Envoyer les alarmes et alertes précoces d'un patient sans médecin traitant au médecin de garde de {0} ?</value></data>
+  <data name="Send the alarms and early warnings of a patient with no attending doctor to no one? They will show in red." xml:space="preserve"><value>Ne pas envoyer les alarmes et alertes précoces d'un patient sans médecin traitant ? Elles s'afficheront en rouge.</value></data>
+  <data name="No one to send it to: no attending doctor and no on-call doctor" xml:space="preserve"><value>Personne à qui l'envoyer : ni médecin traitant ni médecin de garde</value></data>
+  <data name="No attending doctor: sent straight to the on-call doctor" xml:space="preserve"><value>Pas de médecin traitant : envoyée directement au médecin de garde</value></data>
+  <data name="Choose an active department" xml:space="preserve"><value>Choisissez un service actif</value></data>
+  <data name="The escalation fallback table is not created yet (hospital_escalation_fallback.sql)." xml:space="preserve"><value>La table de repli de l'escalade n'est pas encore créée (hospital_escalation_fallback.sql).</value></data>
+  <data name="No attending doctor" xml:space="preserve"><value>Pas de médecin traitant</value></data>
+  <data name="Attending doctor: {0}" xml:space="preserve"><value>Médecin traitant : {0}</value></data>
+  <data name="Name the attending doctor" xml:space="preserve"><value>Désigner le médecin traitant</value></data>
+  <data name="Choose an active doctor" xml:space="preserve"><value>Choisissez un médecin actif</value></data>
+  <data name="An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department." xml:space="preserve"><value>Une alarme d'appareil ou une alerte précoce sans réponse de ce patient va d'abord à ce médecin, puis au médecin de garde de son service.</value></data>
+  <data name="Make {1} the attending doctor of {0}?" xml:space="preserve"><value>Désigner {1} comme médecin traitant de {0} ?</value></data>
 </root>

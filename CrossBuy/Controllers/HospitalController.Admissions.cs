@@ -98,6 +98,20 @@ namespace CrossBuy.Controllers
 			return Result(await _admissions.DischargeAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		public sealed class HospitalAttendingInput { public int? PractitionerId { get; set; } }
+
+		/// sg33: names the stay's attending doctor (the first an unanswered alarm or early warning goes to). The same
+		/// guard as the transfer and discharge beside it on the patient's file.
+		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative), as for Transfer
+		[HttpPost("Admissions/{id:int}/Attending"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
+		public async Task<IActionResult> SetAttending(int id, [FromBody] HospitalAttendingInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await _admissions.SetAttendingAsync(ctx, id, input?.PractitionerId, ct));
+		}
+
 		/// Batch 2b (item 13): the stay's working diagnosis and its change history, for the ward's edit window.
 		[HttpGet("Admissions/{id:int}/Diagnosis")]
 		[HospitalPerm(HospitalActions.Read)]

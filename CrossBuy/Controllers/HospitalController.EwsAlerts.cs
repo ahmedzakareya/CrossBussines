@@ -4,6 +4,7 @@ using CrossBuy.Models;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.Controllers
 {
@@ -34,6 +35,11 @@ namespace CrossBuy.Controllers
 			ViewBag.Settings = settings; ViewBag.SettingsReady = settingsReady;
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
+			// sg33: the escalation fallback card (shared with the device alarms)
+			var (escDept, escReady) = await svc.EscalationAsync(ctx, ct);
+			ViewBag.EscDept = escDept; ViewBag.EscReady = escReady;
+			ViewBag.Departments = await _db.HospitalDepartments.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && (d.IsActive || d.ID == escDept))
+				.OrderBy(d => d.SortOrder).ThenBy(d => d.Name).Select(d => new KeyValuePair<int, string>(d.ID, DisplayName.Of(d.Name, d.NameEn ?? d.Name))).ToListAsync(ct);
 			return View(rows);
 		}
 
@@ -44,6 +50,17 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await EwsSvc.AnswerAsync(ctx, id, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		public sealed class HospitalEscalationInput { public int? DepartmentId { get; set; } }
+
+		/// sg33: whose on-call doctor takes a patient with no attending doctor (device alarms and early warnings alike).
+		[HttpPost("Wards/EarlyWarning/Escalation"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> EwsEscalation([FromBody] HospitalEscalationInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await EwsSvc.SaveEscalationAsync(ctx, input?.DepartmentId, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("Wards/EarlyWarning/Settings"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
