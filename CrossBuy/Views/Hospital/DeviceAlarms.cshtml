@@ -84,13 +84,13 @@
                                 <tr data-alarm-list-row="@a.ID">
                                     <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@Ward(a.ReceivedAt)</span>
                                         <span class="text-muted fs-8 d-block" dir="ltr">@a.Device</span></td>
-                                    <td><span class="fw-bold text-gray-800 d-block fs-7">@what @if (a.Value is decimal v) {<bdi class="hp-num text-gray-600" dir="ltr">(@v.ToString("0.##", inv)@(a.Unit == null ? "" : " " + a.Unit))</bdi>}</span>
+                                    <td><span class="fw-bold text-gray-800 d-block fs-7">@what @if (a.Value is decimal v) {<bdi class="hp-num text-gray-600" dir="ltr">(@(a.Unit == "%" ? v.ToString("0.##", inv) + "%" : v.ToString("0.##", inv) + (a.Unit == null ? "" : " " + a.Unit)))</bdi>}</span>
                                         <span class="badge badge-light-@(a.Priority == HospitalAlarmPriority.High ? "danger" : a.Priority == HospitalAlarmPriority.Medium ? "primary" : "secondary") fs-8 mt-1">@T["alarm-pr:" + a.Priority]</span>
                                         @if (a.Kind == HospitalAlarmKind.Technical) {<span class="badge badge-light fs-8 mt-1">@T["Device problem"]</span>}
                                         @if (HospitalDeviceSimulatorRules.IsSimulated(a.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
                                     <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
                                         <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.PatientMrn ?? a.Mrn ?? "—")</bdi>@if (a.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@a.BedCode</bdi></span>}</span></td>
-                                    <td><span class="badge badge-light-@Tone(a.Status) fs-7 fw-bold">@T["alarm-st:" + a.Status]</span>
+                                    <td><span class="badge badge-light-@(a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt != null ? "primary" : Tone(a.Status)) fs-7 fw-bold">@T["alarm-st:" + a.Status]</span>
                                         @if (a.EndedAt is DateTime e) {<span class="text-muted fs-8 d-block hp-num mt-1" dir="ltr">@Ward(e)</span>}</td>
                                     <td class="text-gray-700 fs-7">
                                         @foreach (var w in Why(a)) {<div>@w</div>}

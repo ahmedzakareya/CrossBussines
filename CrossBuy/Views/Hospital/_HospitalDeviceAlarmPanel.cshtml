@@ -5,7 +5,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
 @*
     SQL-140 — the ward's device alarms on the nursing station: what the monitors report now, unacknowledged first and the
-    highest priority first, and what ended unacknowledged within the hour. The nursing station polls it; a nurse
+    highest priority first; what was acknowledged, or ended unacknowledged, within the hour. The nursing station polls it; a nurse
     acknowledges an alarm here (a themed confirmation). Nothing is sent back to the device.
 *@
 @{
@@ -45,7 +45,7 @@
                     <div class="flex-grow-1 min-w-0">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span class="fw-bold fs-6 @(active && !acked ? "text-danger" : "text-gray-800")">@what</span>
-                            @if (a.Value is decimal v) {<span class="badge badge-light fw-bold"><bdi class="hp-num" dir="ltr">@v.ToString("0.##", inv)@(a.Unit == null ? "" : " " + a.Unit)</bdi></span>}
+                            @if (a.Value is decimal v) {<span class="badge badge-light fw-bold"><bdi class="hp-num" dir="ltr">@(a.Unit == "%" ? v.ToString("0.##", inv) + "%" : v.ToString("0.##", inv) + (a.Unit == null ? "" : " " + a.Unit))</bdi></span>}
                             <span class="badge badge-light-@(a.Priority == HospitalAlarmPriority.High ? "danger" : a.Priority == HospitalAlarmPriority.Medium ? "primary" : "secondary") fs-8">@T["alarm-pr:" + a.Priority]</span>
                             @if (a.Kind == HospitalAlarmKind.Technical) {<span class="badge badge-light fs-8">@T["Device problem"]</span>}
                             @if (!active) {<span class="badge badge-light-secondary fs-8">@T["Ended by the device"]</span>}

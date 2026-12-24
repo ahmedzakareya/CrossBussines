@@ -269,15 +269,18 @@ namespace CrossBuy.BL.Hospital
 			}).ToList();
 		}
 
-		/// What a ward's nursing station shows: the alarms still reported, and those that ended unacknowledged within the hour —
+		/// What a ward's nursing station shows: the alarms nobody acknowledged yet, those acknowledged within the hour, and those
+		/// that ended unacknowledged within the hour —
 		/// unacknowledged first, the highest priority first, the newest first. Null: the table is not created.
 		public async Task<IReadOnlyList<HospitalDeviceAlarmRow>?> WardAsync(BusinessContext ctx, int wardId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			try
 			{
 				var since = nowUtc.AddMinutes(-HospitalDeviceAlarmRules.EndedShownMinutes);
-				var list = await Alarms(ctx).AsNoTracking().Where(a => a.WardId == wardId
-						&& (a.Status == HospitalDeviceAlarmStatus.Active || (a.Status == HospitalDeviceAlarmStatus.Ended && a.AcknowledgedAt == null && a.EndedAt >= since)))
+				// an acknowledged alarm leaves the station an hour after the acknowledgement, even when its device never ends it
+				var list = await Alarms(ctx).AsNoTracking().Where(a => a.WardId == wardId && a.Status != HospitalDeviceAlarmStatus.Refused
+						&& ((a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt == null) || a.AcknowledgedAt >= since
+							|| (a.Status == HospitalDeviceAlarmStatus.Ended && a.AcknowledgedAt == null && a.EndedAt >= since)))
 					.OrderByDescending(a => a.ID).Take(100).ToListAsync(ct);
 				int Rank(string p) => p == HospitalAlarmPriority.High ? 0 : p == HospitalAlarmPriority.Medium ? 1 : 2;
 				list = list.OrderBy(a => a.AcknowledgedAt != null).ThenBy(a => a.Status != HospitalDeviceAlarmStatus.Active).ThenBy(a => Rank(a.Priority)).ThenByDescending(a => a.ReceivedAt).ToList();
@@ -320,18 +323,18 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// Sends the alarms nobody acknowledged in time up the line: the attending doctor, then the on-call doctor. Idempotent;
-		/// run on every read. A step is stamped only when someone was told, so with nobody to tell it is tried again.
+		/// run on every read. A step is stamped only when there is someone to tell (with nobody it is tried again), and the
+		/// stamp is claimed atomically before the notification goes, so two reads at the same moment tell once.
 		public async Task MaintainAsync(BusinessContext ctx, DateTime nowUtc, DateTime wardTime, CancellationToken ct = default)
 		{
 			List<HospitalDeviceAlarm> open;
 			try
 			{
 				var oldest = nowUtc.AddMinutes(-2);
-				open = await Alarms(ctx).Where(a => a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt == null && a.Priority != HospitalAlarmPriority.Low
+				open = await Alarms(ctx).AsNoTracking().Where(a => a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt == null && a.Priority != HospitalAlarmPriority.Low
 					&& (a.EscalatedAt == null || a.OnCallAt == null) && a.ReceivedAt <= oldest).Take(50).ToListAsync(ct);
 			}
 			catch (Exception e) when (Missing(e)) { return; }
-			bool changed = false;
 			foreach (var a in open)
 			{
 				var due = HospitalDeviceAlarmRules.Due(a, nowUtc);
@@ -340,10 +343,10 @@ namespace CrossBuy.BL.Hospital
 				var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.ID == a.PatientId).Select(x => new { x.Name, x.NameEn, x.Mrn }).FirstOrDefaultAsync(ct);
 				if (adm == null || p == null) continue;
 				int minutes = (int)Math.Floor((nowUtc - a.ReceivedAt).TotalMinutes);
-				async Task<bool> Tell(int to, string level)
+				// called only after this read's claim landed (one row updated): the claim is the one gate, so a step is told once
+				async Task Tell(int to, string level)
 				{
 					var key = $"hosp-device-alarm:{a.ID}:{level}";
-					if (await _db.Notifications.AsNoTracking().AnyAsync(n => n.DedupKey == key, ct)) return true;   // told before (read or not)
 					string pAr = a.Priority == HospitalAlarmPriority.High ? "عالية" : "متوسطة";
 					string what = a.EventText ?? a.Event;
 					await _notify.NotifyAsync(to,
@@ -352,10 +355,13 @@ namespace CrossBuy.BL.Hospital
 						$"Bed {a.BedCode ?? "—"} · {p.Mrn} · {a.Priority} priority · {minutes} min · {what}",
 						NotificationType, a.ID, a.WardId is int w ? $"/Hospital/Nursing?ward={w}" : "/Hospital/Wards/Alarms", ctx.CompanyId, null,
 						priority: "Critical", category: "hospital", dedupKey: key, icon: "ki-notification-bing");
-					return true;
 				}
-				if (due.Contains(HospitalDeviceAlarmRules.Attending) && adm.AttendingEmployeeId is int doc && await Tell(doc, HospitalDeviceAlarmRules.Attending))
-				{ a.EscalatedAt = nowUtc; a.EscalatedToEmployeeId = doc; changed = true; }
+				// each step is CLAIMED in the database before anyone is told: the ward panel and the alert poll run at once,
+				// and both used to find the alarm due and send it twice; only the read whose claim lands tells
+				if (due.Contains(HospitalDeviceAlarmRules.Attending) && adm.AttendingEmployeeId is int doc
+					&& await Alarms(ctx).Where(x => x.ID == a.ID && x.EscalatedAt == null && x.AcknowledgedAt == null)
+						.ExecuteUpdateAsync(u => u.SetProperty(x => x.EscalatedAt, nowUtc).SetProperty(x => x.EscalatedToEmployeeId, doc), ct) == 1)
+					await Tell(doc, HospitalDeviceAlarmRules.Attending);
 				if (due.Contains(HospitalDeviceAlarmRules.OnCall) && adm.AttendingEmployeeId is int att)
 				{
 					var dept = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == att && x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct);
@@ -363,13 +369,14 @@ namespace CrossBuy.BL.Hospital
 						foreach (var shift in await HospitalOnCallService.OnCallAtAsync(_db, ctx.CompanyId, d, wardTime, ct))
 						{
 							var emp = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.ID == shift.PractitionerId && x.IsActive && x.EmployeeId != null).Select(x => x.EmployeeId).FirstOrDefaultAsync(ct);
-							if (emp is int oc && await Tell(oc, HospitalDeviceAlarmRules.OnCall)) { a.OnCallAt = nowUtc; a.OnCallEmployeeId = oc; changed = true; break; }
+							if (emp is not int oc) continue;
+							if (await Alarms(ctx).Where(x => x.ID == a.ID && x.OnCallAt == null && x.AcknowledgedAt == null)
+									.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc), ct) == 1)
+								await Tell(oc, HospitalDeviceAlarmRules.OnCall);
+							break;
 						}
 				}
 			}
-			if (!changed) return;
-			try { await _db.SaveChangesAsync(ct); }
-			catch (DbUpdateConcurrencyException) { _db.ChangeTracker.Clear(); }
 		}
 	}
 }
