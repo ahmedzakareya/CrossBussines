@@ -191,10 +191,12 @@ namespace CrossBuy.BL.Hospital
 			var reached = HospitalLotRecallRules.Reached(await IssuesAsync(ctx, r.ItemId, r.BatchNo, ct));
 			var pids = reached.Select(x => x.PatientId).ToList();
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+			// a recall reaches a restricted file by its number; its name, face and phone open with the file
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var patients = reached.Where(x => pats.ContainsKey(x.PatientId)).Select(x =>
 			{
 				var p = pats[x.PatientId];
-				return new HospitalLotRecallPatient(p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Phone, x.Qty, x.LastAt, x.Ways);
+				return new HospitalLotRecallPatient(p.ID, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), p.Mrn, mask.Detail(p.ID, p.PhotoPath), mask.Detail(p.ID, p.Phone), x.Qty, x.LastAt, x.Ways);
 			}).ToList();
 			var emp = new[] { r.OpenedByEmployeeId, r.EndedByEmployeeId }.Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => emp.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);

@@ -28,7 +28,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalDeskIdentityService
 	{
 		private readonly CrossDbContext _db;
-		public HospitalDeskIdentityService(CrossDbContext db) { _db = db; }
+		private readonly IHospitalAccessService? _access;   // the app always resolves it; the test host builds the service without one
+		public HospitalDeskIdentityService(CrossDbContext db, IHospitalAccessService? access = null) { _db = db; _access = access; }
 
 		/// Other active files whose names read like this patient's (at most `take`).
 		public async Task<IReadOnlyList<HospitalLookalike>> LookalikesAsync(BusinessContext ctx, int patientId, int take, CancellationToken ct = default)
@@ -44,7 +45,9 @@ namespace CrossBuy.BL.Hospital
 					&& ((firstAr != null && x.Name.Contains(firstAr)) || (enStem != null && x.NameEn.Contains(enStem))))
 				.OrderByDescending(x => x.ID).Take(300)
 				.Select(x => new { x.ID, x.Mrn, x.Name, x.NameEn, x.BirthDate, x.Phone }).ToListAsync(ct);
-			return candidates.Where(c => HospitalIdentityRules.Similar(p.Name, p.NameEn, c.Name, c.NameEn)).Take(Math.Clamp(take, 1, 10))
+			// a population list (H267): a restricted file the desk may not open is left out, not named
+			var hidden = _access == null ? new HashSet<int>() : await HospitalRestrictedLists.HiddenAsync(_db, _access, ctx, ct);
+			return candidates.Where(c => !hidden.Contains(c.ID) && HospitalIdentityRules.Similar(p.Name, p.NameEn, c.Name, c.NameEn)).Take(Math.Clamp(take, 1, 10))
 				.Select(c => new HospitalLookalike(c.ID, c.Mrn, c.Name, c.NameEn, c.BirthDate, c.Phone is { Length: >= 4 } ph ? ph[^4..] : null)).ToList();
 		}
 	}

@@ -298,7 +298,8 @@ namespace CrossBuy.BL.Hospital
 					orderby e.CreatedAt descending
 					select new { e, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Package = k == null ? null : k.Name, PackageEn = k == null ? null : k.NameEn, Payer = y == null ? null : y.Name, PayerEn = y == null ? null : y.NameEn };
 			var rows = await q.Take(300).ToListAsync(ct);
-			return rows.Select(r => new HospitalEstimateRow(r.e, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.Package, r.PackageEn, r.Payer, r.PayerEn)).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the estimates list: a restricted file keeps its number
+			return rows.Select(r => new HospitalEstimateRow(r.e, mask.Name(r.e.PatientId, r.Name), mask.NameEn(r.e.PatientId, r.NameEn!), r.Mrn, mask.Detail(r.e.PatientId, r.PhotoPath), r.Package, r.PackageEn, r.Payer, r.PayerEn)).ToList();
 		}
 
 		public async Task<IReadOnlyList<HospitalEstimateRow>> EstimatesAsync(BusinessContext ctx, CancellationToken ct = default)

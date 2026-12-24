@@ -140,7 +140,8 @@ namespace CrossBuy.BL.Hospital
 						from y in ys.DefaultIfEmpty()
 						orderby l.CollectedOn, l.ID
 						select new { l, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Payer = y == null ? null : y.Name, PayerEn = y == null ? null : y.NameEn };
-				rows = (await q.ToListAsync(ct)).Select(x => new HospitalFeeLineRow(x.l, x.Name, x.NameEn, x.Mrn, x.PhotoPath, x.Payer, x.PayerEn)).ToList();
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a doctor's fee statement: a restricted file keeps its number
+				rows = (await q.ToListAsync(ct)).Select(x => new HospitalFeeLineRow(x.l, mask.Name(x.l.PatientId, x.Name), mask.NameEn(x.l.PatientId, x.NameEn!), x.Mrn, mask.Detail(x.l.PatientId, x.PhotoPath), x.Payer, x.PayerEn)).ToList();
 			}
 			var fac = await _pricing.FacilityCurrencyAsync(ctx, ct);
 			return new HospitalFeeStatementView(doc, photo, period, st, rows, await SettingsAsync(ctx, ct), fac.Decimals, fac.Code);

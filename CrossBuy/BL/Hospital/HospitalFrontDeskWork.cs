@@ -77,6 +77,7 @@ namespace CrossBuy.BL.Hospital
 			var docs = (await _op.PractitionersAsync(ctx, ct)).ToDictionary(p => p.Row.ID);
 			var pids = appts.Select(a => a.PatientId).Distinct().ToList();
 			var phones = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == cid && pids.Contains(p.ID)).Select(p => new { p.ID, p.Phone }).ToDictionaryAsync(p => p.ID, p => p.Phone, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the calling list: a restricted file's phone opens with the file
 			var ids = appts.Select(a => a.Id).ToList();
 			var answers = await Safe(() => _db.Set<HospitalDeskConfirmation>().AsNoTracking().Where(c => c.CompanyId == cid && ids.Contains(c.AppointmentId)).ToDictionaryAsync(c => c.AppointmentId, ct), new Dictionary<int, HospitalDeskConfirmation>());
 			var keys = ids.Select(i => $"appt:{i}:reminder").ToList();
@@ -86,7 +87,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var d = docs.GetValueOrDefault(a.PractitionerId);
 				return new HospitalDeskConfirmRow(a, d?.Row.Name ?? "—", d?.Row.NameEn, d?.PhotoPath, d?.Department?.Name, d?.Department?.NameEn,
-					phones.GetValueOrDefault(a.PatientId), answers.GetValueOrDefault(a.Id), sms.GetValueOrDefault(a.Id));
+					mask.Detail(a.PatientId, phones.GetValueOrDefault(a.PatientId)), answers.GetValueOrDefault(a.Id), sms.GetValueOrDefault(a.Id));
 			}).ToList();
 		}
 
@@ -163,10 +164,17 @@ namespace CrossBuy.BL.Hospital
 		{
 			int cid = ctx.CompanyId;
 			var empty = (IReadOnlyList<HospitalDeskWorkItem>)Array.Empty<HospitalDeskWorkItem>();
+			// the desk's work queues: a restricted file keeps its number (the rows are untracked, so masking them changes nothing stored)
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			async Task<Dictionary<int, HospitalPatient>> Patients(IEnumerable<int> ids)
 			{
 				var list = ids.Distinct().ToList();
-				return await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == cid && list.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+				var found = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == cid && list.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+				foreach (var p in found.Values.Where(p => mask.Hides(p.ID)))
+				{
+					p.Name = mask.Name(p.ID, p.Name); p.NameEn = mask.NameEn(p.ID, p.NameEn!); p.PhotoPath = null; p.Phone = null; p.NationalId = null;
+				}
+				return found;
 			}
 			switch (kind)
 			{
@@ -204,7 +212,7 @@ namespace CrossBuy.BL.Hospital
 					{
 						var rows = await _db.Set<HospitalSelfIntake>().AsNoTracking().Where(i => i.CompanyId == cid && i.Status == HospitalIntakeStatus.Submitted)
 							.OrderByDescending(i => i.Urgent).ThenBy(i => i.SubmittedAt).Take(take).ToListAsync(ct);
-						return rows.Select(r => new HospitalDeskWorkItem(kind, r.PatientId, r.Name ?? r.NameEn ?? r.IntakeNo, r.NameEn, null, null, r.TicketNo, r.Reason, null, r.SubmittedAt, null, r.Urgent, r.MatchScore, r.RedFlags, r.ID.ToString())).ToList();
+						return rows.Select(r => new HospitalDeskWorkItem(kind, r.PatientId, mask.Hides(r.PatientId) ? HospitalNameMask.Ar : r.Name ?? r.NameEn ?? r.IntakeNo, mask.Hides(r.PatientId) ? HospitalNameMask.En : r.NameEn, null, null, r.TicketNo, r.Reason, null, r.SubmittedAt, null, r.Urgent, r.MatchScore, r.RedFlags, r.ID.ToString())).ToList();
 					}, empty);
 				case "preauth":
 					return await Safe<IReadOnlyList<HospitalDeskWorkItem>>(async () =>

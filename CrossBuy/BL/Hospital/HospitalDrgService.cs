@@ -62,10 +62,11 @@ namespace CrossBuy.BL.Hospital
 			}
 			var byAdm = assigned.ToDictionary(x => x.AdmissionId);
 			var byId = groups.ToDictionary(g => g.ID);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the DRG worklist: a restricted file keeps its number and its grouping, found by its exact MRN or DRG code
 			var all = stays.Select(s =>
 			{
 				var asg = byAdm.GetValueOrDefault(s.ID);
-				return new HospitalDrgStay(s.ID, s.PatientId, s.Name, s.NameEn, s.PhotoPath, s.Mrn, s.AdmittedAt, s.Discharged, Los(s.AdmittedAt, s.Discharged), s.Diagnosis,
+				return new HospitalDrgStay(s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), mask.NameEn(s.PatientId, s.NameEn!), mask.Detail(s.PatientId, s.PhotoPath), s.Mrn, s.AdmittedAt, s.Discharged, Los(s.AdmittedAt, s.Discharged), s.Diagnosis,
 					operated.Contains(s.ID), asg, asg?.DrgId is int d ? byId.GetValueOrDefault(d) : null);
 			}).ToList();
 
@@ -79,8 +80,9 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var t = q.Trim();
-				list = list.Where(s => s.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (s.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
-					|| (s.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Assignment?.PrincipalDx ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Drg?.Code ?? "").Contains(t, StringComparison.OrdinalIgnoreCase));
+				list = list.Where(s => (s.Drg?.Code ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (mask.Hides(s.PatientId) ? s.Mrn == t
+					: s.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (s.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
+					|| (s.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Assignment?.PrincipalDx ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)));
 			}
 			var ordered = list.OrderByDescending(s => s.DischargedAt).ToList();
 

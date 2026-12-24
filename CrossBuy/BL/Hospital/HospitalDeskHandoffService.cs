@@ -213,16 +213,20 @@ namespace CrossBuy.BL.Hospital
 						 join p0 in _db.HospitalPatients.AsNoTracking() on h.PatientId equals p0.ID into pj
 						 from p in pj.DefaultIfEmpty()
 						 select new { h, Name = (string?)p.Name, NameEn = (string?)p.NameEn, Mrn = (string?)p.Mrn };
+			// a restricted file: found by the handoff number, its detail or the exact MRN; listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				joined = joined.Where(x => x.h.HandoffNo.Contains(s) || (x.Name ?? "").Contains(s) || (x.NameEn ?? "").Contains(s) || (x.Mrn ?? "").Contains(s) || (x.h.Detail ?? "").Contains(s));
+				joined = joined.Where(x => x.h.HandoffNo.Contains(s) || (x.h.Detail ?? "").Contains(s) || (hidden.Contains(x.h.PatientId ?? 0) ? x.Mrn == s
+					: (x.Name ?? "").Contains(s) || (x.NameEn ?? "").Contains(s) || (x.Mrn ?? "").Contains(s)));
 			}
 			int total = await joined.CountAsync(ct);
 			var page1 = await joined.OrderByDescending(x => x.h.ID).Skip((page - 1) * size).Take(size).ToListAsync(ct);
 			var emp = page1.SelectMany(x => new[] { x.h.SentByEmployeeId, x.h.AcceptedByEmployeeId }).Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
 			var names = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && emp.Contains(e.ID)).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName, e.FullNameEn), ct);
-			return (page1.Select(x => new HospitalHandoffRow(x.h, x.Name, x.NameEn, x.Mrn,
+			return (page1.Select(x => new HospitalHandoffRow(x.h, x.Name == null ? null : mask.Name(x.h.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.h.PatientId, x.NameEn), x.Mrn,
 				x.h.SentByEmployeeId is int sb ? names.GetValueOrDefault(sb) : null, x.h.AcceptedByEmployeeId is int ab ? names.GetValueOrDefault(ab) : null,
 				HospitalHandoffRules.Overdue(x.h, nowUtc), (int)Math.Max(0, (nowUtc - (x.h.AcceptedAt ?? x.h.SentAt)).TotalMinutes))).ToList(), total);
 		}

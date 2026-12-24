@@ -65,8 +65,9 @@ namespace CrossBuy.BL.Hospital
 			if (done.Count == 0) return Array.Empty<HospitalCheckoutRow>();
 			var ids = done.Select(x => x.ID).ToList();
 			var closed = await ClosedAsync(ctx, ids, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the checkout queue: a restricted file keeps its number
 			return done.Where(x => !closed.Contains(x.ID))
-				.Select(x => new HospitalCheckoutRow(x.ID, x.PatientId, x.Name, x.NameEn, x.Mrn, x.Doc, x.DocEn, x.StartMinute, x.FinishedAt))
+				.Select(x => new HospitalCheckoutRow(x.ID, x.PatientId, mask.Name(x.PatientId, x.Name), mask.NameEn(x.PatientId, x.NameEn!), x.Mrn, x.Doc, x.DocEn, x.StartMinute, x.FinishedAt))
 				.OrderBy(x => x.DoneAt ?? DateTime.MaxValue).ThenBy(x => x.StartMinute).ToList();
 		}
 
