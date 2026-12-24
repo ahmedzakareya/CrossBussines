@@ -218,11 +218,24 @@ namespace CrossBuy.BL.Reporting
                 if (groupFooter != null && key != null) units.Add(("gf", null, key, groupRows));
             }
 
-            double UnitHeight(string kind) => kind switch
+            // A DETAIL ROW GROWS WITH ITS TEXT. A row's band is one fixed height, so a long line (a stay's diagnosis)
+            // wrapped and lost its second line at the row's edge. A row whose CanGrow cells need more room gets its own
+            // grown copy of the band - measured as the report header is - and is charged and drawn at that height;
+            // a row that fits keeps the designed band, so a short line never shrinks its row. A table lays out its
+            // own rows, so this is for a band of fields only.
+            var rowBands = new Dictionary<ReportRow, ReportBand>(ReferenceEqualityComparer.Instance);
+            if (detail != null && !detailIsTable && detail.Elements.Any(e => e.CanGrow))
+                foreach (var u in units)
+                    if (u.Kind == "d" && u.Row != null && !rowBands.ContainsKey(u.Row))
+                        rowBands[u.Row] = GrownRow(ctx, detail, u.Row);
+            ReportBand? DetailFor(ReportRow? r) => r != null && rowBands.TryGetValue(r, out var b) ? b : detail;
+            double RowH(ReportRow? r) => r != null && rowBands.TryGetValue(r, out var b) ? b.HeightMm : detailH;
+
+            double UnitHeight(string kind, ReportRow? row = null) => kind switch
             {
                 "gh" => groupHeader?.HeightMm ?? 0,
                 "gf" => groupFooter?.HeightMm ?? 0,
-                _ => detailH,
+                _ => RowH(row),
             };
 
             var pages = new List<List<(string Kind, ReportRow? Row, string? GroupKey, List<ReportRow>? GroupRows)>>();
@@ -241,7 +254,7 @@ namespace CrossBuy.BL.Reporting
             for (int ui = 0; ui < units.Count; ui++)
             {
                 var unit = units[ui];
-                var h = UnitHeight(unit.Kind);
+                var h = UnitHeight(unit.Kind, unit.Row);
 
                 // The header row is charged once per page, the first time a detail row lands on it.
                 if (detailIsTable && unit.Kind == "d" && !headCharged) { h += tableHeadH; headCharged = true; }
@@ -252,7 +265,7 @@ namespace CrossBuy.BL.Reporting
                 // the row after it; it is the heading that moves. On an empty page it stays whatever it costs.
                 var fit = h;
                 if (unit.Kind == "gh" && ui + 1 < units.Count && units[ui + 1].Kind == "d")
-                    fit += detailH + (detailIsTable && !headCharged ? tableHeadH : 0);
+                    fit += RowH(units[ui + 1].Row) + (detailIsTable && !headCharged ? tableHeadH : 0);
 
                 if (used + fit > contentH - repeatH && current.Count > 0)
                 {
@@ -260,7 +273,7 @@ namespace CrossBuy.BL.Reporting
                     current = new List<(string, ReportRow?, string?, List<ReportRow>?)>();
                     used = 0;
                     headCharged = false;
-                    if (detailIsTable && unit.Kind == "d") { h = UnitHeight(unit.Kind) + tableHeadH; headCharged = true; }
+                    if (detailIsTable && unit.Kind == "d") { h = UnitHeight(unit.Kind, unit.Row) + tableHeadH; headCharged = true; }
                 }
                 current.Add((unit.Kind, unit.Row, unit.GroupKey, unit.GroupRows));
                 used += h;
@@ -286,7 +299,7 @@ namespace CrossBuy.BL.Reporting
                     var moved = lastPage.GetRange(lastUnit, lastPage.Count - lastUnit);
                     lastPage.RemoveRange(lastUnit, lastPage.Count - lastUnit);
                     pages.Add(moved);
-                    used = tableHeadH + moved.Sum(u => UnitHeight(u.Kind));
+                    used = tableHeadH + moved.Sum(u => UnitHeight(u.Kind, u.Row));
                 }
             }
             if (tableTotals) used += detailH;
@@ -448,7 +461,7 @@ namespace CrossBuy.BL.Reporting
                     {
                         "gh" => groupHeader,
                         "gf" => groupFooter,
-                        _ => detail,
+                        _ => DetailFor(row),
                     };
                     if (band == null) continue;
 
@@ -540,6 +553,15 @@ namespace CrossBuy.BL.Reporting
                 sb.Append(end ? l[..^1] : l).Append(end ? '\n' : ' ');
             }
             return sb.ToString().TrimEnd();
+        }
+
+        /// One detail row's band, grown to its CanGrow text when that needs more than the designed height; otherwise the
+        /// designed band itself. A row is never cut across pages: one taller than a page prints on a page of its own.
+        internal static ReportBand GrownRow(ReportVisualRenderContext ctx, ReportBand band, ReportRow row)
+        {
+            if (!band.Elements.Any(e => e.CanGrow)) return band;
+            var grown = HeaderSlices(ctx, band, row, double.MaxValue)[0];
+            return grown.HeightMm > band.HeightMm + 0.01 ? grown : band;
         }
 
         internal static List<ReportBand> HeaderSlices(ReportVisualRenderContext ctx, ReportBand head, ReportRow? row, double pageMm)

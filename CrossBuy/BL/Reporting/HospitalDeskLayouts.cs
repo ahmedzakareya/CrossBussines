@@ -34,6 +34,8 @@ namespace CrossBuy.BL.Reporting
 		private static ReportElement Field(string key, double x, double y, double w, double h, ReportElementStyle s)
 			=> new() { Id = "d" + (++_n), Kind = ReportElementKind.Field, FieldKey = key, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
 
+		private static ReportElement Grow(ReportElement e) { e.CanGrow = true; return e; }
+
 		private static ReportElement Line(double x, double y, double w)
 			=> new() { Id = "d" + (++_n), Kind = ReportElementKind.Line, XMm = x, YMm = y, WidthMm = w, HeightMm = 0, Style = new ReportElementStyle { BorderColor = Rule, BorderWidthMm = 0.3 } };   // no border style: a style would also frame the line (the renderer draws the rule itself)
 
@@ -319,11 +321,13 @@ namespace CrossBuy.BL.Reporting
 			var detail = new ReportBand { Kind = ReportBandKind.Detail, HeightMm = hd + 0.6 };
 			detail.Elements.AddRange(new[]
 			{
-				Field("Item", 1, 0, 55, hd, S(8.5, true)),
-				Field("Code", 56, 0, 24, hd, S(8, color: Muted)),
-				Field("Value", 80, 0, 44, hd, S(8.5)),
-				Field("FlagText", 124, 0, 18, hd, S(8, color: Muted)),        // a word about the line
-				Field("AlertText", 142, 0, 18, hd, S(8, true, Alert)),        // only a flag the record itself marked
+				// the item and the value are the long texts (a stay's diagnosis, a drug with its form): they grow, and
+				// their row with them, rather than lose a second line at the row's edge
+				Grow(Field("Item", 1, 0, 70, hd, S(8.5, true))),
+				Field("Code", 71, 0, 19, hd, S(8, color: Muted)),
+				Grow(Field("Value", 90, 0, 38, hd, S(8.5))),
+				Field("FlagText", 128, 0, 16, hd, S(8, color: Muted)),        // a word about the line
+				Field("AlertText", 144, 0, 16, hd, S(8, true, Alert)),        // only a flag the record itself marked
 				Field("When", 160, 0, W - 160, hd, S(8, color: Muted, date: "yyyy-MM-dd")),
 				Line(0, hd + 0.3, W),
 			});

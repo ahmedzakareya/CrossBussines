@@ -62,7 +62,13 @@ namespace CrossBuy.Tests
 				if (n is System.Text.Json.Nodes.JsonObject o)
 				{
 					if (o.ContainsKey("Kind") && o.ContainsKey("FieldKey") || o.ContainsKey("Kind") && o.ContainsKey("XMm"))
-						foreach (var k in added) if (o.Remove(k)) removed++;
+						foreach (var k in added)
+						{
+							// an older model wrote nothing for these, and reads them back at their defaults: a cell that
+							// really grows (the summary's item and value) is a design the older model could not express
+							if (k == "CanGrow" && o[k] is System.Text.Json.Nodes.JsonValue g && g.GetValue<bool>()) continue;
+							if (o.Remove(k)) removed++;
+						}
 					foreach (var kv in o.ToList()) Strip(kv.Value);
 				}
 				else if (n is System.Text.Json.Nodes.JsonArray arr) foreach (var x in arr) Strip(x);
@@ -172,13 +178,16 @@ namespace CrossBuy.Tests
 
 		// ---- 2: a group's heading keeps with its first row ------------------------------------------------------
 
-		private static string Render(ReportDefinition d, IReadOnlyList<int> sizes)
+		private static string Render(ReportDefinition d, IReadOnlyList<int> sizes, Func<int, string>? item = null)
 		{
 			var builder = new ReportDataSetBuilder(d.Columns.ToList());
 			int line = 0;
 			for (int s = 0; s < sizes.Count; s++)
 				for (int r = 0; r < sizes[s]; r++)
-					builder.AddRow(new Dictionary<string, object?> { ["LineNo"] = ++line, ["SectionTitle"] = "Section " + (s + 1), ["Item"] = $"item {s + 1}.{r + 1}" });
+				{
+					++line;
+					builder.AddRow(new Dictionary<string, object?> { ["LineNo"] = line, ["SectionTitle"] = "Section " + (s + 1), ["Item"] = item?.Invoke(line) ?? $"item {s + 1}.{r + 1}" });
+				}
 			var shaped = new ReportDataShaper().Shape(d, builder.Build(), new ReportShapeRequest { Sorts = d.DefaultSorts }, CultureInfo.InvariantCulture);
 			Assert.True(shaped.IsValid);
 			return new ReportVisualRenderer().Render(new ReportVisualRenderContext
@@ -216,6 +225,48 @@ namespace CrossBuy.Tests
 			var r = Src("CrossBuy/BL/Reporting/ReportVisualRenderer.cs");
 			Assert.Contains("if (unit.Kind == \"gh\" && ui + 1 < units.Count && units[ui + 1].Kind == \"d\")", r);
 			Assert.Contains("if (used + fit > contentH - repeatH && current.Count > 0)", r);
+		}
+
+		// ---- 3: a long line grows its row ------------------------------------------------------------------------
+		// The stay's diagnosis wrapped to a second line and lost it at the row's fixed edge. Item and Value grow now.
+
+		private static List<(double Top, double Height)> DetailBands(string page) =>
+			Regex.Matches(page, "cbv-band cbv-band-detail\" style=\"top:([0-9.]+)mm;height:([0-9.]+)mm")
+				.Select(m => (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToList();
+
+		[Fact]
+		public void A_long_item_grows_its_row_and_a_short_one_keeps_the_designed_height()
+		{
+			var d = ChartSummary();
+			Assert.All(d.ShippedVisual!.Bands.Single(b => b.Kind == ReportBandKind.Detail).Elements.Where(e => e.FieldKey is "Item" or "Value"), e => Assert.True(e.CanGrow));
+			double designed = d.ShippedVisual!.Bands.Single(b => b.Kind == ReportBandKind.Detail).HeightMm;
+			const string Long = "احتشاء عضلة القلب الحاد مع ارتفاع ضغط الدم - قادم من الطوارئ بعد ألم في الصدر استمر ساعتين";
+			var html = Render(d, new[] { 3 }, n => n == 2 ? Long : "short");
+			var rows = DetailBands(html);
+			Assert.Equal(3, rows.Count);
+			Assert.Equal(designed, rows[0].Height, 3);
+			Assert.True(rows[1].Height > designed + 3, $"the long row is {rows[1].Height}mm, designed {designed}mm");
+			Assert.Equal(designed, rows[2].Height, 3);
+			// and the row after it starts below it, not under it
+			Assert.True(rows[2].Top >= rows[1].Top + rows[1].Height - 0.01);
+			Assert.Contains("قادم من الطوارئ بعد ألم", html);
+		}
+
+		[Fact]
+		public void Grown_rows_are_charged_by_the_page_break_so_no_row_runs_past_the_page()
+		{
+			var d = ChartSummary();
+			const string Long = "احتشاء عضلة القلب الحاد مع ارتفاع ضغط الدم - قادم من الطوارئ بعد ألم في الصدر استمر ساعتين";
+			var html = Render(d, new[] { 30, 4, 12 }, n => n % 2 == 0 ? Long : "short");
+			var pages = html.Split("<section class=\"cbv-page\">").Skip(1).ToList();
+			Assert.True(pages.Count >= 3, "the rows must run over pages for the check to mean anything");
+			double contentH = ReportPaper.ContentHeightMm(d.ShippedVisual!.Page);
+			foreach (var page in pages)
+			{
+				var rows = DetailBands(page);
+				for (int i = 1; i < rows.Count; i++) Assert.True(rows[i].Top >= rows[i - 1].Top + rows[i - 1].Height - 0.01, "rows stack without overlap");
+				Assert.All(rows, r => Assert.True(r.Top + r.Height <= contentH + 0.01, $"a row ends at {r.Top + r.Height}mm, the page holds {contentH}mm"));
+			}
 		}
 	}
 }
