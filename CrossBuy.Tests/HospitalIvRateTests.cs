@@ -15,14 +15,17 @@ namespace CrossBuy.Tests
 			decimal? vtbi = null, int? min = null) => new(rate, unit, kg, amount, concUnit, vol, vtbi, min);
 
 		[Theory]
-		[InlineData(80, "mL/h", null, null, null, null, 80)]
-		[InlineData(5, "mcg/kg/min", 70, 400, "mg", 250, 13.13)]      // dopamine: 21000 mcg/h over 1600 mcg/mL = 13.125
-		[InlineData(5, "mcg/kg/min", 70, 400000, "mcg", 250, 13.13)]  // the same strength written in mcg
-		[InlineData(10, "mg/h", null, 250, "mg", 50, 2)]               // furosemide 5 mg/mL
-		[InlineData(10, "mg/h", null, 250000, "mcg", 50, 2)]
-		[InlineData(4, "units/h", null, 50, "units", 50, 4)]           // insulin 1 unit/mL
-		public void The_pump_rate_is_worked_out_in_mL_per_hour(double rate, string unit, double? kg, double? amount, string? concUnit, double? vol, double mlh)
-			=> Assert.Equal((decimal)mlh, HospitalIvRateRules.MlH((decimal)rate, unit, (decimal?)kg, (decimal?)amount, concUnit, (decimal?)vol));
+		[InlineData("80", "mL/h", null, null, null, null, "80")]
+		[InlineData("5", "mcg/kg/min", "70", "400", "mg", "250", "13.13")]      // dopamine: 21000 mcg/h over 1600 mcg/mL = 13.125
+		[InlineData("5", "mcg/kg/min", "70", "400000", "mcg", "250", "13.13")]  // the same strength written in mcg
+		[InlineData("10", "mg/h", null, "250", "mg", "50", "2")]                // furosemide 5 mg/mL
+		[InlineData("10", "mg/h", null, "250000", "mcg", "50", "2")]
+		[InlineData("4", "units/h", null, "50", "units", "50", "4")]            // insulin 1 unit/mL
+		public void The_pump_rate_is_worked_out_in_mL_per_hour(string rate, string unit, string? kg, string? amount, string? concUnit, string? vol, string mlh)
+		{
+			static decimal? D(string? v) => v == null ? null : decimal.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+			Assert.Equal(D(mlh), HospitalIvRateRules.MlH(D(rate), unit, D(kg), D(amount), concUnit, D(vol)));
+		}
 
 		[Fact]
 		public void A_rate_that_misses_what_it_needs_works_out_at_nothing()
