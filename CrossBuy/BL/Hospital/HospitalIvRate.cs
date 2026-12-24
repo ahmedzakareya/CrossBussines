@@ -111,6 +111,10 @@ namespace CrossBuy.BL.Hospital
 			o.RateMlH is decimal r ? (r, false) : (HospitalPumpProgramRules.RateOf(o.Dose), true);
 
 		/// "5 mcg/kg/min = 13.13 mL/h", or "80 mL/h" (null: no structured rate).
+		/// The dose rate the doctor wrote, when it is not already in mL/h ("2 mg/h"), so a pump screen shows it beside the mL/h the pump runs.
+		public static string? DoseRate(HospitalMedOrder o) =>
+			o.RateValue is not decimal r || o.RateUnit is null || o.RateUnit == HospitalIvRateUnit.MlH ? null : N(r) + " " + o.RateUnit;
+
 		public static string? Describe(HospitalMedOrder o) =>
 			o.RateMlH is not decimal m || o.RateValue is not decimal r || o.RateUnit is null ? null
 			: o.RateUnit == HospitalIvRateUnit.MlH ? N(m) + " mL/h" : N(r) + " " + o.RateUnit + " = " + N(m) + " mL/h";

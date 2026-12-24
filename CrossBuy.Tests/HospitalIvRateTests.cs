@@ -85,6 +85,10 @@ namespace CrossBuy.Tests
 			Assert.Equal("5 mcg/kg/min = 13.13 mL/h", HospitalIvRateRules.Describe(structured));
 			Assert.Equal("80 mL/h", HospitalIvRateRules.Describe(new HospitalMedOrder { RateValue = 80, RateUnit = HospitalIvRateUnit.MlH, RateMlH = 80 }));
 			Assert.Null(HospitalIvRateRules.Describe(older));
+			// the dose rate a pump screen shows beside its mL/h: none for an mL/h order or an older one
+			Assert.Equal("5 mcg/kg/min", HospitalIvRateRules.DoseRate(structured));
+			Assert.Null(HospitalIvRateRules.DoseRate(new HospitalMedOrder { RateValue = 80, RateUnit = HospitalIvRateUnit.MlH, RateMlH = 80 }));
+			Assert.Null(HospitalIvRateRules.DoseRate(older));
 		}
 
 		[Fact]

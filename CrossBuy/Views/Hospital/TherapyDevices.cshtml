@@ -114,7 +114,7 @@
                                             <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
                                         <td class="fs-7"><div class="d-flex flex-wrap gap-1">
                                             <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@g.Drug</bdi>@if (!string.IsNullOrEmpty(g.Dose)) {<bdi class="hp-num ms-1">@g.Dose</bdi>}</span>
-                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@(row.DoseRate == null ? "" : row.DoseRate + " = ")@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
                                             @if (g.VtbiMl is decimal gv) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@gv.ToString("0.##", inv) mL</bdi></span>}
                                         </div></td>
                                         <td><span class="badge badge-light-@PTone(g.Status) fs-7 fw-bold">@T["pps:" + g.Status]</span></td>
@@ -248,10 +248,10 @@
                 sent: @Json.Serialize(T["The pump took the programme"].Value), none: @Json.Serialize(T["This patient has no active intravenous order"].Value), first: @Json.Serialize(T["Choose the pump first"].Value),
                 choose: @Json.Serialize(T["Choose…"].Value), orders: @Json.Serialize(Url.Action("PumpOrders")), send: @Json.Serialize(Url.Action("PumpProgram")) };
             var FIELD = { 'Choose the pump': 'device', 'This pump has not reported from a patient\'s bed in the last 24 hours': 'device', 'Choose the medication order': 'orderId',
-                'The order is not an active intravenous order of this patient': 'orderId', 'The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)': 'orderId',
+                'The order is not an active intravenous order of this patient': 'orderId', [@Json.Serialize(HospitalPumpProgramRules.NoRate)]: 'orderId',
                 "The order's rate is above 0 and at most 999 mL/h": 'orderId', 'A verbal order goes to a pump only after the doctor signs it': 'orderId', 'An as-needed order does not go to a pump': 'orderId' };
             var rateBox = f.querySelector('[data-pump-rate]'), rates = {}, extra = {}, asked = 0;
-            function showRate() { var r = rates[ord.value], x = extra[ord.value] || {}; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h';
+            function showRate() { var r = rates[ord.value], x = extra[ord.value] || {}; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : (x.doseRate ? x.doseRate + ' = ' : '') + r + ' mL/h';
                 f.querySelector('[data-pump-rate-old]').classList.toggle('d-none', !x.fromText);
                 f.querySelector('[data-pump-rate-vtbi]').classList.toggle('d-none', x.vtbi == null); f.querySelector('[data-pump-rate-vtbi-value]').textContent = x.vtbi == null ? '' : x.vtbi + ' mL'; }
             ord.addEventListener('change', showRate);
@@ -267,7 +267,7 @@
                     var list = (res && res.orders) || []; ord.appendChild(opt('', list.length ? W.choose : W.none));
                     list.forEach(function (x) {
                         var el = opt(x.id, iso(x.drug) + (x.dose ? ' ' + iso(x.dose) : '') + (x.why ? ' — ' + x.why : ''));
-                        if (x.why) el.disabled = true; else { rates[x.id] = x.rateMlH; extra[x.id] = { fromText: x.fromText, vtbi: x.vtbi }; }
+                        if (x.why) el.disabled = true; else { rates[x.id] = x.rateMlH; extra[x.id] = { fromText: x.fromText, vtbi: x.vtbi, doseRate: x.doseRate }; }
                         ord.appendChild(el);
                     });
                 });

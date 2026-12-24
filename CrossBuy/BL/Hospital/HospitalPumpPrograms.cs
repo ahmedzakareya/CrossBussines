@@ -28,8 +28,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalPumpChoice(string Device, int AdmissionId, int PatientId, string? Bed, string Patient, string? PatientEn, string Mrn, string? Drug, decimal? RateMlH, DateTime At);
 	/// An intravenous order of the patient, its rate as the doctor wrote it, and why it cannot go to a pump (null: it can).
 	/// FromText (SQL-148): the rate was read from the order's text - an order written before infusions carried their rate as numbers.
-	public sealed record HospitalPumpOrderChoice(int Id, string Drug, string Dose, decimal? RateMlH, string? Why, bool FromText = false, decimal? VtbiMl = null);
-	public sealed record HospitalPumpProgramRow(HospitalPumpProgram Program, string? Patient, string? PatientEn, string? Mrn, string? SentBy);
+	public sealed record HospitalPumpOrderChoice(int Id, string Drug, string Dose, decimal? RateMlH, string? Why, bool FromText = false, decimal? VtbiMl = null, string? DoseRate = null);
+	public sealed record HospitalPumpProgramRow(HospitalPumpProgram Program, string? Patient, string? PatientEn, string? Mrn, string? SentBy, string? DoseRate = null);
 	/// Mismatches: every programme the pump's reading contradicted, shown above the list until none is left.
 	public sealed record HospitalPumpProgramPage(bool Ready, IReadOnlyList<HospitalPumpProgramRow> Rows, int Total, int Mismatches);
 
@@ -197,7 +197,7 @@ namespace CrossBuy.BL.Hospital
 			(await _db.Set<HospitalMedOrder>().AsNoTracking()
 				.Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId && o.Status == HospitalMedOrderStatus.Active && o.Route == HospitalMedRoute.Intravenous)
 				.OrderBy(o => o.Drug).ToListAsync(ct))
-				.Select(o => { var (rate, fromText) = HospitalIvRateRules.PumpRate(o); return new HospitalPumpOrderChoice(o.ID, o.Drug, o.Dose, rate, HospitalPumpProgramRules.OrderRefusal(o), fromText && rate != null, o.VtbiMl); }).ToList();
+				.Select(o => { var (rate, fromText) = HospitalIvRateRules.PumpRate(o); return new HospitalPumpOrderChoice(o.ID, o.Drug, o.Dose, rate, HospitalPumpProgramRules.OrderRefusal(o), fromText && rate != null, o.VtbiMl, HospitalIvRateRules.DoseRate(o)); }).ToList();
 
 		public async Task<HospitalPumpProgramPage> ListAsync(BusinessContext ctx, string? q, string? status, int page, int size, CancellationToken ct = default)
 		{
@@ -221,8 +221,12 @@ namespace CrossBuy.BL.Hospital
 				var eids = rows.Select(r => r.x.SentByEmployeeId).OfType<int>().Distinct().ToList();
 				var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 					.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
+				// SQL-148: the dose rate the doctor wrote ("2 mg/h"), read from each programme's order
+				var oids = rows.Select(r => r.x.OrderId).Distinct().ToList();
+				var doseRates = (await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => oids.Contains(o.ID) && o.CompanyId == ctx.CompanyId).ToListAsync(ct))
+					.ToDictionary(o => o.ID, HospitalIvRateRules.DoseRate);
 				return new(true, rows.Select(r => new HospitalPumpProgramRow(r.x, r.p?.Name, r.p?.NameEn, r.p?.Mrn,
-					r.x.SentByEmployeeId is int sb && people.TryGetValue(sb, out var n) ? n : null)).ToList(), total, mismatches);
+					r.x.SentByEmployeeId is int sb && people.TryGetValue(sb, out var n) ? n : null, doseRates.GetValueOrDefault(r.x.OrderId))).ToList(), total, mismatches);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException e) when (Missing(e)) { _db.ChangeTracker.Clear(); return new(false, Array.Empty<HospitalPumpProgramRow>(), 0, 0); }
 		}
