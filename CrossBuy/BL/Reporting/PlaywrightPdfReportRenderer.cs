@@ -84,6 +84,9 @@ namespace CrossBuy.BL.Reporting
                 Assets = context.Assets,
                 RoleImages = context.RoleImages,
                 SubReports = context.SubReports,
+                // sg31: forwarded like SubReports, or a designed report's comparison card printed "no comparison" in the PDF
+                // while the preview and the print page showed the change against the previous period.
+                Comparison = context.Comparison,
             };
 
             var html = _html.BuildPrintDocument(printContext);
