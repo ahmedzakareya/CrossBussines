@@ -7,6 +7,10 @@
     // ar 2026-12-24: one set of units on the infusion card - a rate line's units in the reader's language, longest first
     static readonly System.Text.RegularExpressions.Regex IvUnitRx = new(@"mcg/kg/min|units/h|mg/h|mL/h|\bmL\b");
     string IvUnits(string text) => IvUnitRx.Replace(text, m => T["ivunit:" + m.Value].Value);
+    // .hp-num forces left to right: an Arabic «125 مل/ساعة» reads right to left, the number first
+    static bool IvAr => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string IvCls => IvAr ? "" : "hp-num";
+    string IvDir => IvAr ? "rtl" : "ltr";
 }
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
@@ -228,7 +232,7 @@
                                                             <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route]@if (o.AsNeeded) {<span> · @T["As needed"]</span>} else if (inf == null) {<span> · <bdi class="hp-num" dir="ltr">@o.Hours</bdi></span>}</span>
                                                             @* SQL-148: a continuous infusion's rate as ordered, and what the pump runs *@
                                                             @if (HospitalIvRateRules.Describe(o) is string ivRate)
-                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="hp-num" dir="auto">@IvUnits(ivRate)</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="hp-num" dir="auto">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @T["ivunit:mL"]</bdi></span>}@if (o.DurationMin is int dm) {<span> · <bdi class="hp-num">@T["infdur:{0}", dm]</bdi></span>}</span>}
+                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="@IvCls" dir="@IvDir">@IvUnits(ivRate)</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="@IvCls" dir="@IvDir">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @T["ivunit:mL"]</bdi></span>}@if (o.DurationMin is int dm) {<span> · <bdi class="@IvCls" dir="@IvDir">@T["infdur:{0}", dm]</bdi></span>}</span>}
                                                             @* SQL-148: a continuous infusion runs - where it stands, never a «next dose» *@
                                                             @if (inf != null)
                                                             {
@@ -532,7 +536,7 @@
                     <div class="col-md-4" data-iv-strength><label class="form-label required">@T["In (mL)"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="concVolumeMl" data-iv="concVolumeMl" /></div>
                     <div class="col-md-6"><label class="form-label">@T["Volume to be infused (mL)"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="vtbiMl" data-iv="vtbiMl" /></div>
                     <div class="col-md-6"><label class="form-label">@T["Duration (minutes)"]</label><input type="number" step="1" min="1" class="form-control form-control-solid hp-num" dir="ltr" data-k="durationMin" data-iv="durationMin" /></div>
-                    <div class="col-12"><div class="rounded border border-dashed border-gray-300 p-3"><span class="text-gray-600 fs-7">@T["The pump runs"]</span> <bdi class="fw-bold text-primary fs-5 hp-num" dir="auto" data-iv-mlh>—</bdi>
+                    <div class="col-12"><div class="rounded border border-dashed border-gray-300 p-3"><span class="text-gray-600 fs-7">@T["The pump runs"]</span> <bdi class="fw-bold text-primary fs-5 @IvCls" dir="@IvDir" data-iv-mlh>—</bdi>
                         <div class="text-muted fs-8">@T["Worked out again by the system when the order is saved."]</div></div></div>
                 </div></div>
                 <div class="col-md-6"><div class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="asNeeded" /><label class="form-check-label">@T["As needed (PRN)"]</label></div></div>
