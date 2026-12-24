@@ -12923,4 +12923,25 @@
   <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
     <value>الأمر بلا معدّل تسريب: يكتبه الطبيب تسريبًا مستمرًا بمعدّله ووحدته</value>
   </data>
+  <data name="Add an item to the medicines list" xml:space="preserve">
+    <value>إضافة صنف إلى قائمة الأدوية</value>
+  </data>
+  <data name="An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are." xml:space="preserve">
+    <value>صنف من المخزون ليس في القائمة بعدُ، كمحلول وريدي. وتبقى مجموعة تسعيره واستعمالاته الأخرى كما هي.</value>
+  </data>
+  <data name="Search the inventory by code or name" xml:space="preserve">
+    <value>ابحث في المخزون بالرمز أو الاسم</value>
+  </data>
+  <data name="Type at least two letters" xml:space="preserve">
+    <value>اكتب حرفين على الأقل</value>
+  </data>
+  <data name="No item found that is not on the list already" xml:space="preserve">
+    <value>لا يوجد صنف بهذا البحث خارج القائمة</value>
+  </data>
+  <data name="Choose the item to add" xml:space="preserve">
+    <value>اختر الصنف الذي تضيفه</value>
+  </data>
+  <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
+    <value>سيُضاف {0} إلى قائمة الأدوية، وتبقى مجموعة تسعيره واستعمالاته الأخرى (كغسيل الكلى) كما هي. هل تتابع؟</value>
+  </data>
 </root>

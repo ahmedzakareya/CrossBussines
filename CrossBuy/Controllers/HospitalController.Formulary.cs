@@ -41,6 +41,18 @@ namespace CrossBuy.Controllers
 			return PartialView("_FormularyRows", rows);
 		}
 
+		/// The inventory items not on the medicines list yet, for the pharmacist to add one (an IV fluid, say).
+		[HttpGet("Pharmacy/Formulary/Candidates")]
+		[HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("the inventory item search")]
+		public async Task<IActionResult> FormularyCandidates(string? q, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var rows = await DrugMaster.CandidatesAsync(ctx, q, ct);
+			return Json(new { ok = true, items = rows.Select(r => new { id = r.Id, code = r.Code, name = DisplayName.Of(r.Name, r.NameEn), category = r.Category == null ? null : DisplayName.Of(r.Category, r.CategoryEn) }) });
+		}
+
 		[HttpPost("Pharmacy/Formulary"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
 		public async Task<IActionResult> FormularySave([FromBody] HospitalDrugInput input, CancellationToken ct = default)
 		{

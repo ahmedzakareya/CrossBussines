@@ -68,6 +68,40 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 	public sealed record HospitalPharmacyStats(int Waiting, int? AvgDispenseMinutes, int NearExpiry, int BelowReorder, int NearExpiryDays,
 		int Late = 0, int Interventions = 0, int? AcceptedPct = null);
 
+	/// A medicine of the hospital, as every drug list shows it.
+	public sealed record HospitalMedicineItem(int Id, string Code, string Name, string NameEn, decimal? Price);
+
+	/// The one definition of a hospital medicine. H272: an item whose catalogue kind is Medicine (its own enrolment wins
+	/// over its category's). And an item the pharmacy gave a drug record on the formulary: an IV fluid kept with the
+	/// dialysis supplies becomes orderable that way, while its kind - its price group - stays as it is.
+	public static class HospitalMedicines
+	{
+		public static bool IsMedicine(string? categoryKind, string? ownKind, bool hasDrugRecord) =>
+			hasDrugRecord || HospitalCatalogRules.KindOf(categoryKind, ownKind) == HospitalPriceGroups.Medicine;
+
+		/// Whether the pharmacy may write a drug record for an item: one on the list already, or an active item of the
+		/// company the pharmacist chose to add to the list.
+		public static bool MayDescribe(bool onList, bool addToList, bool activeItemOfCompany) => onList || (addToList && activeItemOfCompany);
+
+		/// The company's active medicines, by name; only those of <paramref name="only"/> when it is given.
+		public static async Task<List<HospitalMedicineItem>> ListAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int>? only, CancellationToken ct)
+		{
+			var cats = await db.HospitalItemCategories.AsNoTracking().Where(c => c.CompanyId == companyId).ToDictionaryAsync(c => c.ItemCategoryId, c => c.Kind, ct);
+			Dictionary<int, string> own;
+			try { own = await db.Set<HospitalCatalogItem>().AsNoTracking().Where(c => c.CompanyId == companyId).ToDictionaryAsync(c => c.ItemId, c => c.Kind, ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { own = new(); }
+			HashSet<int> described;
+			try { described = (await db.Set<HospitalDrug>().AsNoTracking().Where(d => d.CompanyId == companyId).Select(d => d.ItemId).ToListAsync(ct)).ToHashSet(); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { described = new(); }
+			var catIds = cats.Keys.ToList(); var ownIds = own.Keys.ToList(); var drugIds = described.ToList();
+			var q = db.Items.AsNoTracking().Where(i => i.CompanyID == companyId && i.IsActive && (catIds.Contains(i.ItemCategoryId) || ownIds.Contains(i.ID) || drugIds.Contains(i.ID)));
+			if (only != null) { var o = only.ToList(); q = q.Where(i => o.Contains(i.ID)); }
+			var items = await q.OrderBy(i => i.Name).Select(i => new { i.ID, i.ItemCode, i.Name, i.NameEn, i.SalesPrice, i.ItemCategoryId }).ToListAsync(ct);
+			return items.Where(i => IsMedicine(cats.GetValueOrDefault(i.ItemCategoryId), own.GetValueOrDefault(i.ID), described.Contains(i.ID)))
+				.Select(i => new HospitalMedicineItem(i.ID, i.ItemCode, i.Name, i.NameEn ?? i.Name, i.SalesPrice)).ToList();
+		}
+	}
+
 	public sealed class HospitalPharmacyService
 	{
 		public const string MovementSource = "HospitalDispense";
@@ -338,18 +372,8 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 		/// H272: what a doctor prescribes or orders as a medicine - the dispensed items whose kind is Medicine (an item's own
 		/// enrolment wins over its category's, as on the catalogue). The owner saw gloves, mesh and surgical kits in the
 		/// prescription's drug list: FormularyAsync is every mapped item (a recall needs the consumables too).
-		public async Task<IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>> MedicinesAsync(BusinessContext ctx, CancellationToken ct = default)
-		{
-			var cats = await _db.HospitalItemCategories.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId).ToDictionaryAsync(c => c.ItemCategoryId, c => c.Kind, ct);
-			Dictionary<int, string> own;
-			try { own = await _db.Set<HospitalCatalogItem>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId).ToDictionaryAsync(c => c.ItemId, c => c.Kind, ct); }
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { own = new(); }
-			var catIds = cats.Keys.ToList(); var ownIds = own.Keys.ToList();
-			var items = await _db.Items.AsNoTracking().Where(i => i.CompanyID == ctx.CompanyId && i.IsActive && (catIds.Contains(i.ItemCategoryId) || ownIds.Contains(i.ID)))
-				.OrderBy(i => i.Name).Select(i => new { i.ID, i.ItemCode, i.Name, i.NameEn, i.SalesPrice, i.ItemCategoryId }).ToListAsync(ct);
-			return items.Where(i => HospitalCatalogRules.KindOf(cats.TryGetValue(i.ItemCategoryId, out var ck) ? ck : null, own.TryGetValue(i.ID, out var ok) ? ok : null) == HospitalPriceGroups.Medicine)
-				.Select(i => (i.ID, i.ItemCode, i.Name, i.NameEn ?? i.Name, i.SalesPrice)).ToList();
-		}
+		public async Task<IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>> MedicinesAsync(BusinessContext ctx, CancellationToken ct = default) =>
+			(await HospitalMedicines.ListAsync(_db, ctx.CompanyId, null, ct)).Select(m => (m.Id, m.Code, m.Name, m.NameEn, m.Price)).ToList();
 
 		// ====================================================================================
 		// REVIEW AND DISPENSE

@@ -55,11 +55,8 @@ namespace CrossBuy.BL.Hospital
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
 
 		/// The pharmacy's medicines: the active items of the categories mapped to the hospital (the formulary).
-		private async Task<List<int>> MedicinesAsync(BusinessContext ctx, CancellationToken ct)
-		{
-			var cats = await _db.HospitalItemCategories.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId).Select(c => c.ItemCategoryId).ToListAsync(ct);
-			return await _db.Items.AsNoTracking().Where(i => i.CompanyID == ctx.CompanyId && i.IsActive && cats.Contains(i.ItemCategoryId)).Select(i => i.ID).ToListAsync(ct);
-		}
+		private async Task<List<int>> MedicinesAsync(BusinessContext ctx, CancellationToken ct) =>
+			(await HospitalMedicines.ListAsync(_db, ctx.CompanyId, null, ct)).Select(m => m.Id).ToList();
 
 		/// Every drug the regimens name, with its stock link (or none yet).
 		public async Task<(IReadOnlyList<HospitalChemoDrugLinkRow> Rows, bool Ready)> LinksAsync(BusinessContext ctx, CancellationToken ct = default)

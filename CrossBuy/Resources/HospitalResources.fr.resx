@@ -12750,4 +12750,25 @@
   <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
     <value>La prescription n'a pas de débit : le médecin la prescrit en perfusion continue, avec son débit et son unité</value>
   </data>
+  <data name="Add an item to the medicines list" xml:space="preserve">
+    <value>Ajouter un article à la liste des médicaments</value>
+  </data>
+  <data name="An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are." xml:space="preserve">
+    <value>Un article du stock qui n'est pas encore sur la liste, comme un soluté. Son groupe de prix et ses autres usages restent inchangés.</value>
+  </data>
+  <data name="Search the inventory by code or name" xml:space="preserve">
+    <value>Rechercher dans le stock par code ou nom</value>
+  </data>
+  <data name="Type at least two letters" xml:space="preserve">
+    <value>Saisissez au moins deux lettres</value>
+  </data>
+  <data name="No item found that is not on the list already" xml:space="preserve">
+    <value>Aucun article trouvé hors de la liste</value>
+  </data>
+  <data name="Choose the item to add" xml:space="preserve">
+    <value>Choisissez l'article à ajouter</value>
+  </data>
+  <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
+    <value>{0} rejoint la liste des médicaments. Son groupe de prix et ses autres usages (comme la dialyse) restent inchangés. Continuer ?</value>
+  </data>
 </root>

@@ -28,6 +28,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalDrugInput
 	{
 		public int ItemId { get; set; }
+		/// The pharmacist adds an item not on the medicines list yet (an IV fluid kept with the dialysis supplies, say).
+		public bool AddToList { get; set; }
 		public string? GenericName { get; set; }
 		public string? GenericNameEn { get; set; }
 		public string? TallMan { get; set; }
@@ -169,20 +171,37 @@ namespace CrossBuy.BL.Hospital
 
 		public HospitalDrugMasterService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
 
-		/// The medicines: items in the categories mapped as medicines, plus any item that already carries a drug record.
+		/// The medicines, as every drug list has them (HospitalMedicines): the catalogue's medicines, plus any item that
+		/// carries a drug record.
 		private async Task<List<HospitalDrugRow>> RowsAsync(BusinessContext ctx, CancellationToken ct)
 		{
-			var cats = await _db.HospitalItemCategories.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.Kind == HospitalPriceGroups.Medicine).Select(c => c.ItemCategoryId).ToListAsync(ct);
 			var drugs = await _db.Set<HospitalDrug>().AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId).ToDictionaryAsync(d => d.ItemId, ct);
-			var described = drugs.Keys.ToList();
-			var items = await _db.Items.AsNoTracking().Where(i => i.CompanyID == ctx.CompanyId && i.IsActive && (cats.Contains(i.ItemCategoryId) || described.Contains(i.ID)))
-				.Select(i => new { i.ID, i.ItemCode, i.Name, i.NameEn, i.SalesPrice }).ToListAsync(ct);
+			var items = (await HospitalMedicines.ListAsync(_db, ctx.CompanyId, null, ct)).Select(i => new { ID = i.Id, ItemCode = i.Code, i.Name, i.NameEn, SalesPrice = i.Price }).ToList();
 			var controlled = (await _db.Set<HospitalControlledItem>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId).Select(c => c.ItemId).ToListAsync(ct)).ToHashSet();
 			return items.Select(i =>
 			{
 				var d = drugs.GetValueOrDefault(i.ID);
 				return new HospitalDrugRow(i.ID, i.ItemCode, i.Name, i.NameEn, d, controlled.Contains(i.ID) || d?.ControlledSchedule != null, HospitalDrugRules.Missing(d), i.SalesPrice);
 			}).ToList();
+		}
+
+		public const int CandidateLimit = 20;
+
+		/// The company's active inventory items that are not on the medicines list, by code or name, for the pharmacist to add.
+		public async Task<IReadOnlyList<(int Id, string Code, string Name, string? NameEn, string? Category, string? CategoryEn)>> CandidatesAsync(BusinessContext ctx, string? q, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct)) return Array.Empty<(int, string, string, string?, string?, string?)>();
+			var t = q?.Trim();
+			if (t == null || t.Length < 2) return Array.Empty<(int, string, string, string?, string?, string?)>();
+			var listed = (await HospitalMedicines.ListAsync(_db, ctx.CompanyId, null, ct)).Select(m => m.Id).ToList();
+			var rows = await (from i in _db.Items.AsNoTracking()
+							  join c0 in _db.ItemCategories.AsNoTracking() on i.ItemCategoryId equals c0.ID into cc
+							  from c in cc.DefaultIfEmpty()
+							  where i.CompanyID == ctx.CompanyId && i.IsActive && !listed.Contains(i.ID)
+									&& (i.ItemCode.Contains(t) || i.Name.Contains(t) || (i.NameEn != null && i.NameEn.Contains(t)))
+							  orderby i.Name
+							  select new { i.ID, i.ItemCode, i.Name, i.NameEn, Cat = c == null ? null : c.Name, CatEn = c == null ? null : c.NameEn }).Take(CandidateLimit).ToListAsync(ct);
+			return rows.Select(r => (r.ID, r.ItemCode, r.Name, r.NameEn, r.Cat, r.CatEn)).ToList();
 		}
 
 		public async Task<HospitalFormularyStats> StatsAsync(BusinessContext ctx, CancellationToken ct = default)
@@ -222,7 +241,10 @@ namespace CrossBuy.BL.Hospital
 			if (input == null) return HospitalResult.Fail("not_found");
 			var refusal = HospitalDrugRules.Validate(input);
 			if (refusal != null) return refusal;
-			if (!(await RowsAsync(ctx, ct)).Any(r => r.ItemId == input.ItemId)) return HospitalResult.Fail("not_found");   // only a medicine of this company
+			// only a medicine of this company - or an active item of it the pharmacist adds to the list (its price group stays)
+			bool onList = (await RowsAsync(ctx, ct)).Any(r => r.ItemId == input.ItemId);
+			bool ownItem = !onList && input.AddToList && await _db.Items.AsNoTracking().AnyAsync(i => i.ID == input.ItemId && i.CompanyID == ctx.CompanyId && i.IsActive, ct);
+			if (!HospitalMedicines.MayDescribe(onList, input.AddToList, ownItem)) return HospitalResult.Fail("not_found");
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var d = await _db.Set<HospitalDrug>().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.ItemId == input.ItemId, ct);

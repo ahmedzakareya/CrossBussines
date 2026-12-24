@@ -12774,4 +12774,25 @@
   <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
     <value>The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit</value>
   </data>
+  <data name="Add an item to the medicines list" xml:space="preserve">
+    <value>Add an item to the medicines list</value>
+  </data>
+  <data name="An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are." xml:space="preserve">
+    <value>An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are.</value>
+  </data>
+  <data name="Search the inventory by code or name" xml:space="preserve">
+    <value>Search the inventory by code or name</value>
+  </data>
+  <data name="Type at least two letters" xml:space="preserve">
+    <value>Type at least two letters</value>
+  </data>
+  <data name="No item found that is not on the list already" xml:space="preserve">
+    <value>No item found that is not on the list already</value>
+  </data>
+  <data name="Choose the item to add" xml:space="preserve">
+    <value>Choose the item to add</value>
+  </data>
+  <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
+    <value>{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?</value>
+  </data>
 </root>

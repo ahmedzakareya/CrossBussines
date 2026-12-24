@@ -360,10 +360,9 @@ namespace CrossBuy.BL.Hospital
 			var unknown = codes.FirstOrDefault(c => !catalogue.ContainsKey(c));
 			if (unknown != null) return HospitalResult.Fail("Unknown diagnosis code: {0}", unknown);
 			var lines = input.Prescription.Where(r => !string.IsNullOrWhiteSpace(r.Drug)).ToList();
-			// H10: a picked item must be one the pharmacy dispenses (a mapped category of this company); otherwise the line stays free text.
+			// H10: a picked item must be one of the hospital's medicines (the list the prescription offers); otherwise the line stays free text.
 			var picked = lines.Where(r => r.ItemId != null).Select(r => r.ItemId!.Value).Distinct().ToList();
-			var mapped = await _db.HospitalItemCategories.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId).Select(c => c.ItemCategoryId).ToListAsync(ct);
-			var formulary = (await _db.Items.AsNoTracking().Where(i => i.CompanyID == ctx.CompanyId && i.IsActive && picked.Contains(i.ID) && mapped.Contains(i.ItemCategoryId)).Select(i => i.ID).ToListAsync(ct)).ToHashSet();
+			var formulary = (await HospitalMedicines.ListAsync(_db, ctx.CompanyId, picked, ct)).Select(m => m.Id).ToHashSet();
 			var orderIds = input.OrderServiceIds.Distinct().ToList();
 			var orderable = HospitalServiceCategories.Orderable.ToList();
 			var ordered = await _db.HospitalServices.AsNoTracking()

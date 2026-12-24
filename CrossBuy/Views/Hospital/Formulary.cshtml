@@ -42,6 +42,7 @@
             <a href="@Url.Action("Pharmacy")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-capsule fs-4"></i>@T["Dispensing queue"]</a>
             <a href="@Url.Action("PharmacyStock")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-package fs-4"></i>@T["Pharmacy stock"]</a>
             <a href="@Url.Action("DrugSafety")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Drug interactions & doses"]</a>
+            @if (ViewBag.CanPharmacy == true) {<button type="button" class="btn btn-sm btn-primary" data-drug-add><i class="ki-outline ki-plus fs-4"></i>@T["Add an item to the medicines list"]</button>}
         </div>
     </div></div>
 
@@ -104,6 +105,22 @@
 
 @if (canEdit)
 {
+    @if (ViewBag.CanPharmacy == true)
+    {
+    @* the saline gap: an inventory item not on the medicines list (an IV fluid kept with the dialysis supplies) joins it
+       with a drug record; its price group and its other uses stay as they are *@
+    <div class="modal fade" id="addDrugModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="mb-8 text-center"><h1 class="mb-2">@T["Add an item to the medicines list"]</h1>
+                <div class="text-muted fw-semibold fs-6">@T["An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are."]</div></div>
+            <div class="d-flex gap-2"><div class="flex-grow-1"><input type="text" class="form-control form-control-solid" data-add-q placeholder="@T["Search the inventory by code or name"]" /></div>
+                <button type="button" class="btn btn-light-primary" data-add-search><i class="ki-outline ki-magnifier fs-4"></i>@T["Search"]</button></div>
+            <div class="mt-5 mh-300px scroll-y" data-add-list></div>
+            <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-add-go>@T["Add to the list"]</button></div>
+        </div>
+    </div></div></div>
+    }
     <div class="modal fade" id="drugModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
@@ -165,7 +182,7 @@
             window.addEventListener('hashchange', function () { if (fromHash()) list.reload(); });
 
             var mEl = document.getElementById('drugModal'); if (!mEl) return;
-            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null, adding = false;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Save the record of the medicine {0}?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // the reason under the control it concerns (the owner's rule), never a toast; a reason of no field goes under Save
@@ -189,7 +206,7 @@
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-drug-edit],[data-drug-save]'); if (!t) return;
                 if (t.hasAttribute('data-drug-save')) {
-                    var body = { itemId: editing };
+                    var body = { itemId: editing, addToList: adding };
                     mEl.querySelectorAll('[data-m]').forEach(function (i) { var k = i.getAttribute('data-m');
                         body[k] = i.type === 'checkbox' ? i.checked : i.multiple ? Array.prototype.filter.call(i.options, function (o) { return o.selected; }).map(function (o) { return o.value; })
                             : i.type === 'number' ? (i.value === '' ? null : Number(i.value)) : (i.value.trim() || null); });
@@ -199,11 +216,54 @@
                             toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mEl).hide(); list.reload(); }); });
                     return;
                 }
-                var d = JSON.parse(t.getAttribute('data-row')); editing = d.itemId;
+                var d = JSON.parse(t.getAttribute('data-row')); editing = d.itemId; adding = false;
                 mEl.querySelector('[data-title]').textContent = d.title;
                 fill(d);
                 bootstrap.Modal.getOrCreateInstance(mEl).show();
             });
+
+            // the saline gap: find an inventory item not on the list, confirm, then describe it in the same drug record
+            var aEl = document.getElementById('addDrugModal');
+            if (aEl) {
+                var A = { short: @Json.Serialize(T["Type at least two letters"].Value), none: @Json.Serialize(T["No item found that is not on the list already"].Value),
+                    pick: @Json.Serialize(T["Choose the item to add"].Value), ask: @Json.Serialize(T["{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?"].Value),
+                    url: @Json.Serialize(Url.Action("FormularyCandidates")), failed: W.failed };
+                var qEl = aEl.querySelector('[data-add-q]'), listEl = aEl.querySelector('[data-add-list]');
+                function aErr(at, msg) { aEl.querySelectorAll('[data-add-err]').forEach(function (x) { x.remove(); }); if (!msg) return;
+                    var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-add-err', ''); d.textContent = msg; at.after(d); }
+                function search() {
+                    var q = qEl.value.trim(); aErr(qEl.parentNode.parentNode, null); listEl.innerHTML = '';
+                    if (q.length < 2) { aErr(qEl.parentNode.parentNode, A.short); return; }
+                    fetch(A.url + '?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) {
+                        var items = (res && res.items) || [];
+                        if (!items.length) { aErr(qEl.parentNode.parentNode, A.none); return; }
+                        items.forEach(function (x) {
+                            var l = document.createElement('label'); l.className = 'd-flex align-items-center gap-3 p-3 border border-dashed border-gray-300 rounded mb-2 cursor-pointer';
+                            var r = document.createElement('input'); r.type = 'radio'; r.name = 'add-item'; r.value = x.id; r.className = 'form-check-input m-0'; r.setAttribute('data-name', x.name); r.setAttribute('data-code', x.code);
+                            var s = document.createElement('div'); s.className = 'd-flex flex-column';
+                            var n = document.createElement('span'); n.className = 'fw-bold text-gray-800'; n.textContent = x.name;
+                            var c = document.createElement('span'); c.className = 'text-muted fs-7'; c.textContent = x.code + (x.category ? ' · ' + x.category : '');
+                            s.appendChild(n); s.appendChild(c); l.appendChild(r); l.appendChild(s); listEl.appendChild(l);
+                        });
+                    }).catch(function () { aErr(qEl.parentNode.parentNode, A.failed); });
+                }
+                document.querySelector('[data-drug-add]').addEventListener('click', function () { qEl.value = ''; listEl.innerHTML = ''; aErr(qEl, null); bootstrap.Modal.getOrCreateInstance(aEl).show(); });
+                aEl.querySelector('[data-add-search]').addEventListener('click', search);
+                qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+                aEl.querySelector('[data-add-go]').addEventListener('click', function () {
+                    var r = listEl.querySelector('input[name=add-item]:checked');
+                    if (!r) { aErr(listEl.childElementCount ? listEl : qEl.parentNode.parentNode, A.pick); return; }
+                    var title = r.getAttribute('data-name') + ' · ' + r.getAttribute('data-code');
+                    cbConfirm(A.ask.replace('{0}', title)).then(function (ok) {
+                        if (!ok) return;
+                        bootstrap.Modal.getOrCreateInstance(aEl).hide();
+                        editing = Number(r.value); adding = true;
+                        mEl.querySelector('[data-title]').textContent = title;
+                        fill({ formularyStatus: @Json.Serialize(HospitalFormularyStatus.Formulary), routes: [] });
+                        bootstrap.Modal.getOrCreateInstance(mEl).show();
+                    });
+                });
+            }
         })();
     </script>
 }
