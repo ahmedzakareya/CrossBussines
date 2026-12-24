@@ -109,7 +109,14 @@ namespace CrossBuy.BL.Reporting
         public const string CodeUnsupportedFormat = "format_not_supported";
         public const string CodeArchiveRefused = "archive_refused";
         public const string CodeDataSourceFailed = "data_source_failed";
+        public const string CodeSourceNotice = "source_notice";
         public const string CodeRenderFailed = "render_failed";
+
+        /// The source's notice as the run's diagnostics: exactly one Warning when it said something, none when it did not.
+        public static IReadOnlyList<ReportDiagnostic> SourceNotices(ReportDataSet data) =>
+            string.IsNullOrWhiteSpace(data?.Notice)
+                ? Array.Empty<ReportDiagnostic>()
+                : new[] { ReportDiagnostic.Warning(CodeSourceNotice, data.Notice.Trim()) };
 
         private readonly IReportCatalog _catalog;
         private readonly IReportAuthorizationService _authorization;
@@ -696,6 +703,10 @@ namespace CrossBuy.BL.Reporting
                         $"The data source for report '{definition.Code}' failed: {ex.Message}"),
                     cancellationToken, resolution, parameterSet);
             }
+
+            // A source that has something to tell the reader (a refused hospital paper) says it here, as a Warning: the run
+            // still succeeds and the Viewer shows it in its warning strip (ReportSourceNoticeTests).
+            diagnostics.AddRange(SourceNotices(data));
 
             // ---- 7. shape ---------------------------------------------------------------------------------
             var shaped = _shaper.Shape(definition, data, new ReportShapeRequest

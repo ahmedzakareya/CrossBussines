@@ -31,7 +31,7 @@ namespace CrossBuy.BL.Reporting
 			bool ar = AccountingSourceHelpers.Arabic(query);
 			var setup = await _db.Set<HospitalLabTest>().AsNoTracking().FirstOrDefaultAsync(t => t.ServiceId == o.ServiceId && t.CompanyId == ctx.CompanyId, ct);
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, o.AccessionNo, o.OrderedAt, o.OrderedAt, ct);
 			header["LineNo"] = 1;
 			header["Test"] = HospitalDocumentRows.P(ar, o.Name, o.NameEn);

@@ -60,7 +60,7 @@ namespace CrossBuy.BL.Reporting
 				_ => ar ? "روتيني" : "Routine",
 			};
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, r.FromPractitionerId, r.ReferralNo, r.CreatedAt, r.CreatedAt, ct);
 			header["LineNo"] = 1;
 			header["ToWhom"] = toWhom;

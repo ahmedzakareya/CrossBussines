@@ -46,7 +46,7 @@ namespace CrossBuy.BL.Reporting
 			var caseNo = p.PathCaseId is int pc ? await _db.Set<HospitalPathCase>().AsNoTracking().Where(c => c.ID == pc && c.CompanyId == ctx.CompanyId).Select(c => c.CaseNo).FirstOrDefaultAsync(ct) : null;
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, p.EndoscopistEmployeeId, ct);
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, p.ProcNo, p.CompletedAt ?? p.StartedAt, p.StartedAt, ct);
 			header["LineNo"] = 1;
 			header["Procedure"] = p.Kind switch
@@ -103,7 +103,7 @@ namespace CrossBuy.BL.Reporting
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, s.ReportedByEmployeeId, ct);
 			bool ecg = s.Kind == HospitalCardioKind.Ecg;
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
 			header["LineNo"] = 1;
 			bool holter = s.Kind == HospitalCardioKind.Holter;   // SQL-139
@@ -182,7 +182,7 @@ namespace CrossBuy.BL.Reporting
 			bool ar = AccountingSourceHelpers.Arabic(query);
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, s.ReportedByEmployeeId, ct);
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
 			header["LineNo"] = 1;
 			header["Study"] = ar ? "التوصيل الكهروكيميائي للجلد (Sudoscan)" : "Electrochemical skin conductance (Sudoscan)";

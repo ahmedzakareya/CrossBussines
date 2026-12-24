@@ -31,7 +31,9 @@ namespace CrossBuy.BL.Reporting
             bool ar = AccountingSourceHelpers.Arabic(query);
             string P(string? a, string? e) => HospitalDocumentRows.P(ar, a, e);
             // the header's "patient" is the mother; the document is the birth
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, mother.ID, cancellationToken) || (baby != null && !await HospitalDocumentGate.OpensAsync(_services, _db, ctx, baby.ID, cancellationToken))) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            var refused = await HospitalDocumentGate.RefusalAsync(_services, _db, query, mother.ID, cancellationToken)
+                ?? (baby != null ? await HospitalDocumentGate.RefusalAsync(_services, _db, query, baby.ID, cancellationToken) : null);
+            if (refused != null) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, mother, b.AttendantPractitionerId, b.BirthNo, b.RegisteredAt, b.BornAt, cancellationToken);
             header["LineNo"] = 1;
             header["BornAt"] = b.BornAt.ToLocalTime();

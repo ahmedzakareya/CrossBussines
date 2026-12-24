@@ -28,7 +28,7 @@ namespace CrossBuy.BL.Reporting
             var p = await _db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == c.PatientId && x.CompanyId == ctx.CompanyId, cancellationToken);
             if (p == null) return builder.Build(totalRowCount: 0);
             bool ar = AccountingSourceHelpers.Arabic(query);
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, p.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, p.ID, cancellationToken) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, p, c.PractitionerId, c.ConsentNo, c.SignedAt, c.SignedAt, cancellationToken);
             var ids = new[] { c.ExplainedByEmployeeId, c.WitnessEmployeeId };
             var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)

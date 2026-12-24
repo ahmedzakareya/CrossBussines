@@ -34,7 +34,7 @@ namespace CrossBuy.BL.Reporting
 			var signer = c.ReportedByEmployeeId is int sg ? await _db.Employee.AsNoTracking().Where(e => e.ID == sg && e.EmpCompanyID == ctx.CompanyId).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct) : null;
 			var amends = await _db.Set<HospitalPathAmendment>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.CaseId == c.ID).OrderBy(a => a.At).ToListAsync(ct);
 
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, requester, c.CaseNo, c.ReportedAt ?? c.RequestedAt, c.RequestedAt, ct);
 			header["LineNo"] = 1;
 			header["Specimen"] = c.Specimen + (string.IsNullOrWhiteSpace(c.Site) ? "" : " — " + c.Site);

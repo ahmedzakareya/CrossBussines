@@ -112,7 +112,7 @@ namespace CrossBuy.BL.Reporting
             int? doctorId = v.Bill.EncounterId is int eid
                 ? await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.ID == eid && e.CompanyId == ctx.CompanyId).Select(e => (int?)e.PractitionerId).FirstOrDefaultAsync(cancellationToken)
                 : null;
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, v.Patient.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, v.Patient.ID, cancellationToken) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, arabic, v.Patient, doctorId, v.Bill.BillNo, v.Bill.OpenedAt, v.Bill.OpenedAt, cancellationToken);
             // The payer that split THIS bill (frozen at closing, or live while open) beats the patient's policy today.
             if (v.Cover != null) header["Payer"] = HospitalDocumentRows.P(arabic, v.Cover.Payer, v.Cover.PayerEn);
@@ -197,7 +197,7 @@ namespace CrossBuy.BL.Reporting
             if (patient == null) return builder.Build(totalRowCount: 0);
             bool arabic = AccountingSourceHelpers.Arabic(query);
 
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, cancellationToken) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, arabic, patient, enc.PractitionerId,
                 "V-" + enc.ID.ToString("D6"), enc.SignedAt ?? enc.StartedAt, enc.StartedAt, cancellationToken);
             var dx = await _db.Set<HospitalEncounterDiagnosis>().AsNoTracking()
@@ -269,7 +269,7 @@ namespace CrossBuy.BL.Reporting
             if (patient == null) return builder.Build(totalRowCount: 0);
             bool arabic = AccountingSourceHelpers.Arabic(query);
 
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, arabic, patient, plan.PractitionerId, plan.PlanNo, plan.CreatedAt, plan.CreatedAt, ct);
 
             // The diagnosis is the chart's open conditions, tooth by tooth, in the dentist's words.
@@ -373,7 +373,7 @@ namespace CrossBuy.BL.Reporting
             if (v == null) return builder.Build(totalRowCount: 0);
             bool arabic = AccountingSourceHelpers.Arabic(query);
             var s = v.Summary;
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, v.Patient.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, v.Patient.ID, cancellationToken) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, arabic, v.Patient, null,
                 "DS-" + v.Admission.ID.ToString("D6"), s?.SignedAt ?? s?.UpdatedAt ?? DateTime.UtcNow, v.Admission.AdmittedAt, cancellationToken);
             string P(string? ar, string? en) => HospitalDocumentRows.P(arabic, ar, en);
@@ -427,7 +427,7 @@ namespace CrossBuy.BL.Reporting
             var patient = await _db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(p => p.ID == l.PatientId && p.CompanyId == ctx.CompanyId, cancellationToken);
             if (patient == null) return builder.Build(totalRowCount: 0);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+            if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, cancellationToken) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, arabic, patient, l.PractitionerId, l.LeaveNo, l.IssuedAt, l.IssuedAt, cancellationToken);
             header["LineNo"] = 1;
             header["FromDate"] = l.FromDate; header["ToDate"] = l.ToDate; header["Days"] = l.Days;

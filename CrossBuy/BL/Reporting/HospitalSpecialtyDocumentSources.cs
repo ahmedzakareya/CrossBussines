@@ -18,21 +18,21 @@ namespace CrossBuy.BL.Reporting
     internal static class HospitalVisitPaper
     {
         /// The signed visit, its patient and the header — or null when it cannot be printed (not found, not signed).
-        public static async Task<(HospitalEncounter Visit, HospitalPatient Patient, Dictionary<string, object?> Header)?> LoadAsync(
+        public static async Task<((HospitalEncounter Visit, HospitalPatient Patient, Dictionary<string, object?> Header)? Paper, string? Refused)> LoadAsync(
             CrossDbContext db, ReportDataQuery query, bool arabic, CancellationToken ct, IServiceProvider? services = null)
         {
             var ctx = query.Context;
-            if (ctx.CompanyId <= 0) return null;
+            if (ctx.CompanyId <= 0) return default;
             var id = query.Parameters.GetInt("EncounterId");
-            if (id is not > 0) return null;
+            if (id is not > 0) return default;
             var enc = await db.Set<HospitalEncounter>().AsNoTracking().FirstOrDefaultAsync(e => e.ID == id.Value && e.CompanyId == ctx.CompanyId, ct);
-            if (enc == null || enc.Status != HospitalEncounterStatus.Signed) return null;
+            if (enc == null || enc.Status != HospitalEncounterStatus.Signed) return default;
             var patient = await db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(p => p.ID == enc.PatientId && p.CompanyId == ctx.CompanyId, ct);
-            if (patient == null) return null;
-            if (!await HospitalDocumentGate.OpensAsync(services, db, ctx, patient.ID, ct)) return null;   // a restricted file prints only for whom it opens (H64)
+            if (patient == null) return default;
+            if (await HospitalDocumentGate.RefusalAsync(services, db, query, patient.ID, ct) is { } refused) return (null, refused);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(db, ctx, arabic, patient, enc.PractitionerId, "V-" + enc.ID.ToString("D6"), enc.SignedAt ?? enc.StartedAt, enc.StartedAt, ct);
             header["LineNo"] = 1;
-            return (enc, patient, header);
+            return ((enc, patient, header), null);
         }
 
         /// The visit's stored values by concept code and side ("" for none): the number, or a choice's label.
@@ -76,8 +76,8 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
-            if (paper is not { } p) return builder.Build(totalRowCount: 0);
+            var (paper, refused) = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
+            if (paper is not { } p) return builder.Build(totalRowCount: 0, notice: refused);
             var v = await HospitalVisitPaper.ValuesAsync(_db, p.Visit.CompanyId, p.Visit.ID, arabic, cancellationToken);
             if (!v.Keys.Any(k => k.Code.StartsWith("REF-"))) return builder.Build(totalRowCount: 0);   // no refraction on this visit: no prescription
             string? G(string code, string side) => v.TryGetValue((code, side), out var x) ? x : null;
@@ -109,8 +109,8 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
-            if (paper is not { } p) return builder.Build(totalRowCount: 0);
+            var (paper, refused) = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
+            if (paper is not { } p) return builder.Build(totalRowCount: 0, notice: refused);
             var v = await HospitalVisitPaper.ValuesAsync(_db, p.Visit.CompanyId, p.Visit.ID, arabic, cancellationToken);
             string? G(string code, string side) => v.TryGetValue((code, side), out var x) ? x : null;
             var h = p.Header;
@@ -174,8 +174,8 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
-            if (paper is not { } p) return builder.Build(totalRowCount: 0);
+            var (paper, refused) = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
+            if (paper is not { } p) return builder.Build(totalRowCount: 0, notice: refused);
             var h = p.Header;
             h["Triggers"] = string.IsNullOrWhiteSpace(p.Patient.Allergies) ? null : p.Patient.Allergies;
             bool asthma = (p.Patient.ChronicConditions ?? "").Contains("ربو") || (p.Patient.ChronicConditions ?? "").Contains("asthma", StringComparison.OrdinalIgnoreCase)

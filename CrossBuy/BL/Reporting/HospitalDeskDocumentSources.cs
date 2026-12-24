@@ -83,7 +83,7 @@ namespace CrossBuy.BL.Reporting
 				? await _db.HospitalAppointments.CountAsync(x => x.CompanyId == ctx.CompanyId && x.PractitionerId == a.PractitionerId && x.AppointmentDate == a.AppointmentDate
 					&& x.Status == HospitalAppointmentStatus.Arrived && x.QueueNumber != null && x.QueueNumber < q, ct)
 				: null;
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, a.PractitionerId, "APT-" + a.ID.ToString("000000"), a.ArrivedAt ?? a.CreatedAt, a.ArrivedAt ?? a.CreatedAt, ct);
 			header["LineNo"] = 1;
 			header["QueueNumber"] = a.QueueNumber;
@@ -136,7 +136,7 @@ namespace CrossBuy.BL.Reporting
 					}
 				}
 			}
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, patient.Mrn, DateTime.UtcNow, DateTime.UtcNow, ct);
 			header["LineNo"] = 1;
 			header["BirthDate"] = patient.BirthDate;
@@ -176,7 +176,7 @@ namespace CrossBuy.BL.Reporting
 			var currency = cur?.Label;
 			var fmt = "N" + (cur?.DecimalPlaces ?? 2);
 			string Money(decimal v) => v.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, patient.ID, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, d.DepositNo, d.ReceivedAt, d.ReceivedAt, ct);
 			header["LineNo"] = 1;
 			header["Amount"] = Money(d.Amount); header["Currency"] = currency;

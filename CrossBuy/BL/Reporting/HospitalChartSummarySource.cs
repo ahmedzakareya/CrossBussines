@@ -28,7 +28,7 @@ namespace CrossBuy.BL.Reporting
 			if (ctx.CompanyId <= 0) return builder.Build(totalRowCount: 0);
 			var id = query.Parameters.GetInt("PatientId");
 			if (id is not > 0) return builder.Build(totalRowCount: 0);
-			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, id.Value, ct)) return builder.Build(totalRowCount: 0);
+			if (await HospitalDocumentGate.RefusalAsync(_services, _db, query, id.Value, ct) is { } refused) return builder.Build(totalRowCount: 0, notice: refused);
 			var now = DateTime.UtcNow;
 			var summary = await new HospitalChartSummaryService(_db).BuildAsync(ctx, id.Value, now, ct);
 			if (summary == null) return builder.Build(totalRowCount: 0);

@@ -52,7 +52,8 @@ namespace CrossBuy.Tests
 			return map;
 		});
 
-		private const string Gate = "HospitalDocumentGate.OpensAsync(";
+		// The paper's question (sg24): RefusalAsync asks OpensAsync, logs a refusal and hands back the reader's words.
+		private const string Gate = "HospitalDocumentGate.RefusalAsync(";
 
 		/// Does this class ask the gate — itself, through its base class, or through a shared loader that does.
 		private static bool Gated(Type t)
@@ -137,6 +138,53 @@ namespace CrossBuy.Tests
 			// the dashboard reads the registers with the request's services, so it gets the reader's own mask
 			var dash = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Dashboard.cs"));
 			Assert.DoesNotMatch(new Regex(@"new Hospital\w+Source\(_db\)"), dash);
+		}
+
+		/// sg24: no paper asks the bare gate any more - a bare "no" was a silent empty paper and an unlogged refusal.
+		[Fact]
+		public void No_paper_asks_the_bare_gate()
+		{
+			var bare = Directory.GetFiles(Path.Combine(Root(), "CrossBuy", "BL", "Reporting"), "Hospital*.cs")
+				.Where(f => Path.GetFileName(f) != "HospitalDocumentGate.cs" && File.ReadAllText(f).Contains("HospitalDocumentGate.OpensAsync(", StringComparison.Ordinal))
+				.Select(Path.GetFileName).ToList();
+			Assert.True(bare.Count == 0, "a paper asks the bare gate (no log, no notice): " + string.Join(", ", bare));
+		}
+
+		/// sg24: every refusal a paper receives is handed on as the data set's notice - none is dropped on the way out.
+		[Fact]
+		public void Every_refused_paper_carries_the_notice()
+		{
+			var binding = new Regex(@"is \{ \} refused\)|var \(paper, refused\)|var refused =");
+			int papers = 0;
+			foreach (var (name, body) in Bodies.Value)
+			{
+				if (name is "HospitalVisitPaper" or "HospitalDocumentGate") continue;
+				int bound = binding.Matches(body).Count, carried = Regex.Matches(body, @"\.Build\(totalRowCount: 0, notice: refused\)").Count;
+				Assert.True(bound == carried, $"{name}: {bound} refusal(s) received, {carried} carried as the notice");
+				if (body.Contains(Gate, StringComparison.Ordinal) || body.Contains("HospitalVisitPaper.LoadAsync(", StringComparison.Ordinal))
+				{
+					Assert.True(bound > 0, $"{name}: asks the gate but never receives its refusal");
+					papers++;
+				}
+			}
+			Assert.True(papers >= 20, $"only {papers} papers found - the scan lost its way");
+		}
+
+		/// sg24: a refused paper is a refused open - the same trail line as the screens' guard, its screen the report - and
+		/// its words come from the hospital's resources in the reader's language.
+		[Fact]
+		public void A_refused_paper_is_logged_and_says_why_in_the_readers_language()
+		{
+			var g = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Reporting", "HospitalDocumentGate.cs"));
+			int asks = g.IndexOf("if (await OpensAsync(services, db, ctx, patientId, ct)) return null;", StringComparison.Ordinal),
+				logs = g.IndexOf("await HospitalAccessTrail.RefusedAsync(db, ctx.CompanyId, ctx.EmployeeId, patientId, PaperKind, patientId, query.Definition?.Code,", StringComparison.Ordinal),
+				says = g.IndexOf("return Notice(query.Culture);", StringComparison.Ordinal);
+			Assert.True(asks > 0 && logs > asks && says > logs, "ask the gate, then log the refusal, then say it");
+			Assert.Equal("لا يمكنك فتح هذا الملف", HospitalDocumentGate.Notice(new System.Globalization.CultureInfo("ar")));
+			Assert.Equal("You may not open this file", HospitalDocumentGate.Notice(new System.Globalization.CultureInfo("en")));
+			Assert.Equal("Vous ne pouvez pas ouvrir ce dossier", HospitalDocumentGate.Notice(new System.Globalization.CultureInfo("fr")));
+			foreach (var f in new[] { "", ".ar", ".en", ".fr" })
+				Assert.Single(Regex.Matches(File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + f + ".resx")), "name=\"paper:refused\"", RegexOptions.IgnoreCase));
 		}
 
 		[Fact]

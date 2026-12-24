@@ -4,6 +4,8 @@ using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Globalization;
+using System.Resources;
 
 namespace CrossBuy.BL.Reporting
 {
@@ -29,6 +31,24 @@ namespace CrossBuy.BL.Reporting
 			var (open, _) = await new HospitalRestrictedAccessService(db, access).AccessAsync(ctx, patientId, ctx.EmployeeId, DateTime.UtcNow, ct);
 			return HospitalFileAccess.Allows(open);
 		}
+
+		/// The paper's own question (sg24): null when the file opens; otherwise the refusal is written to the patient's access
+		/// trail - the same "refused" line the screens' guard writes, its screen the report's code - and the reader's words
+		/// come back for the paper to carry as its notice («لا يمكنك فتح هذا الملف»), so a refused paper says why it is empty.
+		public static async Task<string?> RefusalAsync(IServiceProvider? services, CrossDbContext db, ReportDataQuery query, int patientId, CancellationToken ct)
+		{
+			var ctx = query.Context;
+			if (await OpensAsync(services, db, ctx, patientId, ct)) return null;
+			await HospitalAccessTrail.RefusedAsync(db, ctx.CompanyId, ctx.EmployeeId, patientId, PaperKind, patientId, query.Definition?.Code, DateTime.UtcNow, ct);
+			return Notice(query.Culture);
+		}
+
+		public const string PaperKind = "Paper";
+		public const string NoticeKey = "paper:refused";
+		private static readonly ResourceManager Strings = new("CrossBuy.Resources.HospitalResources", typeof(CrossBuy.HospitalResources).Assembly);
+
+		/// The refusal in the reader's language, from the hospital's own resources.
+		public static string Notice(CultureInfo culture) => Strings.GetString(NoticeKey, culture) ?? NoticeKey;
 
 		/// Step 3 for printed lists (the management registers, the ward's downtime sheet): the files this reader may not
 		/// open, named on paper by their number only - the screens' own mask. Without the access service nobody can say who

@@ -167,7 +167,7 @@ namespace CrossBuy.Tests
 		public void The_paper_passes_the_same_gate_before_it_reads_anything_and_filters_by_company()
 		{
 			var s = Src("CrossBuy/BL/Reporting/HospitalChartSummarySource.cs");
-			int gate = s.IndexOf("HospitalDocumentGate.OpensAsync(", StringComparison.Ordinal), build = s.IndexOf(".BuildAsync(", StringComparison.Ordinal);
+			int gate = s.IndexOf("HospitalDocumentGate.RefusalAsync(", StringComparison.Ordinal), build = s.IndexOf(".BuildAsync(", StringComparison.Ordinal);
 			Assert.True(gate > 0 && build > gate, "the gate comes before the summary is built");
 			var svc = Src("CrossBuy/BL/Hospital/HospitalChartSummary.cs");
 			Assert.DoesNotContain("IgnoreQueryFilters", svc);

@@ -73,6 +73,11 @@ namespace CrossBuy.BL.Reporting
         // Sorts the source already applied, in order. The shaper re-sorts only if the requested order differs.
         public IReadOnlyList<ReportSort> AppliedSorts { get; init; } = Array.Empty<ReportSort>();
 
+        // The source's own word to the reader, in the reader's language - why the set is what it is (a hospital paper
+        // for a file the reader may not open comes back empty with this). The engine shows it as a Warning on the run,
+        // never as an error: the run itself succeeded. null = nothing to say, which is every source that never sets it.
+        public string? Notice { get; init; }
+
         public static ReportDataSet Empty(IReadOnlyList<ReportColumn> columns) =>
             new() { Columns = columns, Rows = Array.Empty<ReportRow>(), TotalRowCount = 0 };
     }
@@ -115,7 +120,8 @@ namespace CrossBuy.BL.Reporting
         }
 
         public ReportDataSet Build(bool truncated = false, int? totalRowCount = null,
-            IReadOnlyList<ReportFilter>? appliedFilters = null, IReadOnlyList<ReportSort>? appliedSorts = null) => new()
+            IReadOnlyList<ReportFilter>? appliedFilters = null, IReadOnlyList<ReportSort>? appliedSorts = null,
+            string? notice = null) => new()
             {
                 Columns = _columns,
                 Rows = _rows,
@@ -123,6 +129,7 @@ namespace CrossBuy.BL.Reporting
                 TotalRowCount = totalRowCount ?? _rows.Count,
                 AppliedFilters = appliedFilters ?? Array.Empty<ReportFilter>(),
                 AppliedSorts = appliedSorts ?? Array.Empty<ReportSort>(),
+                Notice = notice,
             };
     }
 
