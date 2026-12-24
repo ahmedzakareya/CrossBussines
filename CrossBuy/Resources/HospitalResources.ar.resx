@@ -12709,7 +12709,7 @@
     <value>PEWS {0} — {1}</value>
   </data>
   <data name="MEOWS: {0} red, {1} yellow — {2}" xml:space="preserve">
-    <value>MEOWS: {0} أحمر، {1} أصفر — {2}</value>
+    <value>MEOWS — أحمر {0}، أصفر {1} — {2}</value>
   </data>
   <data name="Saved. PEWS needs all seven of its readings, so this set is not scored." xml:space="preserve">
     <value>حُفظ. يحتاج PEWS قراءاته السبع كاملة، لذلك لم يُحسب لهذا القياس.</value>
@@ -12727,7 +12727,7 @@
     <value>PEWS {0} — طوارئ: أبلغ الطبيب فورًا واطلب فريق الاستجابة السريعة</value>
   </data>
   <data name="meowstask" xml:space="preserve">
-    <value>MEOWS: {0} أحمر و{1} أصفر — عاجل: أبلغ طبيب التوليد الآن، ويُكرَّر القياس كل ساعة</value>
+    <value>MEOWS — أحمر {0} وأصفر {1} — عاجل: أبلغ طبيب التوليد الآن، ويُكرَّر القياس كل ساعة</value>
   </data>
   <data name="Choose the work of breathing" xml:space="preserve">
     <value>اختر جهد التنفس</value>

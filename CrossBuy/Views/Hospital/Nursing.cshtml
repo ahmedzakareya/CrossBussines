@@ -533,9 +533,9 @@
         @* SQL-144: a child under 16 is scored on Bedside PEWS, which reads three more things *@
         <div class="col-12 d-none" data-pews-only><div class="row g-4 rounded border border-dashed border-gray-300 p-3 mx-0">
             <div class="col-12 fs-8 fw-bold text-gray-700">@T["PEWS readings for a child"]</div>
-            <div class="col-4"><label class="form-label fs-7">@T["Capillary refill"]</label><select class="form-select form-select-solid" data-ob="capRefill"><option value="">—</option><option value="0">@T["Under 3 seconds"]</option><option value="1">@T["3 seconds or more"]</option></select></div>
-            <div class="col-4"><label class="form-label fs-7">@T["Work of breathing"]</label><select class="form-select form-select-solid" data-ob="respEffort"><option value="">—</option>@foreach (var r in HospitalRespEffort.All) {<option value="@r">@T["effort:" + r]</option>}</select></div>
-            <div class="col-4"><label class="form-label fs-7">@T["Oxygen given"]</label><select class="form-select form-select-solid" data-ob="oxygenFlow"><option value="">—</option>@foreach (var f in HospitalOxygenFlow.All) {<option value="@f">@T["o2flow:" + f]</option>}</select></div>
+            <div class="col-6"><label class="form-label fs-7">@T["Capillary refill"]</label><select class="form-select form-select-solid" data-ob="capRefill"><option value="">—</option><option value="0">@T["Under 3 seconds"]</option><option value="1">@T["3 seconds or more"]</option></select></div>
+            <div class="col-6"><label class="form-label fs-7">@T["Work of breathing"]</label><select class="form-select form-select-solid" data-ob="respEffort"><option value="">—</option>@foreach (var r in HospitalRespEffort.All) {<option value="@r">@T["effort:" + r]</option>}</select></div>
+            <div class="col-12"><label class="form-label fs-7">@T["Oxygen given"]</label><select class="form-select form-select-solid" data-ob="oxygenFlow"><option value="">—</option>@foreach (var f in HospitalOxygenFlow.All) {<option value="@f">@T["o2flow:" + f]</option>}</select></div>
         </div></div>
         <div class="col-12"><label class="form-label fs-7">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-ob="note" /></div>
         <div class="col-12 text-muted fs-8" data-ews-note="NEWS2">@T["NEWS2 is worked out when all seven readings are entered; a score that needs a response opens an urgent task for the ward."]</div>

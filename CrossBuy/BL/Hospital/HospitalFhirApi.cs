@@ -15,6 +15,9 @@ namespace CrossBuy.BL.Hospital
 	//   Patient (by id, or ?identifier=MRN|national id) · Encounter (the stays) · Observation (verified laboratory
 	//   results) · DiagnosticReport (verified laboratory orders and signed imaging reports) · AllergyIntolerance (the
 	//   recorded allergies) · MedicationRequest (inpatient medication orders). Searches return a Bundle "searchset".
+	// The owner's second review (2026-12-24) added four: Condition (the problem list, ICD-10 when coded) · Procedure (the
+	// operations performed or under way; one planned or cancelled was not performed) · Immunization (the doses given) ·
+	// Appointment (the clinic bookings, their wall-clock time turned to UTC in the hospital's time zone).
 	// Nothing here writes, except the interface's last-used time.
 	// ==========================================================================================
 	public static class HospitalFhirResources
@@ -119,6 +122,120 @@ namespace CrossBuy.BL.Hospital
 			["dosageInstruction"] = new JsonArray(new JsonObject { ["text"] = m.Dose + " " + m.Route + (m.AsNeeded ? " PRN" : string.IsNullOrWhiteSpace(m.Hours) ? "" : " at " + m.Hours), ["asNeededBoolean"] = m.AsNeeded }),
 		};
 
+		public const string Icd10 = "http://hl7.org/fhir/sid/icd-10";
+
+		/// A problem on the list: active until resolved, coded in ICD-10 when the clinician gave the code.
+		public static JsonObject Condition(HospitalProblem p)
+		{
+			string name = string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn!;
+			bool active = p.Status != HospitalProblemStatus.Resolved;
+			var o = new JsonObject
+			{
+				["resourceType"] = "Condition", ["id"] = Id(p.ID),
+				["clinicalStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-clinical", active ? "active" : "resolved", active ? "Active" : "Resolved"),
+				["verificationStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-ver-status", "confirmed", "Confirmed"),
+				["category"] = new JsonArray(Cc("http://terminology.hl7.org/CodeSystem/condition-category", "problem-list-item", "Problem List Item")),
+				["code"] = string.IsNullOrWhiteSpace(p.Code) ? new JsonObject { ["text"] = name } : Cc(Icd10, p.Code!.Trim(), name),
+				["subject"] = Ref("Patient", p.PatientId),
+				["recordedDate"] = Iso(p.CreatedAt),
+			};
+			if (p.OnsetDate is DateTime on) o["onsetDateTime"] = on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+			if (!active && p.ResolvedAt is DateTime r) o["abatementDateTime"] = Iso(r);
+			if (!string.IsNullOrWhiteSpace(p.Note)) o["note"] = new JsonArray(new JsonObject { ["text"] = p.Note });
+			return o;
+		}
+
+		/// FHIR's Procedure is a procedure that was done or is being done: a planned or a cancelled case is not one (null).
+		public static string? ProcedureStatus(string status) => status switch
+		{
+			HospitalSurgeryStatus.Done => "completed", HospitalSurgeryStatus.InProgress => "in-progress", _ => null,
+		};
+
+		public static JsonObject? Procedure(HospitalSurgery s, string? surgeon)
+		{
+			if (ProcedureStatus(s.Status) is not string status) return null;
+			var o = new JsonObject
+			{
+				["resourceType"] = "Procedure", ["id"] = Id(s.ID), ["status"] = status,
+				["identifier"] = new JsonArray(new JsonObject { ["system"] = Sys + "case", ["value"] = s.CaseNo }),
+				["category"] = Cc("http://snomed.info/sct", "387713003", "Surgical procedure"),
+				["code"] = Cc(Sys + "service", s.Code, string.IsNullOrWhiteSpace(s.NameEn) ? s.Name : s.NameEn),
+				["subject"] = Ref("Patient", s.PatientId),
+			};
+			if (s.AdmissionId is int a) o["encounter"] = Ref("Encounter", a);
+			var start = s.IncisionAt ?? s.StartedAt;
+			if (start is DateTime st) o["performedPeriod"] = s.EndedAt is DateTime en && status == "completed" ? new JsonObject { ["start"] = Iso(st), ["end"] = Iso(en) } : new JsonObject { ["start"] = Iso(st) };
+			o["performer"] = new JsonArray(new JsonObject
+			{
+				["function"] = Cc("http://snomed.info/sct", "304292004", "Surgeon"),
+				["actor"] = new JsonObject { ["reference"] = "Practitioner/" + Id(s.SurgeonId), ["display"] = surgeon },
+			});
+			return o;
+		}
+
+		/// The HL7 v3 route of administration for each route the immunization record keeps (nasal has no single code: text only).
+		public static string? VaccineRoute(string route) => route switch
+		{
+			HospitalVaccineRoute.IM => "IM", HospitalVaccineRoute.SC => "SQ", HospitalVaccineRoute.ID => "IDINJ", HospitalVaccineRoute.Oral => "PO", _ => null,
+		};
+
+		public static JsonObject Immunization(HospitalImmunization i)
+		{
+			var o = new JsonObject
+			{
+				["resourceType"] = "Immunization", ["id"] = Id(i.ID), ["status"] = "completed",
+				["vaccineCode"] = Cc(Sys + "vaccine", i.Code, string.IsNullOrWhiteSpace(i.NameEn) ? i.Name : i.NameEn),
+				["patient"] = Ref("Patient", i.PatientId),
+				["occurrenceDateTime"] = Iso(i.GivenAt), ["recorded"] = Iso(i.CreatedAt), ["primarySource"] = true,
+				["route"] = VaccineRoute(i.Route) is string rc
+					? Cc("http://terminology.hl7.org/CodeSystem/v3-RouteOfAdministration", rc, i.Route)
+					: new JsonObject { ["text"] = i.Route },
+			};
+			if (!string.IsNullOrWhiteSpace(i.Lot)) o["lotNumber"] = i.Lot;
+			if (i.LotExpiry is DateTime x) o["expirationDate"] = x.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+			if (!string.IsNullOrWhiteSpace(i.Site)) o["site"] = new JsonObject { ["text"] = i.Site };
+			if (i.DoseNo > 0) o["protocolApplied"] = new JsonArray(new JsonObject { ["doseNumberPositiveInt"] = i.DoseNo });
+			// R4 keeps a reaction only as a reference to an Observation: the adverse event as written travels as a note
+			if (!string.IsNullOrWhiteSpace(i.AdverseEvent)) o["note"] = new JsonArray(new JsonObject { ["text"] = "Adverse event following immunization: " + i.AdverseEvent });
+			return o;
+		}
+
+		public static string AppointmentStatus(string status) => status switch
+		{
+			HospitalAppointmentStatus.Booked => "booked",
+			HospitalAppointmentStatus.Arrived or HospitalAppointmentStatus.InRoom => "arrived",
+			HospitalAppointmentStatus.Done => "fulfilled",
+			HospitalAppointmentStatus.NoShow => "noshow",
+			HospitalAppointmentStatus.Cancelled => "cancelled",
+			_ => "booked",
+		};
+
+		/// The clinic keeps a day and a minute on the wall clock; FHIR wants an instant: read it in the hospital's zone.
+		public static DateTime AppointmentStartUtc(DateTime day, int minute, TimeZoneInfo zone) =>
+			TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(day.Date.AddMinutes(minute), DateTimeKind.Unspecified), zone);
+
+		public static JsonObject Appointment(HospitalAppointment a, string? practitioner, TimeZoneInfo zone)
+		{
+			var start = AppointmentStartUtc(a.AppointmentDate, a.StartMinute, zone);
+			var o = new JsonObject
+			{
+				["resourceType"] = "Appointment", ["id"] = Id(a.ID), ["status"] = AppointmentStatus(a.Status),
+				["appointmentType"] = a.VisitType switch
+				{
+					HospitalVisitTypes.FollowUp => Cc("http://terminology.hl7.org/CodeSystem/v2-0276", "FOLLOWUP", "A follow up visit from a previous appointment"),
+					HospitalVisitTypes.New => Cc("http://terminology.hl7.org/CodeSystem/v2-0276", "ROUTINE", "Routine appointment"),
+					_ => new JsonObject { ["text"] = a.VisitType },
+				},
+				["start"] = Iso(start), ["end"] = Iso(start.AddMinutes(a.DurationMinutes)), ["minutesDuration"] = a.DurationMinutes,
+				["created"] = Iso(a.CreatedAt),
+				["participant"] = new JsonArray(
+					new JsonObject { ["actor"] = Ref("Patient", a.PatientId), ["status"] = "accepted" },
+					new JsonObject { ["actor"] = new JsonObject { ["reference"] = "Practitioner/" + Id(a.PractitionerId), ["display"] = practitioner }, ["status"] = "accepted" }),
+			};
+			if (!string.IsNullOrWhiteSpace(a.Note)) o["comment"] = a.Note;
+			return o;
+		}
+
 		public static JsonObject Bundle(IEnumerable<JsonObject> resources, string selfUrl)
 		{
 			var list = resources.ToList();
@@ -193,6 +310,38 @@ namespace CrossBuy.BL.Hospital
 			var rad = await _db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.PatientId == patientId && o.Status == HospitalRadStatus.Signed).OrderByDescending(o => o.SignedAt).Take(100).ToListAsync(ct);
 			list.AddRange(rad.Select(HospitalFhirResources.RadReport));
 			return list;
+		}
+
+		public async Task<IReadOnlyList<JsonObject>> ConditionsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default) =>
+			(await _db.Set<HospitalProblem>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PatientId == patientId).OrderByDescending(p => p.CreatedAt).Take(200).ToListAsync(ct))
+				.Select(HospitalFhirResources.Condition).ToList();
+
+		private async Task<Dictionary<int, string>> PractitionersAsync(BusinessContext ctx, IEnumerable<int> ids, CancellationToken ct)
+		{
+			var list = ids.Distinct().ToList();
+			return await _db.HospitalPractitioners.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && list.Contains(d.ID))
+				.ToDictionaryAsync(d => d.ID, d => string.IsNullOrWhiteSpace(d.NameEn) ? d.Name : d.NameEn, ct);
+		}
+
+		public async Task<IReadOnlyList<JsonObject>> ProceduresAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
+		{
+			var rows = await _db.Set<HospitalSurgery>().AsNoTracking()
+				.Where(s => s.CompanyId == ctx.CompanyId && s.PatientId == patientId && (s.Status == HospitalSurgeryStatus.Done || s.Status == HospitalSurgeryStatus.InProgress))
+				.OrderByDescending(s => s.CaseDate).Take(200).ToListAsync(ct);
+			var names = await PractitionersAsync(ctx, rows.Select(s => s.SurgeonId), ct);
+			return rows.Select(s => HospitalFhirResources.Procedure(s, names.GetValueOrDefault(s.SurgeonId))).OfType<JsonObject>().ToList();
+		}
+
+		public async Task<IReadOnlyList<JsonObject>> ImmunizationsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default) =>
+			(await _db.Set<HospitalImmunization>().AsNoTracking().Where(i => i.CompanyId == ctx.CompanyId && i.PatientId == patientId).OrderByDescending(i => i.GivenAt).Take(200).ToListAsync(ct))
+				.Select(HospitalFhirResources.Immunization).ToList();
+
+		public async Task<IReadOnlyList<JsonObject>> AppointmentsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
+		{
+			var rows = await _db.Set<HospitalAppointment>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == patientId)
+				.OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartMinute).Take(200).ToListAsync(ct);
+			var names = await PractitionersAsync(ctx, rows.Select(a => a.PractitionerId), ct);
+			return rows.Select(a => HospitalFhirResources.Appointment(a, names.GetValueOrDefault(a.PractitionerId), TimeZoneInfo.Local)).ToList();
 		}
 
 		public async Task<IReadOnlyList<JsonObject>> MedicationRequestsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default) =>

@@ -11,6 +11,16 @@ namespace CrossBuy.Controllers
 	// HOSPITAL H248 — the FHIR R4 clinical read API (HospitalFhirApiService). No session and no cookie: a system presents
 	// its ClinicalRead interface key in the X-Interface-Key header (or Authorization: Bearer <key>); it reads as the
 	// employee the interface acts for, with that person's rights checked on each call.
+	/// What the API serves, in the order its CapabilityStatement lists it (the route below must name every searched type).
+	public static class HospitalFhirApiRoutes
+	{
+		public static readonly IReadOnlyList<string> Types = new[]
+		{
+			"Patient", "Encounter", "Observation", "DiagnosticReport", "AllergyIntolerance", "MedicationRequest",
+			"Condition", "Procedure", "Immunization", "Appointment",
+		};
+	}
+
 	[Route("api/hospital/fhir/{code}/r4")]
 	[IgnoreAntiforgeryToken]
 	public class HospitalFhirApiController : Controller
@@ -49,7 +59,7 @@ namespace CrossBuy.Controllers
 			["rest"] = new JsonArray(new JsonObject
 			{
 				["mode"] = "server",
-				["resource"] = new JsonArray(new[] { "Patient", "Encounter", "Observation", "DiagnosticReport", "AllergyIntolerance", "MedicationRequest" }
+				["resource"] = new JsonArray(HospitalFhirApiRoutes.Types
 					.Select(t => (JsonNode)new JsonObject { ["type"] = t, ["interaction"] = new JsonArray(new JsonObject { ["code"] = t == "Patient" ? "read" : "search-type" }) }).ToArray()),
 			}),
 		});
@@ -77,7 +87,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[AllowAnonymous, AnonymousByDesign(Why)]
-		[HttpGet("{type:regex(^(Encounter|Observation|DiagnosticReport|AllergyIntolerance|MedicationRequest)$)}")]
+		[HttpGet("{type:regex(^(Encounter|Observation|DiagnosticReport|AllergyIntolerance|MedicationRequest|Condition|Procedure|Immunization|Appointment)$)}")]
 		public async Task<IActionResult> Search(string code, string type, string? patient, CancellationToken ct = default)
 		{
 			var ctx = await OpenAsync(code, ct);
@@ -93,6 +103,10 @@ namespace CrossBuy.Controllers
 				"Observation" => await Api.ObservationsAsync(ctx, id, ct),
 				"DiagnosticReport" => await Api.ReportsAsync(ctx, id, ct),
 				"AllergyIntolerance" => HospitalFhirResources.Allergies(p),
+				"Condition" => await Api.ConditionsAsync(ctx, id, ct),
+				"Procedure" => await Api.ProceduresAsync(ctx, id, ct),
+				"Immunization" => await Api.ImmunizationsAsync(ctx, id, ct),
+				"Appointment" => await Api.AppointmentsAsync(ctx, id, ct),
 				_ => await Api.MedicationRequestsAsync(ctx, id, ct),
 			};
 			return Fhir(HospitalFhirResources.Bundle(rows, Request.Path + Request.QueryString));
