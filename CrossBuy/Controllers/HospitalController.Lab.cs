@@ -159,6 +159,10 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return Json(new { ok = true, alerts = Array.Empty<object>() });
+			// SQL-140: the device alarms nobody acknowledged go up the line on this same poll, so they move while no nursing
+			// station is open; it never stops the doctor's own alerts from loading
+			try { await AlarmSvc.MaintainAsync(ctx, DateTime.UtcNow, DateTime.Now, ct); }
+			catch (Exception ex) when (ex is not OperationCanceledException) { HttpContext.RequestServices.GetService<ILogger<HospitalController>>()?.LogWarning(ex, "Device alarm escalation failed"); }
 			var list = await _labAlerts.MineAsync(ctx, DateTime.UtcNow, DateTime.Now, ct);
 			return Json(new { ok = true, alerts = list.Select(AlertJson) });
 		}

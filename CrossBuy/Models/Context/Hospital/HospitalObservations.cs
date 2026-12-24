@@ -95,6 +95,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalNerveModel.Configure(b);   // SQL-117: nerve function test (Sudoscan)
 			HospitalConsultSessionModel.Configure(b);   // SQL-124: remote exam sessions on a consult grant
 			HospitalTherapyReadingModel.Configure(b);   // SQL-137: infusion pumps and ventilators, read only
+			HospitalDeviceAlarmModel.Configure(b);   // SQL-140: device alarms (IHE ACM)
 			b.Entity<HospitalObservation>(e =>
 			{
 				e.ToTable("HospitalObservations");   // no DbSet: each names its table

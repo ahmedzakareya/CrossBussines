@@ -1,0 +1,70 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model IReadOnlyList<HospitalDeviceAlarmRow>?
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    SQL-140 — the ward's device alarms on the nursing station: what the monitors report now, unacknowledged first and the
+    highest priority first, and what ended unacknowledged within the hour. The nursing station polls it; a nurse
+    acknowledges an alarm here (a themed confirmation). Nothing is sent back to the device.
+*@
+@{
+    bool canAdmit = ViewBag.CanAdmit == true;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var now = DateTime.UtcNow;
+    var rows = Model ?? Array.Empty<HospitalDeviceAlarmRow>();
+    int open = rows.Count(r => r.Alarm.AcknowledgedAt == null && r.Alarm.Status == HospitalDeviceAlarmStatus.Active);
+}
+@if (Model != null)
+{
+    <div class="card card-flush mb-5 @(open > 0 ? "border border-danger" : "")" data-alarm-count="@open">
+        <div class="card-header pt-5">
+            <h3 class="card-title align-items-start flex-column">
+                <span class="card-label fw-bold text-gray-800 d-flex align-items-center gap-2"><i class="ki-outline ki-notification-bing fs-2 @(open > 0 ? "text-danger" : "text-primary")"></i>@T["Device alarms"]
+                    @if (open > 0) {<span class="badge badge-danger fs-7">@open</span>}</span>
+                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["What the monitors report now: an alarm nobody acknowledges goes to the attending doctor, then to the on-call doctor"]</span>
+            </h3>
+            <div class="card-toolbar"><a href="@Url.Action("DeviceAlarms")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-time fs-4"></i>@T["All alarms"]</a></div>
+        </div>
+        <div class="card-body pt-2">
+            @if (rows.Count == 0)
+            {
+                <div class="text-muted fs-7 py-3">@T["No device alarm on this ward now."]</div>
+            }
+            @foreach (var row in rows)
+            {
+                var a = row.Alarm;
+                var (key, arg) = HospitalDeviceAlarmRules.Label(a.Event, a.EventText, a.Parameter);
+                string what = arg == null ? T[key].Value : key == "alarm:other" ? string.Format(T[key].Value, "\u2066" + arg + "\u2069") : string.Format(T[key].Value, T["alarm-p:" + arg].Value);
+                bool acked = a.AcknowledgedAt != null, active = a.Status == HospitalDeviceAlarmStatus.Active;
+                string tone = !active || acked ? "secondary" : a.Priority == HospitalAlarmPriority.Low ? "primary" : "danger";
+                int mins = (int)Math.Max(0, Math.Floor((now - a.ReceivedAt).TotalMinutes));
+                string who = DisplayName.Of(row.Patient ?? "", row.PatientEn);
+                <div class="d-flex align-items-start gap-4 py-4 border-bottom border-gray-200" data-alarm-row="@a.ID">
+                    <div class="symbol symbol-45px flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline @(a.Kind == HospitalAlarmKind.Technical ? "ki-disconnect" : "ki-heart-circle") fs-2x text-@tone"></i></span></div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="fw-bold fs-6 @(active && !acked ? "text-danger" : "text-gray-800")">@what</span>
+                            @if (a.Value is decimal v) {<span class="badge badge-light fw-bold"><bdi class="hp-num" dir="ltr">@v.ToString("0.##", inv)@(a.Unit == null ? "" : " " + a.Unit)</bdi></span>}
+                            <span class="badge badge-light-@(a.Priority == HospitalAlarmPriority.High ? "danger" : a.Priority == HospitalAlarmPriority.Medium ? "primary" : "secondary") fs-8">@T["alarm-pr:" + a.Priority]</span>
+                            @if (a.Kind == HospitalAlarmKind.Technical) {<span class="badge badge-light fs-8">@T["Device problem"]</span>}
+                            @if (!active) {<span class="badge badge-light-secondary fs-8">@T["Ended by the device"]</span>}
+                            @if (HospitalDeviceSimulatorRules.IsSimulated(a.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8">@T["Simulated device"]</span>}
+                        </div>
+                        <div class="text-gray-700 fs-7 mt-1"><span class="fw-semibold text-gray-900">@who</span> · <bdi class="hp-num" dir="ltr">@(row.PatientMrn ?? a.Mrn)</bdi>@if (a.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@a.BedCode</bdi></span>}</div>
+                        <div class="text-muted fs-8 mt-1"><span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(a.ReceivedAt).ToString("HH:mm", inv)</span> · @T["{0} min ago", mins]
+                            @if (row.EscalatedTo != null) {<text> · </text><span class="text-danger fw-semibold">@T["Sent to the attending doctor: {0}", row.EscalatedTo]</span>}
+                            @if (row.OnCallTo != null) {<text> · </text><span class="text-danger fw-semibold">@T["Sent to the on-call doctor: {0}", row.OnCallTo]</span>}
+                            @if (acked) {<text> · </text><span>@T["Acknowledged by {0}", row.AcknowledgedBy ?? "—"] <span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(a.AcknowledgedAt!.Value).ToString("HH:mm", inv)</span></span>}
+                        </div>
+                        <div class="text-danger fs-7 mt-1 d-none" data-alarm-err="@a.ID"></div>
+                    </div>
+                    @if (canAdmit && !acked)
+                    {
+                        <button type="button" class="btn btn-sm @(active ? "btn-danger" : "btn-light-primary") flex-shrink-0 text-nowrap" data-alarm-ack="@a.ID" data-alarm-who="@who"><i class="ki-outline ki-check fs-4"></i>@T["Acknowledge"]</button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

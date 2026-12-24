@@ -1308,6 +1308,16 @@
       "gatesCorePath": "No: eight nullable columns on the cardiac studies, the kind column widened from nvarchar(5) to nvarchar(10), and one more allowed kind. No other table changes.",
       "requiredByPublishedCode": "Hard for the cardiac studies - from the commit 'Hospital SQL-139: the Holter recording'. The model maps the eight new columns, so without the slice Diagnostics > Cardiology says its table is not created and the remote exam room's results fail to load. Needs H218 and H221 first.",
       "note": "Adds HolterHours, BeatsTotal, HrMin, HrMax, VeBeats, SveBeats, LongestPauseMs, AfBurdenPct (int NULL); drops CK_HospitalCardioStudies_Kind, widens Kind to nvarchar(10) NOT NULL and re-adds the check WITH CHECK with 'Holter'; adds CK_HospitalCardioStudies_Holter (the summary's ranges) in a second batch. No data written. Guard THROWs 53390 without H218/H221; read-back THROWs 53391 on any difference."
+    },
+    {
+      "sliceId": "SQL-140",
+      "slice": "hospital_device_alarms.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (device alarms, IHE ACM: a monitor's ORU^R40 placed on the patient by bed and file number, shown on the ward's nursing station until a nurse acknowledges it; unacknowledged High/Medium alarms go to the attending doctor, then the department's on-call doctor)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: 31 columns, a row inserted, a priority 'Urgent' refused 547; no table after the rollback. sha256 38fd50c7149ba6266d1c8252ee4d649b77e2624fe4376cf4a71fcd66561b4271, 4619 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one new table. No earlier table changes.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-140: device alarms'. EF maps HospitalDeviceAlarms; the services catch a missing table (207/208): the nursing station shows no alarm panel, Device alarms says its table is not created, a monitor's alarm is refused AR. Needs SQL-121 first.",
+      "note": "Creates dbo.HospitalDeviceAlarms (31 columns; CK on Priority High/Medium/Low, Kind Patient/Technical, Status Active/Ended/Refused; indexes on CompanyId+Device+AlertId, CompanyId+Status+WardId, CompanyId+ReceivedAt). No data written. Guard THROWs 53140 without SQL-121; read-back THROWs 53141 on any difference."
     }
   ]
 }

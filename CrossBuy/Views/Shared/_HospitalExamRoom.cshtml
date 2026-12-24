@@ -106,6 +106,7 @@
                         var (title, hint, icon) = k switch
                         {
                             "monitor" => (T["Bedside monitor"], T["A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's"], "ki-heart-circle"),
+                            "alarm" => (T["Monitor alarm"], T["A high-priority alarm from the patient's monitor (low oxygen saturation): it appears on the ward's nursing station until a nurse acknowledges it"], "ki-notification-bing"),
                             "imaging" => (T["Imaging device"], T["A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it"], "ki-scan-barcode"),
                             "therapy" => (T["Infusion pump and ventilator"], T["What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted"], "ki-drop"),
                             "lab" => (T["Laboratory analyser"], T["The results of the patient's test waiting in the laboratory"], "ki-test-tubes"),

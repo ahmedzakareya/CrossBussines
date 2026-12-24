@@ -190,6 +190,8 @@ namespace CrossBuy.BL.Hospital
 			raw = Unframe(raw);
 			// phase 4c: a message of live waveforms goes to the live screens, not to the sets waiting for the nurse
 			if (HospitalWaveRules.IsLive(raw)) return await HospitalWaveInbound.ReceiveAsync(sp, i, ctx, raw, ct, channel);
+			// SQL-140: a monitor's alarm (ORU^R40, IHE PCD-04) goes to the ward's nursing station, not to the sets waiting for the nurse
+			if (HospitalDeviceAlarmRules.IsAlarm(raw)) return await AlarmAsync(sp, i, ctx, raw, ct, channel);
 			var r = await DeviceVitals(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
@@ -197,6 +199,26 @@ namespace CrossBuy.BL.Hospital
 				.Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
 			var (code, text) = HospitalDeviceVitalRules.Ack(v?.Status ?? "", v?.Detail);
 			return await LoggedAsync(sp, i, channel, control, code, text, ct, v?.Detail);   // the monitor reads English; the log keeps the key and its values
+		}
+
+		/// SQL-140: the device alarms' service, with the monitors' placement (by bed and file number) handed over.
+		public static HospitalDeviceAlarmService DeviceAlarms(IServiceProvider sp) => ActivatorUtilities.CreateInstance<HospitalDeviceAlarmService>(sp, DeviceVitals(sp));
+
+		/// SQL-140: a monitor's alarm, placed on the patient and shown on the ward's nursing station; the HL7 acknowledgement says it
+		/// was read (AA) or refused (AR) — never that a nurse saw it.
+		public static async Task<string> AlarmAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
+		{
+			raw = Unframe(raw);
+			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
+			try
+			{
+				var (r, status, detail) = await DeviceAlarms(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
+				if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
+				var (code, text) = HospitalDeviceAlarmRules.Ack(status, detail);
+				return await LoggedAsync(sp, i, channel, control, code, text, ct, detail);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208)
+			{ return await LoggedAsync(sp, i, channel, control, "AR", "Alarms are not received yet: the hospital has not created their table", ct); }
 		}
 
 		/// SQL-137: an infusion pump's or a ventilator's reading, READ ONLY: shown on the patient (placed by bed and file

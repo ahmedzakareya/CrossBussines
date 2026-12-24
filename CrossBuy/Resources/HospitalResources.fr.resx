@@ -12119,4 +12119,157 @@
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>Les stations Holter envoient leur résumé sur la même interface ECG (le numéro de l'examen Holter en OBR-2), avec le compte rendu complet en PDF dans le message (un OBX de type ED, Base64).</value></data>
   <data name="Your consultant portal sign-in code" xml:space="preserve"><value>Votre code de connexion au portail des consultants</value></data>
   <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient, et le consultant externe, saisit un code à 6 chiffres envoyé à l'adresse e-mail du compte ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
+  <data name="Device alarms" xml:space="preserve">
+    <value>Alarmes des appareils</value>
+  </data>
+  <data name="What the monitors report now: an alarm nobody acknowledges goes to the attending doctor, then to the on-call doctor" xml:space="preserve">
+    <value>Ce que signalent les moniteurs maintenant : une alarme non acquittée est envoyée au médecin traitant, puis au médecin de garde</value>
+  </data>
+  <data name="All alarms" xml:space="preserve">
+    <value>Toutes les alarmes</value>
+  </data>
+  <data name="No device alarm on this ward now." xml:space="preserve">
+    <value>Aucune alarme d'appareil dans ce service pour le moment.</value>
+  </data>
+  <data name="Device problem" xml:space="preserve">
+    <value>Problème d'appareil</value>
+  </data>
+  <data name="Ended by the device" xml:space="preserve">
+    <value>Terminée par l'appareil</value>
+  </data>
+  <data name="Sent to the attending doctor: {0}" xml:space="preserve">
+    <value>Envoyée au médecin traitant : {0}</value>
+  </data>
+  <data name="Sent to the on-call doctor: {0}" xml:space="preserve">
+    <value>Envoyée au médecin de garde : {0}</value>
+  </data>
+  <data name="Acknowledged by {0}" xml:space="preserve">
+    <value>Acquittée par {0}</value>
+  </data>
+  <data name="Acknowledge this alarm for {0}?" xml:space="preserve">
+    <value>Acquitter cette alarme pour {0} ?</value>
+  </data>
+  <data name="alarm:high" xml:space="preserve">
+    <value>{0} au-dessus de sa limite</value>
+  </data>
+  <data name="alarm:low" xml:space="preserve">
+    <value>{0} en dessous de sa limite</value>
+  </data>
+  <data name="alarm:asystole" xml:space="preserve">
+    <value>Asystolie</value>
+  </data>
+  <data name="alarm:vfib" xml:space="preserve">
+    <value>Fibrillation ventriculaire</value>
+  </data>
+  <data name="alarm:vtach" xml:space="preserve">
+    <value>Tachycardie ventriculaire</value>
+  </data>
+  <data name="alarm:apnoea" xml:space="preserve">
+    <value>Apnée</value>
+  </data>
+  <data name="alarm:desat" xml:space="preserve">
+    <value>Désaturation</value>
+  </data>
+  <data name="alarm:lead" xml:space="preserve">
+    <value>Électrode ECG débranchée</value>
+  </data>
+  <data name="alarm:probe" xml:space="preserve">
+    <value>Capteur débranché</value>
+  </data>
+  <data name="alarm:battery" xml:space="preserve">
+    <value>Batterie faible</value>
+  </data>
+  <data name="alarm:other" xml:space="preserve">
+    <value>Alarme : {0}</value>
+  </data>
+  <data name="alarm-p:HR" xml:space="preserve">
+    <value>Fréquence cardiaque</value>
+  </data>
+  <data name="alarm-p:SPO2" xml:space="preserve">
+    <value>Saturation en oxygène</value>
+  </data>
+  <data name="alarm-p:RR" xml:space="preserve">
+    <value>Fréquence respiratoire</value>
+  </data>
+  <data name="alarm-p:BP" xml:space="preserve">
+    <value>Pression artérielle</value>
+  </data>
+  <data name="alarm-p:TEMP" xml:space="preserve">
+    <value>Température</value>
+  </data>
+  <data name="alarm-pr:High" xml:space="preserve">
+    <value>Priorité haute</value>
+  </data>
+  <data name="alarm-pr:Medium" xml:space="preserve">
+    <value>Priorité moyenne</value>
+  </data>
+  <data name="alarm-pr:Low" xml:space="preserve">
+    <value>Priorité basse</value>
+  </data>
+  <data name="alarm-st:Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="alarm-st:Ended" xml:space="preserve">
+    <value>Terminée</value>
+  </data>
+  <data name="alarm-st:Refused" xml:space="preserve">
+    <value>Refusée</value>
+  </data>
+  <data name="The monitors' alarms reach the nursing station of the patient's ward" xml:space="preserve">
+    <value>Les alarmes des moniteurs arrivent au poste de soins du service du patient</value>
+  </data>
+  <data name="An alarm (HL7 ORU^R40, IHE PCD-04) is placed on the patient its bed and file number name. A high-priority alarm nobody acknowledges in 2 minutes (medium: 5) is sent to the attending doctor, and in 5 (medium: 10) to the department's on-call doctor; a low-priority one stays with the nurses. Nothing is sent back to the device." xml:space="preserve">
+    <value>Une alarme (HL7 ORU^R40, IHE PCD-04) est rattachée au patient désigné par son lit et son numéro de dossier. Une alarme de priorité haute non acquittée en 2 minutes (moyenne : 5) est envoyée au médecin traitant, et en 5 (moyenne : 10) au médecin de garde du service ; une alarme de priorité basse reste aux infirmiers. Rien n'est renvoyé à l'appareil.</value>
+  </data>
+  <data name="The device alarms table is not created yet (hospital_device_alarms.sql)." xml:space="preserve">
+    <value>La table des alarmes d'appareils n'est pas encore créée (hospital_device_alarms.sql).</value>
+  </data>
+  <data name="Alarms received" xml:space="preserve">
+    <value>Alarmes reçues</value>
+  </data>
+  <data name="{0} alarms" xml:space="preserve">
+    <value>{0} alarmes</value>
+  </data>
+  <data name="Patient, file number, bed, device" xml:space="preserve">
+    <value>Patient, n° de dossier, lit, appareil</value>
+  </data>
+  <data name="All priorities" xml:space="preserve">
+    <value>Toutes les priorités</value>
+  </data>
+  <data name="No device alarm received yet." xml:space="preserve">
+    <value>Aucune alarme d'appareil reçue pour l'instant.</value>
+  </data>
+  <data name="Alarm" xml:space="preserve">
+    <value>Alarme</value>
+  </data>
+  <data name="Response" xml:space="preserve">
+    <value>Réponse</value>
+  </data>
+  <data name="Ended without being acknowledged" xml:space="preserve">
+    <value>Terminée sans avoir été acquittée</value>
+  </data>
+  <data name="This alarm reached no patient: there is nothing to acknowledge" xml:space="preserve">
+    <value>Cette alarme n'a atteint aucun patient : il n'y a rien à acquitter</value>
+  </data>
+  <data name="This alarm was already acknowledged" xml:space="preserve">
+    <value>Cette alarme a déjà été acquittée</value>
+  </data>
+  <data name="Only alarm messages (ORU^R40) are read here" xml:space="preserve">
+    <value>Seuls les messages d'alarme (ORU^R40) sont lus ici</value>
+  </data>
+  <data name="The message names no alarm (an MDC_EVT_ event)" xml:space="preserve">
+    <value>Le message ne nomme aucune alarme (un événement MDC_EVT_)</value>
+  </data>
+  <data name="The alarm is dated in the future" xml:space="preserve">
+    <value>L'alarme est datée dans le futur</value>
+  </data>
+  <data name="Monitor alarm" xml:space="preserve">
+    <value>Alarme du moniteur</value>
+  </data>
+  <data name="A high-priority alarm from the patient's monitor (low oxygen saturation): it appears on the ward's nursing station until a nurse acknowledges it" xml:space="preserve">
+    <value>Une alarme de priorité haute du moniteur du patient (saturation en oxygène basse) : elle s'affiche au poste de soins du service jusqu'à ce qu'un infirmier l'acquitte</value>
+  </data>
+  <data name="Alarms are not received yet: the hospital has not created their table" xml:space="preserve">
+    <value>Les alarmes ne sont pas encore reçues : l'hôpital n'a pas créé leur table</value>
+  </data>
 </root>

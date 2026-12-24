@@ -90,6 +90,9 @@
                 }
             </div>
 
+            @* SQL-140: the ward's device alarms - what the monitors report now; polled, acknowledged here *@
+            <div data-alarm-panel="@Url.Action("DeviceAlarmPanel", new { wardId = b.Ward.Id })" data-alarm-ask="@T["Acknowledge this alarm for {0}?"].Value" data-alarm-failed="@T["The change could not be saved"].Value"></div>
+
             <div class="card card-flush mb-5" data-obs-panel="@b.Ward.Id"><div class="card-body d-flex align-items-center justify-content-center gap-3 text-gray-500 fs-7 py-10"><span class="spinner-border spinner-border-sm text-primary"></span>@T["Loading…"]</div></div>
 
             @* the medication administration record — demo39 widgets/tables (light rounded header, roomy rows, symbols, badges) *@
@@ -666,6 +669,7 @@
 </div></div></div>
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-device-alarms.js" asp-append-version="true"></script>
     <partial name="_PersonSelect" />
     <script>
         // the sweep: a refusal shows in red under the field or button it is about, never in a toast (owner rule)
