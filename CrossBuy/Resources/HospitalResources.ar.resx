@@ -12248,4 +12248,19 @@
   <data name="The same in English (optional)" xml:space="preserve"><value>النص نفسه بالإنجليزية (اختياري)</value></data>
   <data name="e.g. Infection or ICU consultant (antibiotic stewardship)" xml:space="preserve"><value>مثل: Infection or ICU consultant (antibiotic stewardship)</value></data>
   <data name="Save the record of the medicine {0}?" xml:space="preserve"><value>هل تحفظ سجل الدواء {0}؟</value></data>
+  <data name="This file is not a DICOM file" xml:space="preserve"><value>هذا الملف ليس ملف DICOM</value></data>
+  <data name="This DICOM file holds no ECG tracing" xml:space="preserve"><value>لا يحمل ملف DICOM هذا تخطيطًا للقلب</value></data>
+  <data name="The ECG tracing in this file could not be read" xml:space="preserve"><value>تعذّرت قراءة تخطيط القلب في هذا الملف</value></data>
+  <data name="An ECG file is up to 10 MB" xml:space="preserve"><value>لا يزيد ملف تخطيط القلب على 10 ميجابايت</value></data>
+  <data name="No requested ECG study has the number in this file" xml:space="preserve"><value>لا توجد دراسة تخطيط قلب مطلوبة بالرقم الوارد في هذا الملف</value></data>
+  <data name="This file is of another patient (file number {0})" xml:space="preserve"><value>هذا الملف لمريض آخر (رقم الملف {0})</value></data>
+  <data name="This file names another study ({0})" xml:space="preserve"><value>يذكر هذا الملف دراسة أخرى ({0})</value></data>
+  <data name="ECG tracing" xml:space="preserve"><value>تخطيط القلب</value></data>
+  <data name="Show the tracing" xml:space="preserve"><value>عرض التخطيط</value></data>
+  <data name="{0} leads" xml:space="preserve"><value>{0} اشتقاقًا</value></data>
+  <data name="Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse" xml:space="preserve"><value>سرعة الورق 25 مم/ث، والتكبير 10 مم لكل ملي فولت؛ وأول علامة في كل صف نبضة المعايرة (1 ملي فولت)</value></data>
+  <data name="No tracing is on the record for this study" xml:space="preserve"><value>لا يوجد تخطيط لهذه الدراسة في السجل</value></data>
+  <data name="Attach the tracing file" xml:space="preserve"><value>إرفاق ملف التخطيط</value></data>
+  <data name="Attach this tracing (DICOM) to {0}? It is kept on the patient's record." xml:space="preserve"><value>هل تريد إرفاق هذا التخطيط (DICOM) بالدراسة {0}؟ سيُحفظ في سجل المريض.</value></data>
+  <data name="The tracing is on the patient's record" xml:space="preserve"><value>أصبح التخطيط في سجل المريض</value></data>
 </root>

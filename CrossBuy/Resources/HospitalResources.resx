@@ -12073,4 +12073,19 @@
   <data name="The same in English (optional)" xml:space="preserve"><value>The same in English (optional)</value></data>
   <data name="e.g. Infection or ICU consultant (antibiotic stewardship)" xml:space="preserve"><value>e.g. Infection or ICU consultant (antibiotic stewardship)</value></data>
   <data name="Save the record of the medicine {0}?" xml:space="preserve"><value>Save the record of the medicine {0}?</value></data>
+  <data name="This file is not a DICOM file" xml:space="preserve"><value>This file is not a DICOM file</value></data>
+  <data name="This DICOM file holds no ECG tracing" xml:space="preserve"><value>This DICOM file holds no ECG tracing</value></data>
+  <data name="The ECG tracing in this file could not be read" xml:space="preserve"><value>The ECG tracing in this file could not be read</value></data>
+  <data name="An ECG file is up to 10 MB" xml:space="preserve"><value>An ECG file is up to 10 MB</value></data>
+  <data name="No requested ECG study has the number in this file" xml:space="preserve"><value>No requested ECG study has the number in this file</value></data>
+  <data name="This file is of another patient (file number {0})" xml:space="preserve"><value>This file is of another patient (file number {0})</value></data>
+  <data name="This file names another study ({0})" xml:space="preserve"><value>This file names another study ({0})</value></data>
+  <data name="ECG tracing" xml:space="preserve"><value>ECG tracing</value></data>
+  <data name="Show the tracing" xml:space="preserve"><value>Show the tracing</value></data>
+  <data name="{0} leads" xml:space="preserve"><value>{0} leads</value></data>
+  <data name="Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse" xml:space="preserve"><value>Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse</value></data>
+  <data name="No tracing is on the record for this study" xml:space="preserve"><value>No tracing is on the record for this study</value></data>
+  <data name="Attach the tracing file" xml:space="preserve"><value>Attach the tracing file</value></data>
+  <data name="Attach this tracing (DICOM) to {0}? It is kept on the patient's record." xml:space="preserve"><value>Attach this tracing (DICOM) to {0}? It is kept on the patient's record.</value></data>
+  <data name="The tracing is on the patient's record" xml:space="preserve"><value>The tracing is on the patient's record</value></data>
 </root>

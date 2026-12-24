@@ -14,6 +14,7 @@
     string q = ViewBag.Q as string ?? "", kind = ViewBag.Kind as string ?? "", status = ViewBag.Status as string ?? "";
     int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages, total = (int)ViewBag.Total, waiting = (int)ViewBag.Waiting, critical = (int)ViewBag.Critical;
     bool ready = ViewBag.Ready == true, canConsult = ViewBag.CanConsult == true;
+    var traced = ViewBag.Traced as HashSet<int> ?? new HashSet<int>();
     string Link(int p) => Url.Action("Cardiology", new { q, kind, status, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
@@ -90,6 +91,8 @@
                                         @if (s.Critical) {<span class="badge badge-danger mt-1">@T["Critical finding"]</span> @foreach (var w in (s.CriticalWhy ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)) {<span class="badge badge-light-danger hp-num ms-1" dir="ltr">@w</span>}}
                                         <div class="mt-2">@await Html.PartialAsync("_HospitalFace", row.Reader)</div></td>
                                     <td class="text-end pe-4 text-nowrap">@if (s.Status == HospitalCardioStatus.Reported) {@await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalCardiology, DocumentId = s.ID.ToString(), DocumentTitle = s.StudyNo })}
+                                        @if (ecg && traced.Contains(s.ID)) {<button type="button" class="btn btn-sm btn-light-primary me-2" data-cd-trace="@s.ID" data-no="@s.StudyNo"><i class="ki-outline ki-pulse fs-4"></i>@T["Show the tracing"]</button>}
+                                        @if (ready && canConsult && ecg && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-light me-2" data-cd-attach="@s.ID" data-no="@s.StudyNo"><i class="ki-outline ki-paper-clip fs-4"></i>@T["Attach the tracing file"]</button>}
                                         @if (ready && canConsult && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-primary" data-cd-report="@s.ID" data-kind="@s.Kind" data-no="@s.StudyNo" data-hr="@s.HeartRate" data-pr="@s.PrMs" data-qrs="@s.QrsMs" data-qt="@s.QtMs" data-axis="@s.Axis" data-interp="@s.DeviceInterpretation">@T["Read the study"]</button>}</td>
                                 </tr>
                             }
@@ -144,7 +147,37 @@
     </div>
 </div></div></div>
 
+<input type="file" class="d-none" accept=".dcm,application/dicom" data-cd-file />
+
 @section Scripts {
+    <script src="~/js/hospital/hospital-ecg.js" asp-append-version="true"></script>
+    <script>
+        // the ECG tracing (DICOM): shown on paper; a file the cart exported attached to its study, after a confirmation
+        (function () {
+            var root = @Json.Serialize(Url.Content("~/Hospital/Cardiology")), file = document.querySelector('[data-cd-file]'), target = null;
+            var EW = @Json.Serialize(new { close = T["Close"].Value, none = T["No tracing is on the record for this study"].Value, leads = T["{0} leads"].Value, seconds = T["{0} seconds"].Value,
+                simulated = T["Simulated device"].Value, paper = T["Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse"].Value });
+            var W = { title: @Json.Serialize(T["ECG tracing"].Value), ask: @Json.Serialize(T["Attach this tracing (DICOM) to {0}? It is kept on the patient's record."].Value),
+                yes: @Json.Serialize(T["Attach the tracing file"].Value), no: @Json.Serialize(T["Cancel"].Value), kept: @Json.Serialize(T["The tracing is on the patient's record"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-cd-trace],[data-cd-attach]'); if (!t) return;
+                if (t.hasAttribute('data-cd-trace')) { cbEcg.open({ url: root + '/' + t.getAttribute('data-cd-trace') + '/Tracing', title: W.title + ' · ' + t.getAttribute('data-no'), words: EW }); return; }
+                target = t; file.value = ''; file.click();
+            });
+            file.addEventListener('change', function () {
+                var f = file.files && file.files[0], t = target; if (!f || !t) return;
+                var tk = document.querySelector('input[name="__RequestVerificationToken"]');
+                Swal.fire({ text: W.ask.replace('{0}', t.getAttribute('data-no')), icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: W.yes, cancelButtonText: W.no,
+                    customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' } }).then(function (a) {
+                    if (!a.isConfirmed) return;
+                    var fd = new FormData(); fd.append('file', f); t.disabled = true;
+                    fetch(root + '/' + t.getAttribute('data-cd-attach') + '/Tracing', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk ? tk.value : '' }, body: fd })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.kept); setTimeout(function () { location.reload(); }, 500); });
+                });
+            });
+        })();
+    </script>
     <script>
         (function () {
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;

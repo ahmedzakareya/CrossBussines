@@ -15,7 +15,7 @@
 // ==========================================================================================
 (function () {
     var R = window.cbExamRoom; if (!R) return;
-    var C = R.cfg, W = R.words, H = C.side === 'D';
+    var C = R.cfg, W = R.words, EW = R.ecgWords || {}, H = C.side === 'D';
     var root = document.querySelector('[data-exam]'); if (!root) return;
     var main = root.querySelector('[data-exam-main]'), tilesBox = root.querySelector('[data-exam-tiles]'), state = root.querySelector('[data-exam-state]'),
         label = root.querySelector('[data-exam-label]'), guide = root.querySelector('[data-exam-guide]'), srcErr = root.querySelector('[data-exam-src-err]');
@@ -340,6 +340,12 @@
                 if (it.simulated) head.appendChild(el('span', 'badge badge-light-primary border border-dashed border-primary fs-8', W.simulated));   // SQL-126
                 mid.appendChild(head);
                 var tx = el('div', 'text-gray-700 fs-7 mt-1', it.text); tx.setAttribute('dir', 'auto'); mid.appendChild(tx);
+                if (it.kind === 'ecg' && it.trace && C.ecg && window.cbEcg) {   // the tracing (DICOM), drawn on ECG paper
+                    var tb = el('button', 'btn btn-sm btn-light-primary mt-2', W.trace); tb.type = 'button';
+                    tb.setAttribute('data-exam-ecg', it.id);
+                    tb.addEventListener('click', function () { window.cbEcg.open({ url: C.ecg + '/' + it.id, title: (EW.title || '') + ' · ' + it.title, words: EW }); });
+                    mid.appendChild(tb);
+                }
                 row.appendChild(mid);
                 feedBox.appendChild(row);
             });

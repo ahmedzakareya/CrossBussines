@@ -26,7 +26,11 @@ namespace CrossBuy.BL.Hospital
 
 	/// One result that reached the record during the session: a monitor set, a verified lab order, a signed imaging report.
 	/// SQL-126: Simulated — sent by a simulated device (HospitalDeviceSimulator), shown as such wherever it appears.
-	public sealed record HospitalExamFeedItem(string Kind, int Id, DateTime At, string Title, string TitleEn, string Text, string? TextEn, bool Critical, string? State, bool Simulated = false);
+	public sealed record HospitalExamFeedItem(string Kind, int Id, DateTime At, string Title, string TitleEn, string Text, string? TextEn, bool Critical, string? State, bool Simulated = false)
+	{
+		/// An ECG study whose tracing (DICOM) is on the record: the room draws it.
+		public bool Trace { get; init; }
+	}
 
 	public static class HospitalConsultSessionRules
 	{
@@ -331,9 +335,10 @@ namespace CrossBuy.BL.Hospital
 			var ecgs = await _db.Set<HospitalCardioStudy>().AsNoTracking()
 				.Where(s => s.CompanyId == co && s.PatientId == pid && s.Kind == HospitalCardioKind.Ecg && s.DeviceReadAt >= since)
 				.OrderByDescending(s => s.DeviceReadAt).Take(10).ToListAsync(ct);
+			var traced = ecgs.Count == 0 ? new HashSet<int>() : await HospitalEcgWaveformService.TracedAsync(_db, co, new[] { pid }, ct);
 			items.AddRange(ecgs.Select(s => new HospitalExamFeedItem("ecg", s.ID, s.DeviceReadAt!.Value, s.StudyNo, s.StudyNo,
 				HospitalConsultSessionRules.EcgLine(s), null, s.Critical, s.Status == HospitalCardioStatus.Reported ? null : "ecg-unreported",
-				HospitalDeviceSimulatorRules.IsSimulated(s.DeviceName))));
+				HospitalDeviceSimulatorRules.IsSimulated(s.DeviceName)) { Trace = traced.Contains(s.ID) }));
 
 			return items.OrderByDescending(i => i.At).Take(30).ToList();
 		}

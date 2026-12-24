@@ -12075,4 +12075,19 @@
   <data name="The same in English (optional)" xml:space="preserve"><value>Le même texte en anglais (facultatif)</value></data>
   <data name="e.g. Infection or ICU consultant (antibiotic stewardship)" xml:space="preserve"><value>ex. Infection or ICU consultant (antibiotic stewardship)</value></data>
   <data name="Save the record of the medicine {0}?" xml:space="preserve"><value>Enregistrer la fiche du médicament {0} ?</value></data>
+  <data name="This file is not a DICOM file" xml:space="preserve"><value>Ce fichier n'est pas un fichier DICOM</value></data>
+  <data name="This DICOM file holds no ECG tracing" xml:space="preserve"><value>Ce fichier DICOM ne contient aucun tracé ECG</value></data>
+  <data name="The ECG tracing in this file could not be read" xml:space="preserve"><value>Le tracé ECG de ce fichier n'a pas pu être lu</value></data>
+  <data name="An ECG file is up to 10 MB" xml:space="preserve"><value>Un fichier ECG fait au plus 10 Mo</value></data>
+  <data name="No requested ECG study has the number in this file" xml:space="preserve"><value>Aucun ECG demandé ne porte le numéro de ce fichier</value></data>
+  <data name="This file is of another patient (file number {0})" xml:space="preserve"><value>Ce fichier concerne un autre patient (numéro de dossier {0})</value></data>
+  <data name="This file names another study ({0})" xml:space="preserve"><value>Ce fichier désigne un autre examen ({0})</value></data>
+  <data name="ECG tracing" xml:space="preserve"><value>Tracé ECG</value></data>
+  <data name="Show the tracing" xml:space="preserve"><value>Afficher le tracé</value></data>
+  <data name="{0} leads" xml:space="preserve"><value>{0} dérivations</value></data>
+  <data name="Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse" xml:space="preserve"><value>Vitesse 25 mm/s, amplitude 10 mm/mV ; la première marque de chaque ligne est l'impulsion d'étalonnage de 1 mV</value></data>
+  <data name="No tracing is on the record for this study" xml:space="preserve"><value>Aucun tracé n'est au dossier pour cet examen</value></data>
+  <data name="Attach the tracing file" xml:space="preserve"><value>Joindre le fichier du tracé</value></data>
+  <data name="Attach this tracing (DICOM) to {0}? It is kept on the patient's record." xml:space="preserve"><value>Joindre ce tracé (DICOM) à {0} ? Il est conservé au dossier du patient.</value></data>
+  <data name="The tracing is on the patient's record" xml:space="preserve"><value>Le tracé est au dossier du patient</value></data>
 </root>

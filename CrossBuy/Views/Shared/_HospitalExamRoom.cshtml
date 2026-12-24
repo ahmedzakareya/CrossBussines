@@ -153,7 +153,7 @@
 </div>
 <script>
     window.cbExamRoom = {
-        cfg: @Json.Serialize(new { signal = Model.SignalUrl, poll = Model.PollUrl, feed = Model.FeedUrl, end = Model.EndUrl, done = Model.DoneUrl, side = Model.Side, ice = Model.Ice, relay = Model.Relay, token = Model.Token, snap = Model.SnapshotUrl }),
+        cfg: @Json.Serialize(new { signal = Model.SignalUrl, poll = Model.PollUrl, feed = Model.FeedUrl, end = Model.EndUrl, done = Model.DoneUrl, side = Model.Side, ice = Model.Ice, relay = Model.Relay, token = Model.Token, snap = Model.SnapshotUrl, ecg = Model.EcgUrl }),
         words: @Json.Serialize(new Dictionary<string, string>
         {
             ["waiting"] = T["Waiting for the other side to join…"].Value, ["connecting"] = T["Connecting…"].Value, ["live"] = T["Connected"].Value,
@@ -175,9 +175,16 @@
             ["snapAsked"] = T["The consultant asks for a snapshot of {0}: keep it on the patient's record?"].Value,
             ["snapAskConfirm"] = T["Ask the hospital to keep a snapshot of {0}?"].Value, ["snapAskSent"] = T["Asked: the hospital decides"].Value,
             ["snapOff"] = T["{0} is not being sent now"].Value,
-        })
+            ["trace"] = T["Show the tracing"].Value,
+        }),
+        ecgWords: @Json.Serialize(new { close = T["Close"].Value, none = T["No tracing is on the record for this study"].Value, leads = T["{0} leads"].Value, seconds = T["{0} seconds"].Value,
+            simulated = T["Simulated device"].Value, paper = T["Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse"].Value, title = T["ECG tracing"].Value })
     };
 </script>
+@if (Model.EcgUrl != null)
+{
+    <script src="~/js/hospital/hospital-ecg.js" asp-append-version="true"></script>
+}
 <script src="~/js/hospital/hospital-consult-exam.js" asp-append-version="true"></script>
 @if (Model.WaveUrl != null)
 {

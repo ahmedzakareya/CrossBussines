@@ -27,7 +27,31 @@ namespace CrossBuy.Controllers
 			ViewBag.Q = q; ViewBag.Kind = kind; ViewBag.Status = status; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size);
 			ViewBag.Total = total; ViewBag.Waiting = waiting; ViewBag.Critical = critical; ViewBag.Ready = ready;
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
+			// the studies with a tracing (DICOM) on the patient's record
+			ViewBag.Traced = await HospitalEcgWaveformService.TracedAsync(_db, ctx.CompanyId, rows.Select(r => r.Study.PatientId).Distinct().ToList(), ct);
 			return View(rows);
+		}
+
+		private HospitalEcgWaveformService EcgSvc => ActivatorUtilities.CreateInstance<HospitalEcgWaveformService>(HttpContext.RequestServices);
+
+		/// The study's tracing, as the paper draws it.
+		[HttpGet("Cardiology/{id:int}/Tracing"), HospitalPerm(HospitalActions.ClinicalRead)]
+		public async Task<IActionResult> CardiologyTracing(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || await EcgSvc.TraceAsync(ctx, id, ct) is not { } t) return NotFound(new { ok = false, code = "not_found" });
+			return Json(HospitalEcgWaveformRules.Json(t));
+		}
+
+		/// A tracing the ECG cart exported as a DICOM file, attached to its study by a member of staff.
+		[HttpPost("Cardiology/{id:int}/Tracing"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(11 * 1024 * 1024)]
+		public async Task<IActionResult> CardiologyAttachTracing(int id, IFormFile? file, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			if (file == null) return Result(HospitalResult.Fail(HospitalEcgWaveformRules.NotDicom));
+			await using var content = file.OpenReadStream();
+			return Result(await EcgSvc.FileAsync(ctx, id, content, file.Length, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("Cardiology"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

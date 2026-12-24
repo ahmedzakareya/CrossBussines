@@ -29,6 +29,8 @@ namespace CrossBuy.Views.Hospital
 		public string? StreamUrl { get; init; }
 		/// SQL-136: the session's snapshots — the hospital side posts here to keep one; both sides open one at SnapshotUrl/{document}.
 		public string? SnapshotUrl { get; init; }
+		/// An ECG study's tracing (DICOM), drawn on paper in the room: EcgUrl/{study}.
+		public string? EcgUrl { get; init; }
 
 		/// The hospital's STUN/TURN from the call settings; without any, the STUN servers of Hospital:TeleIceServers.
 		public static (IReadOnlyList<object> Servers, bool Relay) IceFor(HospitalCallSettings s, Microsoft.Extensions.Configuration.IConfiguration? config, int who, DateTime nowUtc)
@@ -137,6 +139,17 @@ namespace CrossBuy.Controllers
 			return File(f.Content, f.ContentType);
 		}
 
+		/// An ECG tracing of the exam's own patient, drawn on paper in the room.
+		[HttpGet("ConsultExam/{id:int}/Ecg/{study:int}"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamEcg(int id, int study, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			var ecg = ActivatorUtilities.CreateInstance<HospitalEcgWaveformService>(HttpContext.RequestServices);
+			if (room == null || await ecg.RoomTraceAsync(room, study, ct) is not { } t) return NotFound(new { ok = false, code = "not_found" });
+			return Json(HospitalEcgWaveformRules.Json(t));
+		}
+
 		/// The session's snapshots as the room lists them; times in the hospital's.
 		internal static IEnumerable<object> SnapsJson(IReadOnlyList<HospitalExamSnapshot> snaps)
 		{
@@ -202,7 +215,7 @@ namespace CrossBuy.Controllers
 			var inv = System.Globalization.CultureInfo.InvariantCulture;
 			return items.Select(i => new
 			{
-				kind = i.Kind, id = i.Id, critical = i.Critical, state = i.State, simulated = i.Simulated,
+				kind = i.Kind, id = i.Id, critical = i.Critical, state = i.State, simulated = i.Simulated, trace = i.Trace,
 				at = HospitalNursingService.UtcToWard(i.At).ToString("HH:mm", inv),
 				title = en ? DisplayName.Or(i.TitleEn, i.Title) : DisplayName.Or(i.Title, i.TitleEn),
 				text = en ? DisplayName.Or(i.TextEn, i.Text) : DisplayName.Or(i.Text, i.TextEn),

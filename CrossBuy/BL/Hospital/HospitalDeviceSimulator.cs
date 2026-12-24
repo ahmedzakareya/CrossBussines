@@ -213,7 +213,7 @@ namespace CrossBuy.BL.Hospital
 			string control = HospitalDeviceSimulatorRules.ControlId(rng);
 			if (kind == HospitalSimulatedKind.Imaging) return await ImagingAsync(i, companyId, patientId, nowUtc, rng, ct);
 
-			string raw;
+			string raw; int? ecgStudy = null;
 			if (kind is HospitalSimulatedKind.Monitor or HospitalSimulatedKind.Therapy)
 			{
 				var bed = await (from a in _db.HospitalAdmissions.AsNoTracking()
@@ -239,9 +239,10 @@ namespace CrossBuy.BL.Hospital
 			else
 			{
 				var study = await _db.Set<HospitalCardioStudy>().AsNoTracking().Where(x => x.CompanyId == companyId && x.PatientId == patientId && x.Kind == HospitalCardioKind.Ecg && x.Status == HospitalCardioStatus.Requested)
-					.OrderByDescending(x => x.RequestedAt).Select(x => x.StudyNo).FirstOrDefaultAsync(ct);
+					.OrderByDescending(x => x.RequestedAt).Select(x => new { x.ID, x.StudyNo }).FirstOrDefaultAsync(ct);
 				if (study == null) return HospitalResult.Fail(NoEcg);
-				raw = HospitalDeviceSimulatorRules.Ecg(control, p.Mrn, study, nowUtc, rng);
+				ecgStudy = study.ID;
+				raw = HospitalDeviceSimulatorRules.Ecg(control, p.Mrn, study.StudyNo, nowUtc, rng);
 			}
 
 			// as a real device: the interface's employee, that person's rights checked by the receiver
@@ -255,7 +256,17 @@ namespace CrossBuy.BL.Hospital
 				_ => await HospitalInterfaceInbound.EcgAsync(_sp, i, ictx, raw, ct, HospitalInterfaceChannel.Simulated),
 			};
 			var (code, text) = HospitalDeviceSimulatorRules.Ack(ack);
-			return code == "AR" ? HospitalResult.Fail(text ?? "The receiver refused the message") : HospitalResult.Success(i.ID);
+			if (code == "AR") return HospitalResult.Fail(text ?? "The receiver refused the message");
+			if (ecgStudy is int sid)
+			{
+				// the cart's 12-lead tracing follows its measurements, as DICOM, at the rate it measured
+				var s = await _db.Set<HospitalCardioStudy>().AsNoTracking().Where(x => x.ID == sid && x.CompanyId == companyId).Select(x => new { x.StudyNo, x.HeartRate }).FirstAsync(ct);
+				var bytes = HospitalEcgWaveformRules.Write(new HospitalEcgOrder(companyId, s.StudyNo, p.Mrn, "SIMULATED^PATIENT", s.HeartRate ?? 75), nowUtc, rng);
+				var ecg = ActivatorUtilities.CreateInstance<HospitalEcgWaveformService>(_sp);
+				var filed = await ecg.FileAsync(ictx, null, new MemoryStream(bytes), bytes.Length, nowUtc, ct);
+				if (!filed.Ok) return filed;
+			}
+			return HospitalResult.Success(i.ID);
 		}
 
 		/// The demonstration imaging archive: as a scanner, the newest imaging order of the patient still waiting for its
