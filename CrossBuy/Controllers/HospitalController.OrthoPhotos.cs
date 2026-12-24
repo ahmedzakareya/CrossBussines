@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 
 		[HttpPost("Dental/Ortho/{id:int}/Photos"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		[RequestSizeLimit(16_000_000)]
+		[HospitalRecord(HospitalRecordKind.OrthoCase, "id")]
 		public async Task<IActionResult> DentalOrthoPhotoUpload(int id, IFormFile? file, string? view, string? stage, DateTime? takenOn, string? caption, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -56,6 +57,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Ortho/Photo/{id:int}/Void"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.OrthoPhoto, "id")]
 		public async Task<IActionResult> DentalOrthoPhotoVoid(int id, [FromBody] HospitalOrthoPhotoVoidInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

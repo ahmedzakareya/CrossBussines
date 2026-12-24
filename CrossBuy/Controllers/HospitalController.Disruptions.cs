@@ -97,6 +97,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H161
 		[HttpPost("ClinicDisruptions/{id:int}/Apply"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
 		[HospitalIdempotent]   // H166: sent twice, done once
+		[NotAPatientRecord("a clinic disruption: an operational event over many bookings")]
 		public async Task<IActionResult> ClinicDisruptionApply(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -118,6 +119,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H161
 		[HttpPost("ClinicDisruptions/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[NotAPatientRecord("a clinic disruption: an operational event over many bookings")]
 		public async Task<IActionResult> ClinicDisruptionClose(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

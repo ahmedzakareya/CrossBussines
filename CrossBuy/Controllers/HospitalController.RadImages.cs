@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 		/// `read` at the door; the service asks `rad` or `rad-report` (the radiographer or the radiologist).
 		[HttpPost("Radiology/{id:int}/Images"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[RequestSizeLimit(80_000_000)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public async Task<IActionResult> RadImageUpload(int id, List<IFormFile>? files, string? caption, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -35,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Radiology/Images/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadImage, "id")]
 		public async Task<IActionResult> RadImageRemove(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

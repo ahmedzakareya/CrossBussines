@@ -78,6 +78,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("OrderSets/Items/{itemId:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an order set of the catalogue")]
 		public async Task<IActionResult> RemoveOrderSetItem(int itemId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

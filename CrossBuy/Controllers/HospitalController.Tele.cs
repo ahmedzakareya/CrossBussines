@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 		private HospitalTeleVisitService TeleSvc => _teleSvc ??= ActivatorUtilities.CreateInstance<HospitalTeleVisitService>(HttpContext.RequestServices);
 
 		[HttpPost("Appointments/{id:int}/Video"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> AppointmentVideo(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -63,6 +64,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Tele/{id:int}/Signal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.TeleVisit, "id")]
 		public async Task<IActionResult> TeleSignal(int id, [FromBody] HospitalTeleSignalInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -83,6 +85,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Tele/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.TeleVisit, "id")]
 		public async Task<IActionResult> TeleEnd(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

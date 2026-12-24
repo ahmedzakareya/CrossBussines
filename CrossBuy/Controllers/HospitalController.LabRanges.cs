@@ -28,6 +28,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("LabTests/Ranges/{id:int}/Delete"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a lab reference range")]
 		public async Task<IActionResult> LabRangeDelete(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

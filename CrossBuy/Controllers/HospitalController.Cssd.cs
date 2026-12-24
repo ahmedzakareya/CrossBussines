@@ -44,6 +44,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Sets/{id:int}/Step"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("an instrument set")]
 		public async Task<IActionResult> CssdStep(int id, [FromBody] HospitalSetStepInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -60,6 +61,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Cycles/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation cycle")]
 		public async Task<IActionResult> CssdEndCycle(int id, [FromBody] HospitalCycleEndRecord input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -69,6 +71,7 @@ namespace CrossBuy.Controllers
 
 		// H170: release, the biological result, a recall by hand, and the recall follow-up
 		[HttpPost("Cssd/Cycles/{id:int}/Release"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation cycle")]
 		public async Task<IActionResult> CssdRelease(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -77,6 +80,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Cycles/{id:int}/Biological"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation cycle")]
 		public async Task<IActionResult> CssdBiological(int id, [FromBody] HospitalCssdResultInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -85,6 +89,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Cycles/{id:int}/Recall"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation cycle")]
 		public async Task<IActionResult> CssdRecall(int id, [FromBody] HospitalCssdReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -93,6 +98,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Recalls/{id:int}/Notified"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation recall")]
 		public async Task<IActionResult> CssdRecallNotified(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -101,6 +107,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Recalls/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a sterilisation recall")]
 		public async Task<IActionResult> CssdRecallClose(int id, [FromBody] HospitalCssdReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

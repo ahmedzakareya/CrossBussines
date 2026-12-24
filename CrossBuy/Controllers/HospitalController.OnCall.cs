@@ -39,6 +39,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("OnCall/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an on-call slot")]
 		public async Task<IActionResult> CancelOnCall(int id, [FromBody] HospitalOnCallCancelInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -59,6 +59,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Admissions/{id:int}/MedRec/Complete"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> CompleteMedRec(int id, [FromBody] HospitalMedReconCompleteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -67,6 +68,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Admissions/{id:int}/MedRec/ToSummary"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> MedRecToSummary(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

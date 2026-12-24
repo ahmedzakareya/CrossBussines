@@ -20,6 +20,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalMicroCompleteInput { public string? Growth { get; set; } public string? Comment { get; set; } }
 
 		[HttpPost("Lab/{id:int}/Micro/Start"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroStart(int id, [FromBody] HospitalMicroStartInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -28,6 +29,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Micro/Preliminary"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroPreliminary(int id, [FromBody] HospitalMicroPrelimInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -36,6 +38,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Micro/Isolates"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroIsolateAdd(int id, [FromBody] HospitalMicroIsolateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,6 +47,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Micro/Isolates/{isolateId:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroIsolateRemove(int id, int isolateId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -52,6 +56,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Micro/Isolates/{isolateId:int}/Ast"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroAst(int id, int isolateId, [FromBody] HospitalMicroAstSaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -60,6 +65,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Micro/Complete"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> MicroComplete(int id, [FromBody] HospitalMicroCompleteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

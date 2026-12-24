@@ -106,6 +106,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Concepts/{id:int}/Ranges"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a concept of the clinical catalogue")]
 		public async Task<IActionResult> ConceptRangeSave(int id, [FromBody] HospitalConceptRangeInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -114,6 +115,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Concepts/Ranges/{rid:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a concept of the clinical catalogue")]
 		public async Task<IActionResult> ConceptRangeRemove(int rid, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -160,6 +162,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Templates/{id:int}/NewVersion"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplateNewVersion(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -170,6 +173,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalPublishInput { public string? Note { get; set; } public string? NoteEn { get; set; } }
 
 		[HttpPost("Templates/Versions/{id:int}/Publish"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplatePublish(int id, [FromBody] HospitalPublishInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -178,6 +182,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Templates/Versions/{id:int}/Fields"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplateFieldAdd(int id, [FromBody] HospitalTemplateFieldInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -186,6 +191,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Templates/Versions/{id:int}/Order"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplateFieldOrder(int id, [FromBody] List<HospitalFieldPlace> order, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -194,6 +200,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Templates/Fields/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplateFieldSave(int id, [FromBody] HospitalTemplateFieldInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -202,6 +209,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Templates/Fields/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinical template")]
 		public async Task<IActionResult> TemplateFieldRemove(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

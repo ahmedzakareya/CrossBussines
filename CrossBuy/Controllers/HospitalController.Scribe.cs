@@ -11,6 +11,7 @@ namespace CrossBuy.Controllers
 	{
 		[HttpPost("Consult/{id:int}/Scribe"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		[RequestSizeLimit(2_000_000)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> ConsultScribe(int id, IFormFile? audio, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

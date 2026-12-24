@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pregnancies/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Pregnancy, "id")]
 		public async Task<IActionResult> EndPregnancy(int id, [FromBody] HospitalPregnancyEndInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

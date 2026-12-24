@@ -75,6 +75,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/Recalls/{id:int}/Sweep"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("a drug recall: an item over many patients, under the pharmacy permission")]
 		public async Task<IActionResult> RecallSweep(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -83,6 +84,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/Recalls/{id:int}/Release"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("a drug recall: an item over many patients, under the pharmacy permission")]
 		public async Task<IActionResult> RecallRelease(int id, [FromBody] HospitalLotRecallEndInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -91,6 +93,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/Recalls/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("a drug recall: an item over many patients, under the pharmacy permission")]
 		public async Task<IActionResult> RecallClose(int id, [FromBody] HospitalLotRecallEndInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

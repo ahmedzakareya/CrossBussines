@@ -243,6 +243,7 @@ namespace CrossBuy.Controllers
 
 		// dental phase 3g: the SMS telling the patient the care instructions of a session wait in the portal
 		[HttpPost("Dental/Session/{id:int}/AfterCare"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.DentalSession, "id")]
 		public async Task<IActionResult> DentalAfterCareMessage(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -259,6 +260,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/{id:int}/Indicator"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation cycle")]
 		public async Task<IActionResult> DentalIndicator(int id, [FromBody] HospitalIndicatorInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -267,6 +269,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/{id:int}/Use"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation cycle")]
 		public async Task<IActionResult> DentalUseKit(int id, [FromBody] HospitalKitUseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -276,6 +279,7 @@ namespace CrossBuy.Controllers
 
 		// H169: the physical record of a run, its release by a person, a recall by hand, and the recall follow-up.
 		[HttpPost("Dental/Steril/{id:int}/Physical"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation cycle")]
 		public async Task<IActionResult> DentalSterilPhysical(int id, [FromBody] HospitalSterilPhysicalInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -284,6 +288,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/{id:int}/Release"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation cycle")]
 		public async Task<IActionResult> DentalSterilRelease(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -292,6 +297,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/{id:int}/Recall"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation cycle")]
 		public async Task<IActionResult> DentalSterilRecall(int id, [FromBody] HospitalSterilReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -300,6 +306,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/Recalls/{id:int}/Notified"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation recall")]
 		public async Task<IActionResult> DentalSterilRecallNotified(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -308,6 +315,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/Recalls/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[NotAPatientRecord("a dental sterilisation recall")]
 		public async Task<IActionResult> DentalSterilRecallClose(int id, [FromBody] HospitalSterilReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

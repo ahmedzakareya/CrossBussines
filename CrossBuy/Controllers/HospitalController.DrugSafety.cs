@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-143: a pharmacist approves a pair.
 		[HttpPost("DrugSafety/Interactions/{id:int}/Approve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("a drug interaction of the catalogue")]
 		public async Task<IActionResult> ApproveInteraction(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -67,6 +67,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Fees/Rule/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a fee rule")]
 		public async Task<IActionResult> FeesRemoveRule(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

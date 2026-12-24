@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Privacy/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a privacy review: the officer's job is the access itself")]
 		public async Task<IActionResult> PrivacyReview(int id, [FromBody] HospitalPrivacyReviewInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

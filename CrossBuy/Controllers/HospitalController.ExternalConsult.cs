@@ -78,6 +78,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("ExternalConsult/Grant/{id:int}/Revoke"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultGrant, "id")]
 		public async Task<IActionResult> ExternalConsultRevoke(int id, [FromBody] HospitalConsultRevokeInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -103,6 +104,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("ExternalConsult/Consultant/{id:int}/Active"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an external consultant")]
 		public async Task<IActionResult> ExternalConsultantActive(int id, [FromBody] HospitalConsultActiveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

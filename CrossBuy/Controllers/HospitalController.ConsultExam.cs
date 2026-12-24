@@ -63,6 +63,7 @@ namespace CrossBuy.Controllers
 
 		/// Starts the exam on a live grant (or opens the one already live) and says where the room is.
 		[HttpPost("ExternalConsult/Grant/{id:int}/Exam"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultGrant, "id")]
 		public async Task<IActionResult> ConsultExamStart(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -93,6 +94,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("ConsultExam/{id:int}/Signal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamSignal(int id, [FromBody] HospitalExamSignalInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -124,6 +126,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-136: a still of the device's screen or video, taken here at its full size, onto the patient's record.
 		[HttpPost("ConsultExam/{id:int}/Snapshot"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(6 * 1024 * 1024)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamSnapshot(int id, [FromForm] string? source, IFormFile? image, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -180,6 +183,7 @@ namespace CrossBuy.Controllers
 		/// SQL-126: a simulated device sends one message about the exam's patient, through the real receive path — for a
 		/// demonstration of the exam with the devices. Only while the exam is live.
 		[HttpPost("ConsultExam/{id:int}/Simulate"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamSimulate(int id, [FromBody] HospitalExamSimulateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -204,6 +208,7 @@ namespace CrossBuy.Controllers
 
 		/// Phase 4c: two seconds of the simulated monitor's traces for the exam's patient, through the real receive path.
 		[HttpPost("ConsultExam/{id:int}/Stream"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamStream(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -221,6 +226,7 @@ namespace CrossBuy.Controllers
 		};
 
 		[HttpPost("ConsultExam/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamEnd(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

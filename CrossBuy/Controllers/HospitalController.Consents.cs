@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Settings/Consents/Forms"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a consent form of the catalogue")]
 		public async Task<IActionResult> SaveConsentForm(int? id, [FromBody] HospitalConsentFormInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -121,6 +122,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Patient/{id:int}/Consents"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		[RequestSizeLimit(1024 * 1024)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> SignConsent(int id, [FromBody] HospitalConsentInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -130,6 +132,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Consents/{id:int}/Withdraw"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Consent, "id")]
 		public async Task<IActionResult> WithdrawConsent(int id, [FromBody] HospitalVoidInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

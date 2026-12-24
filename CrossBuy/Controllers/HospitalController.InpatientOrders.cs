@@ -53,6 +53,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Admissions/Diagnostics/{orderId:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.InpatientOrder, "orderId")]
 		public async Task<IActionResult> CancelDiagnostic(int orderId, [FromBody] HospitalInpatientCancelInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

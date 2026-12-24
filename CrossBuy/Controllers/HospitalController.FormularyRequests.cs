@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 		private HospitalFormularyGovernanceService GovSvc => _gov ??= ActivatorUtilities.CreateInstance<HospitalFormularyGovernanceService>(HttpContext.RequestServices);
 
 		[HttpPost("Pharmacy/{id:int}/Lines/{lineId:int}/FormularyRequest"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyFormularyAsk(int id, int lineId, [FromBody] HospitalFormularyAskInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

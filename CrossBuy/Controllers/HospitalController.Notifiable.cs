@@ -53,6 +53,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Notifiable/Diseases"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a notifiable disease of the catalogue")]
 		public async Task<IActionResult> NotifiableDiseaseSave(int? id, [FromBody] HospitalNotifiableInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -61,6 +62,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Notifiable/Diseases/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a notifiable disease of the catalogue")]
 		public async Task<IActionResult> NotifiableDiseaseToggle(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

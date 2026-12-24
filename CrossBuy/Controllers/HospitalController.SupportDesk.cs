@@ -59,6 +59,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("SupportDesk/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a support desk job")]
 		public async Task<IActionResult> MoveSupportJob(int id, [FromBody] HospitalSupportMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

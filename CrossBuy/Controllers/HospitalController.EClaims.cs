@@ -64,6 +64,7 @@ namespace CrossBuy.Controllers
 		/// means. Nothing is saved: the administrator reviews the columns and saves them as usual.
 		[HttpPost("Insurance/Payers/{id:int}/Sheet/Template"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
 		[RequestSizeLimit(3_000_000)]
+		[NotAPatientRecord("a payer")]
 		public async Task<IActionResult> PayerClaimSheetTemplate(int id, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -86,6 +87,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Payers/{id:int}/Sheet/CopyFrom/{from:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a payer")]
 		public async Task<IActionResult> PayerClaimSheetCopy(int id, int from, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -94,6 +96,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Payers/{id:int}/Sheet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a payer")]
 		public async Task<IActionResult> PayerClaimSheetSave(int id, [FromBody] HospitalClaimSheetInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -103,6 +106,7 @@ namespace CrossBuy.Controllers
 
 		[HttpPost("Insurance/Batch/{id:int}/Response"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
 		[RequestSizeLimit(6_000_000)]
+		[NotAPatientRecord("a claim batch: many patients for one payer, under the billing permission")]
 		public async Task<IActionResult> ClaimBatchResponse(int id, [FromBody] HospitalEClaimInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

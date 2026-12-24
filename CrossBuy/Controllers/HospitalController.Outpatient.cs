@@ -181,6 +181,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Appointments/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> MoveAppointment(int id, [FromBody] HospitalMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -208,6 +209,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Clinics/{practitionerId:int}/CallNext"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[NotAPatientRecord("a clinic's queue")]
 		public async Task<IActionResult> CallNext(int practitionerId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

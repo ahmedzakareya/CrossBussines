@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H162
 		[HttpPost("FrontDesk/Coverage/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[HospitalIdempotent]   // H166: sent twice, done once
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskVerifyCoverage(int id, [FromBody] HospitalVisitCoverageInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,6 +45,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H162: the approval the contract needs, asked from the visit's window
 		[HttpPost("FrontDesk/Coverage/{id:int}/Preauth/{serviceId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskRequestPreauth(int id, int serviceId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

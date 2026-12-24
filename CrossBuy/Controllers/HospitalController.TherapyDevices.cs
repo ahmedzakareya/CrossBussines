@@ -59,6 +59,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Interfaces/{id:int}/PumpGateway"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfacePumpGateway(int id, [FromBody] HospitalPumpGatewayInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

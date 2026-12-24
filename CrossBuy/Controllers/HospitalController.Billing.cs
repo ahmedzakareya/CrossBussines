@@ -217,6 +217,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Bill/{id:int}/Lines"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Bill, "id")]
 		public async Task<IActionResult> AddBillLine(int id, [FromBody] HospitalAddLineInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -226,6 +227,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("BillLines/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.BillLine, "id")]
 		public async Task<IActionResult> RemoveBillLine(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -235,6 +237,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Bill/{id:int}/Collect"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Bill, "id")]
 		public async Task<IActionResult> CollectPayment(int id, [FromBody] HospitalCollectInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -244,6 +247,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Bill/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Bill, "id")]
 		public async Task<IActionResult> CloseBill(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -287,6 +291,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Cashier/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a cashier's shift")]
 		public async Task<IActionResult> CloseShift(int id, [FromBody] HospitalCloseShiftInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

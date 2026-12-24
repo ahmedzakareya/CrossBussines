@@ -31,6 +31,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Fhir/Eligibility/{patientId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> FhirEligibility(int patientId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -39,6 +40,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Fhir/Preauth/{preauthId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Preauth, "preauthId")]
 		public async Task<IActionResult> FhirPreauth(int preauthId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -47,6 +49,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Fhir/{id:int}/Answer"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.FhirMessage, "id")]
 		public async Task<IActionResult> FhirAnswer(int id, [FromBody] HospitalFhirAnswerInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -67,6 +70,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Fhir/Gateway/{payerId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a payer's gateway")]
 		public async Task<IActionResult> FhirGateway(int payerId, [FromBody] HospitalGatewayInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

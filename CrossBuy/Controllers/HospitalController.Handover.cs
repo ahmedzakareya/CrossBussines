@@ -48,6 +48,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H165
 		[HttpPost("FrontDesk/Handover/{id:int}/Acknowledge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("the front desk's shift handover")]
 		public async Task<IActionResult> FrontDeskAcknowledgeHandover(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/Qc/Materials/{id:int}/Retire"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[NotAPatientRecord("a QC material")]
 		public async Task<IActionResult> LabQcRetire(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,6 +45,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/Qc/Materials/{id:int}/Runs"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[NotAPatientRecord("a QC material")]
 		public async Task<IActionResult> LabQcRun(int id, [FromBody] HospitalQcRunInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

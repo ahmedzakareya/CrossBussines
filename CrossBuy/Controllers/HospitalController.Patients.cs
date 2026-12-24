@@ -205,6 +205,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Patient/{id:int}/ConversationAdd"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[RequestSizeLimit(21_000_000)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> PatientConversationAdd(int id, string? body, long? parentCommentId, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await PatientGateAsync(id, ct);
@@ -213,6 +214,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Patient/{id:int}/ConversationReact"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> PatientConversationReact(int id, long commentId, string? key, bool on, CancellationToken ct = default)
 		{
 			var ctx = await PatientGateAsync(id, ct);

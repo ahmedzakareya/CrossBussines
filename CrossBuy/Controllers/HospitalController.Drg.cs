@@ -29,6 +29,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Drg/{admissionId:int}/Code"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Admission, "admissionId")]
 		public async Task<IActionResult> DrgCode(int admissionId, [FromBody] HospitalDrgAssignInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -80,6 +80,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpPost("Records/ConversationAdd"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[RequestSizeLimit(21_000_000)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "entity")]
 		public async Task<IActionResult> RecordConversationAdd(string? entity, int id, string? body, long? parentCommentId, IFormFile? file, int[]? mentionIds, CancellationToken ct = default)
 		{
 			var ctx = await RecordGateAsync(entity, id, ct);
@@ -88,6 +89,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]
 		[HttpPost("Records/ConversationReact"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "entity")]
 		public async Task<IActionResult> RecordConversationReact(string? entity, int id, long commentId, string? key, bool on, CancellationToken ct = default)
 		{
 			var ctx = await RecordGateAsync(entity, id, ct);

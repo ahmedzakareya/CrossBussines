@@ -79,6 +79,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Admissions/{id:int}/Transfer"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> Transfer(int id, [FromBody] HospitalTransferInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -88,6 +89,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Admissions/{id:int}/Discharge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> Discharge(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -117,6 +119,7 @@ namespace CrossBuy.Controllers
 
 		/// The doctor's change; every rule is HospitalAdmissionService.ChangeDiagnosisAsync's.
 		[HttpPost("Admissions/{id:int}/Diagnosis"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> ChangeAdmissionDiagnosis(int id, [FromBody] HospitalDiagnosisChangeInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -144,6 +147,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Patient/{id:int}/Photo"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[RequestSizeLimit(6_000_000)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> PatientPhoto(int id, IFormFile? photo, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

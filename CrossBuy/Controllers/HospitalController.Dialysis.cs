@@ -151,6 +151,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Session/{id:int}/Finish"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisSession, "id")]
 		public async Task<IActionResult> FinishDialysis(int id, [FromBody] HospitalDialysisFinishInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -163,6 +164,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Session/{id:int}/Kit/Issue"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisSession, "id")]
 		public async Task<IActionResult> DialysisKitIssue(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

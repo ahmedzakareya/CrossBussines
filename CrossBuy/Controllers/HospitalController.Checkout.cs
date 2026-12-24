@@ -46,6 +46,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H160
 		[HttpPost("FrontDesk/Checkout/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[HospitalIdempotent]   // H166: sent twice, done once
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskCloseCheckout(int id, [FromBody] HospitalCheckoutInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

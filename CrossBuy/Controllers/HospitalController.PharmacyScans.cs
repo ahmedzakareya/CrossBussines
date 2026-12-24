@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		private HospitalDispenseScanService ScanSvc => _scans ??= ActivatorUtilities.CreateInstance<HospitalDispenseScanService>(HttpContext.RequestServices, _pharmacy);
 
 		[HttpPost("Pharmacy/{id:int}/Scan"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyScan(int id, [FromBody] HospitalScanInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -25,6 +26,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/{id:int}/Lines/{lineId:int}/ClearScans"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyClearScans(int id, int lineId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Morgue/{id:int}/{step}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MorgueCase, "id")]
 		public async Task<IActionResult> MorgueStep(int id, string step, [FromBody] HospitalMorgueStepInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -90,6 +91,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Morgue/{id:int}/Belonging"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MorgueCase, "id")]
 		public async Task<IActionResult> MorgueBelonging(int id, [FromBody] HospitalMorgueItemInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -98,6 +100,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Morgue/{id:int}/Release"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MorgueCase, "id")]
 		public async Task<IActionResult> ReleaseMorgue(int id, [FromBody] HospitalMorgueReleaseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

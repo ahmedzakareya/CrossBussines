@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nicu/{admissionId:int}/Day"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "admissionId")]
 		public async Task<IActionResult> NicuDay(int admissionId, [FromBody] HospitalNicuDayInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

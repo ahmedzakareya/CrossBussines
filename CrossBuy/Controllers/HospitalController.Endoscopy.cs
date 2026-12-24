@@ -59,6 +59,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Endoscopy/Scopes/{id:int}/Cycle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[NotAPatientRecord("an endoscope")]
 		public async Task<IActionResult> EndoscopyCycle(int id, [FromBody] HospitalScopeCycleInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

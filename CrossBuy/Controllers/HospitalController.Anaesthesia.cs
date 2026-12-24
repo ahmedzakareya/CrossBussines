@@ -31,6 +31,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/{id:int}/Anaesthesia/Assess"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> AnaesthesiaAssess(int id, [FromBody] HospitalAnaesthesiaInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -39,6 +40,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/{id:int}/Anaesthesia/Entry"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> AnaesthesiaEntry(int id, [FromBody] HospitalAnaesthesiaEntryInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -47,6 +49,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/{id:int}/Anaesthesia/PacuIn"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> AnaesthesiaPacuIn(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -55,6 +58,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/{id:int}/Anaesthesia/PacuOut"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> AnaesthesiaPacuOut(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

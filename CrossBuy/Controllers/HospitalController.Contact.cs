@@ -35,6 +35,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Patient/{id:int}/Contact"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskSaveContact(int id, [FromBody] HospitalContactInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,6 +45,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Patient/{id:int}/Representatives"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskAddRepresentative(int id, [FromBody] HospitalRepresentativeInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -64,6 +66,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H163: a scan goes to the document platform (the File Manager rule)
 		[HttpPost("FrontDesk/Patient/{id:int}/Scans"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[RequestSizeLimit(11_000_000)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskUploadScan(int id, string? kind, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -92,6 +95,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Patient/{id:int}/Message"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[HospitalIdempotent]   // H166: sent twice, done once
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskMessage(int id, [FromBody] HospitalDeskMessageInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -101,6 +105,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H163: "no messages at all" is the SMS opt-out
 		[HttpPost("FrontDesk/Patient/{id:int}/OptOut"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskOptOut(int id, [FromBody] HospitalDeskReasonInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -110,6 +115,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Patient/{id:int}/OptIn"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskOptIn(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Settings/Portal/Clinic/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a clinic's portal rules")]
 		public async Task<IActionResult> SavePortalClinic(int id, [FromBody] HospitalPortalClinicInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -42,6 +43,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Settings/Portal/Doctor/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a doctor's portal rules")]
 		public async Task<IActionResult> SavePortalDoctor(int id, [FromBody] HospitalPortalDoctorInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

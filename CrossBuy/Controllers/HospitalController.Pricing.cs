@@ -119,6 +119,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Catalog/Service/{id:int}/Price"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a service price")]
 		public async Task<IActionResult> SaveServicePrice(int id, [FromBody] HospitalPriceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -128,6 +129,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Catalog/Item/{id:int}/PublicPrice"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an item price")]
 		public async Task<IActionResult> SavePublicPrice(int id, [FromBody] HospitalPriceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -194,6 +196,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/Update"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> UpdatePriceList(int id, [FromBody] HospitalPriceListInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -203,6 +206,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/AddLines"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> AddPriceListLines(int id, [FromBody] HospitalKeysInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -249,6 +253,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/AddItems"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> AddPriceListItems(int id, [FromBody] HospitalItemPicksInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -258,6 +263,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/AddCategory"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> AddPriceListCategory(int id, [FromBody] HospitalCategoryAddInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -267,6 +273,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/ApproveLines"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> ApprovePriceListLines(int id, [FromBody] HospitalIdsInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -276,6 +283,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/Approve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> ApprovePriceList(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -285,6 +293,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/Archive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> ArchivePriceList(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -294,6 +303,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceList/{id:int}/Copy"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> CopyPriceList(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -303,6 +313,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PriceListLine/{id:int}/Save"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list line")]
 		public async Task<IActionResult> SavePriceListLine(int id, [FromBody] HospitalPriceLineInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

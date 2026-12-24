@@ -71,26 +71,32 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Radiology/{id:int}/Arrive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadArrive(int id, [FromBody] HospitalRadArriveInput? input, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.ArriveAsync(ctx, id, input?.RoomId, ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Radiology/{id:int}/Start"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadStart(int id, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.StartScanAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Radiology/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadEnd(int id, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.EndScanAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Radiology/{id:int}/Priority"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadPriority(int id, [FromBody] HospitalLabPriorityInput input, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.SetPriorityAsync(ctx, id, input?.Priority ?? "", ct), ct);
 
 		[HttpPost("Radiology/{id:int}/Report"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.RadReport)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadReport(int id, [FromBody] HospitalRadReportInput input, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.SaveReportAsync(ctx, id, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Radiology/{id:int}/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.RadReport)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadSign(int id, [FromBody] HospitalRadReportInput input, CancellationToken ct = default)
 			=> RadStep(id, async ctx =>
 			{
@@ -101,6 +107,7 @@ namespace CrossBuy.Controllers
 
 		/// H34: English added to a signed report (the Arabic stays as signed).
 		[HttpPost("Radiology/{id:int}/Translate"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.RadReport)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadTranslate(int id, [FromBody] HospitalRadTranslationInput input, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.TranslateAsync(ctx, id, input?.FindingsEn, input?.ImpressionEn, ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
@@ -110,6 +117,7 @@ namespace CrossBuy.Controllers
 		public Task<IActionResult> RadCritical(int id, CancellationToken ct = default) => CriticalPage(HospitalAlertSource.Radiology, id, ct);
 
 		[HttpPost("Radiology/{id:int}/Critical/Send"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public async Task<IActionResult> RadCriticalSend(int id, [FromBody] HospitalLabSendInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -134,6 +142,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("RadiologySetup/Exam/{serviceId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an imaging exam of the catalogue")]
 		public Task<IActionResult> SaveRadExam(int serviceId, [FromBody] HospitalRadExamInput input, CancellationToken ct = default)
 			=> RadStep(serviceId, ctx => _rad.SaveExamAsync(ctx, serviceId, input ?? new(), ct), ct);
 
@@ -142,6 +151,7 @@ namespace CrossBuy.Controllers
 			=> RadStep(0, ctx => _rad.SaveRoomAsync(ctx, input ?? new(), ct), ct);
 
 		[HttpPost("RadiologySetup/Room/{id:int}/Maintenance"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[NotAPatientRecord("an imaging room")]
 		public Task<IActionResult> RadRoomMaintenance(int id, [FromBody] HospitalRadMaintenanceInput input, CancellationToken ct = default)
 			=> RadStep(id, ctx => _rad.SetMaintenanceAsync(ctx, id, input?.On == true, input?.Note, ct), ct);
 

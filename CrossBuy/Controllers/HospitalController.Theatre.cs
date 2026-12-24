@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 
 		/// Case four: a planned case to another theatre, day or time; `book`, as booking it.
 		[HttpPost("Theatre/{id:int}/Reschedule"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreReschedule(int id, [FromBody] HospitalSurgeryRescheduleInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -83,6 +84,7 @@ namespace CrossBuy.Controllers
 
 		/// `read` at the door; the service asks `book` to cancel and `consult` to start or close.
 		[HttpPost("Theatre/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreMove(int id, [FromBody] HospitalSurgeryMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -103,6 +105,7 @@ namespace CrossBuy.Controllers
 
 		/// H38: a consignment implant used on this case (charged to the patient, a draft PO to its supplier).
 		[HttpPost("Theatre/{id:int}/Implants"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreImplant(int id, [FromBody] HospitalImplantUseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -112,6 +115,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/{id:int}/Kit/Issue"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreKitIssue(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -138,6 +142,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalSurgeryCheckInput { public string Item { get; set; } = ""; public bool On { get; set; } }
 
 		[HttpPost("Theatre/{id:int}/Check"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreCheck(int id, [FromBody] HospitalSurgeryCheckInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -147,6 +152,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-128: the skin incision, recorded once the WHO time out is complete.
 		[HttpPost("Theatre/{id:int}/Incision"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Surgery, "id")]
 		public async Task<IActionResult> TheatreIncision(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

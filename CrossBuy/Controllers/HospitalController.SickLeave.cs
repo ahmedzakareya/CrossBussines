@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalVoidInput { public string? Reason { get; set; } }
 
 		[HttpPost("Patient/{id:int}/SickLeaves"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> IssueSickLeave(int id, [FromBody] HospitalSickLeaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -29,6 +30,7 @@ namespace CrossBuy.Controllers
 		/// H208: the Ministry of Health's authentication of a certificate, by its reference.
 		/// H225: the certificate sent to the Ministry's system; the reference it returns is recorded.
 		[HttpPost("SickLeaves/{id:int}/MohSend"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.SickLeave, "id")]
 		public async Task<IActionResult> SickLeaveMohSend(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -38,6 +40,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("SickLeaves/{id:int}/Moh"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.SickLeave, "id")]
 		public async Task<IActionResult> SickLeaveMoh(int id, [FromBody] HospitalMohAuthInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -46,6 +49,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("SickLeaves/{id:int}/Void"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.SickLeave, "id")]
 		public async Task<IActionResult> VoidSickLeave(int id, [FromBody] HospitalVoidInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

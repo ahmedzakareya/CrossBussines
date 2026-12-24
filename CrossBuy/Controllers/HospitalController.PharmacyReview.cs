@@ -21,6 +21,7 @@ namespace CrossBuy.Controllers
 		private HospitalPharmacyReviewService ReviewSvc => _review ??= ActivatorUtilities.CreateInstance<HospitalPharmacyReviewService>(HttpContext.RequestServices);
 
 		[HttpPost("Pharmacy/{id:int}/Priority"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyPriority(int id, [FromBody] HospitalRxPriorityInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -29,6 +30,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/{id:int}/Reject"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyReject(int id, [FromBody] HospitalRxRejectInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -37,6 +39,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/{id:int}/Interventions"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyIntervention(int id, [FromBody] HospitalInterventionInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

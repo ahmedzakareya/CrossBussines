@@ -29,6 +29,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("PortalMessages/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.PortalThread, "id")]
 		public async Task<IActionResult> PortalMessageReply(int id, [FromBody] HospitalPortalClinicReplyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

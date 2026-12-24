@@ -46,6 +46,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Ortho/{id:int}/Visit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.OrthoCase, "id")]
 		public async Task<IActionResult> DentalOrthoVisit(int id, [FromBody] HospitalOrthoVisitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -56,6 +57,7 @@ namespace CrossBuy.Controllers
 		/// H167: money is the cashier's act — `bill` at the door and in the service.
 		[HttpPost("Dental/Ortho/{id:int}/Payment"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
 		[HospitalIdempotent]   // H166: sent twice, collected once
+		[HospitalRecord(HospitalRecordKind.OrthoCase, "id")]
 		public async Task<IActionResult> DentalOrthoPayment(int id, [FromBody] HospitalOrthoPaymentInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

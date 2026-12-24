@@ -28,7 +28,7 @@ namespace CrossBuy.Tests
 		private static IEnumerable<(MethodInfo Method, string[] Templates)> GetActions() => typeof(HospitalController)
 			.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
 			.Where(m => m.GetCustomAttribute<NonActionAttribute>() == null)
-			.Select(m => (m, m.GetCustomAttributes<HttpGetAttribute>().Select(a => a.Template ?? "").ToArray()))
+			.Select(m => (m, m.GetCustomAttributes<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>().Select(a => a.Template ?? "").ToArray()))
 			.Where(x => x.Item2.Length > 0);
 
 		private static string Src(string rel)
@@ -39,21 +39,164 @@ namespace CrossBuy.Tests
 			return File.ReadAllText(Path.Combine(d!.FullName, rel));
 		}
 
-		[Fact]
-		public void Every_screen_that_takes_an_id_names_what_the_id_is()
+		// STEP 2b: the saves whose record kind has no resolver arm yet. This list may only SHRINK — each batch of 2b adds
+		// the arms and takes its actions off it; the test fails both on a new untagged action and on a name left here
+		// after its action was tagged.
+		private static readonly string[] PendingSaves =
 		{
-			var missing = new List<string>(); var both = new List<string>(); int guarded = 0;
+			"AcceptConsult",
+			"AddAddendum",
+			"AnswerConsult",
+			"ApplyOrderSet",
+			"BirthBands",
+			"BloodCheck",
+			"BloodDiscard",
+			"BloodEnd",
+			"BloodMove",
+			"BloodTransfuse",
+			"CancelConsult",
+			"CancelSms",
+			"CheckinGapDone",
+			"CheckinGapTake",
+			"CheckinGapWaive",
+			"ClaimLineResponse",
+			"ClinicDisruptionCall",
+			"ClinicDisruptionPlan",
+			"CloseCarePlan",
+			"CloseSurveyFollowUp",
+			"CompoundingCheck",
+			"DecideCharity",
+			"DecideInfection",
+			"DenialUpdate",
+			"DentalAddAlternative",
+			"DentalBillCase",
+			"DentalCephPoints",
+			"DentalCephVoid",
+			"DentalDecidePhase",
+			"DentalDiscountDecide",
+			"DentalDiscountWithdraw",
+			"DentalImageTeeth",
+			"DentalImplantMeasure",
+			"DentalImplantReview",
+			"DentalLineCancel",
+			"DentalLineDone",
+			"DentalLineKit",
+			"DentalLineUndo",
+			"DentalMoveCase",
+			"DentalMoveImplant",
+			"DentalRecallContact",
+			"DentalRecallMessage",
+			"DentalRootCanalFill",
+			"DentalRootCanalLine",
+			"DentalRootCanalLineRemove",
+			"DentalRootCanalStop",
+			"DentalVisitMove",
+			"DentalVoidFinding",
+			"DeviceAlarmAcknowledge",
+			"DeviceVitalAccept",
+			"DeviceVitalDiscard",
+			"EndIsolation",
+			"EndoscopyComplete",
+			"ErPathwayClose",
+			"ErPathwayStep",
+			"ErPreCancel",
+			"ErPreReceive",
+			"ExternalConsultDecide",
+			"FeesApprove",
+			"FormularyRequestDecide",
+			"FrontDeskRefundDeposit",
+			"FrontDeskRemindHandoff",
+			"FrontDeskStopRepresentative",
+			"HandResult",
+			"HandoffAccept",
+			"HandoffArrived",
+			"HandoffFail",
+			"HoldClaim",
+			"IcuDeviceBundle",
+			"IcuDeviceRemove",
+			"IcuInfusionStop",
+			"IcuInfusionTitrate",
+			"IdentifyUnidentified",
+			"ImmunoDecide",
+			"ImmunoGive",
+			"ImmunoReaction",
+			"IncidentFollowUp",
+			"IncidentMove",
+			"IncidentRca",
+			"LabAlertAcknowledge",
+			"LabAlertSeen",
+			"LabDeviceAgain",
+			"MarkRehabGoal",
+			"MedRoutingCancel",
+			"MedRoutingStep",
+			"NerveFunctionReport",
+			"NotifiableClose",
+			"NotifiableMohSend",
+			"NursingAcceptHandover",
+			"NursingSignOrder",
+			"NursingStopOrder",
+			"NursingTaskDone",
+			"PathologyAmend",
+			"PathologyStep",
+			"PharmacyInterventionOutcome",
+			"PortalAccountDisable",
+			"PortalAccountEmail",
+			"PortalAccountEnable",
+			"PortalAccountFamily",
+			"PortalAccountInvite",
+			"PortalAccountProxy",
+			"PortalAccountReset",
+			"PortalAccountSignIn",
+			"PortalAccountUnlock",
+			"PortalAccountVerify",
+			"PortalRefillDecide",
+			"PortalRequestBook",
+			"PortalRequestDecline",
+			"PortalWaitlistOffer",
+			"PortalWaitlistPass",
+			"QuestionnaireCancel",
+			"QuestionnaireReview",
+			"RadFollowUpClose",
+			"RecoupClaimLine",
+			"ReferralMove",
+			"RemoveDevice",
+			"RemoveMedRecLine",
+			"ResolveProblem",
+			"RestraintCheck",
+			"RestraintEnd",
+			"RestraintRenew",
+			"ResubmitClaimLine",
+			"ReviewResult",
+			"SessionCharge",
+			"SessionKitIssue",
+			"SignChart",
+			"StewardshipReview",
+			"StopDialysisPlan",
+			"SurveillanceAnswer",
+			"VaccineAefi",
+			"VerifyDialysisPlan",
+			"VoidBirth",
+			"VoidDeath",
+			"VoidFluid",
+		};
+
+		[Fact]
+		public void Every_action_that_takes_an_id_names_what_the_id_is()
+		{
+			var missing = new List<string>(); var both = new List<string>(); var pending = new SortedSet<string>(StringComparer.Ordinal); int guarded = 0;
 			foreach (var (m, templates) in GetActions())
 			{
 				if (!TakesId(m, templates)) continue;
 				bool rec = m.GetCustomAttribute<HospitalRecordAttribute>() != null, not = m.GetCustomAttribute<NotAPatientRecordAttribute>() != null;
+				if (!rec && !not && PendingSaves.Contains(m.Name) && m.GetCustomAttribute<HttpGetAttribute>() == null) { pending.Add(m.Name); continue; }
 				if (!rec && !not) missing.Add(m.Name + " " + string.Join(",", templates));
 				if (rec && not) both.Add(m.Name);
 				if (rec) guarded++;
 			}
 			Assert.True(missing.Count == 0, "no [HospitalRecord] or [NotAPatientRecord] on: " + string.Join(" | ", missing));
 			Assert.Empty(both);
-			Assert.True(guarded >= 80, $"only {guarded} screens guarded");
+			Assert.True(guarded >= 230, $"only {guarded} actions guarded");
+			Assert.Equal(PendingSaves.Distinct().OrderBy(x => x, StringComparer.Ordinal), pending);   // the list matches what is still untagged, exactly
 		}
 
 		[Fact]
@@ -110,10 +253,12 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void Only_the_file_and_its_summary_ask_the_gate_themselves()
+		public void Only_the_file_its_summary_and_the_glass_step_aside()
 		{
 			var inline = GetActions().Where(x => x.Method.GetCustomAttribute<HospitalRecordAttribute>()?.Inline == true).Select(x => x.Method.Name).OrderBy(n => n).ToList();
-			Assert.Equal(new[] { "ChartSummary", "Patient" }, inline);
+			// the file and its summary record the open themselves; breaking the glass and the restriction itself have
+			// their own rules (a guard there would lock the door they open)
+			Assert.Equal(new[] { "BreakGlass", "ChartSummary", "Patient", "RestrictFile", "UnrestrictFile" }, inline);
 			Assert.Contains("RestrictedSvc.AccessAsync(", Src("CrossBuy/Controllers/HospitalController.Patients.cs"));
 			Assert.Contains("RestrictedSvc.AccessAsync(", Src("CrossBuy/Controllers/HospitalController.ChartSummary.cs"));
 		}

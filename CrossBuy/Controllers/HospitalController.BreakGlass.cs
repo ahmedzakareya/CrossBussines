@@ -19,6 +19,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalBreakGlassReviewInput { public string? Outcome { get; set; } public string? Note { get; set; } }
 
 		[HttpPost("Patient/{id:int}/Restrict"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Inline = true)]
 		public async Task<IActionResult> RestrictFile(int id, [FromBody] HospitalReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -27,6 +28,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Patient/{id:int}/Unrestrict"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Inline = true)]
 		public async Task<IActionResult> UnrestrictFile(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -35,6 +37,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Patient/{id:int}/BreakGlass"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Inline = true)]
 		public async Task<IActionResult> BreakGlass(int id, [FromBody] HospitalReasonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -71,6 +74,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("BreakGlass/{id:int}/Review"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a privacy review: the officer's job is the access itself")]
 		public async Task<IActionResult> ReviewBreakGlass(int id, [FromBody] HospitalBreakGlassReviewInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

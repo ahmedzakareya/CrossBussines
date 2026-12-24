@@ -122,6 +122,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Oncology/Course/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ChemoCourse, "id")]
 		public async Task<IActionResult> EndChemoCourse(int id, [FromBody] HospitalChemoEndInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -131,6 +132,7 @@ namespace CrossBuy.Controllers
 
 		/// Writes nothing: the doses and the checks for the numbers on the form.
 		[HttpPost("Oncology/Course/{id:int}/Preview"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.ChemoCourse, "id")]
 		public async Task<IActionResult> PreviewChemoCycle(int id, [FromBody] HospitalChemoCycleInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -146,6 +148,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Oncology/Course/{id:int}/Give"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ChemoCourse, "id")]
 		public async Task<IActionResult> GiveChemoCycle(int id, [FromBody] HospitalChemoCycleInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -155,6 +158,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Oncology/Cycle/{id:int}/Verify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), HospitalIdempotent]
+		[HospitalRecord(HospitalRecordKind.ChemoCycle, "id")]
 		public async Task<IActionResult> VerifyChemoCycle(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -166,6 +170,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalChemoRejectInput { public string? Reason { get; set; } }
 
 		[HttpPost("Oncology/Cycle/{id:int}/Reject"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ChemoCycle, "id")]
 		public async Task<IActionResult> RejectChemoCycle(int id, [FromBody] HospitalChemoRejectInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -174,6 +179,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Oncology/Course/{id:int}/Hold"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ChemoCourse, "id")]
 		public async Task<IActionResult> HoldChemoCycle(int id, [FromBody] HospitalChemoHoldInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

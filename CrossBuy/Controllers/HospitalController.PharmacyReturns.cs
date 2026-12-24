@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		private HospitalDispenseReturnService ReturnSvc => _returns ??= ActivatorUtilities.CreateInstance<HospitalDispenseReturnService>(HttpContext.RequestServices, _billing);
 
 		[HttpPost("Pharmacy/{id:int}/Lines/{lineId:int}/Return"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyReturn(int id, int lineId, [FromBody] HospitalDispenseReturnInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

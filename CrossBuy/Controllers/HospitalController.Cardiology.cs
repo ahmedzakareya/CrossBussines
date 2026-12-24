@@ -48,6 +48,7 @@ namespace CrossBuy.Controllers
 
 		/// A tracing the ECG cart exported as a DICOM file, attached to its study by a member of staff.
 		[HttpPost("Cardiology/{id:int}/Tracing"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(11 * 1024 * 1024)]
+		[HospitalRecord(HospitalRecordKind.CardioStudy, "id")]
 		public async Task<IActionResult> CardiologyAttachTracing(int id, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -72,6 +73,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-139: a report the Holter station saved as a file, attached to its study by a member of staff.
 		[HttpPost("Cardiology/{id:int}/HolterReport"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(21 * 1024 * 1024)]
+		[HospitalRecord(HospitalRecordKind.CardioStudy, "id")]
 		public async Task<IActionResult> CardiologyAttachHolterReport(int id, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -92,6 +94,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cardiology/{id:int}/Report"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.CardioStudy, "id")]
 		public async Task<IActionResult> CardiologyReport(int id, [FromBody] HospitalCardioReportInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

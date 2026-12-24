@@ -23,6 +23,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Settings/InsuranceAccounts/Payer/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a payer's account")]
 		public async Task<IActionResult> SavePayerReceivable(int id, [FromBody] HospitalPayerAccountInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -31,6 +32,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Batch/{id:int}/Remit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a claim batch: many patients for one payer, under the billing permission")]
 		public async Task<IActionResult> RemitClaimBatch(int id, [FromBody] HospitalRemittanceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

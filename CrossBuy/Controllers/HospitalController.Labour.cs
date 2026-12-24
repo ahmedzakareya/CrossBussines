@@ -54,6 +54,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalLabourStartInput { public DateTime? StartedAt { get; set; } }
 
 		[HttpPost("Labour/Start/{admissionId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "admissionId")]
 		public async Task<IActionResult> StartLabour(int admissionId, [FromBody] HospitalLabourStartInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -71,6 +72,7 @@ namespace CrossBuy.Controllers
 
 		// H175: the labour's characteristics (the Labour Care Guide's first section)
 		[HttpPost("Labour/{id:int}/Info"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Labour, "id")]
 		public async Task<IActionResult> LabourInfo(int id, [FromBody] HospitalLabourInfoInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -79,6 +81,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Labour/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Labour, "id")]
 		public async Task<IActionResult> CloseLabour(int id, [FromBody] HospitalLabourCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

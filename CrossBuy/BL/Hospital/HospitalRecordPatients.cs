@@ -46,6 +46,14 @@ namespace CrossBuy.BL.Hospital
 		public const string ConsultSession = "ConsultSession";
 		public const string ErVisit = "ErVisit";
 		public const string DentalSession = "DentalSession";
+		// step 2 (the saves)
+		public const string Dispense = "Dispense";
+		public const string InpatientOrder = "InpatientOrder";
+		public const string BillLine = "BillLine";
+		public const string Call = "Call";
+		public const string ConsultGrant = "ConsultGrant";
+		public const string SickLeave = "SickLeave";
+		public const string ChemoCycle = "ChemoCycle";
 
 		/// Not a kind of its own: the kind is read from another parameter of the action (an entity code, a survey kind).
 		public const string FromParameter = "FromParameter";
@@ -93,6 +101,14 @@ namespace CrossBuy.BL.Hospital
 				where s.ID == id && s.CompanyId == co && g.CompanyId == co select (int?)g.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.ErVisit] = async (db, co, id, ct) => await db.Set<HospitalErVisit>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.DentalSession] = async (db, co, id, ct) => await db.Set<HospitalDentalSession>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.Dispense] = async (db, co, id, ct) => await db.Set<HospitalDispense>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.InpatientOrder] = async (db, co, id, ct) => await db.Set<HospitalInpatientOrder>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.BillLine] = async (db, co, id, ct) => await (from l in db.Set<HospitalBillLine>().AsNoTracking() join b in db.Set<HospitalBill>().AsNoTracking() on l.BillId equals b.ID
+				where l.ID == id && l.CompanyId == co && b.CompanyId == co select (int?)b.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.Call] = async (db, co, id, ct) => await db.Set<HospitalCall>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.ConsultGrant] = async (db, co, id, ct) => await db.Set<HospitalConsultGrant>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.SickLeave] = async (db, co, id, ct) => await db.Set<HospitalSickLeave>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.ChemoCycle] = async (db, co, id, ct) => await db.Set<HospitalChemoCycle>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 		};
 
 		/// The kinds this table resolves (HospitalScreenGateTests: one per HospitalRecordKind except FromParameter).

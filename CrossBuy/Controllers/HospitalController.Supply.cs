@@ -110,6 +110,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Requisition/{id:int}/Lines"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward supply requisition")]
 		public async Task<IActionResult> SupplySetLine(int id, [FromBody] HospitalRequisitionLineInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -118,6 +119,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Requisition/{id:int}/Lines/{itemId:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward supply requisition")]
 		public async Task<IActionResult> SupplyRemoveLine(int id, int itemId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -126,6 +128,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Requisition/{id:int}/Lines/{itemId:int}/Approve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward supply requisition")]
 		public async Task<IActionResult> SupplyApproveLine(int id, int itemId, [FromBody] HospitalSupplyApproveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -134,6 +137,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Requisition/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward supply requisition")]
 		public async Task<IActionResult> SupplyMove(int id, [FromBody] HospitalRequisitionMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -152,6 +156,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Consignments/{id:int}/Return"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a supplier consignment")]
 		public async Task<IActionResult> ConsignmentReturn(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -212,6 +217,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Units/{id:int}/Pars"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a supply unit")]
 		public async Task<IActionResult> SupplySavePar(int id, [FromBody] HospitalSupplyParInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -220,6 +226,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Units/{id:int}/Pars/{itemId:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a supply unit")]
 		public async Task<IActionResult> SupplyRemovePar(int id, int itemId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -228,6 +235,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Units/{id:int}/People"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a supply unit")]
 		public async Task<IActionResult> SupplyAddPerson(int id, [FromBody] HospitalSupplyPersonInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -236,6 +244,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/People/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a supply unit")]
 		public async Task<IActionResult> SupplyRemovePerson(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

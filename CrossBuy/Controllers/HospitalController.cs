@@ -219,6 +219,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Floors/{id:int}/Plan"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a floor of the building")]
 		public async Task<IActionResult> SaveFloorPlan(int id, [FromBody] List<HospitalRoomPlacement> placements, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -228,6 +229,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Rooms/{id:int}/Layout"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a room of the building")]
 		public async Task<IActionResult> SaveRoomLayout(int id, [FromBody] List<HospitalLayoutItem> items, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -237,6 +239,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Beds/{id:int}/Status"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a bed of the building")]
 		public async Task<IActionResult> SetBedStatus(int id, [FromForm] string status, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -296,6 +299,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Room/{id:int}/ConversationAdd"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[RequestSizeLimit(21_000_000)]
+		[NotAPatientRecord("a room of the building")]
 		public async Task<IActionResult> RoomConversationAdd(int id, string? body, long? parentCommentId, IFormFile? file, CancellationToken ct = default)
 		{
 			var ctx = await RoomGateAsync(id, ct);
@@ -304,6 +308,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Room/{id:int}/ConversationReact"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a room of the building")]
 		public async Task<IActionResult> RoomConversationReact(int id, long commentId, string? key, bool on, CancellationToken ct = default)
 		{
 			var ctx = await RoomGateAsync(id, ct);

@@ -37,6 +37,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Interfaces/Outbound/Feeds/{id:int}/Send"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an outbound feed")]
 		public async Task<IActionResult> OutboundSend(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

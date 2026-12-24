@@ -55,6 +55,7 @@ namespace CrossBuy.Controllers
 		private HospitalDowntimeScheduleService DowntimeSchedules => ActivatorUtilities.CreateInstance<HospitalDowntimeScheduleService>(HttpContext.RequestServices);
 
 		[HttpPost("Wards/Downtime/{id:int}/Schedule"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a ward's downtime schedule")]
 		public async Task<IActionResult> DowntimeSchedule(int id, [FromBody] HospitalDowntimeSendInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -63,6 +64,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Downtime/{id:int}/SendNow"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[NotAPatientRecord("a ward's downtime schedule")]
 		public async Task<IActionResult> DowntimeSendNow(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

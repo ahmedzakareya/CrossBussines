@@ -101,6 +101,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/Controlled/Counts/{id:int}/Resolve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("a controlled-drug stock count")]
 		public async Task<IActionResult> ControlledResolve(int id, [FromBody] HospitalCdResolveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

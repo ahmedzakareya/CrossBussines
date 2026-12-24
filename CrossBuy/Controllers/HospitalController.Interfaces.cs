@@ -51,6 +51,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Interfaces/{id:int}/Rotate"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfaceRotate(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -62,6 +63,7 @@ namespace CrossBuy.Controllers
 		// Device linking: a device's message pasted on the interface screen and read line by line, the way the import would
 		// read it. Nothing is saved, so no confirmation: the clinic checks a device's first real export in seconds.
 		[HttpPost("Interfaces/{id:int}/Test"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfaceTest(int id, [FromBody] HospitalHl7TestInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -89,6 +91,7 @@ namespace CrossBuy.Controllers
 
 		// SQL-120: the hours after which a silent results interface is flagged on this screen (0 switches it off).
 		[HttpPost("Interfaces/{id:int}/Quiet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfaceQuiet(int id, [FromBody] HospitalInterfaceQuietInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -97,6 +100,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Interfaces/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfaceToggle(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

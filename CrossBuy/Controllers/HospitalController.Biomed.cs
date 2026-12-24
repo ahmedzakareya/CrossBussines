@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Biomed/Devices/{id:int}/Event"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a medical device of the building")]
 		public async Task<IActionResult> BiomedEvent(int id, [FromBody] HospitalBiomedEventInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -42,6 +43,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Biomed/Devices/{id:int}/Pm"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a medical device of the building")]
 		public async Task<IActionResult> BiomedPm(int id, [FromBody] HospitalBiomedPmInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

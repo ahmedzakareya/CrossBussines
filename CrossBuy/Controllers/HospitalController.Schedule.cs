@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Practitioner/{id:int}/Schedule/Start"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner's schedule")]
 		public async Task<IActionResult> ScheduleStart(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -26,6 +27,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Practitioner/{id:int}/Sessions"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner's schedule")]
 		public async Task<IActionResult> ScheduleAddSession(int id, [FromBody] HospitalSessionInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -35,6 +37,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Practitioner/Sessions/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner's schedule")]
 		public async Task<IActionResult> ScheduleRemoveSession(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,6 +47,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Practitioner/{id:int}/Leaves"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner's leave")]
 		public async Task<IActionResult> ScheduleAddLeave(int id, [FromBody] HospitalLeaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -53,6 +57,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Practitioner/Leaves/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner's leave")]
 		public async Task<IActionResult> ScheduleRemoveLeave(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

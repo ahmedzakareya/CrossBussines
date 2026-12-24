@@ -63,6 +63,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Canvas/{kind}/Save"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> CanvasSave(int id, string kind, [FromBody] HospitalCanvasSaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -73,6 +74,7 @@ namespace CrossBuy.Controllers
 
 		[HttpPost("Canvas/Marks/{id:int}/Photo"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		[RequestSizeLimit(6_000_000)]
+		[HospitalRecord(HospitalRecordKind.CanvasMark, "id")]
 		public async Task<IActionResult> CanvasMarkPhoto(int id, IFormFile? photo, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -85,6 +87,7 @@ namespace CrossBuy.Controllers
 
 		/// H113: the mark's size measured on its photo against the ruler in the picture.
 		[HttpPost("Canvas/Marks/{id:int}/Measure"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.CanvasMark, "id")]
 		public async Task<IActionResult> CanvasMarkMeasure(int id, [FromBody] HospitalPhotoMeasureInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

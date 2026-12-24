@@ -55,6 +55,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/{id:int}/Triage"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErTriage(int id, [FromBody] HospitalErTriageInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -63,6 +64,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/{id:int}/Bay"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErBay(int id, [FromBody] HospitalErPlaceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -71,6 +73,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErMove(int id, [FromBody] HospitalErMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -80,6 +83,7 @@ namespace CrossBuy.Controllers
 
 		/// `read` at the door; the service asks `consult` for a doctor's outcome and `admit` for "left without being seen".
 		[HttpPost("Emergency/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErClose(int id, [FromBody] HospitalErCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -97,6 +101,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/{id:int}/Identify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErIdentify(int id, [FromBody] HospitalErIdentifyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

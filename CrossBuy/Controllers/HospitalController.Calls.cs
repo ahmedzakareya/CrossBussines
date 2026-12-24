@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]
 		[HttpPost("Calls/{id:int}/Note"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Call, "id")]
 		public async Task<IActionResult> CallNote(int id, [FromBody] HospitalCallNoteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -117,6 +118,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpPost("Calls/Recording/{id:int}/Chunk"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[RequestSizeLimit(HospitalCallRecordingRules.MaxChunkBytes + 65536)]
+		[HospitalRecord(HospitalRecordKind.CallRecording, "id")]
 		public async Task<IActionResult> CallRecordingChunk(int id, int seq, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -126,6 +128,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]
 		[HttpPost("Calls/Recording/{id:int}/Finish"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.CallRecording, "id")]
 		public async Task<IActionResult> CallRecordingFinish(int id, [FromBody] HospitalCallFinishInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

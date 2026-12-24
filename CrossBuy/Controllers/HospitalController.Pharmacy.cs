@@ -59,6 +59,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/{id:int}/Verify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyVerify(int id, [FromBody] HospitalRxVerifyInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -70,6 +71,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalDispenseInput { public Dictionary<int, decimal>? Quantities { get; set; } }
 
 		[HttpPost("Pharmacy/{id:int}/Dispense"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Dispense, "id")]
 		public async Task<IActionResult> PharmacyDispense(int id, [FromBody] HospitalDispenseInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

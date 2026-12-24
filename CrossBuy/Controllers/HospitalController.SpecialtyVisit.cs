@@ -97,6 +97,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/Template"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitTemplate(int id, [FromBody] HospitalVisitTemplateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -105,6 +106,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/Save"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitSave(int id, [FromBody] HospitalVisitFormsInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -119,6 +121,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitSign(int id, [FromBody] HospitalVisitFormsInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -146,6 +149,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/OrderSet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitOrderSet(int id, [FromBody] HospitalVisitOrderSetInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -154,6 +158,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/Order"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitOrder(int id, [FromBody] HospitalVisitServiceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -162,6 +167,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/Problems"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisitProblems(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

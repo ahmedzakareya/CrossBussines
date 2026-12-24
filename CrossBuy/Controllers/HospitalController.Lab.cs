@@ -61,6 +61,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalCollectScanInput { public string? Wristband { get; set; } public string? Tube { get; set; } public string? ScanOverride { get; set; } }
 
 		[HttpPost("Lab/{id:int}/Collect"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabCollect(int id, [FromBody] HospitalCollectScanInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -70,6 +71,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Receive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabReceive(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -78,6 +80,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Priority"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabPriority(int id, [FromBody] HospitalLabPriorityInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -86,6 +89,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Results"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabResults(int id, [FromBody] HospitalLabResultsInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -96,6 +100,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Verify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.LabVerify)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabVerify(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -106,6 +111,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Critical"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabCritical(int id, [FromBody] HospitalLabNoteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -147,6 +153,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/{id:int}/Critical/Send"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabCriticalSend(int id, [FromBody] HospitalLabSendInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -210,6 +217,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("LabTests/{serviceId:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a lab test of the catalogue")]
 		public async Task<IActionResult> SaveLabTest(int serviceId, [FromBody] HospitalLabTestInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
