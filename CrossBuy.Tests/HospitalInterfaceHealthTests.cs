@@ -68,7 +68,17 @@ namespace CrossBuy.Tests
 			string root = d?.FullName ?? throw new InvalidOperationException("repo root not found");
 			string Src(string p) => File.ReadAllText(Path.Combine(root, p));
 			var inbound = Src("CrossBuy/BL/Hospital/HospitalMllpListener.cs");
-			Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);   // lab refused + lab answered + ECG + nerve + monitor refused + monitor answered
+			// every results path logs on the channel its caller names, refused or answered: lab refused + lab answered, ECG,
+			// nerve, vital signs refused + answered, a device alarm refused + answered + its table missing (SQL-140), therapy
+			// refused + answered (SQL-137) - 11
+			Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);
+			// and the callers name the right channel: the device port MLLP, ASTM and POCT theirs, the HTTPS address the default;
+			// the DICOM store (SQL-146) logs each picture on DICOM
+			Assert.Contains("var mllp = HospitalInterfaceChannel.Mllp;", inbound);
+			Assert.Contains("ct, HospitalInterfaceChannel.Astm));", inbound);
+			Assert.Contains("const string poct = HospitalInterfaceChannel.Poct;", inbound);
+			Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(inbound, @"public static async Task<string> \w+Async\(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel\.Https\)").Count);
+			Assert.Contains("HospitalInterfaceInbound.LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Dicom,", Src("CrossBuy/BL/Hospital/HospitalDicomStore.cs"));
 			Assert.Single(System.Text.RegularExpressions.Regex.Matches(inbound, @"return HospitalInterfaceRules\.Ack\(HospitalInterfaceRules\.ControlId\(raw\)"));   // only a key that opens nothing is answered unlogged: there is no interface to log against
 			Assert.Contains("CREATE TABLE dbo.HospitalInterfaceMessages", Src("CrossBuy/deploy/sql/hospital_interface_messages.sql"));
 			Assert.Contains("\"sliceId\": \"SQL-120\"", Src("governance/registry/sql-slices.json"));
