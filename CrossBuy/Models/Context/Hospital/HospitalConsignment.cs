@@ -26,6 +26,11 @@ namespace CrossBuy.Models.Context.Hospital
 		/// The catalogue item it is (an inventory item: what the purchase order and the bill name).
 		public int ItemId { get; set; }
 		public string SerialNo { get; set; } = "";
+		/// SQL-145: the device's GTIN when it was received from its UDI (GS1: (01) GTIN (17) expiry (10) lot (21) serial), so a
+		/// recall naming a GTIN and a lot finds every patient who received one. Null for an implant entered by serial alone.
+		public string? Gtin { get; set; }
+		/// The UDI as read, in its human-readable form: "(01)…(17)…(10)…(21)…".
+		public string? Udi { get; set; }
 		public string? Lot { get; set; }
 		public DateTime? ExpiryDate { get; set; }
 		/// The price agreed with the supplier — what the purchase order will carry.
@@ -55,6 +60,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.UnitPrice).HasPrecision(18, 3);
 				e.Property(x => x.Status).HasMaxLength(15);
 				e.Property(x => x.Note).HasMaxLength(300);
+				e.Property(x => x.Gtin).HasMaxLength(14);
+				e.Property(x => x.Udi).HasMaxLength(120);
+				e.HasIndex(x => new { x.CompanyId, x.Gtin, x.Lot }).HasFilter("[Gtin] IS NOT NULL");   // SQL-145: a recall by GTIN and lot
 				e.HasIndex(x => new { x.CompanyId, x.ItemId, x.SerialNo }).IsUnique();   // a serial once per item
 				e.HasIndex(x => new { x.CompanyId, x.Status });
 			});

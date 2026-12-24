@@ -12606,4 +12606,34 @@
   <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>Finish the session of {0}? It cannot be reopened.</value></data>
   <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>Start the chemotherapy course {0} for {1}?</value></data>
   <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>Attach the images ({0}) to the exam {1} of {2}?</value></data>
+  <data name="Line {0} is not a UDI that can be read: check the GTIN and its check digit" xml:space="preserve">
+    <value>Line {0} is not a UDI that can be read: check the GTIN and its check digit</value>
+  </data>
+  <data name="The UDI on line {0} has no serial number (21)" xml:space="preserve">
+    <value>The UDI on line {0} has no serial number (21)</value>
+  </data>
+  <data name="The UDI on line {0} carries lot {1}, not the lot typed" xml:space="preserve">
+    <value>The UDI on line {0} carries lot {1}, not the lot typed</value>
+  </data>
+  <data name="The UDI on line {0} carries another expiry than the one typed" xml:space="preserve">
+    <value>The UDI on line {0} carries another expiry than the one typed</value>
+  </data>
+  <data name="The UDI on line {0} is for another product (GTIN {1})" xml:space="preserve">
+    <value>The UDI on line {0} is for another product (GTIN {1})</value>
+  </data>
+  <data name="The implant on line {0} has expired" xml:space="preserve">
+    <value>The implant on line {0} has expired</value>
+  </data>
+  <data name="A lot is up to 60 characters" xml:space="preserve">
+    <value>A lot is up to 60 characters</value>
+  </data>
+  <data name="Serial numbers or UDI codes (one per line)" xml:space="preserve">
+    <value>Serial numbers or UDI codes (one per line)</value>
+  </data>
+  <data name="Serial, GTIN, lot or UDI" xml:space="preserve">
+    <value>Serial, GTIN, lot or UDI</value>
+  </data>
+  <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
+    <value>Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient.</value>
+  </data>
 </root>

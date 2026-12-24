@@ -11,12 +11,82 @@ namespace CrossBuy.BL.Hospital
 	// transaction — claims the serial, charges the patient's bill (the stay's when admitted, else the open bill, as the
 	// theatre does) and raises a DRAFT purchase order to the supplier through IProcurementService, the procurement
 	// module's own writer. The prototype's states follow the purchase order: Draft PO, then Invoiced once it is closed.
+	// SQL-145 (the owner's second review): an implant may be received by scanning its UDI. Each line is a serial typed
+	// by hand or a GS1 code read by the scanner; a code gives the serial, lot and expiry and keeps the GTIN, so a recall
+	// by GTIN and lot finds every patient. A code is refused rather than guessed: an unreadable one, one with no serial,
+	// one whose lot or expiry contradicts what was typed, one for another product than the item, or an expired one.
 	// ==========================================================================================
 	public sealed record HospitalConsignmentRow(HospitalConsignment Row, string ItemCode, string Item, string ItemEn, string Vendor, string VendorEn,
 		string? PatientName, string? PatientNameEn, string? PatientPhoto, string? Mrn, string? CaseNo, string? PoNo, string? PoStatus);
 
+	/// One implant to receive: its serial, and from a UDI its GTIN, lot, expiry and the code itself.
+	public sealed record HospitalImplantLine(string Serial, string? Gtin, string? Lot, DateTime? Expiry, string? Udi);
+
 	public static class HospitalConsignmentRules
 	{
+		/// A line the scanner sent (a symbology prefix, a group separator, brackets, or AI 01 followed by another AI),
+		/// not a serial typed by hand.
+		public static bool LooksLikeUdi(string s) =>
+			s.StartsWith('(') || s.StartsWith(']') || s.Contains(HospitalGs1.Gs) || s.Contains("<GS>") || s.Contains("{GS}")
+			|| System.Text.RegularExpressions.Regex.IsMatch(s, @"^01\d{14}(10|11|17|21)");
+
+		/// The UDI's human-readable form, from what was read.
+		public static string Hri(HospitalGs1Code c) =>
+			"(01)" + c.Gtin + (c.Expiry is DateTime e ? "(17)" + e.ToString("yyMMdd", System.Globalization.CultureInfo.InvariantCulture) : "")
+			+ (c.Batch != null ? "(10)" + c.Batch : "") + (c.Serial != null ? "(21)" + c.Serial : "");
+
+		/// An item barcode that is itself a GTIN (8, 12, 13 or 14 digits with a right check digit), or null for a house code.
+		public static string? ItemGtin(string? barcode)
+		{
+			var b = (barcode ?? "").Trim();
+			if (!System.Text.RegularExpressions.Regex.IsMatch(b, @"^\d{8}$|^\d{12,14}$")) return null;
+			var g = b.PadLeft(14, '0');
+			return HospitalGs1.CheckDigitOk(g) ? g : null;
+		}
+
+		/// Each line read: a typed serial takes the lot and expiry typed beside it; a UDI gives its own. A refusal names
+		/// the line (counted from 1) so the store can find it.
+		public static (List<HospitalImplantLine> Lines, string? Refusal, object[] Args) ReadLines(IReadOnlyList<string> raw, string? lot, DateTime? expiry, string? itemBarcode, DateTime today)
+		{
+			var lines = new List<HospitalImplantLine>();
+			string? typedLot = string.IsNullOrWhiteSpace(lot) ? null : lot.Trim();
+			string? itemGtin = ItemGtin(itemBarcode);
+			int n = 0;
+			foreach (var r in raw)
+			{
+				var s = (r ?? "").Trim();
+				if (s.Length == 0) continue;
+				n++;
+				if (!LooksLikeUdi(s)) { lines.Add(new HospitalImplantLine(s, null, typedLot, expiry?.Date, null)); continue; }
+				var c = HospitalGs1.Parse(s);
+				if (c == null) return (lines, "Line {0} is not a UDI that can be read: check the GTIN and its check digit", new object[] { n });
+				if (c.Serial == null) return (lines, "The UDI on line {0} has no serial number (21)", new object[] { n });
+				if (typedLot != null && c.Batch != null && !string.Equals(typedLot, c.Batch, StringComparison.OrdinalIgnoreCase))
+					return (lines, "The UDI on line {0} carries lot {1}, not the lot typed", new object[] { n, c.Batch });
+				if (expiry is DateTime x && c.Expiry is DateTime ce && x.Date != ce.Date)
+					return (lines, "The UDI on line {0} carries another expiry than the one typed", new object[] { n });
+				if (itemGtin != null && itemGtin != c.Gtin)
+					return (lines, "The UDI on line {0} is for another product (GTIN {1})", new object[] { n, c.Gtin });
+				lines.Add(new HospitalImplantLine(c.Serial, c.Gtin, c.Batch ?? typedLot, c.Expiry ?? expiry?.Date, Hri(c)));
+			}
+			n = 0;
+			foreach (var l in lines)
+			{
+				n++;
+				if (l.Expiry is DateTime e && e.Date < today.Date) return (lines, "The implant on line {0} has expired", new object[] { n });
+			}
+			return (lines, null, Array.Empty<object>());
+		}
+
+		/// What to look for: trimmed, at most 60 characters; a scanned UDI is searched by its serial when it has one.
+		public static string? Find(string? find)
+		{
+			var f = (find ?? "").Trim();
+			if (f.Length == 0) return null;
+			if (LooksLikeUdi(f) && HospitalGs1.Parse(f) is { } c) return c.Serial ?? c.Batch ?? c.Gtin;
+			return f.Length > 60 ? f[..60] : f;
+		}
+
 		/// Why these serials cannot be received, or null.
 		public static string? ReceiveRefusal(IReadOnlyCollection<string> serials, decimal price)
 		{
@@ -64,11 +134,13 @@ namespace CrossBuy.BL.Hospital
 		private async Task<bool> StoreAsync(BusinessContext ctx, CancellationToken ct) => await Can(ctx, HospitalActions.Manage, ct) || await Can(ctx, HospitalActions.Pharmacy, ct);
 
 		/// The consignment register (newest first), or of one case. Empty when the table is not there yet.
-		public async Task<(IReadOnlyList<HospitalConsignmentRow> Rows, bool Ready)> ListAsync(BusinessContext ctx, int? surgeryId = null, bool inStoreOnly = false, CancellationToken ct = default)
+		public async Task<(IReadOnlyList<HospitalConsignmentRow> Rows, bool Ready)> ListAsync(BusinessContext ctx, int? surgeryId = null, bool inStoreOnly = false, CancellationToken ct = default, string? find = null)
 		{
 			try
 			{
 				var q = Rows(ctx).AsNoTracking();
+				// SQL-145: find an implant by its serial, GTIN, lot or UDI — a supplier's recall names a GTIN and a lot
+				if (HospitalConsignmentRules.Find(find) is string f) q = q.Where(c => c.SerialNo.Contains(f) || (c.Lot != null && c.Lot.Contains(f)) || (c.Gtin != null && c.Gtin.Contains(f)) || (c.Udi != null && c.Udi.Contains(f)));
 				if (surgeryId is int sid) q = q.Where(c => c.SurgeryId == sid);
 				if (inStoreOnly) q = q.Where(c => c.Status == HospitalConsignmentStatus.InStore);
 				var rows = await q.OrderByDescending(c => c.ID).Take(200).ToListAsync(ct);
@@ -97,17 +169,22 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalResult> ReceiveAsync(BusinessContext ctx, int vendorId, int itemId, IReadOnlyList<string> serials, string? lot, DateTime? expiry, decimal price, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await StoreAsync(ctx, ct)) return HospitalResult.Fail("forbidden");
-			var clean = serials.Select(s => (s ?? "").Trim()).Where(s => s.Length > 0).ToList();
+			if (!await _db.Vendors.AnyAsync(v => v.ID == vendorId && v.CompanyID == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
+			var item = await _db.Items.AsNoTracking().Where(i => i.ID == itemId && i.CompanyID == ctx.CompanyId).Select(i => new { i.ID, i.Barcode }).FirstOrDefaultAsync(ct);
+			if (item == null) return HospitalResult.Fail("not_found");
+			// SQL-145: a line may be a UDI; its serial, lot and expiry come from the code
+			var (lines, bad, args) = HospitalConsignmentRules.ReadLines(serials ?? Array.Empty<string>(), lot, expiry, item.Barcode, HospitalNursingService.UtcToWard(nowUtc).Date);
+			if (bad != null) return HospitalResult.Fail(bad, args);
+			var clean = lines.Select(l => l.Serial).ToList();
 			if (HospitalConsignmentRules.ReceiveRefusal(clean, price) is string why) return HospitalResult.Fail(why);
-			if (!await _db.Vendors.AnyAsync(v => v.ID == vendorId && v.CompanyID == ctx.CompanyId, ct) || !await _db.Items.AnyAsync(i => i.ID == itemId && i.CompanyID == ctx.CompanyId, ct))
-				return HospitalResult.Fail("not_found");
+			if (lines.Any(l => l.Lot is { Length: > 60 })) return HospitalResult.Fail("A lot is up to 60 characters");
 			try
 			{
 				var taken = await Rows(ctx).Where(c => c.ItemId == itemId && clean.Contains(c.SerialNo)).Select(c => c.SerialNo).FirstOrDefaultAsync(ct);
 				if (taken != null) return HospitalResult.Fail("Serial {0} is already registered for this item", taken);
-				foreach (var s in clean)
-					_db.Add(new HospitalConsignment { CompanyId = ctx.CompanyId, VendorId = vendorId, ItemId = itemId, SerialNo = s, Lot = string.IsNullOrWhiteSpace(lot) ? null : lot.Trim()[..Math.Min(60, lot.Trim().Length)],
-						ExpiryDate = expiry?.Date, UnitPrice = price, Status = HospitalConsignmentStatus.InStore, ReceivedAt = nowUtc, ReceivedByEmployeeId = employeeId });
+				foreach (var l in lines)
+					_db.Add(new HospitalConsignment { CompanyId = ctx.CompanyId, VendorId = vendorId, ItemId = itemId, SerialNo = l.Serial, Lot = l.Lot, Gtin = l.Gtin, Udi = l.Udi,
+						ExpiryDate = l.Expiry, UnitPrice = price, Status = HospitalConsignmentStatus.InStore, ReceivedAt = nowUtc, ReceivedByEmployeeId = employeeId });
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(clean.Count);
 			}

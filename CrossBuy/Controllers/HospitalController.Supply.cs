@@ -40,7 +40,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Supply")]
 		[HospitalPerm(HospitalActions.Read)]
-		public async Task<IActionResult> Supply(int? id, int? ward, CancellationToken ct = default)
+		public async Task<IActionResult> Supply(int? id, int? ward, string? cq, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
@@ -63,8 +63,8 @@ namespace CrossBuy.Controllers
 			}
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			// H38: the consignment implants (the prototype's lower-left card)
-			var (cons, consReady) = await ConsSvc.ListAsync(ctx, null, false, ct);
-			ViewBag.Consignments = cons; ViewBag.ConsReady = consReady;
+			var (cons, consReady) = await ConsSvc.ListAsync(ctx, null, false, ct, cq);   // SQL-145: found by serial, GTIN, lot or UDI
+			ViewBag.Consignments = cons; ViewBag.ConsReady = consReady; ViewBag.ConsFind = cq;
 			ViewBag.MayStore = ViewBag.CanManage == true || await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct);
 			if (ViewBag.MayStore == true)
 				ViewBag.Vendors = await _db.Vendors.AsNoTracking().Where(v => v.CompanyID == ctx.CompanyId).OrderBy(v => v.Name)

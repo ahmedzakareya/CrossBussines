@@ -12582,4 +12582,34 @@
   <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>Terminer la séance de {0} ? Elle ne peut pas être rouverte.</value></data>
   <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>Commencer le protocole de chimiothérapie {0} pour {1} ?</value></data>
   <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>Joindre les images ({0}) à l'examen {1} de {2} ?</value></data>
+  <data name="Line {0} is not a UDI that can be read: check the GTIN and its check digit" xml:space="preserve">
+    <value>La ligne {0} n'est pas un UDI lisible : vérifiez le GTIN et sa clé de contrôle</value>
+  </data>
+  <data name="The UDI on line {0} has no serial number (21)" xml:space="preserve">
+    <value>L'UDI de la ligne {0} n'a pas de numéro de série (21)</value>
+  </data>
+  <data name="The UDI on line {0} carries lot {1}, not the lot typed" xml:space="preserve">
+    <value>L'UDI de la ligne {0} porte le lot {1}, pas le lot saisi</value>
+  </data>
+  <data name="The UDI on line {0} carries another expiry than the one typed" xml:space="preserve">
+    <value>L'UDI de la ligne {0} porte une autre date de péremption que celle saisie</value>
+  </data>
+  <data name="The UDI on line {0} is for another product (GTIN {1})" xml:space="preserve">
+    <value>L'UDI de la ligne {0} est celui d'un autre produit (GTIN {1})</value>
+  </data>
+  <data name="The implant on line {0} has expired" xml:space="preserve">
+    <value>L'implant de la ligne {0} est périmé</value>
+  </data>
+  <data name="A lot is up to 60 characters" xml:space="preserve">
+    <value>Un lot compte au plus 60 caractères</value>
+  </data>
+  <data name="Serial numbers or UDI codes (one per line)" xml:space="preserve">
+    <value>Numéros de série ou codes UDI (un par ligne)</value>
+  </data>
+  <data name="Serial, GTIN, lot or UDI" xml:space="preserve">
+    <value>Série, GTIN, lot ou UDI</value>
+  </data>
+  <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
+    <value>Scannez l'UDI de l'implant ou saisissez son numéro de série. D'un UDI, la série, le lot et la péremption sont lus et le GTIN est conservé : un rappel du fournisseur retrouve chaque patient.</value>
+  </data>
 </root>

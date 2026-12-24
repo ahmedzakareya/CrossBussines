@@ -12755,4 +12755,34 @@
   <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>هل تُنهي جلسة {0}؟ لا يمكن إعادة فتحها.</value></data>
   <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>هل تبدأ كورس العلاج الكيميائي {0} لـ{1}؟</value></data>
   <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>هل ترفق الصور ({0}) بالفحص {1} لـ{2}؟</value></data>
+  <data name="Line {0} is not a UDI that can be read: check the GTIN and its check digit" xml:space="preserve">
+    <value>السطر {0} ليس رمز UDI يمكن قراءته: راجع رقم GTIN ورقم التحقق فيه</value>
+  </data>
+  <data name="The UDI on line {0} has no serial number (21)" xml:space="preserve">
+    <value>رمز UDI في السطر {0} بلا رقم تسلسلي (21)</value>
+  </data>
+  <data name="The UDI on line {0} carries lot {1}, not the lot typed" xml:space="preserve">
+    <value>رمز UDI في السطر {0} يحمل التشغيلة {1}، لا التشغيلة المكتوبة</value>
+  </data>
+  <data name="The UDI on line {0} carries another expiry than the one typed" xml:space="preserve">
+    <value>رمز UDI في السطر {0} يحمل تاريخ انتهاء غير المكتوب</value>
+  </data>
+  <data name="The UDI on line {0} is for another product (GTIN {1})" xml:space="preserve">
+    <value>رمز UDI في السطر {0} لمنتج آخر (GTIN {1})</value>
+  </data>
+  <data name="The implant on line {0} has expired" xml:space="preserve">
+    <value>انتهت صلاحية الزرعة في السطر {0}</value>
+  </data>
+  <data name="A lot is up to 60 characters" xml:space="preserve">
+    <value>رقم التشغيلة 60 حرفًا على الأكثر</value>
+  </data>
+  <data name="Serial numbers or UDI codes (one per line)" xml:space="preserve">
+    <value>الأرقام التسلسلية أو رموز UDI (واحد في كل سطر)</value>
+  </data>
+  <data name="Serial, GTIN, lot or UDI" xml:space="preserve">
+    <value>الرقم التسلسلي أو GTIN أو التشغيلة أو UDI</value>
+  </data>
+  <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
+    <value>امسح رمز UDI للزرعة أو اكتب رقمها التسلسلي. من رمز UDI يُقرأ الرقم التسلسلي والتشغيلة وتاريخ الانتهاء ويُحفظ رقم GTIN، فيجد سحبُ المورد للمنتج كلَّ مريض زُرعت له.</value>
+  </data>
 </root>

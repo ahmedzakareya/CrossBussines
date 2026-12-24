@@ -64,7 +64,7 @@ namespace CrossBuy.Tests
 		public void The_table_matches_its_slice()
 		{
 			HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalConsignment), "HospitalConsignments");
-			HospitalSliceParity.ColumnsMatch(Model(), Slice(), typeof(HospitalConsignment), "HospitalConsignments");
+			HospitalSliceParity.ColumnsMatch(Model(), Slice() + Environment.NewLine + HospitalSliceParity.Slice("hospital_consignment_udi.sql"), typeof(HospitalConsignment), "HospitalConsignments");   // + SQL-145 UDI
 			foreach (var s in HospitalConsignmentStatus.All) Assert.Contains($"N'{s}'", Slice());
 			Assert.Equal(new[] { "HospitalPatients", "HospitalSurgeries" }, HospitalSliceParity.CheckedPrerequisites(Slice()).OrderBy(x => x));
 			Assert.DoesNotContain("ALTER TABLE", Slice(), StringComparison.OrdinalIgnoreCase);

@@ -1358,6 +1358,16 @@
       "gatesCorePath": "No: six nullable columns on the ward observations. No data written.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-144: the early warning score fits the patient (PEWS for children, MEOWS in pregnancy)'. EF reads HospitalObservations.Scale, CapRefillSlow, RespEffort, OxygenFlow, MeowsRed and MeowsYellow on every observation read (the ward board, the chart, the record form): without the columns those reads fail. Needs H71 (observations) first.",
       "note": "Adds dbo.HospitalObservations.Scale nvarchar(6), CapRefillSlow bit, RespEffort nvarchar(10), OxygenFlow nvarchar(6), MeowsRed int, MeowsYellow int, all NULL, with CHECKs CK_HospitalObservations_Scale (NEWS2/PEWS/MEOWS), _RespEffort (Normal/Mild/Moderate/Severe), _OxygenFlow (None/Low/High) and _Meows (0-7). No data written: earlier sets keep NULL and stay NEWS2. Guard THROWs 53146 without H71's table; read-back THROWs 53147 on any difference."
+    },
+    {
+      "sliceId": "SQL-145",
+      "slice": "hospital_consignment_udi.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the owner's second hospital review, 2026-12-24: supplier implants carry their UDI, so a recall by GTIN and lot finds every patient)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run three times: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: both columns there inside, the 4 existing implants read Gtin NULL, a GTIN with a letter refused (547), a 14-digit GTIN accepted; no column after the rollback. sha256 3113dffa9bc910a718001f618f358e7ebc853a49f4de0dc327c0ff531fce54a6, 2744 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: two nullable columns, one filtered index and one check on the consignment implants. No data written.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-145: supplier implants are received by their UDI, and a recall finds them'. EF reads HospitalConsignments.Gtin and Udi on every consignment read (the Supply screen, the theatre's implant picker, the operative note): without the columns those reads fail. Needs H38 (consignment) first.",
+      "note": "Adds dbo.HospitalConsignments.Gtin nvarchar(14) NULL and Udi nvarchar(120) NULL, CK_HospitalConsignments_Gtin (14 digits or NULL), and IX_HospitalConsignments_GtinLot (CompanyId, Gtin, Lot) WHERE Gtin IS NOT NULL. No data written: implants received by serial alone keep NULL. Guard THROWs 53148 without H38's table; read-back THROWs 53149 on any difference."
     }
   ]
 }

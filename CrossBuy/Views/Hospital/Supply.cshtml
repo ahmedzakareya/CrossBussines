@@ -148,7 +148,15 @@
                             <span class="card-label fw-bold text-gray-800">@T["Consignment implants"]</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Owned by the supplier until used; a purchase order is then raised automatically"]</span>
                         </h3>
-                        @if (mayStore) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-cons-new><i class="ki-outline ki-entrance-left fs-4"></i>@T["Receive implants"]</button></div> }
+                        <div class="card-toolbar gap-2">
+                            @* SQL-145: a recall names a GTIN and a lot - find every implant (and so every patient) that carries them *@
+                            <form method="get" class="d-flex align-items-center position-relative" data-cons-find>
+                                @if (sel != null) { <input type="hidden" name="id" value="@sel.Row.Req.ID" /> }
+                                <i class="ki-outline ki-magnifier fs-4 position-absolute ms-3"></i>
+                                <input type="search" name="cq" value="@(ViewBag.ConsFind as string)" maxlength="200" dir="ltr" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@T["Serial, GTIN, lot or UDI"]" aria-label="@T["Serial, GTIN, lot or UDI"]" />
+                            </form>
+                        @if (mayStore) { <button type="button" class="btn btn-sm btn-light-primary" data-cons-new><i class="ki-outline ki-entrance-left fs-4"></i>@T["Receive implants"]</button> }
+                        </div>
                     </div>
                     <div class="card-body pt-2">
                         @if (cons.Count == 0) { <div class="text-center py-10"><i class="ki-outline ki-notepad fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No consignment implant yet."]</div></div> }
@@ -161,7 +169,7 @@
                                     {
                                         var stt = HospitalConsignmentRules.State(c.Row.Status, c.PoStatus);
                                         <tr>
-                                            <td><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@c.Row.SerialNo</span></td>
+                                            <td><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@c.Row.SerialNo</span>@if (c.Row.Gtin != null) {<bdi class="d-block text-muted fw-semibold fs-8 hp-num mt-1" dir="ltr" title="@c.Row.Udi">GTIN @c.Row.Gtin</bdi>}@if (c.Row.Lot != null) {<span class="d-block text-muted fw-semibold fs-8 mt-1">@T["Lot"] <bdi class="hp-num" dir="ltr">@c.Row.Lot</bdi></span>}</td>
                                             <td><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(c.Item, c.ItemEn)</bdi></span><div class="text-muted fw-semibold fs-7"><bdi>@DisplayName.Of(c.Vendor, c.VendorEn)</bdi></div></td>
                                             <td>@if (c.PatientName != null)
                                                 {
@@ -373,8 +381,9 @@
                 <select class="form-select form-select-solid" data-c="vendorId" data-control="select2" data-dropdown-parent="#consModal" data-placeholder="—"><option></option>@foreach (var v in vendors) { <option value="@v.Id">@DisplayName.Of(v.Name, v.NameEn ?? v.Name)</option> }</select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Item"]</label>
                 <select class="form-select form-select-solid" data-c="itemId" data-cons-item data-placeholder="@T["Add an item..."]"></select></div>
-            <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Serial numbers (one per line)"]</label>
-                <textarea class="form-control form-control-solid hp-num" rows="3" dir="ltr" data-c="serials"></textarea></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Serial numbers or UDI codes (one per line)"]</label>
+                <textarea class="form-control form-control-solid hp-num" rows="3" dir="ltr" data-c="serials"></textarea>
+                <div class="text-muted fs-8 mt-1">@T["Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient."]</div></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Lot"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="60" data-c="lot" /></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Expiry"]</label><input type="date" class="form-control form-control-solid hp-num" dir="ltr" data-c="expiry" /></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2 required">@T["Agreed price"]</label><input type="number" min="0" step="any" class="form-control form-control-solid hp-num" dir="ltr" data-c="price" /></div>
