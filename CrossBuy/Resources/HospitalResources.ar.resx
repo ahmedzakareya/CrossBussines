@@ -12832,4 +12832,6 @@
   <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
     <value>هل تُستلم هذه الزرعات في المخزن؟ تبقى ملكًا للمورد حتى تُستعمل.</value>
   </data>
+  <data name="Add the implant on tooth {0} of {1} to the register?" xml:space="preserve"><value>هل تضيف زرعة السن {0} لـ{1} إلى السجل؟</value></data>
+  <data name="Return the implant {0} to {1}?" xml:space="preserve"><value>هل تعيد الزرعة {0} إلى {1}؟</value></data>
 </root>

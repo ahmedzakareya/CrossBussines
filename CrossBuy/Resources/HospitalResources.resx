@@ -12657,4 +12657,6 @@
   <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
     <value>Receive these implants into the store? They stay the supplier's until one is used.</value>
   </data>
+  <data name="Add the implant on tooth {0} of {1} to the register?" xml:space="preserve"><value>Add the implant on tooth {0} of {1} to the register?</value></data>
+  <data name="Return the implant {0} to {1}?" xml:space="preserve"><value>Return the implant {0} to {1}?</value></data>
 </root>

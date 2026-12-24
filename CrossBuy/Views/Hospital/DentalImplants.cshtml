@@ -292,7 +292,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental/Implants"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                add: @Json.Serialize(T["Add this implant to the register?"].Value), place: @Json.Serialize(T["Record {0} as placed?"].Value),
+                add: @Json.Serialize(T["Add this implant to the register?"].Value), addOf: @Json.Serialize(T["Add the implant on tooth {0} of {1} to the register?"].Value), place: @Json.Serialize(T["Record {0} as placed?"].Value),
                 review: @Json.Serialize(T["Record this peri-implant review of {0}?"].Value), none: @Json.Serialize(T["No implant, graft or abutment carries this lot."].Value),
                 lotHead: @Json.Serialize(new[] { T["Patient"].Value, T["No."].Value, T["Tooth"].Value, T["Part"].Value, T["Placed"].Value, T["Stage"].Value }),
                 proto: @Json.Serialize(T["Approve this loading protocol for the clinic?"].Value), restore: @Json.Serialize(T["Record the restoration of {0}?"].Value), fail: @Json.Serialize(T["Why did {0} fail?"].Value), num: @Json.Serialize(T["Enter a number"].Value) };
@@ -363,7 +363,9 @@
                 if (t.hasAttribute('data-im-save')) {
                     var g = function (k) { return im.querySelector('[data-im=' + k + ']').value.trim(); };
                     var body = { patientId: +g('patient') || 0, tooth: +g('tooth') || 0, system: g('system'), diameter: +g('diameter') || 0, length: +g('length') || 0, surgeonId: g('surgeon') ? +g('surgeon') : null };
-                    cbConfirm(W.add).then(function (ok) { if (!ok) return; t.disabled = true; imErr(null); post(root, body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; imErr(res); return; } done(t, im)(res); }); });
+                    var ot = function (s) { return s && s.value && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }, imP = ot(im.querySelector('[data-im=patient]')), imT = ot(im.querySelector('[data-im=tooth]'));
+                    // the confirm names the tooth and the patient picked
+                    cbConfirm(imP && imT ? W.addOf.replace('{0}', function () { return '\u2066' + imT + '\u2069'; }).replace('{1}', function () { return '\u2068' + imP + '\u2069'; }) : W.add).then(function (ok) { if (!ok) return; t.disabled = true; imErr(null); post(root, body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; imErr(res); return; } done(t, im)(res); }); });
                     return;
                 }
                 if (t.hasAttribute('data-place')) { placing = { id: t.getAttribute('data-place'), what: t.getAttribute('data-what') }; pm.querySelector('[data-pl-what]').textContent = placing.what; pm.querySelector('[data-pl=lot]').value = ''; pm.querySelector('[data-pl=isq]').value = ''; pm.querySelector('[data-pl=torque]').value = ''; ['ref', 'graft', 'graftLot'].forEach(function (k) { pm.querySelector('[data-pl=' + k + ']').value = ''; }); bootstrap.Modal.getOrCreateInstance(pm).show(); return; }

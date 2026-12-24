@@ -180,7 +180,7 @@
                                                 }
                                                 else { <span class="text-muted fs-8">@T[c.Row.Status == HospitalConsignmentStatus.Returned ? "Back with the supplier" : "In store"]</span> }</td>
                                             <td><span class="badge badge-light-@ConsKind(stt) fs-7 fw-bold">@T["cons:" + stt]</span>@if (c.PoNo != null) {<bdi class="d-block text-muted fw-semibold fs-8 hp-num mt-1" dir="ltr">@c.PoNo</bdi>}</td>
-                                            <td class="text-end">@if (mayStore && c.Row.Status == HospitalConsignmentStatus.InStore) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cons-return="@c.Row.ID" title="@T["Return to the supplier"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-left fs-3"></i></button> }</td>
+                                            <td class="text-end">@if (mayStore && c.Row.Status == HospitalConsignmentStatus.InStore) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cons-return="@c.Row.ID" data-what="@DisplayName.Of(c.Item, c.ItemEn) — @(c.Row.SerialNo ?? c.Row.Lot)" data-vendor="@DisplayName.Of(c.Vendor, c.VendorEn)" title="@T["Return to the supplier"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-left fs-3"></i></button> }</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -462,7 +462,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Supply"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), cdAsk: @Json.Serialize(T["Record this entry with the witness's signature?"].Value), why: @Json.Serialize(T["Why is the request cancelled?"].Value),
                 dispatch: @Json.Serialize(T["Dispatch now? The approved quantities move from the store to the ward (an inventory transfer is posted)."].Value),
-                consReturn: @Json.Serialize(T["Return this implant to its supplier?"].Value), consAsk: @Json.Serialize(T["Receive these implants into the store? They stay the supplier's until one is used."].Value), cdOff: @Json.Serialize(T["This item will no longer be kept in the register. Continue?"].Value),
+                consReturn: @Json.Serialize(T["Return this implant to its supplier?"].Value), consReturnOf: @Json.Serialize(T["Return the implant {0} to {1}?"].Value), consAsk: @Json.Serialize(T["Receive these implants into the store? They stay the supplier's until one is used."].Value), cdOff: @Json.Serialize(T["This item will no longer be kept in the register. Continue?"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -586,7 +586,7 @@
                     return;
                 }
                 if (ct && ct.hasAttribute('data-cons-return')) {
-                    cbConfirm(W.consReturn, { kind: 'danger' }).then(function (ok) { if (!ok) return; ct.disabled = true; post('/Consignments/' + ct.getAttribute('data-cons-return') + '/Return').then(done(ct)); });
+                    cbConfirm(ct.getAttribute('data-vendor') ? W.consReturnOf.replace('{0}', function () { return '\u2068' + (ct.getAttribute('data-what') || '') + '\u2069'; }).replace('{1}', function () { return ct.getAttribute('data-vendor'); }) : W.consReturn, { kind: 'danger' }).then(function (ok) { if (!ok) return; ct.disabled = true; post('/Consignments/' + ct.getAttribute('data-cons-return') + '/Return').then(done(ct)); });
                     return;
                 }
                 var t = e.target.closest('[data-req-new],[data-new-save],[data-item-add],[data-line-remove],[data-req-move]'); if (!t) return;
