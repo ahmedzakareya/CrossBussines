@@ -32,14 +32,19 @@ namespace CrossBuy.BL.Hospital
 		/// SQL-151: an infusion paused past its hang time (no bag: it is to be ended); its bags already cover the window;
 		/// the order has no bag volume (red: the bags cannot be counted).
 		public const string Held = "Held", OnWard = "OnWard", NoBagVolume = "NoBagVolume";
+		/// A "continuous" infusion whose bag runs through in under an hour looks like an intermittent dose written with a rate
+		/// (an antibiotic over 30 minutes): it is not filled - 48 bags a day - but said in red, for the order to be checked.
+		public const string CheckOrder = "CheckOrder";
 	}
 
 	public sealed record HospitalCartLine(int AdmissionId, int PatientId, string PatientName, string? PatientNameEn, string Mrn, string? Photo, string Bed,
 		int OrderId, string Drug, string Dose, string Route, string? Hours, bool AsNeeded, bool Controlled, int? ItemId, string? DrugShown,
-		int Doses, decimal UnitsPerDose, bool UnitsExact, decimal Units, string State, int Bags = 0, decimal? BagMl = null);
+		int Doses, decimal UnitsPerDose, bool UnitsExact, decimal Units, string State, int Bags = 0, decimal? BagMl = null, int? AfterRunningMin = null);
 
 	/// SQL-151: a continuous infusion's bags for one fill, the volume of one bag, and the line's state.
-	public sealed record HospitalInfusionBags(int Bags, decimal? BagMl, string State);
+	/// AfterRunningMin: when a running bag covers part of the window, the minutes left after it ends - what the bags sent
+	/// now cover (a short tail still sends a whole bag, the round-up rule; the pharmacist sees why).
+	public sealed record HospitalInfusionBags(int Bags, decimal? BagMl, string State, int? AfterRunningMin = null);
 
 	public sealed record HospitalCartItemTotal(int ItemId, string Code, string Name, string? NameEn, decimal Units, decimal InStore);
 
@@ -56,6 +61,12 @@ namespace CrossBuy.BL.Hospital
 		/// SQL-151: the bags of one continuous infusion on their way are capped at what this many hours need.
 		public const int CapWindowHours = 48;
 		public const string TooManyBags = "This infusion already has {0} bags on their way: enough for 48 hours";
+
+		/// A bag that runs through in under this many hours looks like an intermittent dose (Primary 2026-12-25).
+		public const decimal ShortBagHours = 1m;
+
+		/// Whether a continuous order's bag runs through in under an hour.
+		public static bool ShortBag(HospitalMedOrder o) => o.RateMlH is decimal r && r > 0 && BagMl(o) is decimal b && b / r < ShortBagHours;
 
 		/// SQL-151: the volume of one bag - the volume to be infused, else the bag the drug is mixed in; null when neither.
 		public static decimal? BagMl(HospitalMedOrder o) => o.VtbiMl is decimal v && v > 0 ? v : o.ConcVolumeMl is decimal c && c > 0 ? c : null;
@@ -81,6 +92,7 @@ namespace CrossBuy.BL.Hospital
 			int waitingBags, int hangHours, bool wholeBagsOnly)
 		{
 			if (o.RateMlH is not decimal rate || rate <= 0 || BagMl(o) is not decimal bag) return new(0, null, HospitalCartLineState.NoBagVolume);
+			if (bag / rate < ShortBagHours) return new(0, bag, HospitalCartLineState.CheckOrder);
 			if (o.StoppedAt is DateTime stop && stop < toUtc) toUtc = stop;
 			if (toUtc <= fromUtc) return new(0, bag, HospitalCartLineState.NoDose);
 			if (now.State == HospitalInfusionState.Paused && HospitalInfusionRules.HangsTooLong(now, nowUtc, hangHours)) return new(0, bag, HospitalCartLineState.Held);
@@ -94,7 +106,8 @@ namespace CrossBuy.BL.Hospital
 			decimal need = Math.Round(rate * (span - covered) - waitingBags * useful, 2);
 			int bags = need <= 0 ? 0 : (int)(wholeBagsOnly ? Math.Floor(need / useful) : Math.Ceiling(need / useful));
 			bags = Math.Min(bags, Math.Max(0, MaxOpenBags(o, hangHours) - waitingBags));
-			return new(bags, bag, bags > 0 ? HospitalCartLineState.Fill : covered > 0 || waitingBags > 0 ? HospitalCartLineState.OnWard : HospitalCartLineState.NoDose);
+			return new(bags, bag, bags > 0 ? HospitalCartLineState.Fill : covered > 0 || waitingBags > 0 ? HospitalCartLineState.OnWard : HospitalCartLineState.NoDose,
+				bags > 0 && covered > 0 ? (int)Math.Round((span - covered) * 60m, MidpointRounding.AwayFromZero) : null);
 		}
 
 		private static readonly Regex DoseText = new(@"^\s*(\d+(?:[.,]\d+)?)\s*([^\d\s].*)?$", RegexOptions.Compiled);
@@ -218,7 +231,7 @@ namespace CrossBuy.BL.Hospital
 					else if (left.GetValueOrDefault(item) < units) state = HospitalCartLineState.Short;
 					else { state = HospitalCartLineState.Fill; left[item] = left.GetValueOrDefault(item) - units; }
 					lines.Add(new HospitalCartLine(h.AdmissionId, h.PatientId, mask.Name(h.PatientId, h.Name), h.NameEn == null ? null : mask.NameEn(h.PatientId, h.NameEn), h.Mrn, mask.Detail(h.PatientId, h.PhotoPath), h.Bed, o.ID, o.Drug, o.Dose, o.Route, o.Hours, o.AsNeeded, o.Controlled,
-						o.ItemId, HospitalDrugRules.Shown(dm), doses, per, exact, units, state, bags?.Bags ?? 0, bags?.BagMl));
+						o.ItemId, HospitalDrugRules.Shown(dm), doses, per, exact, units, state, bags?.Bags ?? 0, bags?.BagMl, bags?.AfterRunningMin));
 				}
 			var fillItems = lines.Where(l => l.State == HospitalCartLineState.Fill && l.ItemId != null).GroupBy(l => l.ItemId!.Value).ToList();
 			var ids = fillItems.Select(g => g.Key).ToList();

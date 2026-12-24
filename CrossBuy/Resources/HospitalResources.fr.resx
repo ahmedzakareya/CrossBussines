@@ -12943,4 +12943,13 @@
   <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
     <value>Poche de la pharmacie en attente : {0}</value>
   </data>
+  <data name="cart:CheckOrder" xml:space="preserve">
+    <value>Vérifiez l'ordonnance : cela ressemble à une dose intermittente</value>
+  </data>
+  <data name="Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?" xml:space="preserve">
+    <value>Sa poche passe en moins d'une heure : cela ressemble à une dose intermittente. L'enregistrer quand même en perfusion continue ?</value>
+  </data>
+  <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
+    <value>Après la fin de la poche en cours, en minutes : {0}</value>
+  </data>
 </root>

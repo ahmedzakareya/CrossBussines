@@ -7065,7 +7065,7 @@
   <data name="pmv:SupplierReturn" xml:space="preserve"><value>مرتجع للمورّد</value></data>
   <data name="pmv:WriteOff" xml:space="preserve"><value>شطب</value></data>
   <data name="witness:" xml:space="preserve"><value>الشاهد:</value></data>
-  <data name="{0} units on hand" xml:space="preserve"><value>⁦{0}⁩ وحدة في الرصيد</value></data>
+  <data name="{0} units on hand" xml:space="preserve"><value>الوحدات في الرصيد: ⁦{0}⁩</value></data>
   <data name="Cart fill" xml:space="preserve"><value>تجهيز عربة الجرعات</value></data>
   <data name="Check the dose" xml:space="preserve"><value>راجع الجرعة</value></data>
   <data name="Dose and route" xml:space="preserve"><value>الجرعة والطريق</value></data>
@@ -7074,7 +7074,7 @@
   <data name="Each patient's doses for the next 24 hours, prepared in one go" xml:space="preserve"><value>جرعات كل مريض للـ24 ساعة القادمة، تُجهَّز مرة واحدة</value></data>
   <data name="Fill list" xml:space="preserve"><value>قائمة التجهيز</value></data>
   <data name="Fill the cart" xml:space="preserve"><value>جهّز العربة</value></data>
-  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>تجهيز عربة ⁦{0}⁩؟ سيُجهَّز ⁦{1}⁩ توصيل من مخزن الصيدلية.</value></data>
+  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>تجهيز عربة ⁦{0}⁩؟ عدد التوصيلات التي ستُجهَّز من مخزن الصيدلية: ⁦{1}⁩.</value></data>
   <data name="Last fill" xml:space="preserve"><value>آخر تجهيز</value></data>
   <data name="Lines to fill" xml:space="preserve"><value>بنود للتجهيز</value></data>
   <data name="No active medication order on this ward." xml:space="preserve"><value>لا أوامر أدوية نشطة على هذا الجناح.</value></data>
@@ -7084,7 +7084,7 @@
   <data name="Nothing to pick." xml:space="preserve"><value>لا شيء للتجميع.</value></data>
   <data name="Patients on the fill" xml:space="preserve"><value>مرضى في التجهيز</value></data>
   <data name="Schedule" xml:space="preserve"><value>المواعيد</value></data>
-  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>جُهِّزت العربة: {0} توصيل</value></data>
+  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>جُهِّزت العربة. عدد التوصيلات: {0}</value></data>
   <data name="The fill works from the wards of the hospital's facility and their admitted patients." xml:space="preserve"><value>التجهيز يعمل من أجنحة المستشفى ومرضاها المنوَّمين.</value></data>
   <data name="The written dose could not be matched to the item's strength: one unit a dose is assumed." xml:space="preserve"><value>الجرعة المكتوبة لم تُطابَق مع تركيز الصنف: افتُرضت وحدة لكل جرعة.</value></data>
   <data name="This ward keeps no cabinet: every medicine comes from the pharmacy." xml:space="preserve"><value>هذا الجناح ليس له دولاب: كل الأدوية من الصيدلية.</value></data>
@@ -7102,9 +7102,9 @@
   <data name="cartw:tomorrow" xml:space="preserve"><value>غدًا من منتصف الليل</value></data>
   <data name="from the pharmacy store, nearest expiry first" xml:space="preserve"><value>من مخزن الصيدلية، الأقرب انتهاءً أولًا</value></data>
   <data name="of {0} in the ward's beds" xml:space="preserve"><value>من ⁦{0}⁩ على أسرّة الجناح</value></data>
-  <data name="{0} deliveries, {1} units" xml:space="preserve"><value>⁦{0}⁩ توصيل، ⁦{1}⁩ وحدة</value></data>
-  <data name="{0} lines, {1} units" xml:space="preserve"><value>⁦{0}⁩ بند، ⁦{1}⁩ وحدة</value></data>
-  <data name="{0} medicines" xml:space="preserve"><value>⁦{0}⁩ دواء</value></data>
+  <data name="{0} deliveries, {1} units" xml:space="preserve"><value>عدد التوصيلات: ⁦{0}⁩ · عدد الوحدات: ⁦{1}⁩</value></data>
+  <data name="{0} lines, {1} units" xml:space="preserve"><value>عدد البنود: ⁦{0}⁩ · عدد الوحدات: ⁦{1}⁩</value></data>
+  <data name="{0} medicines" xml:space="preserve"><value>عدد الأدوية: ⁦{0}⁩</value></data>
   <data name="All doctors" xml:space="preserve"><value>كل الأطباء</value></data>
   <data name="An exact ID or file number comes first" xml:space="preserve"><value>الرقم القومي أو رقم الملف المطابق يأتي أولًا</value></data>
   <data name="Arabic spellings are folded: أحمد = احمد" xml:space="preserve"><value>الهمزات والتشكيل لا تفرق: أحمد = احمد</value></data>
@@ -13115,5 +13115,14 @@
   </data>
   <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
     <value>كيس من الصيدلية ينتظر البدء: {0}</value>
+  </data>
+  <data name="cart:CheckOrder" xml:space="preserve">
+    <value>راجِع الأمر: يبدو أنه جرعة متقطعة</value>
+  </data>
+  <data name="Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?" xml:space="preserve">
+    <value>يُسرَّب كيسه في أقل من ساعة، فيبدو أنه جرعة متقطعة. هل يُحفظ تسريبًا مستمرًا مع ذلك؟</value>
+  </data>
+  <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
+    <value>بعد انتهاء الكيس الحالي، بالدقائق: {0}</value>
   </data>
 </root>

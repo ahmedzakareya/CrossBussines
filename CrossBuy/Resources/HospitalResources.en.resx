@@ -12941,7 +12941,7 @@
     <value>Continuous infusion</value>
   </data>
   <data name="{0} bags of {1} mL" xml:space="preserve">
-    <value>{0} bags of {1} mL</value>
+    <value>Bags: {0} · {1} mL each</value>
   </data>
   <data name="This bag did not come from the pharmacy and will not be charged" xml:space="preserve">
     <value>This bag did not come from the pharmacy and will not be charged</value>
@@ -12966,5 +12966,14 @@
   </data>
   <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
     <value>Bag waiting from the pharmacy: {0}</value>
+  </data>
+  <data name="cart:CheckOrder" xml:space="preserve">
+    <value>Check the order: this looks like an intermittent dose</value>
+  </data>
+  <data name="Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?" xml:space="preserve">
+    <value>Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?</value>
+  </data>
+  <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
+    <value>After the current bag ends, in minutes: {0}</value>
   </data>
 </root>

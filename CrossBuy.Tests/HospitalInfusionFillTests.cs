@@ -36,6 +36,8 @@ namespace CrossBuy.Tests
 			var running = new HospitalInfusionNow(HospitalInfusionState.Running, T0.AddHours(-2), T0.AddHours(8));   // 1000 mL at 100 mL/h
 			Assert.Equal(2, Bags(Iv(), running).Bags);            // 16 h left: 1600 mL
 			Assert.Equal(1, Bags(Iv(), running, whole: true).Bags);
+			Assert.Equal(960, Bags(Iv(), running).AfterRunningMin);   // the bags sent cover the 16 h after it ends
+			Assert.Null(Bags(Iv(), NotStarted).AfterRunningMin);
 		}
 
 		[Fact]
@@ -96,6 +98,16 @@ namespace CrossBuy.Tests
 			Assert.Equal((10m, true), HospitalCartFillRules.UnitsPerBag(drug, 5m, "mg"));       // 50 mg in the syringe: ten 5 mg ampoules, not the hourly 2 mg
 			Assert.Equal((1m, true), HospitalCartFillRules.UnitsPerBag(new HospitalMedOrder { Dose = "1000 mL", RateMlH = 125m, VtbiMl = 1000m }, 1000m, "mL"));     // 1000 mL of saline: one bag
 			Assert.Equal((1m, true), HospitalCartFillRules.UnitsPerBag(new HospitalMedOrder { Dose = "1 g", RateMlH = 200m, VtbiMl = 100m }, 1m, "g"));
+		}
+
+		[Fact]
+		public void A_bag_that_runs_through_in_under_an_hour_is_checked_not_filled()
+		{
+			var b = Bags(Iv(bag: 100m, mlh: 200m), NotStarted);   // 100 mL at 200 mL/h: 30 minutes, an antibiotic written with a rate
+			Assert.Equal((0, HospitalCartLineState.CheckOrder), (b.Bags, b.State));
+			Assert.True(HospitalCartFillRules.ShortBag(Iv(bag: 100m, mlh: 200m)));
+			Assert.False(HospitalCartFillRules.ShortBag(Iv(bag: 100m, mlh: 100m)));   // an hour exactly is a bag
+			Assert.Equal(24, Bags(Iv(bag: 100m, mlh: 100m), NotStarted).Bags);
 		}
 
 		static List<MethodBase> Calls(Type t)

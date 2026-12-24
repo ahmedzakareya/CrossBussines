@@ -247,7 +247,7 @@
                                                                 @* SQL-150: a bag hung past the hospital's hours, pauses included - an infection-control warning, nothing refused *@
                                                                 @* SQL-151: the running bag came from ward stock, not the pharmacy - never charged, never silent *@
                                                                 if (line.StartNotCharged && inf.State is HospitalInfusionState.Running or HospitalInfusionState.Paused) {<span class="fs-8 fw-bold text-danger mt-1" data-not-charged><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["Bag from ward stock: not charged"]</span>}
-                                                                if (line.WaitingBag != null) {<span class="fs-8 fw-semibold text-primary mt-1" data-waiting-bag="@line.WaitingBag"><i class="ki-outline ki-package fs-8 text-primary me-1"></i>@T["Bag waiting from the pharmacy: {0}", line.WaitingBag]</span>}
+                                                                if (line.WaitingBag != null) {<span class="fs-8 fw-semibold text-primary mt-1" data-waiting-bag="@line.WaitingBag"><i class="ki-outline ki-package fs-8 text-primary me-1"></i>@T["Bag waiting from the pharmacy: {0}", Nw(line.WaitingBag)]</span>}
                                                                 if (inf.LongHang) {<span class="fs-8 fw-bold text-danger mt-1" data-long-hang><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["The bag has hung for more than {0} hours: end the infusion and start a new bag", b!.BagHangHours]</span>}
                                                             }
                                                             @if (o.OrderMode != null)
@@ -907,7 +907,8 @@
             var IVW = { mlh: @Json.Serialize(T["ivunit:mL/h"].Value), weightOn: @Json.Serialize(T["Latest recorded weight, {0}"].Value), noWeight: @Json.Serialize(T["No weight recorded: weigh the patient"].Value),
                 rate: @Json.Serialize(T[HospitalIvRateRules.RateRule].Value), weight: @Json.Serialize(T[HospitalIvRateRules.WeightRule].Value),
                 strength: @Json.Serialize(T[HospitalIvRateRules.StrengthRule].Value), duration: @Json.Serialize(T[HospitalIvRateRules.DurationRule].Value),
-                vtbi: @Json.Serialize(T[HospitalIvRateRules.VtbiRule].Value) };
+                vtbi: @Json.Serialize(T[HospitalIvRateRules.VtbiRule].Value),
+                shortBag: @Json.Serialize(T["Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?"].Value), shortHours: @HospitalCartFillRules.ShortBagHours.ToString(System.Globalization.CultureInfo.InvariantCulture) };
             var ivField = {}; ivField[@Json.Serialize(HospitalIvRateRules.RateRule)] = '[data-iv=rate]'; ivField[@Json.Serialize(HospitalIvRateRules.NotPrn)] = '[data-iv=rate]';
             ivField[@Json.Serialize(HospitalIvRateRules.PumpRange)] = '[data-iv=rate]'; ivField[@Json.Serialize(HospitalIvRateRules.UnitRule)] = '[data-iv=rateUnit]';
             ivField[@Json.Serialize(HospitalIvRateRules.WeightRule)] = '[data-iv=weightKg]'; ivField[@Json.Serialize(HospitalIvRateRules.StrengthRule)] = '[data-iv=concAmount]';
@@ -1184,6 +1185,8 @@
                     if (!body.prescriberEmployeeId || !body.readBack) return;
                     ask = W.verbal.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who).replace('{2}', pr.options[pr.selectedIndex].text);
                 }
+                // a «continuous» bag that runs through in under an hour looks like an intermittent dose: asked, never refused
+                if (body.infusion) { var bagMl = body.vtbiMl || body.concVolumeMl, mlh = ivMlh(); if (bagMl > 0 && mlh > 0 && bagMl / mlh < IVW.shortHours) ask += ' ' + IVW.shortBag; }
                 cbConfirm(ask).then(function (ok) { if (!ok) return; btn.disabled = true; placeOrder(body, btn); });
             });
         })();
