@@ -1448,6 +1448,16 @@
       "gatesCorePath": "No: EncounterId made NULL (its key dropped and re-added WITH CHECK), one nullable int with a trusted key, a trusted check (exactly one source), and the unique index rebuilt filtered plus one new filtered unique index. No data written. No trigger, so no HasTrigger. The filtered indexes make every write to dbo.HospitalDiseaseReports need QUOTED_IDENTIFIER ON (EF sets it; no raw writer exists).",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-153: a notifiable disease first diagnosed at discharge'. EF maps HospitalDiseaseReports.AdmissionId (and EncounterId as nullable), so the notifiable register and the case paper fail without it (the register shows its not-ready state). Needs hospital_h209_notifiable_diseases.sql and SQL-152 first.",
       "note": "Alters dbo.HospitalDiseaseReports: EncounterId int NULL; adds AdmissionId int NULL FK HospitalAdmissions; CK_HospitalDiseaseReports_Source (exactly one of EncounterId, AdmissionId); UX (CompanyId, EncounterId, DiseaseId) rebuilt WHERE EncounterId IS NOT NULL; UX (CompanyId, AdmissionId, DiseaseId) WHERE AdmissionId IS NOT NULL. Guards refuse loudly before any change: THROW 53530 (H209 or SQL-152 missing), 53531 (a row without a visit), 53532 (a duplicate visit case); read-back THROW 53533 on any difference or a lost row."
+    },
+    {
+      "sliceId": "SQL-154",
+      "slice": "hospital_infusion_schedule.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (a continuous infusion order has no dose hours: the H14 schedule check now lets a scheduled order with a rate go without hours; found in the live check of the pump bag reading, Primary 2026-12-25)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S ., -I, run three times: idempotent). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a copy of order 43 with no hours inserted; a scheduled order with no hours and no rate refused (547); after the rollback the first check is back and no row is left (max id 43). sha256 dc2ba25b01da942b8a2d65ff9deaa668c83676f343f21cf2f62e12ddf9306a77, 2546 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one check on the medication orders replaced (dropped and re-added WITH CHECK, trusted). No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-148: an infusion order carries its rate as numbers': HospitalNursingService saves a continuous infusion with Hours NULL, so without this slice writing any continuous infusion fails (500, CK_HospitalMedOrders_Schedule). Needs the medication orders slice (H14) and SQL-148 first.",
+      "note": "Replaces dbo.HospitalMedOrders CK_HospitalMedOrders_Schedule: (AsNeeded = 1 AND Hours IS NULL) OR (AsNeeded = 0 AND Hours IS NOT NULL AND Hours <> '') OR (AsNeeded = 0 AND Hours IS NULL AND RateMlH IS NOT NULL). Replaced only while the check does not name RateMlH. Guards: THROW 53560 (H14 or SQL-148 missing); read-back THROW 53561."
     }
   ]
 }
