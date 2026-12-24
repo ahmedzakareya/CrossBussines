@@ -31,19 +31,21 @@
 	// can rename the product is a deployment that can disagree with its own documentation, its support
 	// channel and its contracts. One compiled constant means every install says the same thing.
 	// =================================================================================================
+	// RENAMED 2026-12-24 (owner): CrossBusiness Platform -> Univora. Only the visible name and the artwork behind the
+	// existing asset paths changed; the crossbusiness-* file names are identifiers and stay, as this note requires.
 	public static class ProductIdentity
 	{
 		// The canonical product name. Everything visible resolves to this or is derived from it.
-		public const string Name = "CrossBusiness Platform";
+		public const string Name = "Univora";
 
 		// The short mark, for places with no room for the full name: a collapsed sidebar, a browser tab
 		// suffix, a narrow print header. It is a PREFIX of Name rather than an unrelated abbreviation,
 		// so the two never read as different products.
-		public const string ShortName = "CrossBusiness";
+		public const string ShortName = "Univora";
 
 		// The tagline. Separate from Name because it is a sentence about the product, not its label,
 		// and it belongs only where there is room to say something.
-		public const string Tagline = "The Cross-Business Platform";
+		public const string Tagline = "The Integrated Business Platform";
 
 		// Sub-surfaces - the cashier terminal, the hypermarket front, the POS shell - are NOT separate
 		// products and must not acquire separate names. They are the short mark plus what the surface

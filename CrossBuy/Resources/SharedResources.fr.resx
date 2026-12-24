@@ -1183,13 +1183,13 @@
     <value>Suspendu</value>
   </data>
   <data name="Customers — CrossBuy" xml:space="preserve">
-    <value>Clients — CrossBusiness Platform</value>
+    <value>Clients — Univora</value>
   </data>
   <data name="Vendors" xml:space="preserve">
     <value>Fournisseurs</value>
   </data>
   <data name="Vendors — CrossBuy" xml:space="preserve">
-    <value>Fournisseurs — CrossBusiness Platform</value>
+    <value>Fournisseurs — Univora</value>
   </data>
   <data name="Invoice No." xml:space="preserve">
     <value>N° de facture</value>
@@ -1198,13 +1198,13 @@
     <value>Factures de vente</value>
   </data>
   <data name="Sales Invoices — CrossBuy" xml:space="preserve">
-    <value>Factures de vente — CrossBusiness Platform</value>
+    <value>Factures de vente — Univora</value>
   </data>
   <data name="Purchase Invoices" xml:space="preserve">
     <value>Factures d'achat</value>
   </data>
   <data name="Purchase Invoices — CrossBuy" xml:space="preserve">
-    <value>Factures d'achat — CrossBusiness Platform</value>
+    <value>Factures d'achat — Univora</value>
   </data>
   <data name="Voucher No." xml:space="preserve">
     <value>N° de bon</value>
@@ -1216,13 +1216,13 @@
     <value>Encaissements</value>
   </data>
   <data name="Receipts — CrossBuy" xml:space="preserve">
-    <value>Encaissements — CrossBusiness Platform</value>
+    <value>Encaissements — Univora</value>
   </data>
   <data name="Payments" xml:space="preserve">
     <value>Paiements</value>
   </data>
   <data name="Payments — CrossBuy" xml:space="preserve">
-    <value>Paiements — CrossBusiness Platform</value>
+    <value>Paiements — Univora</value>
   </data>
   <data name="Entry No." xml:space="preserve">
     <value>N° d'écriture</value>
@@ -1231,7 +1231,7 @@
     <value>Journaux</value>
   </data>
   <data name="Journal Entries — CrossBuy" xml:space="preserve">
-    <value>Écritures de journal — CrossBusiness Platform</value>
+    <value>Écritures de journal — Univora</value>
   </data>
   <data name="Sales" xml:space="preserve">
     <value>Ventes</value>
@@ -1273,7 +1273,7 @@
     <value>Analyse des clients</value>
   </data>
   <data name="Customer Analytics — CrossBuy" xml:space="preserve">
-    <value>Analyse des clients — CrossBusiness Platform</value>
+    <value>Analyse des clients — Univora</value>
   </data>
   <data name="Holiday saved" xml:space="preserve">
     <value>Jour férié enregistré</value>
@@ -1804,7 +1804,7 @@
     <value>Prix de vente</value>
   </data>
   <data name="Items — CrossBuy" xml:space="preserve">
-    <value>Articles — CrossBusiness Platform</value>
+    <value>Articles — Univora</value>
   </data>
   <data name="Average cost" xml:space="preserve">
     <value>Coût moyen</value>
@@ -1816,7 +1816,7 @@
     <value>Soldes de stock</value>
   </data>
   <data name="Stock balances — CrossBuy" xml:space="preserve">
-    <value>Soldes de stock — CrossBusiness Platform</value>
+    <value>Soldes de stock — Univora</value>
   </data>
   <data name="In" xml:space="preserve">
     <value>Entrée</value>
@@ -1834,7 +1834,7 @@
     <value>Mouvements de stock</value>
   </data>
   <data name="Stock movements — CrossBuy" xml:space="preserve">
-    <value>Mouvements de stock — CrossBusiness Platform</value>
+    <value>Mouvements de stock — Univora</value>
   </data>
   <data name="Order no." xml:space="preserve">
     <value>N° de commande</value>
@@ -1843,7 +1843,7 @@
     <value>Bons de commande</value>
   </data>
   <data name="Purchase orders — CrossBuy" xml:space="preserve">
-    <value>Bons de commande — CrossBusiness Platform</value>
+    <value>Bons de commande — Univora</value>
   </data>
   <data name="Note no." xml:space="preserve">
     <value>N° de note</value>
@@ -1858,13 +1858,13 @@
     <value>Bons de réception</value>
   </data>
   <data name="Goods receipts — CrossBuy" xml:space="preserve">
-    <value>Bons de réception — CrossBusiness Platform</value>
+    <value>Bons de réception — Univora</value>
   </data>
   <data name="Sales orders" xml:space="preserve">
     <value>Commandes clients</value>
   </data>
   <data name="Sales orders — CrossBuy" xml:space="preserve">
-    <value>Commandes clients — CrossBusiness Platform</value>
+    <value>Commandes clients — Univora</value>
   </data>
   <data name="Quotation no." xml:space="preserve">
     <value>N° de devis</value>
@@ -1876,7 +1876,7 @@
     <value>Devis</value>
   </data>
   <data name="Quotations — CrossBuy" xml:space="preserve">
-    <value>Devis — CrossBusiness Platform</value>
+    <value>Devis — Univora</value>
   </data>
   <data name="Sales order" xml:space="preserve">
     <value>Commande client</value>
@@ -1885,7 +1885,7 @@
     <value>Livraisons</value>
   </data>
   <data name="Deliveries — CrossBuy" xml:space="preserve">
-    <value>Livraisons — CrossBusiness Platform</value>
+    <value>Livraisons — Univora</value>
   </data>
   <data name="Priority" xml:space="preserve">
     <value>Priorité</value>
@@ -1909,7 +1909,7 @@
     <value>Listes de prix</value>
   </data>
   <data name="Price lists — CrossBuy" xml:space="preserve">
-    <value>Listes de prix — CrossBusiness Platform</value>
+    <value>Listes de prix — Univora</value>
   </data>
   <data name="Activity type and its default capabilities have been enabled" xml:space="preserve">
     <value>Le type d'activité et ses capacités par défaut ont été activés</value>
@@ -2968,7 +2968,7 @@
     <value>parmi nous</value>
   </data>
   <data name="SignInToYourAccount" xml:space="preserve">
-    <value>Connectez-vous à votre compte CrossBusiness Platform</value>
+    <value>Connectez-vous à votre compte Univora</value>
   </data>
   <data name="ForgotPasswordQ" xml:space="preserve">
     <value>Mot de passe oublié ?</value>
@@ -2977,7 +2977,7 @@
     <value>ou continuer avec</value>
   </data>
   <data name="NewToCrossBuy" xml:space="preserve">
-    <value>Nouveau sur CrossBusiness Platform ?</value>
+    <value>Nouveau sur Univora ?</value>
   </data>
   <data name="ContactYourAdministrator" xml:space="preserve">
     <value>Contactez votre administrateur</value>
@@ -3001,7 +3001,7 @@
     <value>La connexion n'a pas abouti. Veuillez réessayer.</value>
   </data>
   <data name="ExternalNoAccount" xml:space="preserve">
-    <value>Aucun compte CrossBusiness Platform n'est lié à cette adresse. Demandez-en un à votre administrateur.</value>
+    <value>Aucun compte Univora n'est lié à cette adresse. Demandez-en un à votre administrateur.</value>
   </data>
   <data name="ExternalNotConfigured" xml:space="preserve">
     <value>L'authentification unique n'est pas configurée sur cette installation. Votre administrateur peut l'activer.</value>

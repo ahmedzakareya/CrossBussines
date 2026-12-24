@@ -46,7 +46,7 @@ namespace CrossBuy.BL.Platform
             "testtesttesttest", "user", "user1234", "guest", "guest1234", "login", "login1234", "company", "company123",
         };
 
-        private static readonly string[] ProductWords = { "crossbuy", "crossbusiness", "cross business", "cross buy" };
+        private static readonly string[] ProductWords = { "univora", "crossbuy", "crossbusiness", "cross business", "cross buy" };
 
         /// <summary>Null when the password may be set; otherwise the refusal in three languages.</summary>
         public static AskText? Refusal(string? password, string? userName, string? email, int minimum)

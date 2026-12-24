@@ -1345,22 +1345,22 @@
     <value>موقوف</value>
   </data>
   <data name="Customers — CrossBuy" xml:space="preserve">
-    <value>العملاء — CrossBusiness Platform</value>
+    <value>العملاء — Univora</value>
   </data>
   <data name="Vendors" xml:space="preserve">
     <value>الموردون</value>
   </data>
   <data name="Vendors — CrossBuy" xml:space="preserve">
-    <value>الموردون — CrossBusiness Platform</value>
+    <value>الموردون — Univora</value>
   </data>
   <data name="Invoice No." xml:space="preserve">
     <value>رقم الفاتورة</value>
   </data>
   <data name="Sales Invoices — CrossBuy" xml:space="preserve">
-    <value>فواتير البيع — CrossBusiness Platform</value>
+    <value>فواتير البيع — Univora</value>
   </data>
   <data name="Purchase Invoices — CrossBuy" xml:space="preserve">
-    <value>فواتير الشراء — CrossBusiness Platform</value>
+    <value>فواتير الشراء — Univora</value>
   </data>
   <data name="Voucher No." xml:space="preserve">
     <value>رقم السند</value>
@@ -1372,13 +1372,13 @@
     <value>سندات القبض</value>
   </data>
   <data name="Receipts — CrossBuy" xml:space="preserve">
-    <value>سندات القبض — CrossBusiness Platform</value>
+    <value>سندات القبض — Univora</value>
   </data>
   <data name="Payments" xml:space="preserve">
     <value>سندات الدفع</value>
   </data>
   <data name="Payments — CrossBuy" xml:space="preserve">
-    <value>سندات الدفع — CrossBusiness Platform</value>
+    <value>سندات الدفع — Univora</value>
   </data>
   <data name="Entry No." xml:space="preserve">
     <value>رقم القيد</value>
@@ -1387,7 +1387,7 @@
     <value>القيود</value>
   </data>
   <data name="Journal Entries — CrossBuy" xml:space="preserve">
-    <value>القيود اليومية — CrossBusiness Platform</value>
+    <value>القيود اليومية — Univora</value>
   </data>
   <data name="Sales" xml:space="preserve">
     <value>المبيعات</value>
@@ -1429,7 +1429,7 @@
     <value>تحليلات العملاء</value>
   </data>
   <data name="Customer Analytics — CrossBuy" xml:space="preserve">
-    <value>تحليلات العملاء — CrossBusiness Platform</value>
+    <value>تحليلات العملاء — Univora</value>
   </data>
   <data name="Holiday saved" xml:space="preserve">
     <value>تم حفظ العطلة</value>
@@ -1960,7 +1960,7 @@
     <value>سعر البيع</value>
   </data>
   <data name="Items — CrossBuy" xml:space="preserve">
-    <value>الأصناف — CrossBusiness Platform</value>
+    <value>الأصناف — Univora</value>
   </data>
   <data name="Average cost" xml:space="preserve">
     <value>متوسط التكلفة</value>
@@ -1972,7 +1972,7 @@
     <value>أرصدة المخزون</value>
   </data>
   <data name="Stock balances — CrossBuy" xml:space="preserve">
-    <value>أرصدة المخزون — CrossBusiness Platform</value>
+    <value>أرصدة المخزون — Univora</value>
   </data>
   <data name="In" xml:space="preserve">
     <value>داخل</value>
@@ -1990,7 +1990,7 @@
     <value>حركات المخزون</value>
   </data>
   <data name="Stock movements — CrossBuy" xml:space="preserve">
-    <value>حركات المخزون — CrossBusiness Platform</value>
+    <value>حركات المخزون — Univora</value>
   </data>
   <data name="Order no." xml:space="preserve">
     <value>رقم الأمر</value>
@@ -1999,7 +1999,7 @@
     <value>أوامر الشراء</value>
   </data>
   <data name="Purchase orders — CrossBuy" xml:space="preserve">
-    <value>أوامر الشراء — CrossBusiness Platform</value>
+    <value>أوامر الشراء — Univora</value>
   </data>
   <data name="Note no." xml:space="preserve">
     <value>رقم الإذن</value>
@@ -2014,13 +2014,13 @@
     <value>أذون الاستلام</value>
   </data>
   <data name="Goods receipts — CrossBuy" xml:space="preserve">
-    <value>أذون الاستلام — CrossBusiness Platform</value>
+    <value>أذون الاستلام — Univora</value>
   </data>
   <data name="Sales orders" xml:space="preserve">
     <value>أوامر البيع</value>
   </data>
   <data name="Sales orders — CrossBuy" xml:space="preserve">
-    <value>أوامر البيع — CrossBusiness Platform</value>
+    <value>أوامر البيع — Univora</value>
   </data>
   <data name="Quotation no." xml:space="preserve">
     <value>رقم العرض</value>
@@ -2032,7 +2032,7 @@
     <value>عروض الأسعار</value>
   </data>
   <data name="Quotations — CrossBuy" xml:space="preserve">
-    <value>عروض الأسعار — CrossBusiness Platform</value>
+    <value>عروض الأسعار — Univora</value>
   </data>
   <data name="Sales order" xml:space="preserve">
     <value>أمر البيع</value>
@@ -2041,7 +2041,7 @@
     <value>أذون الصرف</value>
   </data>
   <data name="Deliveries — CrossBuy" xml:space="preserve">
-    <value>أذون الصرف — CrossBusiness Platform</value>
+    <value>أذون الصرف — Univora</value>
   </data>
   <data name="Priority" xml:space="preserve">
     <value>الأولوية</value>
@@ -2065,7 +2065,7 @@
     <value>قوائم الأسعار</value>
   </data>
   <data name="Price lists — CrossBuy" xml:space="preserve">
-    <value>قوائم الأسعار — CrossBusiness Platform</value>
+    <value>قوائم الأسعار — Univora</value>
   </data>
   <data name="Activity type and its default capabilities have been enabled" xml:space="preserve">
     <value>تم تفعيل نوع النشاط وقدراته الافتراضية</value>
@@ -3438,7 +3438,7 @@
     <value>بعودتك</value>
   </data>
   <data name="SignInToYourAccount" xml:space="preserve">
-    <value>سجّل الدخول إلى حسابك في CrossBusiness Platform</value>
+    <value>سجّل الدخول إلى حسابك في Univora</value>
   </data>
   <data name="ForgotPasswordQ" xml:space="preserve">
     <value>نسيت كلمة المرور؟</value>
@@ -3447,7 +3447,7 @@
     <value>أو تابع عبر</value>
   </data>
   <data name="NewToCrossBuy" xml:space="preserve">
-    <value>جديد على CrossBusiness Platform؟</value>
+    <value>جديد على Univora؟</value>
   </data>
   <data name="ContactYourAdministrator" xml:space="preserve">
     <value>تواصل مع مدير النظام</value>
@@ -3471,7 +3471,7 @@
     <value>لم يكتمل تسجيل الدخول. حاول مرة أخرى.</value>
   </data>
   <data name="ExternalNoAccount" xml:space="preserve">
-    <value>لا يوجد حساب CrossBusiness Platform مرتبط بهذا البريد. اطلب من مدير النظام إنشاء حساب لك.</value>
+    <value>لا يوجد حساب Univora مرتبط بهذا البريد. اطلب من مدير النظام إنشاء حساب لك.</value>
   </data>
   <data name="ExternalNotConfigured" xml:space="preserve">
     <value>الدخول الموحّد غير مُفعّل في هذا التنصيب. مدير النظام يستطيع تفعيله.</value>
