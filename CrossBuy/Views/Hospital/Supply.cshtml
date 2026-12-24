@@ -526,6 +526,8 @@
                 shape();
             })();
             document.addEventListener('input', function (e) {
+                // a corrected serials box drops the red refusal at once; it does not wait for the next save
+                if (e.target.matches('#consModal [data-c=serials]')) { e.target.classList.remove('is-invalid'); var ce = document.querySelector('#consModal [data-cons-err]'); if (ce) ce.textContent = ''; return; }
                 var s = e.target.closest('[data-req-search]'); if (!s) return;
                 var q = s.value.trim().toLowerCase();
                 document.querySelectorAll('[data-req-open]').forEach(function (tr) { tr.style.display = !q || tr.innerText.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
