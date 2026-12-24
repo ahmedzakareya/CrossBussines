@@ -287,7 +287,7 @@
                                                 <td class="text-end pe-4"><div class="d-flex flex-column align-items-end gap-2">
                                                     @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running)
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-start="1" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
                                                     }
                                                     @if (!o.AsNeeded && !stopped && canAdmit && inf == null)
                                                     {
@@ -723,7 +723,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                record: @Json.Serialize(T["Record \"{1}\" for {0}?"].Value), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
+                record: @Json.Serialize(T["Record «{1}» for {0}?"].Value), start: @Json.Serialize(T["Start infusion"].Value + " — {0}?"), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
                 verbal: @Json.Serialize(T["Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards."].Value),
                 sign: @Json.Serialize(T["Sign the verbal order {0}? You confirm it is the order you gave."].Value),
@@ -890,7 +890,7 @@
                 }
                 var t = e.target.closest('[data-dose],[data-stop-order],[data-new-order],[data-task-add],[data-handover-save]'); if (!t) return;
                 if (t.hasAttribute('data-dose')) {
-                    dose = { orderId: Number(t.getAttribute('data-dose')), dueAt: t.getAttribute('data-due') || null, controlled: t.getAttribute('data-controlled') === '1', what: t.getAttribute('data-what'), extra: t.getAttribute('data-extra') === '1' };
+                    dose = { orderId: Number(t.getAttribute('data-dose')), dueAt: t.getAttribute('data-due') || null, controlled: t.getAttribute('data-controlled') === '1', what: t.getAttribute('data-what'), extra: t.getAttribute('data-extra') === '1', start: t.getAttribute('data-start') === '1' };
                     dEl.querySelector('[data-d-what]').textContent = dose.what;
                     // H271: who and what, with the allergy, at the top of the window
                     ['who', 'mrn', 'drug', 'dosetxt', 'when'].forEach(function (k) { dEl.querySelector('[data-d-' + k + ']').textContent = t.getAttribute('data-' + k) || ''; });
@@ -942,7 +942,7 @@
                 var body = { orderId: dose.orderId, dueAt: dose.dueAt, status: status, reason: dEl.querySelector('[data-d-reason]').value.trim() || null, witnessEmployeeId: w ? Number(w) : null,
                     wristband: dEl.querySelector('[data-d-wrist]').value.trim() || null, pack: dEl.querySelector('[data-d-pack]').value.trim() || null, scanOverride: dEl.querySelector('[data-d-override]').value.trim() || null };
                 var dErr = dEl.querySelector('[data-d-err]'); dErr.textContent = ''; dErr.classList.add('d-none');
-                cbConfirm(W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
+                cbConfirm(dose.start && status === 'Given' ? W.start.replace('{0}', dose.what) : W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(root + '/Record', body).then(function (res) { if (!res.ok) { btn.disabled = false; dErr.textContent = res.error || W.failed; dErr.classList.remove('d-none'); return; } done(btn, dEl)(res); }); });
             });
             // H73: an order that meets a stopping alert (a contraindication, a major interaction, a dose above its limit)
