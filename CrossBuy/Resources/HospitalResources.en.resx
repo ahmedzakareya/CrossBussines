@@ -13011,4 +13011,5 @@
   <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
     <value>Next bag not on the ward: about {0} minutes left</value>
   </data>
+  <data name="From the discharge summary" xml:space="preserve"><value>From the discharge summary</value></data>
 </root>

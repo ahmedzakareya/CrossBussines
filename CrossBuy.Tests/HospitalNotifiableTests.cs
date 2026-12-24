@@ -89,7 +89,7 @@ namespace CrossBuy.Tests
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalNotifiableDisease), "HospitalNotifiableDiseases");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalNotifiableDisease), "HospitalNotifiableDiseases");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalDiseaseReport), "HospitalDiseaseReports");
-			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalDiseaseReport), "HospitalDiseaseReports");
+			HospitalSliceParity.ColumnsMatch(model, s + Environment.NewLine + HospitalSliceParity.Slice("hospital_disease_report_stays.sql"), typeof(HospitalDiseaseReport), "HospitalDiseaseReports");   // + SQL-153's stay
 			foreach (var x in HospitalDiseaseReportStatus.All.Concat(HospitalNotifiableUrgency.All)) Assert.Contains("'" + x + "'", s);
 			Assert.Contains("CK_HospitalDiseaseReports_Close", s);
 		}

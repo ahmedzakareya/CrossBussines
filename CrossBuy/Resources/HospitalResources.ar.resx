@@ -13160,4 +13160,5 @@
   <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
     <value>الكيس التالي ليس في القسم: الدقائق المتبقية نحو {0}</value>
   </data>
+  <data name="From the discharge summary" xml:space="preserve"><value>من ملخص الخروج</value></data>
 </root>

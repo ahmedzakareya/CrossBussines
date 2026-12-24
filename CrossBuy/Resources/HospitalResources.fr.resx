@@ -12987,4 +12987,5 @@
   <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
     <value>Poche suivante absente du service : environ {0} minutes restantes</value>
   </data>
+  <data name="From the discharge summary" xml:space="preserve"><value>Du résumé de sortie</value></data>
 </root>

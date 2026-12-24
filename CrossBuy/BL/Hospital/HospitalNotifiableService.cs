@@ -96,6 +96,16 @@ namespace CrossBuy.BL.Hospital
 
 		public static bool Overdue(HospitalDiseaseReport r, DateTime nowUtc) => r.Status == HospitalDiseaseReportStatus.Due && nowUtc > r.DueAt;
 
+		/// SQL-153: a disease on a stay's signed discharge summary is already told when a visit's case for the same
+		/// patient and disease was diagnosed during the stay (from admission to discharge, or to now while it is open):
+		/// the Ministry hears of one illness once.
+		public static bool CoveredByVisit(int patientId, int diseaseId, DateTime admittedAt, DateTime? dischargedAt, DateTime nowUtc,
+			IEnumerable<(int PatientId, int DiseaseId, DateTime DiagnosedAt)> visitCases)
+		{
+			var end = dischargedAt ?? nowUtc;
+			return visitCases.Any(v => v.PatientId == patientId && v.DiseaseId == diseaseId && v.DiagnosedAt >= admittedAt && v.DiagnosedAt <= end);
+		}
+
 		public static string? CloseRefusal(HospitalDiseaseReport r, string to, string? text)
 		{
 			if (r.Status != HospitalDiseaseReportStatus.Due) return "This case is closed";
@@ -138,6 +148,8 @@ namespace CrossBuy.BL.Hospital
 
 		/// Finds every notifiable diagnosis on a visit signed since the list was set up (and within the last 30 days)
 		/// that has no case yet, and opens its case. Returns how many were opened.
+		/// SQL-153: and on a stay's discharge summary signed in the same window (its SQL-152 codes; a draft's codes are
+		/// work in progress and never open a case), unless a visit during the stay already opened it.
 		public async Task<int> SweepAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var diseases = await Diseases(ctx).AsNoTracking().Where(d => d.IsActive).ToListAsync(ct);
@@ -149,10 +161,24 @@ namespace CrossBuy.BL.Hospital
 							   join g in _db.HospitalEncounterDiagnoses.AsNoTracking() on e.ID equals g.EncounterId
 							   where e.CompanyId == ctx.CompanyId && g.CompanyId == ctx.CompanyId && e.Status == HospitalEncounterStatus.Signed && e.SignedAt >= floor
 							   select new { e.ID, e.PatientId, e.PractitionerId, e.SignedAt, g.Code, g.Name, g.NameEn }).ToListAsync(ct);
-			if (found.Count == 0) return 0;
+			var stays = await (from s in _db.Set<HospitalDischargeSummary>().AsNoTracking()
+							   join g in _db.Set<HospitalDischargeDiagnosis>().AsNoTracking() on s.ID equals g.SummaryId
+							   join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
+							   where s.CompanyId == ctx.CompanyId && g.CompanyId == ctx.CompanyId && a.CompanyId == ctx.CompanyId
+									 && s.Status == HospitalDischargeSummaryStatus.Signed && s.SignedAt >= floor
+							   orderby a.ID, g.SortOrder
+							   select new { a.ID, a.PatientId, a.AdmittedAt, a.DischargedAt, s.SignedAt, s.SignedByEmployeeId, g.Code, g.Name, g.NameEn }).ToListAsync(ct);
+			if (found.Count == 0 && stays.Count == 0) return 0;
 			var encIds = found.Select(f => f.ID).Distinct().ToList();
-			var have = (await Reports(ctx).AsNoTracking().Where(r => encIds.Contains(r.EncounterId)).Select(r => new { r.EncounterId, r.DiseaseId }).ToListAsync(ct))
-				.Select(x => (x.EncounterId, x.DiseaseId)).ToHashSet();
+			var have = (await Reports(ctx).AsNoTracking().Where(r => r.EncounterId != null && encIds.Contains(r.EncounterId.Value)).Select(r => new { r.EncounterId, r.DiseaseId }).ToListAsync(ct))
+				.Select(x => (x.EncounterId!.Value, x.DiseaseId)).ToHashSet();
+			var admIds = stays.Select(s => s.ID).Distinct().ToList();
+			var haveStay = (await Reports(ctx).AsNoTracking().Where(r => r.AdmissionId != null && admIds.Contains(r.AdmissionId.Value)).Select(r => new { r.AdmissionId, r.DiseaseId }).ToListAsync(ct))
+				.Select(x => (x.AdmissionId!.Value, x.DiseaseId)).ToHashSet();
+			// the visits' cases of the stays' patients: a disease a visit during the stay already reported is not told twice
+			var pids = stays.Select(s => s.PatientId).Distinct().ToList();
+			var visitCases = (await Reports(ctx).AsNoTracking().Where(r => r.EncounterId != null && pids.Contains(r.PatientId)).Select(r => new { r.PatientId, r.DiseaseId, r.DiagnosedAt }).ToListAsync(ct))
+				.Select(x => (x.PatientId, x.DiseaseId, x.DiagnosedAt)).ToList();
 			var nos = await Reports(ctx).Where(r => r.ReportNo.StartsWith("NTF-")).Select(r => r.ReportNo).ToListAsync(ct);
 			int n = 0; foreach (var no in nos) if (int.TryParse(no.AsSpan(4), out var v) && v > n) n = v;
 			int opened = 0;
@@ -165,6 +191,28 @@ namespace CrossBuy.BL.Hospital
 				{
 					CompanyId = ctx.CompanyId, ReportNo = "NTF-" + (++n).ToString("000000"), PatientId = f.PatientId, EncounterId = f.ID, DiseaseId = d.ID,
 					Code = f.Code, DiagnosisName = f.Name, DiagnosisNameEn = f.NameEn, PractitionerId = f.PractitionerId, DiagnosedAt = at,
+					DueAt = HospitalNotifiableRules.DueAt(d.Urgency, at), Status = HospitalDiseaseReportStatus.Due, CreatedAt = nowUtc,
+				});
+				visitCases.Add((f.PatientId, d.ID, at));
+				opened++;
+			}
+			// the doctor who signed the summary, as the case's practitioner (when the employee is one)
+			var signers = stays.Where(s => s.SignedByEmployeeId != null).Select(s => s.SignedByEmployeeId!.Value).Distinct().ToList();
+			var byEmployee = signers.Count == 0 ? new Dictionary<int, int>()
+				: (await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId != null && signers.Contains(p.EmployeeId.Value))
+					.Select(p => new { p.ID, Employee = p.EmployeeId!.Value }).ToListAsync(ct)).GroupBy(x => x.Employee).ToDictionary(g => g.Key, g => g.Min(x => x.ID));
+			foreach (var s in stays)
+			{
+				var d = HospitalNotifiableRules.Match(s.Code, diseases, x => x.CodePrefix);
+				if (d == null || haveStay.Contains((s.ID, d.ID))) continue;
+				if (HospitalNotifiableRules.CoveredByVisit(s.PatientId, d.ID, s.AdmittedAt, s.DischargedAt, nowUtc, visitCases)) continue;
+				haveStay.Add((s.ID, d.ID));
+				var at = s.SignedAt ?? nowUtc;
+				_db.Add(new HospitalDiseaseReport
+				{
+					CompanyId = ctx.CompanyId, ReportNo = "NTF-" + (++n).ToString("000000"), PatientId = s.PatientId, EncounterId = null, AdmissionId = s.ID, DiseaseId = d.ID,
+					Code = s.Code, DiagnosisName = s.Name, DiagnosisNameEn = s.NameEn,
+					PractitionerId = s.SignedByEmployeeId is int emp && byEmployee.TryGetValue(emp, out var pr) ? pr : null, DiagnosedAt = at,
 					DueAt = HospitalNotifiableRules.DueAt(d.Urgency, at), Status = HospitalDiseaseReportStatus.Due, CreatedAt = nowUtc,
 				});
 				opened++;

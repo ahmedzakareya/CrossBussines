@@ -37,13 +37,17 @@ namespace CrossBuy.Models.Context.Hospital
 
 	// HOSPITAL H209 — one case to report: a notifiable diagnosis on a signed visit, the time it is due by, and how it
 	// closed (the Ministry's reference, or why it was not a case). One per visit and disease.
+	// SQL-153: or on a stay's signed discharge summary (its SQL-152 codes) - exactly one of EncounterId and AdmissionId
+	// is set (CK_HospitalDiseaseReports_Source); one per stay and disease.
 	public class HospitalDiseaseReport
 	{
 		public int ID { get; set; }
 		public int CompanyId { get; set; }
 		public string ReportNo { get; set; } = "";
 		public int PatientId { get; set; }
-		public int EncounterId { get; set; }
+		public int? EncounterId { get; set; }
+		/// SQL-153: the stay whose signed discharge summary carried the code (EncounterId is then null).
+		public int? AdmissionId { get; set; }
 		public int DiseaseId { get; set; }
 		/// The diagnosis as the doctor recorded it (a later catalogue change never rewrites the case).
 		public string Code { get; set; } = "";
@@ -84,7 +88,8 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.MohRef).HasMaxLength(60);
 				e.Property(x => x.DismissReason).HasMaxLength(500);
 				e.HasIndex(x => new { x.CompanyId, x.ReportNo }).IsUnique();
-				e.HasIndex(x => new { x.CompanyId, x.EncounterId, x.DiseaseId }).IsUnique();
+				e.HasIndex(x => new { x.CompanyId, x.EncounterId, x.DiseaseId }).IsUnique().HasFilter("[EncounterId] IS NOT NULL");
+				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.DiseaseId }).IsUnique().HasFilter("[AdmissionId] IS NOT NULL");
 				e.HasIndex(x => new { x.CompanyId, x.Status, x.DueAt });
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
 			});
