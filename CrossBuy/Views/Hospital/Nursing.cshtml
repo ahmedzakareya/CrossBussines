@@ -1062,6 +1062,8 @@
                     else { rs.querySelector('[data-rs-wrist]').value = ''; rs.querySelector('[data-rs-override]').value = ''; rs.querySelector('[data-rs-override-wrap]').classList.add('d-none'); errs(rs, 'data-rs-err'); }
                     bootstrap.Modal.getOrCreateInstance(m).show();
                 });
+                pz.addEventListener('change', function (e) { if (e.target.name === 'pz-reason') { var d = pz.querySelector('[data-pz-err="pauseReason"]'); d.textContent = ''; d.classList.add('d-none'); } });
+                rs.addEventListener('input', function (e) { if (e.target.matches('[data-rs-wrist],[data-rs-override]')) { var d = rs.querySelector('[data-rs-err="wrist"]'); if (d) { d.textContent = ''; d.classList.add('d-none'); } } });
                 rs.querySelector('[data-rs-noscan]').addEventListener('click', function () { rs.querySelector('[data-rs-override-wrap]').classList.remove('d-none'); rs.querySelector('[data-rs-override]').focus(); });
                 pz.querySelector('[data-pz-save]').addEventListener('click', function (e) {
                     var btn = e.currentTarget; errs(pz, 'data-pz-err');
