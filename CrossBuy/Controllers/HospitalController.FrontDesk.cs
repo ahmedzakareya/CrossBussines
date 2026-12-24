@@ -142,7 +142,9 @@ namespace CrossBuy.Controllers
 			var (where, restricted) = await WhereSvc.ForDeskAsync(ctx, list.Select(h => h.PatientId).ToList(), DateTime.Now, ct);
 			ViewBag.Where = where; ViewBag.Restricted = restricted;
 			// H270: the allergy on the search row itself — the desk sees it before it opens the card (owner's walk-through)
-			var ids = list.Select(h => h.PatientId).ToList();
+			// a restricted file's allergy stays in the file: the row keeps only its number
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var ids = list.Select(h => h.PatientId).Where(id => !mask.Hides(id)).ToList();
 			ViewBag.Allergies = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && ids.Contains(p.ID) && p.Allergies != null && p.Allergies != "")
 				.ToDictionaryAsync(p => p.ID, p => p.Allergies!, ct);
 			return PartialView("_DeskSearch", list);

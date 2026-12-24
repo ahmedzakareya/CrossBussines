@@ -179,8 +179,10 @@ namespace CrossBuy.Controllers
 			ViewBag.Tab = HospitalPriceGroups.All.Contains(tab ?? "") ? tab : HospitalPriceGroups.Service;
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			ViewBag.Versions = await _db.HospitalPriceLists.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.Code == v.List.Code).OrderByDescending(l => l.Version).ToListAsync(ct);
-			ViewBag.Patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PriceListId == id).OrderBy(p => p.Mrn).Take(50)
-				.Select(p => new HospitalListPatient(p.ID, p.Mrn, p.Name, p.NameEn, p.PhotoPath)).ToListAsync(ct);
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			ViewBag.Patients = (await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PriceListId == id).OrderBy(p => p.Mrn).Take(50)
+				.Select(p => new { p.ID, p.Mrn, p.Name, p.NameEn, p.PhotoPath }).ToListAsync(ct))
+				.Select(p => new HospitalListPatient(p.ID, p.Mrn, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), mask.Detail(p.ID, p.PhotoPath))).ToList();
 			ViewBag.Categories = await _pricing.CategoryChoicesAsync(ctx, id, ct);
 			return View(v);
 		}

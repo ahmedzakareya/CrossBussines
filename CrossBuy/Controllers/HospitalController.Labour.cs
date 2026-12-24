@@ -27,12 +27,13 @@ namespace CrossBuy.Controllers
 			ViewBag.Ready = ready;
 			ViewBag.CanWard = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct) || await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 			var busy = rows.Select(r => r.Labour.AdmissionId).ToList();
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			ViewBag.Candidates = (await (from a in _db.HospitalAdmissions.AsNoTracking()
 										 join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
 										 where a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active && p.Sex == HospitalPatientSex.Female && !busy.Contains(a.ID)
 										 orderby p.Name
-										 select new { a.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
-				.Select(x => (x.ID, DisplayName.Of(x.Name, x.NameEn ?? x.Name) + " — " + x.Mrn)).ToList();
+										 select new { a.ID, PatientId = p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
+				.Select(x => (x.ID, DisplayName.Of(mask.Name(x.PatientId, x.Name), mask.NameEn(x.PatientId, x.NameEn ?? x.Name)) + " — " + x.Mrn)).ToList();
 			return View(rows);
 		}
 

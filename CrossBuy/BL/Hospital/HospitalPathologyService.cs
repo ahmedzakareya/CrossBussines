@@ -148,6 +148,8 @@ namespace CrossBuy.BL.Hospital
 		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length <= n ? s.Trim() : s.Trim()[..n];
 
 		/// A new request; the caller's own permission is checked unless trusted (an endoscopy's biopsies, already checked there).
+		/// The source record's number is kept only from a trusted caller, which names its own: one sent from a screen would be
+		/// stored unmatched to the patient (the screen sends none).
 		public async Task<HospitalResult> RequestAsync(BusinessContext ctx, HospitalPathRequestInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default, bool trusted = false)
 		{
 			if (!trusted && !await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
@@ -158,7 +160,7 @@ namespace CrossBuy.BL.Hospital
 			var c = new HospitalPathCase
 			{
 				CompanyId = ctx.CompanyId, CaseNo = "PATH-" + (n + 1).ToString("000000"), PatientId = input.PatientId, EncounterId = input.EncounterId, Source = input.Source!,
-				SourceRefId = input.SourceRefId, Specimen = Clip(input.Specimen, 200)!, Site = Clip(input.Site, 200), ClinicalHistory = Clip(input.ClinicalHistory, 1000),
+				SourceRefId = trusted ? input.SourceRefId : null, Specimen = Clip(input.Specimen, 200)!, Site = Clip(input.Site, 200), ClinicalHistory = Clip(input.ClinicalHistory, 1000),
 				Containers = input.Containers, Status = HospitalPathStatus.Requested, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId,
 			};
 			_db.Add(c);

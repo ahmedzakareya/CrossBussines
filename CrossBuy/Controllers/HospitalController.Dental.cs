@@ -71,12 +71,11 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			var page = await _patients.ListAsync(ctx, q, 1, DateTime.UtcNow, ct);
-			var ids = page.Rows.Select(p => p.Id).ToList();
-			var photos = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && ids.Contains(p.ID)).Select(p => new { p.ID, p.PhotoPath }).ToListAsync(ct);
+			// the photo comes from the register's own row: a restricted file comes without one
 			return Json(new
 			{
 				ok = true,
-				results = page.Rows.Select(p => new { id = p.Id, text = DisplayName.Of(p.Name, p.NameEn) + " — " + p.Mrn, photo = photos.FirstOrDefault(x => x.ID == p.Id)?.PhotoPath, initials = HospitalUi.Initials(p.NameEn) }),
+				results = page.Rows.Select(p => new { id = p.Id, text = DisplayName.Of(p.Name, p.NameEn) + " — " + p.Mrn, photo = p.PhotoPath, initials = HospitalUi.Initials(p.NameEn) }),
 			});
 		}
 

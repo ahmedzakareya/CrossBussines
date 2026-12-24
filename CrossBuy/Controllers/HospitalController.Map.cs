@@ -41,6 +41,7 @@ namespace CrossBuy.Controllers
 			var today = DateTime.Now.Date;
 			var docs = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.ClinicRoomId != null).ToListAsync(ct);
 			var docIds = docs.Select(d => d.ID).ToList();
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var appts = await (from a in _db.HospitalAppointments.AsNoTracking()
 							   join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
 							   where a.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId && a.AppointmentDate == today && docIds.Contains(a.PractitionerId)
@@ -53,7 +54,7 @@ namespace CrossBuy.Controllers
 				var inRoom = appts.FirstOrDefault(a => a.PractitionerId == d.ID && a.Status == HospitalAppointmentStatus.InRoom);
 				var doctor = new HospitalMapPerson(d.ID, d.Name, d.NameEn, d.EmployeeId is int e && photos.TryGetValue(e, out var ph) ? ph : null,
 					DisplayName.Of(d.Title ?? "", d.TitleEn), Url.Action("Practitioner", new { id = d.ID }));
-				var patient = inRoom == null ? null : new HospitalMapPerson(inRoom.ID, inRoom.Name, inRoom.NameEn, inRoom.PhotoPath, inRoom.Mrn, Url.Action("Patient", new { id = inRoom.ID }));
+				var patient = inRoom == null ? null : new HospitalMapPerson(inRoom.ID, mask.Name(inRoom.ID, inRoom.Name), mask.NameEn(inRoom.ID, inRoom.NameEn!), mask.Detail(inRoom.ID, inRoom.PhotoPath), inRoom.Mrn, Url.Action("Patient", new { id = inRoom.ID }));
 				if (!clinics.TryGetValue(d.ClinicRoomId!.Value, out var list)) clinics[d.ClinicRoomId.Value] = list = new();
 				list.Add(new HospitalMapClinic(doctor, patient, appts.Count(a => a.PractitionerId == d.ID && a.Status == HospitalAppointmentStatus.Arrived)));
 			}
@@ -79,7 +80,8 @@ namespace CrossBuy.Controllers
 			var live = new Dictionary<int, HospitalMapLive>();
 			var rooms = floors.SelectMany(f => f.Rooms).ToList();
 			HospitalMapLive At(int roomId) => live.TryGetValue(roomId, out var l) ? l : live[roomId] = new(new(), new(), null, 0, false);
-			HospitalMapPerson Patient(int id, string name, string nameEn, string? photo, string? mrn) => new(id, name, nameEn, photo, mrn, Url.Action("Patient", new { id }));
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file keeps its number, not its name or face
+			HospitalMapPerson Patient(int id, string name, string nameEn, string? photo, string? mrn) => new(id, mask.Name(id, name), mask.NameEn(id, nameEn), mask.Detail(id, photo), mrn, Url.Action("Patient", new { id }));
 			var nowMinute = DateTime.Now.Hour * 60 + DateTime.Now.Minute;
 
 			// Theatres: today's cases in each theatre room.

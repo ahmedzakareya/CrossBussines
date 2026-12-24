@@ -80,11 +80,12 @@ namespace CrossBuy.Controllers
 			var photos = await EmployeePhotos.ResolveAsync(_db, ctx, emp.Values, ct);
 			var doctorPhotos = emp.Where(e => photos.ContainsKey(e.Value)).ToDictionary(e => e.Key, e => photos[e.Value]);
 			var pids = er.Where(r => r["PatientId"] is int).Select(r => (int)r["PatientId"]!).ToList();
+			var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file: no name, no photo
 			var erPatients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID))
 				.ToDictionaryAsync(p => p.ID, p => (p.PhotoPath, p.NameEn ?? p.Name), ct);
 
 			return View(new HospitalDashboardModel(values, today, month, wards, er, doctors, theatre, doctorPhotos,
-				erPatients.ToDictionary(x => x.Key, x => ((string?)x.Value.PhotoPath, x.Value.Item2))));
+				erPatients.ToDictionary(x => x.Key, x => (mask.Detail(x.Key, x.Value.PhotoPath), mask.NameEn(x.Key, x.Value.Item2)))));
 		}
 	}
 }

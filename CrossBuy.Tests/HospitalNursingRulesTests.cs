@@ -165,7 +165,10 @@ namespace CrossBuy.Tests
 			var mb = new ModelBuilder(SqlServerConventionSetBuilder.Build());
 			HospitalInsuranceModel.Configure(mb); HospitalEstimatesModel.Configure(mb); HospitalEmergencyModel.Configure(mb); HospitalNursingModel.Configure(mb);
 			var filters = mb.FinalizeModel().GetEntityTypes().SelectMany(t => t.GetIndexes()).Select(i => i.GetFilter()).Where(f => f != null).ToList();
-			Assert.Equal(6, filters.Count);   // H11: draft, pending, resubmits · H13: open bay, open patient · H14: one answer per dose
+			// H11: draft, pending, resubmits · H13: open bay, open patient · H14: one answer per dose ·
+			// SQL-133: one emergency visit per appointment (UX_HospitalErVisits_Appointment, a plain IS NOT NULL)
+			Assert.Equal(7, filters.Count);
+			Assert.Contains("[AppointmentId] IS NOT NULL", filters);
 			Assert.All(filters, f => Assert.DoesNotContain("N'", f));
 		}
 

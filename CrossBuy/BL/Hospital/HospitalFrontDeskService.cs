@@ -182,6 +182,9 @@ namespace CrossBuy.BL.Hospital
 			if (string.IsNullOrEmpty(q) || q.Length < 2) return Array.Empty<HospitalDeskCandidate>();
 			var digits = HospitalIntakeRules.Digits(q);
 			var all = _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId);
+			// a restricted file is found by its exact number only (MRN, national id, today's queue number), never by a name,
+			// a part of a number or a phone; found, it keeps its number and loses what names the person
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var scored = new Dictionary<int, (int Score, string Reason)>();
 			void Keep(int id, int score, string reason) { if (!scored.TryGetValue(id, out var s) || s.Score < score) scored[id] = (score, reason); }
 			if (digits.Length >= 3 && digits.Length >= q.Count(char.IsLetterOrDigit) - 4)   // mostly digits: an identifier
@@ -192,6 +195,7 @@ namespace CrossBuy.BL.Hospital
 				{
 					if (HospitalIntakeRules.Digits(h.Mrn) == digits || h.Mrn == q) Keep(h.ID, 100, "mrn");
 					else if (h.NationalId == digits) Keep(h.ID, 100, "id");
+					else if (mask.Hides(h.ID)) continue;
 					else if (h.Phone != null && digits.Length >= 8 && HospitalIntakeRules.Digits(h.Phone).EndsWith(digits[^8..])) Keep(h.ID, 90, "phone");
 					else Keep(h.ID, 60, h.Mrn.Contains(digits) ? "mrn" : h.NationalId?.Contains(digits) == true ? "id" : "phone");
 				}
@@ -205,6 +209,7 @@ namespace CrossBuy.BL.Hospital
 				var names = await all.Select(p => new { p.ID, p.Name, p.NameEn }).ToListAsync(ct);
 				foreach (var n in names)
 				{
+					if (mask.Hides(n.ID)) continue;
 					int s = HospitalFrontDeskRules.NameScore(q, n.Name, n.NameEn);
 					if (s >= 50) Keep(n.ID, s, "name");
 				}
@@ -217,7 +222,8 @@ namespace CrossBuy.BL.Hospital
 			return top.Where(rows.ContainsKey).Select(id =>
 			{
 				var p = rows[id]; var a = today.FirstOrDefault(x => x.PatientId == id);
-				return new HospitalDeskCandidate(p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Sex, HospitalPatientService.AgeOn(p.BirthDate, todayLocal), p.Phone, p.NationalId,
+				return new HospitalDeskCandidate(p.ID, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), p.Mrn, mask.Detail(p.ID, p.PhotoPath), p.Sex, HospitalPatientService.AgeOn(p.BirthDate, todayLocal),
+					mask.Detail(p.ID, p.Phone), mask.Detail(p.ID, p.NationalId),
 					scored[id].Score, scored[id].Reason, a?.ID, a?.Status, a?.QueueNumber);
 			}).ToList();
 		}
@@ -343,7 +349,9 @@ namespace CrossBuy.BL.Hospital
 		{
 			var ids = rows.Select(r => r.A.PatientId).Distinct().ToList();
 			if (ids.Count == 0) return rows;
-			var allergies = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && ids.Contains(p.ID)).Select(p => new { p.ID, p.Allergies }).ToDictionaryAsync(p => p.ID, p => p.Allergies, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file's allergy stays in the file
+			var shown = ids.Where(id => !mask.Hides(id)).ToList();
+			var allergies = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && shown.Contains(p.ID)).Select(p => new { p.ID, p.Allergies }).ToDictionaryAsync(p => p.ID, p => p.Allergies, ct);
 			var withPolicy = await _db.Set<HospitalPatientPolicy>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && ids.Contains(x.PatientId)).Select(x => x.PatientId).Distinct().ToListAsync(ct);
 			var cover = new Dictionary<int, (bool Insured, bool Unverified, string? Payer, string? PayerEn)>();
 			foreach (var id in withPolicy)
@@ -446,8 +454,10 @@ namespace CrossBuy.BL.Hospital
 			var who = await (from b in _db.HospitalBills.AsNoTracking()
 							 join p in _db.HospitalPatients.AsNoTracking() on b.PatientId equals p.ID
 							 where b.CompanyId == cid && billIds.Contains(b.ID)
-							 select new { b.ID, p.Name, p.NameEn }).ToDictionaryAsync(x => x.ID, ct);
-			var receipts = mine.Select(p => new HospitalDeskReceipt(p.ReceiptNo, who.GetValueOrDefault(p.BillId)?.Name ?? "-", who.GetValueOrDefault(p.BillId)?.NameEn,
+							 select new { b.ID, PatientId = p.ID, p.Name, p.NameEn }).ToDictionaryAsync(x => x.ID, ct);
+			var named = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var receipts = mine.Select(p => new HospitalDeskReceipt(p.ReceiptNo,
+				who.GetValueOrDefault(p.BillId) is { } w ? named.Name(w.PatientId, w.Name) : "-", who.GetValueOrDefault(p.BillId) is { } we ? named.NameEn(we.PatientId, we.NameEn!) : null,
 				p.BaseAmount ?? p.Amount, p.Method, p.ReceivedAt)).ToList();
 			var day = todayLocal.Date;
 			int? last = await _db.HospitalAppointments.AsNoTracking().Where(a => a.CompanyId == cid && a.AppointmentDate == day && a.StartedAt != null && a.QueueNumber != null)

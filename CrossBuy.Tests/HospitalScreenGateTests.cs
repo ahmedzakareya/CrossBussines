@@ -618,6 +618,7 @@ namespace CrossBuy.Tests
 			["FrontDeskSendHandoff.input.LinkId"] = "the request they came for: the handoff service matches it to the same patient",
 			["FrontDeskVerifyCoverage.input.PolicyId"] = "a policy of the appointment's own patient: the cover service refuses another's",
 			["KioskCheckIn.input.AppointmentId"] = "the patient's own appointment: the queue service matches it to the file their MRN and birth year found",
+			["PathologyRequest.input.SourceRefId"] = "kept only from a trusted caller (an endoscopy's own biopsies): a request from a screen stores none",
 			["PharmacyIntervention.input.LineId"] = "a line of the routed dispense: the review service refuses a line of another prescription",
 			["SignConsent.input.DentalPhaseId"] = "a phase of one of the consent's own patient's plans: the consent service refuses another's",
 			["SignConsent.input.SurgeryId"] = "a case of the consent's own patient: the consent service refuses another's",
@@ -626,7 +627,6 @@ namespace CrossBuy.Tests
 		// links stored without being matched to the patient: a known gap, each to be closed (and removed from here)
 		private static readonly Dictionary<string, string> NotYetMatched = new(StringComparer.Ordinal)
 		{
-			["PathologyRequest.input.SourceRefId"] = "the request's source record (named by Source) is stored as a link and not yet matched to the patient",
 		};
 
 		private static readonly Regex Identifying = new(@"^(Mrn|NationalId|IdNumber|IdNo|Wristband|AccessionNo|Barcode|Token|Phone|EmergencyPhone|Email|Emails|UserName|PolicyNo|SerialNo|TagNo|PoliceRef|Pack)$");
@@ -734,6 +734,28 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void The_desk_search_finds_a_hidden_file_by_its_exact_number_only()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalFrontDeskService.cs");
+			var search = Body(s, "public async Task<IReadOnlyList<HospitalDeskCandidate>> SearchAsync(");
+			// exact MRN and national id are kept first; anything after them (a part of a number, a phone) skips a hidden file
+			int exact = search.IndexOf("Keep(h.ID, 100, \"id\")", StringComparison.Ordinal), skip = search.IndexOf("else if (mask.Hides(h.ID)) continue;", StringComparison.Ordinal),
+				partial = search.IndexOf("Keep(h.ID, 60,", StringComparison.Ordinal);
+			Assert.True(exact > 0 && skip > exact && partial > skip, "the hidden file's skip sits between the exact numbers and the partial ones");
+			Assert.Contains("if (mask.Hides(n.ID)) continue;", search);   // never by its name
+			Assert.Contains("mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), p.Mrn, mask.Detail(p.ID, p.PhotoPath)", search);
+			Assert.Contains("mask.Detail(p.ID, p.Phone), mask.Detail(p.ID, p.NationalId)", search);
+		}
+
+		[Fact]
+		public void A_pathology_request_from_a_screen_keeps_no_source_record()
+		{
+			// the one link the walk found stored unmatched: only the endoscopy, which names its own procedure, keeps it
+			Assert.Contains("SourceRefId = trusted ? input.SourceRefId : null", Src("CrossBuy/BL/Hospital/HospitalPathologyService.cs"));
+			Assert.Empty(NotYetMatched);
+		}
+
+		[Fact]
 		public void Every_identifying_text_a_bound_model_carries_says_what_it_is()
 		{
 			var unknown = BoundFields().Where(x => x.Type == typeof(string))
@@ -791,17 +813,6 @@ namespace CrossBuy.Tests
 		// the services still to mask, batch by batch. This list may only SHRINK.
 		private static readonly string[] PendingRegisters =
 		{
-			"HospitalController",
-			"HospitalController.AllergyCheck",
-			"HospitalController.Consents",
-			"HospitalController.Dashboard",
-			"HospitalController.Dental",
-			"HospitalController.FrontDesk",
-			"HospitalController.Journey",
-			"HospitalController.Labour",
-			"HospitalController.Map",
-			"HospitalController.Patients",
-			"HospitalController.Pricing",
 			"HospitalAccessAuditService",
 			"HospitalAcuityService",
 			"HospitalAnaesthesiaService",
@@ -852,7 +863,6 @@ namespace CrossBuy.Tests
 			"HospitalFhirExchangeService",
 			"HospitalFluidService",
 			"HospitalFormularyGovernanceService",
-			"HospitalFrontDeskService",
 			"HospitalFrontDeskWork",
 			"HospitalHl7Tester",
 			"HospitalIcuService",
@@ -918,6 +928,11 @@ namespace CrossBuy.Tests
 			["HospitalFhirApi"] = "FHIR closes a restricted file itself (PatientAsync): a partner never sees it",
 			["HospitalChartSummary"] = "the file's own summary, behind the file's gate",
 			["HospitalQueueService"] = "names the doctors; the kiosk names the patient to the patient",
+			["HospitalController"] = "the break-glass gate: it names the file by its number only (pinned below)",
+			["HospitalController.AllergyCheck"] = "one visit's allergies, behind that visit's tag",
+			["HospitalController.Consents"] = "one patient's consents, behind the file's tag",
+			["HospitalController.Journey"] = "one patient's journey, behind the file's tag",
+			["HospitalController.Patients"] = "one file (the file asks the gate itself) and its edit, behind the file's tag; the register is HospitalPatientService",
 			["HospitalRestrictedAccessService"] = "the break-glass review, for those who manage the hospital (privileged: nothing hidden)",
 		};
 
