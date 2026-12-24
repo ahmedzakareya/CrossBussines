@@ -201,5 +201,46 @@ namespace CrossBuy.Tests
 				Assert.Contains("not_found", System.Text.Json.JsonSerializer.Serialize(nf.Value));
 			}
 		}
+
+		// ---- FHIR: another system reading a restricted file ------------------------------------------------------
+		// A partner system has no person at the screen to break the glass, so a restricted file is simply not there for
+		// it: a read by id answers 404 as for a patient who does not exist, a search leaves the file out without a word,
+		// and a resource search on that patient returns an empty bundle. Every FHIR door asks one method, which closes the
+		// file on Denied AND on BreakGlass (an emergency opening by a person is not an opening for a machine).
+
+		private static string Body(string src, string signature)
+		{
+			int s = src.IndexOf(signature, StringComparison.Ordinal);
+			Assert.True(s >= 0, signature);
+			int e = src.IndexOf("\n\t\t}", s, StringComparison.Ordinal);
+			return src[s..e];
+		}
+
+		[Fact]
+		public void Fhir_leaves_a_restricted_file_out_a_read_answers_404_and_a_search_drops_it_silently()
+		{
+			var api = Src("CrossBuy/BL/Hospital/HospitalFhirApi.cs");
+			var one = Body(api, "public async Task<HospitalPatient?> PatientAsync(");
+			Assert.Contains("_restricted.AccessAsync(ctx, p.ID", one);
+			Assert.Contains("access is HospitalFileAccess.Denied or HospitalFileAccess.BreakGlass ? null : p", one);
+			// the identifier search hands every match to the same method and keeps only what it returns
+			var find = Body(api, "public async Task<IReadOnlyList<HospitalPatient>> FindPatientsAsync(");
+			Assert.Contains("if (await PatientAsync(ctx, id, ct) is HospitalPatient p) list.Add(p);", find);
+			Assert.DoesNotContain("Outcome(", find);
+
+			var c = Src("CrossBuy/Controllers/HospitalFhirApiController.cs");
+			var read = Body(c, "public async Task<IActionResult> Patient(string code, int id");
+			Assert.Contains("var p = await Api.PatientAsync(ctx, id, ct);", read);
+			Assert.Contains("p == null ? Fhir(HospitalFhirResources.Outcome(\"not-found\", \"No such patient\"), 404)", read);   // the same words as a patient who does not exist
+			var search = Body(c, "public async Task<IActionResult> PatientSearch(");
+			Assert.Contains("Api.FindPatientsAsync(ctx, identifier, ct)", search);
+			Assert.DoesNotContain("_db", search);
+			var typed = Body(c, "public async Task<IActionResult> Search(");
+			Assert.Contains("if (p == null) return Fhir(HospitalFhirResources.Bundle(Array.Empty<JsonObject>()", typed);   // an empty bundle, not a refusal that names the file
+			// no other door: the controller still has only these actions, and none reads a patient without the method above
+			var doors = typeof(HospitalFhirApiController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal);
+			Assert.Equal(new[] { "Metadata", "Patient", "PatientSearch", "Search" }, doors);
+			Assert.DoesNotContain("HospitalPatients", c);
+		}
 	}
 }
