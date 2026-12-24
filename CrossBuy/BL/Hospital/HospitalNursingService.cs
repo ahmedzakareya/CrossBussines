@@ -128,7 +128,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
 		int DueNow, int Overdue, int TasksDue, string Shift, DateTime ShiftDate, HospitalShiftHandover? Handover, IReadOnlyDictionary<int, string> People,
 		bool VerbalOrders = false, int VerbalSignHours = 24, int? LateReasonMinutes = null,   // SQL-135: null = no reason asked for a late dose
-		int BagHangHours = HospitalInfusionRules.DefaultHangHours);   // SQL-150: the hours a bag may hang before the station warns
+		int BagHangHours = HospitalInfusionRules.DefaultHangHours,   // SQL-150: the hours a bag may hang before the station warns
+		IReadOnlyCollection<int>? EwsTasks = null);   // sg32: the early-warning tasks whose tick is answered with a note
 
 	public sealed class HospitalNursingService
 	{
@@ -275,7 +276,8 @@ namespace CrossBuy.BL.Hospital
 			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			var (verbal, signHours) = await VerbalPolicyAsync(ctx, ct);
-			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours, await LateReasonMinutesAsync(ctx, ct), hangHours);
+			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours, await LateReasonMinutesAsync(ctx, ct), hangHours,
+				await HospitalEwsResponseService.TrackedTasksAsync(_db, ctx.CompanyId, tasks.Where(t => t.DoneAt == null).Select(t => t.ID).ToList(), ct));
 		}
 
 		/// The colleagues who can witness a controlled drug: the company's active employees, the recorder excluded on save.
@@ -640,10 +642,19 @@ namespace CrossBuy.BL.Hospital
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(t.ID);
 		}
 
-		public async Task<HospitalResult> DoneTaskAsync(BusinessContext ctx, int taskId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		public async Task<HospitalResult> DoneTaskAsync(BusinessContext ctx, int taskId, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? note = null)
 		{
 			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
 			if (!await Tasks(ctx).AnyAsync(t => t.ID == taskId, ct)) return HospitalResult.Fail("not_found");
+			// sg32: a task that carries an unanswered early-warning alert is its answer - ticked only with what was done
+			if (await HospitalEwsResponseService.TrackedAlertAsync(_db, ctx.CompanyId, taskId, ct) is int alertId)
+			{
+				var said = HospitalEwsRules.CleanNote(note);
+				if (said == null) return HospitalResult.Fail(HospitalEwsRules.NoteNeeded);
+				if (said.Length > HospitalEwsRules.NoteMax) return HospitalResult.Fail(HospitalEwsRules.NoteTooLong);
+				// the tick and the answer land together, in one transaction, or neither does
+				return await HospitalEwsResponseService.TickAndAnswerAsync(_db, ctx.CompanyId, taskId, alertId, said, employeeId, nowUtc, ct);
+			}
 			int n = await Tasks(ctx).Where(t => t.ID == taskId && t.DoneAt == null).ExecuteUpdateAsync(u => u.SetProperty(t => t.DoneAt, nowUtc).SetProperty(t => t.DoneByEmployeeId, employeeId), ct);
 			return n == 1 ? HospitalResult.Success(taskId) : HospitalResult.Fail("This task is already done");
 		}

@@ -405,20 +405,13 @@ namespace CrossBuy.BL.Hospital
 					&& await Alarms(ctx).Where(x => x.ID == a.ID && x.EscalatedAt == null && x.AcknowledgedAt == null)
 						.ExecuteUpdateAsync(u => u.SetProperty(x => x.EscalatedAt, nowUtc).SetProperty(x => x.EscalatedToEmployeeId, doc), ct) == 1)
 					await Tell(doc, HospitalDeviceAlarmRules.Attending);
-				if (due.Contains(HospitalDeviceAlarmRules.OnCall) && adm.AttendingEmployeeId is int att)
-				{
-					var dept = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == att && x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct);
-					if (dept is int d)
-						foreach (var shift in await HospitalOnCallService.OnCallAtAsync(_db, ctx.CompanyId, d, wardTime, ct))
-						{
-							var emp = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.ID == shift.PractitionerId && x.IsActive && x.EmployeeId != null).Select(x => x.EmployeeId).FirstOrDefaultAsync(ct);
-							if (emp is not int oc) continue;
-							if (await Alarms(ctx).Where(x => x.ID == a.ID && x.OnCallAt == null && x.AcknowledgedAt == null)
-									.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc), ct) == 1)
-								await Tell(oc, HospitalDeviceAlarmRules.OnCall);
-							break;
-						}
-				}
+				// sg32: the on-call doctor comes from the shared chain (HospitalEscalationChain), the same lookup the
+				// early-warning response uses - the first shift of the attending's department with a signed-in doctor
+				if (due.Contains(HospitalDeviceAlarmRules.OnCall) && adm.AttendingEmployeeId is int att
+					&& await HospitalEscalationChain.OnCallAsync(_db, ctx.CompanyId, att, wardTime, ct) is int oc
+					&& await Alarms(ctx).Where(x => x.ID == a.ID && x.OnCallAt == null && x.AcknowledgedAt == null)
+						.ExecuteUpdateAsync(u => u.SetProperty(x => x.OnCallAt, nowUtc).SetProperty(x => x.OnCallEmployeeId, oc), ct) == 1)
+					await Tell(oc, HospitalDeviceAlarmRules.OnCall);
 			}
 			return told;
 		}
@@ -467,13 +460,30 @@ namespace CrossBuy.BL.Hospital
 		{
 			using var scope = WorkerScope.ForCompany(_scopes, companyId);
 			var sp = scope.ServiceProvider;
-			if (!await HospitalDeviceAlarmService.BackgroundOnAsync(sp.GetRequiredService<CrossDbContext>(), companyId, stop)) return;
 			var ctx = sp.GetRequiredService<IBusinessContextFactory>().ForWorker(companyId);
-			var obs = ActivatorUtilities.CreateInstance<HospitalObservationService>(sp);
-			var vitals = ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp, obs);
-			var svc = ActivatorUtilities.CreateInstance<HospitalDeviceAlarmService>(sp, vitals);
-			int told = await svc.MaintainAsync(ctx, DateTime.UtcNow, DateTime.Now, stop);
-			if (told > 0) _log.LogInformation("Hospital alarm escalator: company {CompanyId} - {Count} unacknowledged alarm step(s) sent to the doctors.", companyId, told);
+			// each sweep in its own try: a failure of one is logged with the company and never stops the other
+			try
+			{
+				if (await HospitalDeviceAlarmService.BackgroundOnAsync(sp.GetRequiredService<CrossDbContext>(), companyId, stop))
+				{
+					var obs = ActivatorUtilities.CreateInstance<HospitalObservationService>(sp);
+					var vitals = ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp, obs);
+					var svc = ActivatorUtilities.CreateInstance<HospitalDeviceAlarmService>(sp, vitals);
+					int told = await svc.MaintainAsync(ctx, DateTime.UtcNow, DateTime.Now, stop);
+					if (told > 0) _log.LogInformation("Hospital alarm escalator: company {CompanyId} - {Count} unacknowledged alarm step(s) sent to the doctors.", companyId, told);
+				}
+			}
+			catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
+			catch (Exception ex) { _log.LogError(ex, "Hospital alarm escalator: the alarm sweep failed for company {CompanyId}.", companyId); }
+			// sg32: the early-warning response rides on this loop - its own switch (HospitalEwsSettings.TrackResponse,
+			// default off) and its own try, so neither sweep can stop the other
+			try
+			{
+				int sent = await ActivatorUtilities.CreateInstance<HospitalEwsResponseService>(sp).MaintainAsync(ctx, DateTime.UtcNow, DateTime.Now, stop);
+				if (sent > 0) _log.LogInformation("Hospital alarm escalator: company {CompanyId} - {Count} unanswered early-warning step(s) sent to the doctors.", companyId, sent);
+			}
+			catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
+			catch (Exception ex) { _log.LogError(ex, "Hospital alarm escalator: the early-warning sweep failed for company {CompanyId}.", companyId); }
 		}
 	}
 }

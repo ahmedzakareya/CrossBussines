@@ -13176,4 +13176,142 @@
   <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
     <value>يُطلب هنا الكيس التالي لتسريب مستمر فقط</value>
   </data>
+  <data name="Early warning response" xml:space="preserve">
+    <value>الإنذار المبكر: الاستجابة</value>
+  </data>
+  <data name="{0} rose from {1} to {2}" xml:space="preserve">
+    <value>ارتفع {0} من {1} إلى {2}</value>
+  </data>
+  <data name="MEOWS trigger ({0})" xml:space="preserve">
+    <value>محفّز MEOWS ({0})</value>
+  </data>
+  <data name="An early warning is answered by a clinical act, or it goes up the line" xml:space="preserve">
+    <value>يُجاب عن الإنذار المبكر بعمل سريري، وإلا رُفع إلى من فوق</value>
+  </data>
+  <data name="An alert is answered when the nurse ticks its task with what was done, or a doctor records a review. Unanswered by its time, it is sent to the attending doctor, then to the department's on-call doctor. A score that keeps rising without crossing a threshold raises its own alert." xml:space="preserve">
+    <value>يُعدّ الإنذار مُجابًا عنه حين تُنهي الممرضة مهمته وتكتب ما فُعل، أو يسجّل الطبيب مراجعته. فإن لم يُجَب عنه في وقته أُرسل إلى الطبيب المعالج، ثم إلى الطبيب المناوب في القسم. والدرجة التي تواصل الارتفاع دون أن تتخطى حدًّا تطلق إنذارها الخاص.</value>
+  </data>
+  <data name="Response tracking" xml:space="preserve">
+    <value>تتبّع الاستجابة</value>
+  </data>
+  <data name="Rising score" xml:space="preserve">
+    <value>درجة متصاعدة</value>
+  </data>
+  <data name="The early-warning response tables are not created yet (hospital_ews_response.sql)." xml:space="preserve">
+    <value>جداول الاستجابة للإنذار المبكر لم تُنشأ بعد (hospital_ews_response.sql).</value>
+  </data>
+  <data name="Keep every early warning until it is answered, and send the unanswered ones up the line" xml:space="preserve">
+    <value>احفظ كل إنذار مبكر حتى يُجاب عنه، وارفع ما لم يُجَب عنه إلى الأطباء</value>
+  </data>
+  <data name="Answer a high risk within (minutes)" xml:space="preserve">
+    <value>يُجاب عن الخطر المرتفع خلال (دقيقة)</value>
+  </data>
+  <data name="Answer a medium risk within (minutes)" xml:space="preserve">
+    <value>يُجاب عن الخطر المتوسط خلال (دقيقة)</value>
+  </data>
+  <data name="Answer a single red parameter within (minutes)" xml:space="preserve">
+    <value>يُجاب عن معامل واحد بدرجة 3 خلال (دقيقة)</value>
+  </data>
+  <data name="Then the on-call doctor after (minutes)" xml:space="preserve">
+    <value>ثم إلى الطبيب المناوب بعد (دقيقة)</value>
+  </data>
+  <data name="Raise an alert when the score keeps rising without crossing a threshold" xml:space="preserve">
+    <value>أطلق إنذارًا حين تواصل الدرجة الارتفاع دون أن تتخطى حدًّا</value>
+  </data>
+  <data name="A rise of at least (points)" xml:space="preserve">
+    <value>ارتفاع لا يقل عن (نقطة)</value>
+  </data>
+  <data name="Within (hours)" xml:space="preserve">
+    <value>خلال (ساعة)</value>
+  </data>
+  <data name="Answer a rising score within (minutes)" xml:space="preserve">
+    <value>يُجاب عن الدرجة المتصاعدة خلال (دقيقة)</value>
+  </data>
+  <data name="MEOWS has no total: its rise is counted in yellow triggers. A set that already crosses a threshold is that threshold's alert." xml:space="preserve">
+    <value>ليس لمقياس MEOWS مجموع، فيُحسب ارتفاعه بعدد المحفّزات الصفراء. والقراءة التي تتخطى حدًّا يكون إنذارها إنذار ذلك الحد.</value>
+  </data>
+  <data name="Early warning alerts" xml:space="preserve">
+    <value>إنذارات الإنذار المبكر</value>
+  </data>
+  <data name="Patient or file number" xml:space="preserve">
+    <value>المريض أو رقم الملف</value>
+  </data>
+  <data name="No early warning alert is kept yet." xml:space="preserve">
+    <value>لا يوجد إنذار مبكر محفوظ بعد.</value>
+  </data>
+  <data name="Raised" xml:space="preserve">
+    <value>وقت الإنذار</value>
+  </data>
+  <data name="Answer by" xml:space="preserve">
+    <value>يُجاب عنه قبل</value>
+  </data>
+  <data name="Threshold crossed" xml:space="preserve">
+    <value>تخطّى الحد</value>
+  </data>
+  <data name="Doctor's review" xml:space="preserve">
+    <value>مراجعة الطبيب</value>
+  </data>
+  <data name="Nurse's response" xml:space="preserve">
+    <value>استجابة التمريض</value>
+  </data>
+  <data name="Not answered in time" xml:space="preserve">
+    <value>لم يُجَب عنه في وقته</value>
+  </data>
+  <data name="Waiting for an answer" xml:space="preserve">
+    <value>ينتظر الإجابة</value>
+  </data>
+  <data name="Answer the early warning" xml:space="preserve">
+    <value>الإجابة عن الإنذار المبكر</value>
+  </data>
+  <data name="Answered as" xml:space="preserve">
+    <value>نوع الإجابة</value>
+  </data>
+  <data name="Nurse's response: the task is ticked done with this note" xml:space="preserve">
+    <value>استجابة التمريض: تُنهى المهمة مع هذه الملاحظة</value>
+  </data>
+  <data name="Doctor's review: I saw the patient (doctors only)" xml:space="preserve">
+    <value>مراجعة الطبيب: فحصتُ المريض (للأطباء فقط)</value>
+  </data>
+  <data name="e.g. doctor informed at 14:10, oxygen started, set repeated in 30 minutes" xml:space="preserve">
+    <value>مثال: أُبلغ الطبيب الساعة 14:10، وبُدئ الأكسجين، وتُعاد القراءة بعد 30 دقيقة</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note?" xml:space="preserve">
+    <value>هل تُجيب عن الإنذار المبكر للمريض {0} («{1}») بهذه الملاحظة؟</value>
+  </data>
+  <data name="Save the early warning response settings? Response tracking: {0}; rising score: {1}." xml:space="preserve">
+    <value>هل تحفظ إعدادات الاستجابة للإنذار المبكر؟ تتبّع الاستجابة: {0}؛ الدرجة المتصاعدة: {1}.</value>
+  </data>
+  <data name="Enter a rise of 1 to 10 points" xml:space="preserve">
+    <value>أدخل ارتفاعًا من 1 إلى 10 نقاط</value>
+  </data>
+  <data name="Enter 1 to 48 hours" xml:space="preserve">
+    <value>أدخل من 1 إلى 48 ساعة</value>
+  </data>
+  <data name="Enter 5 to 240 minutes" xml:space="preserve">
+    <value>أدخل من 5 إلى 240 دقيقة</value>
+  </data>
+  <data name="Write what was done for this alert" xml:space="preserve">
+    <value>اكتب ما الذي فُعل لهذا الإنذار</value>
+  </data>
+  <data name="The note is too long (500 characters at most)" xml:space="preserve">
+    <value>الملاحظة أطول من اللازم (500 حرف على الأكثر)</value>
+  </data>
+  <data name="Only a doctor records a review" xml:space="preserve">
+    <value>لا يسجّل المراجعة إلا طبيب</value>
+  </data>
+  <data name="The alert is answered with this note and the task is ticked done. Opening the board is not an answer." xml:space="preserve">
+    <value>يُجاب عن الإنذار بهذه الملاحظة وتُنهى المهمة. وفتح اللوحة لا يُعدّ إجابة.</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note and tick its task done?" xml:space="preserve">
+    <value>هل تُجيب عن الإنذار المبكر للمريض {0} («{1}») بهذه الملاحظة وتُنهي مهمته؟</value>
+  </data>
+  <data name="ewstrend:NEWS2" xml:space="preserve">
+    <value>NEWS2 يرتفع: من {0} إلى {1}، أبلغ الطبيب</value>
+  </data>
+  <data name="ewstrend:PEWS" xml:space="preserve">
+    <value>PEWS يرتفع: من {0} إلى {1}، أبلغ الطبيب</value>
+  </data>
+  <data name="ewstrend:MEOWS" xml:space="preserve">
+    <value>محفّزات MEOWS الصفراء تزداد: من {0} إلى {1}، أبلغ الطبيب</value>
+  </data>
 </root>

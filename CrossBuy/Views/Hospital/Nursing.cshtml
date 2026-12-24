@@ -384,10 +384,11 @@
                         @for (int k = 0; k < tasks.Count; k++)
                         {
                             var (p, t) = tasks[k];
-                            bool late = t.DoneAt == null && t.DueAt < DateTime.UtcNow, urgent = t.Title.StartsWith("NEWS2|") || t.Title.StartsWith("PEWS|") || t.Title.StartsWith("MEOWS|");
+                            bool late = t.DoneAt == null && t.DueAt < DateTime.UtcNow, urgent = t.Title.StartsWith("NEWS2|") || t.Title.StartsWith("PEWS|") || t.Title.StartsWith("MEOWS|") || t.Title.StartsWith("TREND|");
+                            bool ews = b.EwsTasks?.Contains(t.ID) == true;   // sg32: an unanswered early-warning alert: ticked with a note
                             string tone = t.DoneAt != null ? "primary" : urgent || late ? "danger" : "primary";
                             <div class="d-flex flex-stack">
-                                <div class="form-check form-check-custom form-check-solid me-4"><input type="checkbox" class="form-check-input" @(t.DoneAt != null ? "checked disabled" : "") @(canAdmit && t.DoneAt == null ? "" : "disabled") data-task-done="@t.ID" data-what="@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)" /></div>
+                                <div class="form-check form-check-custom form-check-solid me-4"><input type="checkbox" class="form-check-input" @(t.DoneAt != null ? "checked disabled" : "") @(canAdmit && t.DoneAt == null ? "" : "disabled") data-task-done="@t.ID" data-what="@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)" data-who="@DisplayName.Of(p.Name, p.NameEn)" @(ews ? "data-ews=1" : "") /></div>
                                 <div class="d-flex flex-stack flex-row-fluid d-grid gap-2">
                                     <div class="me-3"><span class="fw-bold fs-6 @(t.DoneAt != null ? "text-gray-500 text-decoration-line-through" : urgent ? "text-danger" : "text-gray-800")">@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)</span>
                                         <span class="text-gray-500 fw-semibold fs-7 d-block">@T["Bed"] <bdi class="hp-num">@p.Bed</bdi> · @DisplayName.Of(p.Name, p.NameEn)@if (t.DoneAt != null) {<text> · @Person(t.DoneByEmployeeId)</text>}</span></div>
@@ -518,6 +519,19 @@
     </div>
     <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-e-err=""></div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-e-save><i class="ki-outline ki-check fs-4"></i>@T["Record the end"]</button></div>
+</div></div></div>
+
+@* sg32: the answer to an early-warning alert - what was done, before its task is ticked *@
+<div class="modal fade" id="ewsDoneModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-heart-circle fs-2 text-primary me-2"></i>@T["Answer the early warning"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900" dir="auto" data-ews-what></div>
+        <label class="form-label required fw-bold">@T["What was done"]</label>
+        <textarea class="form-control form-control-solid" rows="3" maxlength="500" data-ews-note placeholder="@T["e.g. doctor informed at 14:10, oxygen started, set repeated in 30 minutes"]"></textarea>
+        <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-ews-err></div>
+        <div class="form-text mt-4">@T["The alert is answered with this note and the task is ticked done. Opening the board is not an answer."]</div>
+    </div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ews-save><i class="ki-outline ki-check fs-4"></i>@T["Answer"]</button></div>
 </div></div></div>
 
 @* SQL-150: pausing an infusion - why; resuming it - at the bedside *@
@@ -851,7 +865,7 @@
                 record: @Json.Serialize(T["Record «{1}» for {0}?"].Value), start: @Json.Serialize(T["Start infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")),
                 bagFrom: @Json.Serialize(T["The pharmacy's bag {0} is started and charged to the patient"].Value), noBag: @Json.Serialize(T["This bag did not come from the pharmacy and will not be charged"].Value), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
                 nextBag: @Json.Serialize(T["Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent."].Value),
-                done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
+                done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), ewsAsk: @Json.Serialize(T["Answer the early warning of {0} («{1}») with this note and tick its task done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
                 verbal: @Json.Serialize(T["Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards."].Value),
                 sign: @Json.Serialize(T["Sign the verbal order {0}? You confirm it is the order you gave."].Value),
                 needPrescriber: @Json.Serialize(T["Choose the doctor who gave the order"].Value), needReadBack: @Json.Serialize(T["Read the order back to the doctor and tick that they confirmed it"].Value),
@@ -1069,8 +1083,29 @@
             document.addEventListener('change', function (e) {
                 var c = e.target.closest('[data-task-done]'); if (!c) return;
                 c.checked = false;
+                // sg32: an unanswered early-warning alert is answered here, with what was done
+                if (c.hasAttribute('data-ews')) {
+                    var em = document.getElementById('ewsDoneModal');
+                    em.querySelector('[data-ews-what]').textContent = c.getAttribute('data-who') + ' — ' + c.getAttribute('data-what');
+                    em.querySelector('[data-ews-note]').value = ''; var er = em.querySelector('[data-ews-err]'); er.textContent = ''; er.classList.add('d-none');
+                    em.setAttribute('data-ews-task', c.getAttribute('data-task-done')); em.setAttribute('data-ews-who', c.getAttribute('data-who')); em.setAttribute('data-ews-label', c.getAttribute('data-what'));
+                    bootstrap.Modal.getOrCreateInstance(em).show(); return;
+                }
                 cbConfirm(W.done.replace('{0}', c.getAttribute('data-what'))).then(function (ok) { if (!ok) return; c.disabled = true; post(root + '/Task/' + c.getAttribute('data-task-done') + '/Done').then(done(c)); });
             });
+            (function () {   // sg32: the early-warning answer's save - a themed confirm naming the patient, the refusal in red under the note
+                var em = document.getElementById('ewsDoneModal'); if (!em) return;
+                var note = em.querySelector('[data-ews-note]'), er = em.querySelector('[data-ews-err]');
+                function red(m) { er.textContent = m; er.classList.remove('d-none'); }
+                note.addEventListener('input', function () { er.textContent = ''; er.classList.add('d-none'); });
+                em.querySelector('[data-ews-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget, text = note.value.trim();
+                    if (!text) { red(@Json.Serialize(T["Write what was done for this alert"].Value)); return; }
+                    cbConfirm(W.ewsAsk.replace('{0}', em.getAttribute('data-ews-who')).replace('{1}', em.getAttribute('data-ews-label'))).then(function (ok) { if (!ok) return; btn.disabled = true;
+                        post(root + '/Task/' + em.getAttribute('data-ews-task') + '/Done', { note: text }).then(function (res) { btn.disabled = false;
+                            if (!res.ok) { red(res.error || W.failed); return; } done(null, em)(res); }); });
+                });
+            })();
             dEl.querySelector('[data-d-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, status = (dEl.querySelector('[name=d-status]:checked') || {}).value, label = dEl.querySelector('[name=d-status]:checked').nextElementSibling.textContent.trim();
                 var w = dEl.querySelector('[data-d-witness]').value;

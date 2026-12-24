@@ -209,11 +209,12 @@ namespace CrossBuy.Controllers
 
 		[HttpPost("Nursing/Task/{id:int}/Done"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
 		[HospitalRecord(HospitalRecordKind.NursingTask, "id")]
-		public async Task<IActionResult> NursingTaskDone(int id, CancellationToken ct = default)
+		public async Task<IActionResult> NursingTaskDone(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] HospitalTaskDoneInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await NursingSvc.DoneTaskAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
+			// sg32: an early-warning task with an unanswered alert is ticked with what was done (input.Note)
+			return Result(await NursingSvc.DoneTaskAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct, input?.Note));
 		}
 
 		[HttpPost("Nursing/Handover"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]

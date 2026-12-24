@@ -116,6 +116,7 @@ namespace CrossBuy.BL.Hospital
 		public const string NerveStudy = "NerveStudy";
 		public const string DiseaseReport = "DiseaseReport";
 		public const string NursingTask = "NursingTask";
+		public const string EwsAlert = "EwsAlert";   // sg32
 		public const string PortalBooking = "PortalBooking";
 		public const string PortalOffer = "PortalOffer";
 		public const string InvasiveDevice = "InvasiveDevice";
@@ -243,6 +244,7 @@ namespace CrossBuy.BL.Hospital
 			[HospitalRecordKind.MedDelivery] = async (db, co, id, ct) => await db.Set<HospitalMedDelivery>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.NerveStudy] = async (db, co, id, ct) => await db.Set<HospitalNerveStudy>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.DiseaseReport] = async (db, co, id, ct) => await db.Set<HospitalDiseaseReport>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.EwsAlert] = async (db, co, id, ct) => await db.Set<HospitalEwsAlert>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.NursingTask] = async (db, co, id, ct) => await db.Set<HospitalNursingTask>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PortalBooking] = async (db, co, id, ct) => await db.Set<HospitalPortalBooking>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PortalOffer] = async (db, co, id, ct) => await db.Set<HospitalPortalOffer>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),

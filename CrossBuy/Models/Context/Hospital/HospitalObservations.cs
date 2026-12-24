@@ -134,6 +134,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalConsultSessionModel.Configure(b);   // SQL-124: remote exam sessions on a consult grant
 			HospitalTherapyReadingModel.Configure(b);   // SQL-137: infusion pumps and ventilators, read only
 			HospitalDeviceAlarmModel.Configure(b);   // SQL-140: device alarms (IHE ACM)
+			HospitalEwsModel.Configure(b);   // sg32: the early-warning response (kept alerts, the company's settings)
 			HospitalPumpProgramModel.Configure(b);   // SQL-141: pump programmes both ways (IHE PIV)
 			b.Entity<HospitalObservation>(e =>
 			{

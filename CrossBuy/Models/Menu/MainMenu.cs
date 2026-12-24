@@ -703,6 +703,7 @@
 				new() { LabelAr = "أجهزة المراقبة", LabelEn = "Bedside monitors", Action = "DeviceVitals", Controller = "Hospital" },   // H201
 				new() { LabelAr = "مضخات المحاليل وأجهزة التنفس", LabelEn = "Pumps and ventilators", Action = "TherapyDevices", Controller = "Hospital" },   // SQL-137, read only
 				new() { LabelAr = "إنذارات الأجهزة", LabelEn = "Device alarms", Action = "DeviceAlarms", Controller = "Hospital" },   // SQL-140
+				new() { LabelAr = "الإنذار المبكر: الاستجابة", LabelEn = "Early warning response", Action = "EwsAlerts", Controller = "Hospital" },   // sg32
 				new() { LabelAr = "المسح عند السرير", LabelEn = "Bedside scanning", Action = "BedsideScans", Controller = "Hospital" },   // H205
 				new() { LabelAr = "نسخ وقت التوقف", LabelEn = "Downtime copies", Action = "Downtime", Controller = "Hospital" },   // H211
 				new() { LabelAr = "الرصد السريري", LabelEn = "Clinical surveillance", Action = "Surveillance", Controller = "Hospital" },   // H212

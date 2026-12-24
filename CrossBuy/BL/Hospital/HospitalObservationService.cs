@@ -137,6 +137,9 @@ namespace CrossBuy.BL.Hospital
 				return string.Format(localize("pewstask:" + p[1]), pw);
 			if (p.Length == 3 && p[0] == "MEOWS" && p[2].Split('-') is { Length: 2 } ry && int.TryParse(ry[0], out var red) && int.TryParse(ry[1], out var yellow))
 				return string.Format(localize("meowstask"), red, yellow);
+			// sg32: a score that climbed without crossing a threshold ("TREND|NEWS2|1-4": the scale, the lowest and the new score)
+			if (p.Length == 3 && p[0] == "TREND" && HospitalEwsScale.All.Contains(p[1]) && p[2].Split('-') is { Length: 2 } tr && int.TryParse(tr[0], out var tFrom) && int.TryParse(tr[1], out var tTo))
+				return string.Format(localize("ewstrend:" + p[1]), tFrom, tTo);
 			// H74: a task an order set put on the board carries both its languages ("OS|عربي|English")
 			if (p.Length == 3 && p[0] == "OS")
 			{
@@ -244,10 +247,11 @@ namespace CrossBuy.BL.Hospital
 				};
 				_db.Add(row);
 				bool escalated = false;
+				HospitalNursingTask? task = null;
 				if (risk != null && HospitalEarlyWarningRules.Escalates(scale, risk))
 				{
 					// the board's task list is the nurse's own: an urgent line that stays until someone ticks it done
-					_db.Add(new HospitalNursingTask
+					_db.Add(task = new HospitalNursingTask
 					{
 						CompanyId = ctx.CompanyId, AdmissionId = input.AdmissionId, PatientId = stay.Value,
 						Title = Clip(title, 200)!, DueAt = nowUtc, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
@@ -255,6 +259,8 @@ namespace CrossBuy.BL.Hospital
 					escalated = true;
 				}
 				await _db.SaveChangesAsync(ct);
+				// sg32: the alert kept for its answer, or a climb that crossed no threshold (company settings; off = as before)
+				await HospitalEwsResponseService.AfterSetAsync(_db, ctx.CompanyId, row, task, nowUtc, ct);
 				await HospitalSurveillanceService.EvaluateAsync(_db, ctx.CompanyId, input.AdmissionId, nowUtc, ct);   // H212: the reading checked for possible sepsis
 				LastScale = (scale, meows?.Red, meows?.Yellow);
 				return (HospitalResult.Success(row.ID), total, risk, escalated);

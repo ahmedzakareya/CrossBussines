@@ -13003,4 +13003,142 @@
   <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
     <value>Seule la poche suivante d'une perfusion continue se demande ici</value>
   </data>
+  <data name="Early warning response" xml:space="preserve">
+    <value>Alerte précoce : réponse</value>
+  </data>
+  <data name="{0} rose from {1} to {2}" xml:space="preserve">
+    <value>{0} est passé de {1} à {2}</value>
+  </data>
+  <data name="MEOWS trigger ({0})" xml:space="preserve">
+    <value>Déclencheur MEOWS ({0})</value>
+  </data>
+  <data name="An early warning is answered by a clinical act, or it goes up the line" xml:space="preserve">
+    <value>Une alerte précoce reçoit une réponse clinique, sinon elle remonte la chaîne</value>
+  </data>
+  <data name="An alert is answered when the nurse ticks its task with what was done, or a doctor records a review. Unanswered by its time, it is sent to the attending doctor, then to the department's on-call doctor. A score that keeps rising without crossing a threshold raises its own alert." xml:space="preserve">
+    <value>Une alerte a reçu sa réponse quand l'infirmière coche sa tâche en notant ce qui a été fait, ou qu'un médecin enregistre une revue. Sans réponse à temps, elle est envoyée au médecin traitant, puis au médecin de garde du service. Un score qui monte sans franchir de seuil déclenche sa propre alerte.</value>
+  </data>
+  <data name="Response tracking" xml:space="preserve">
+    <value>Suivi de la réponse</value>
+  </data>
+  <data name="Rising score" xml:space="preserve">
+    <value>Score en hausse</value>
+  </data>
+  <data name="The early-warning response tables are not created yet (hospital_ews_response.sql)." xml:space="preserve">
+    <value>Les tables de réponse aux alertes précoces ne sont pas encore créées (hospital_ews_response.sql).</value>
+  </data>
+  <data name="Keep every early warning until it is answered, and send the unanswered ones up the line" xml:space="preserve">
+    <value>Conserver chaque alerte précoce jusqu'à sa réponse, et faire remonter celles restées sans réponse</value>
+  </data>
+  <data name="Answer a high risk within (minutes)" xml:space="preserve">
+    <value>Répondre à un risque élevé sous (minutes)</value>
+  </data>
+  <data name="Answer a medium risk within (minutes)" xml:space="preserve">
+    <value>Répondre à un risque moyen sous (minutes)</value>
+  </data>
+  <data name="Answer a single red parameter within (minutes)" xml:space="preserve">
+    <value>Répondre à un paramètre rouge isolé sous (minutes)</value>
+  </data>
+  <data name="Then the on-call doctor after (minutes)" xml:space="preserve">
+    <value>Puis le médecin de garde après (minutes)</value>
+  </data>
+  <data name="Raise an alert when the score keeps rising without crossing a threshold" xml:space="preserve">
+    <value>Déclencher une alerte quand le score monte sans franchir de seuil</value>
+  </data>
+  <data name="A rise of at least (points)" xml:space="preserve">
+    <value>Une hausse d'au moins (points)</value>
+  </data>
+  <data name="Within (hours)" xml:space="preserve">
+    <value>En (heures)</value>
+  </data>
+  <data name="Answer a rising score within (minutes)" xml:space="preserve">
+    <value>Répondre à un score en hausse sous (minutes)</value>
+  </data>
+  <data name="MEOWS has no total: its rise is counted in yellow triggers. A set that already crosses a threshold is that threshold's alert." xml:space="preserve">
+    <value>MEOWS n'a pas de total : sa hausse se compte en déclencheurs jaunes. Une série qui franchit déjà un seuil relève de l'alerte de ce seuil.</value>
+  </data>
+  <data name="Early warning alerts" xml:space="preserve">
+    <value>Alertes précoces</value>
+  </data>
+  <data name="Patient or file number" xml:space="preserve">
+    <value>Patient ou numéro de dossier</value>
+  </data>
+  <data name="No early warning alert is kept yet." xml:space="preserve">
+    <value>Aucune alerte précoce conservée pour l'instant.</value>
+  </data>
+  <data name="Raised" xml:space="preserve">
+    <value>Déclenchée</value>
+  </data>
+  <data name="Answer by" xml:space="preserve">
+    <value>Répondre avant</value>
+  </data>
+  <data name="Threshold crossed" xml:space="preserve">
+    <value>Seuil franchi</value>
+  </data>
+  <data name="Doctor's review" xml:space="preserve">
+    <value>Revue du médecin</value>
+  </data>
+  <data name="Nurse's response" xml:space="preserve">
+    <value>Réponse infirmière</value>
+  </data>
+  <data name="Not answered in time" xml:space="preserve">
+    <value>Sans réponse dans le délai</value>
+  </data>
+  <data name="Waiting for an answer" xml:space="preserve">
+    <value>En attente de réponse</value>
+  </data>
+  <data name="Answer the early warning" xml:space="preserve">
+    <value>Répondre à l'alerte précoce</value>
+  </data>
+  <data name="Answered as" xml:space="preserve">
+    <value>Réponse en tant que</value>
+  </data>
+  <data name="Nurse's response: the task is ticked done with this note" xml:space="preserve">
+    <value>Réponse infirmière : la tâche est cochée avec cette note</value>
+  </data>
+  <data name="Doctor's review: I saw the patient (doctors only)" xml:space="preserve">
+    <value>Revue du médecin : j'ai vu le patient (médecins uniquement)</value>
+  </data>
+  <data name="e.g. doctor informed at 14:10, oxygen started, set repeated in 30 minutes" xml:space="preserve">
+    <value>ex. médecin prévenu à 14 h 10, oxygène débuté, série refaite dans 30 minutes</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note?" xml:space="preserve">
+    <value>Répondre à l'alerte précoce de {0} (« {1} ») avec cette note ?</value>
+  </data>
+  <data name="Save the early warning response settings? Response tracking: {0}; rising score: {1}." xml:space="preserve">
+    <value>Enregistrer les réglages de réponse aux alertes précoces ? Suivi de la réponse : {0} ; score en hausse : {1}.</value>
+  </data>
+  <data name="Enter a rise of 1 to 10 points" xml:space="preserve">
+    <value>Saisissez une hausse de 1 à 10 points</value>
+  </data>
+  <data name="Enter 1 to 48 hours" xml:space="preserve">
+    <value>Saisissez de 1 à 48 heures</value>
+  </data>
+  <data name="Enter 5 to 240 minutes" xml:space="preserve">
+    <value>Saisissez de 5 à 240 minutes</value>
+  </data>
+  <data name="Write what was done for this alert" xml:space="preserve">
+    <value>Écrivez ce qui a été fait pour cette alerte</value>
+  </data>
+  <data name="The note is too long (500 characters at most)" xml:space="preserve">
+    <value>La note est trop longue (500 caractères au plus)</value>
+  </data>
+  <data name="Only a doctor records a review" xml:space="preserve">
+    <value>Seul un médecin enregistre une revue</value>
+  </data>
+  <data name="The alert is answered with this note and the task is ticked done. Opening the board is not an answer." xml:space="preserve">
+    <value>L'alerte reçoit sa réponse avec cette note et la tâche est cochée. Ouvrir le tableau n'est pas une réponse.</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note and tick its task done?" xml:space="preserve">
+    <value>Répondre à l'alerte précoce de {0} (« {1} ») avec cette note et cocher sa tâche ?</value>
+  </data>
+  <data name="ewstrend:NEWS2" xml:space="preserve">
+    <value>NEWS2 en hausse : {0} à {1}, prévenir le médecin</value>
+  </data>
+  <data name="ewstrend:PEWS" xml:space="preserve">
+    <value>PEWS en hausse : {0} à {1}, prévenir le médecin</value>
+  </data>
+  <data name="ewstrend:MEOWS" xml:space="preserve">
+    <value>Déclencheurs jaunes MEOWS en hausse : {0} à {1}, prévenir le médecin</value>
+  </data>
 </root>

@@ -479,6 +479,8 @@ namespace CrossBuy.Tests
 			["MinIsqImmediate"] = F2,
 			["MinTorqueImmediate"] = F2,
 			["Minutes"] = F8,
+			["MinutesHigh"] = F8, ["MinutesMedium"] = F8, ["MinutesLow"] = F8, ["MinutesTrend"] = F8, ["OnCallAfterMinutes"] = F8,   // sg32: the early-warning answer times
+			["TrendRise"] = F2, ["TrendHours"] = F8,   // sg32: a rising score's points and window
 			["Mobility"] = F2,
 			["Motor"] = F2,
 			["Moulding"] = F2,

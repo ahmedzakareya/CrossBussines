@@ -13001,4 +13001,142 @@
   <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
     <value>Only a continuous infusion's next bag is asked for here</value>
   </data>
+  <data name="Early warning response" xml:space="preserve">
+    <value>Early warning response</value>
+  </data>
+  <data name="{0} rose from {1} to {2}" xml:space="preserve">
+    <value>{0} rose from {1} to {2}</value>
+  </data>
+  <data name="MEOWS trigger ({0})" xml:space="preserve">
+    <value>MEOWS trigger ({0})</value>
+  </data>
+  <data name="An early warning is answered by a clinical act, or it goes up the line" xml:space="preserve">
+    <value>An early warning is answered by a clinical act, or it goes up the line</value>
+  </data>
+  <data name="An alert is answered when the nurse ticks its task with what was done, or a doctor records a review. Unanswered by its time, it is sent to the attending doctor, then to the department's on-call doctor. A score that keeps rising without crossing a threshold raises its own alert." xml:space="preserve">
+    <value>An alert is answered when the nurse ticks its task with what was done, or a doctor records a review. Unanswered by its time, it is sent to the attending doctor, then to the department's on-call doctor. A score that keeps rising without crossing a threshold raises its own alert.</value>
+  </data>
+  <data name="Response tracking" xml:space="preserve">
+    <value>Response tracking</value>
+  </data>
+  <data name="Rising score" xml:space="preserve">
+    <value>Rising score</value>
+  </data>
+  <data name="The early-warning response tables are not created yet (hospital_ews_response.sql)." xml:space="preserve">
+    <value>The early-warning response tables are not created yet (hospital_ews_response.sql).</value>
+  </data>
+  <data name="Keep every early warning until it is answered, and send the unanswered ones up the line" xml:space="preserve">
+    <value>Keep every early warning until it is answered, and send the unanswered ones up the line</value>
+  </data>
+  <data name="Answer a high risk within (minutes)" xml:space="preserve">
+    <value>Answer a high risk within (minutes)</value>
+  </data>
+  <data name="Answer a medium risk within (minutes)" xml:space="preserve">
+    <value>Answer a medium risk within (minutes)</value>
+  </data>
+  <data name="Answer a single red parameter within (minutes)" xml:space="preserve">
+    <value>Answer a single red parameter within (minutes)</value>
+  </data>
+  <data name="Then the on-call doctor after (minutes)" xml:space="preserve">
+    <value>Then the on-call doctor after (minutes)</value>
+  </data>
+  <data name="Raise an alert when the score keeps rising without crossing a threshold" xml:space="preserve">
+    <value>Raise an alert when the score keeps rising without crossing a threshold</value>
+  </data>
+  <data name="A rise of at least (points)" xml:space="preserve">
+    <value>A rise of at least (points)</value>
+  </data>
+  <data name="Within (hours)" xml:space="preserve">
+    <value>Within (hours)</value>
+  </data>
+  <data name="Answer a rising score within (minutes)" xml:space="preserve">
+    <value>Answer a rising score within (minutes)</value>
+  </data>
+  <data name="MEOWS has no total: its rise is counted in yellow triggers. A set that already crosses a threshold is that threshold's alert." xml:space="preserve">
+    <value>MEOWS has no total: its rise is counted in yellow triggers. A set that already crosses a threshold is that threshold's alert.</value>
+  </data>
+  <data name="Early warning alerts" xml:space="preserve">
+    <value>Early warning alerts</value>
+  </data>
+  <data name="Patient or file number" xml:space="preserve">
+    <value>Patient or file number</value>
+  </data>
+  <data name="No early warning alert is kept yet." xml:space="preserve">
+    <value>No early warning alert is kept yet.</value>
+  </data>
+  <data name="Raised" xml:space="preserve">
+    <value>Raised</value>
+  </data>
+  <data name="Answer by" xml:space="preserve">
+    <value>Answer by</value>
+  </data>
+  <data name="Threshold crossed" xml:space="preserve">
+    <value>Threshold crossed</value>
+  </data>
+  <data name="Doctor's review" xml:space="preserve">
+    <value>Doctor's review</value>
+  </data>
+  <data name="Nurse's response" xml:space="preserve">
+    <value>Nurse's response</value>
+  </data>
+  <data name="Not answered in time" xml:space="preserve">
+    <value>Not answered in time</value>
+  </data>
+  <data name="Waiting for an answer" xml:space="preserve">
+    <value>Waiting for an answer</value>
+  </data>
+  <data name="Answer the early warning" xml:space="preserve">
+    <value>Answer the early warning</value>
+  </data>
+  <data name="Answered as" xml:space="preserve">
+    <value>Answered as</value>
+  </data>
+  <data name="Nurse's response: the task is ticked done with this note" xml:space="preserve">
+    <value>Nurse's response: the task is ticked done with this note</value>
+  </data>
+  <data name="Doctor's review: I saw the patient (doctors only)" xml:space="preserve">
+    <value>Doctor's review: I saw the patient (doctors only)</value>
+  </data>
+  <data name="e.g. doctor informed at 14:10, oxygen started, set repeated in 30 minutes" xml:space="preserve">
+    <value>e.g. doctor informed at 14:10, oxygen started, set repeated in 30 minutes</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note?" xml:space="preserve">
+    <value>Answer the early warning of {0} («{1}») with this note?</value>
+  </data>
+  <data name="Save the early warning response settings? Response tracking: {0}; rising score: {1}." xml:space="preserve">
+    <value>Save the early warning response settings? Response tracking: {0}; rising score: {1}.</value>
+  </data>
+  <data name="Enter a rise of 1 to 10 points" xml:space="preserve">
+    <value>Enter a rise of 1 to 10 points</value>
+  </data>
+  <data name="Enter 1 to 48 hours" xml:space="preserve">
+    <value>Enter 1 to 48 hours</value>
+  </data>
+  <data name="Enter 5 to 240 minutes" xml:space="preserve">
+    <value>Enter 5 to 240 minutes</value>
+  </data>
+  <data name="Write what was done for this alert" xml:space="preserve">
+    <value>Write what was done for this alert</value>
+  </data>
+  <data name="The note is too long (500 characters at most)" xml:space="preserve">
+    <value>The note is too long (500 characters at most)</value>
+  </data>
+  <data name="Only a doctor records a review" xml:space="preserve">
+    <value>Only a doctor records a review</value>
+  </data>
+  <data name="The alert is answered with this note and the task is ticked done. Opening the board is not an answer." xml:space="preserve">
+    <value>The alert is answered with this note and the task is ticked done. Opening the board is not an answer.</value>
+  </data>
+  <data name="Answer the early warning of {0} («{1}») with this note and tick its task done?" xml:space="preserve">
+    <value>Answer the early warning of {0} («{1}») with this note and tick its task done?</value>
+  </data>
+  <data name="ewstrend:NEWS2" xml:space="preserve">
+    <value>NEWS2 rising: {0} to {1}, inform the doctor</value>
+  </data>
+  <data name="ewstrend:PEWS" xml:space="preserve">
+    <value>PEWS rising: {0} to {1}, inform the doctor</value>
+  </data>
+  <data name="ewstrend:MEOWS" xml:space="preserve">
+    <value>MEOWS yellow triggers rising: {0} to {1}, inform the doctor</value>
+  </data>
 </root>
