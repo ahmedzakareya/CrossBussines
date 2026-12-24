@@ -167,7 +167,9 @@
             file.addEventListener('change', function () {
                 var f = file.files && file.files[0], t = target; if (!f || !t) return;
                 var tk = document.querySelector('input[name="__RequestVerificationToken"]');
-                Swal.fire({ text: W.ask.replace('{0}', t.getAttribute('data-no')), icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: W.yes, cancelButtonText: W.no,
+                var no = document.createElement('bdi'); no.className = 'text-nowrap'; no.dir = 'ltr'; no.textContent = t.getAttribute('data-no');   // the study number never splits
+                var box = document.createElement('div'); box.textContent = W.ask; box.innerHTML = box.innerHTML.replace('{0}', no.outerHTML);
+                Swal.fire({ html: box.innerHTML, icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: W.yes, cancelButtonText: W.no,
                     customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' } }).then(function (a) {
                     if (!a.isConfirmed) return;
                     var fd = new FormData(); fd.append('file', f); t.disabled = true;
