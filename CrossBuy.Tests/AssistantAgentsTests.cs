@@ -50,6 +50,7 @@ namespace CrossBuy.Tests
 		{
 			private readonly Dictionary<int, int> _companyOf;
 			public People(Dictionary<int, int> companyOf) { _companyOf = companyOf; }
+			public Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallbackCompanyIdForOrphanRow = null, CancellationToken cancellationToken = default)
 				=> Task.FromResult(_companyOf.TryGetValue(employeeId, out var co)
 					? new BusinessContext { CompanyId = co, EmployeeId = employeeId, Source = BusinessContextSource.Integration }

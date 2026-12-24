@@ -16,7 +16,7 @@ namespace CrossBuy.Tests
 	{
 		private sealed class Ctxs : IBusinessContextAccessor, IBusinessContextFactory
 		{
-			public BusinessContext? Http, Bound; public int Workers;
+			public BusinessContext? Http, Bound; public int Workers, Binds; public bool Inactive;
 			public Task<BusinessContext> GetCurrentAsync(CancellationToken c = default) => Task.FromResult(Bound ?? Http ?? throw new BusinessContextUnresolvedException("none"));
 			public Task<BusinessContext?> TryGetCurrentAsync(CancellationToken c = default) => Task.FromResult(Bound ?? Http);
 			public Task<BusinessContext> ForHttpAsync(CancellationToken c = default) => throw new NotSupportedException();
@@ -25,27 +25,47 @@ namespace CrossBuy.Tests
 			public BusinessContext ForSystem(int companyId, Guid? id = null) => throw new NotSupportedException();
 			public BusinessContext ForExternalPortal(int companyId, string userId, int? portalUserId = null, Guid? id = null) => throw new NotSupportedException();
 			public BusinessContext? ScopeBoundContext => Bound;
-			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallback = null, CancellationToken c = default) => throw new NotSupportedException();
+			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallback = null, CancellationToken c = default)
+				=> Task.FromResult<BusinessContext?>(Inactive ? null : new BusinessContext { CompanyId = 7, EmployeeId = employeeId, Source = BusinessContextSource.Integration });
+			public Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken c = default)
+			{
+				Binds++;
+				if (Inactive || companyId != 7) return Task.FromResult<BusinessContext?>(null);
+				if (Bound != null) return Task.FromResult(Bound.EmployeeId == employeeId ? Bound : null);
+				return Task.FromResult<BusinessContext?>(Bound = new BusinessContext { CompanyId = companyId, EmployeeId = employeeId, Source = BusinessContextSource.Integration });
+			}
 		}
 
 		[Fact]
-		public async Task A_device_with_no_session_gets_its_company_bound_so_lab_events_resolve()
+		public async Task A_device_with_no_session_gets_its_employee_bound_so_events_and_the_file_manager_resolve()
 		{
-			var c = new Ctxs();   // MLLP/ASTM: no request; HTTPS: no one signed in
-			await HospitalInterfaceInbound.BindAsync(c, c, 7, default);
-			Assert.Equal(1, c.Workers);
-			Assert.Equal(7, (await c.GetCurrentAsync()).CompanyId);   // what BusinessEventService.RecordAsync asks for
-			await HospitalInterfaceInbound.BindAsync(c, c, 7, default);
-			Assert.Equal(1, c.Workers);                               // bound once
+			var c = new Ctxs();   // MLLP/ASTM/DICOM: no request; HTTPS: no one signed in
+			var ctx = await HospitalInterfaceInbound.BindAsync(c, c, 5, 7, default);
+			Assert.Equal(5, ctx?.EmployeeId);
+			Assert.Equal(0, c.Workers);                                  // never a company-only worker context again
+			var current = await c.GetCurrentAsync();                     // what RecordAsync and the File Manager ask for
+			Assert.Equal(7, current.CompanyId);
+			Assert.Equal(5, current.EmployeeId);
+			Assert.Equal(5, (await HospitalInterfaceInbound.BindAsync(c, c, 5, 7, default))?.EmployeeId);
+			Assert.Equal(1, c.Binds);                                    // bound once: the scope now resolves its own
+		}
+
+		[Fact]
+		public async Task An_employee_who_may_not_act_opens_nothing()
+		{
+			var c = new Ctxs { Inactive = true };
+			Assert.Null(await HospitalInterfaceInbound.BindAsync(c, c, 5, 7, default));
+			Assert.Null(c.Bound);
+			Assert.Null(await HospitalInterfaceInbound.BindAsync(new Ctxs(), new Ctxs(), 5, 8, default));   // another company
 		}
 
 		[Fact]
 		public async Task A_signed_in_scope_keeps_its_own_context()
 		{
-			var c = new Ctxs { Http = new BusinessContext { CompanyId = 1, EmployeeId = 5 } };
-			await HospitalInterfaceInbound.BindAsync(c, c, 1, default);
-			Assert.Equal(0, c.Workers);
-			Assert.Equal(5, (await c.GetCurrentAsync()).EmployeeId);
+			var c = new Ctxs { Http = new BusinessContext { CompanyId = 7, EmployeeId = 9 } };
+			Assert.Equal(5, (await HospitalInterfaceInbound.BindAsync(c, c, 5, 7, default))?.EmployeeId);
+			Assert.Equal(0, c.Binds);
+			Assert.Equal(9, (await c.GetCurrentAsync()).EmployeeId);
 		}
 
 		private static List<byte> Bytes(string s) => Encoding.UTF8.GetBytes(s).ToList();

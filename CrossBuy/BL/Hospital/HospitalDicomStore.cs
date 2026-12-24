@@ -213,8 +213,8 @@ namespace CrossBuy.BL.Hospital
 			{
 				using var scope = scopes.CreateScope();
 				var sp = scope.ServiceProvider;
-				var open = await HospitalInterfaceInbound.OpenAsync(sp, device.Interface, device.Key, new[] { HospitalInterfaceKind.ImagingWorklist }, ct);
-				if (open == null) return new(false, HospitalDicomStoreRules.NotOpen);
+				var (open, why) = await HospitalInterfaceInbound.OpenWhyAsync(sp, device.Interface, device.Key, new[] { HospitalInterfaceKind.ImagingWorklist }, ct);
+				if (open == null) return new(false, why ?? HospitalDicomStoreRules.NotOpen);
 				var buffer = new MemoryStream();
 				await file.SaveAsync(buffer);
 				buffer.Position = 0;

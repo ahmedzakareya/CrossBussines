@@ -356,6 +356,7 @@ namespace CrossBuy.Tests
 			public BusinessContext ForSystem(int companyId, Guid? correlationId = null) => throw new NotSupportedException();
 			public BusinessContext ForExternalPortal(int companyId, string userId, int? portalUserId = null, Guid? correlationId = null) => throw new NotSupportedException();
 			public BusinessContext? ScopeBoundContext => null;
+			public Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallbackCompanyIdForOrphanRow = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 		}
 

@@ -119,29 +119,36 @@ namespace CrossBuy.BL.Hospital
 	{
 		/// A device has no session: over MLLP or ASTM there is no request at all, over HTTPS no one signed in. The
 		/// laboratory's steps record their business events through the scope's context, so with nothing bound every
-		/// filed result failed (BusinessContextUnresolvedException). The interface's company is bound to the scope as
-		/// a worker's — the service itself still checks the device's employee (ctx), as before. A scope that already
-		/// resolves a context (a signed-in screen) keeps its own.
-		public static async Task BindAsync(IBusinessContextAccessor accessor, IBusinessContextFactory factory, int companyId, CancellationToken ct)
+		/// filed result failed (BusinessContextUnresolvedException). The employee the interface acts for is bound to the
+		/// scope (kernel BindEmployeeAsync: active and of the interface's company, or nothing), so the File Manager and the
+		/// event log see a real employee and check that person's rights. Binding only the company as a worker's left the
+		/// File Manager with no employee: every device picture (HTTPS and DICOM) was refused. A scope that already
+		/// resolves a context (a signed-in screen) keeps its own. Null: the employee may not act.
+		public static async Task<BusinessContext?> BindAsync(IBusinessContextAccessor accessor, IBusinessContextFactory factory, int employeeId, int companyId, CancellationToken ct)
 		{
-			if (await accessor.TryGetCurrentAsync(ct) == null) factory.ForWorker(companyId);
+			if (await accessor.TryGetCurrentAsync(ct) == null) return await factory.BindEmployeeAsync(employeeId, companyId, ct);
+			var own = await factory.ForEmployeeAsync(employeeId, null, ct);
+			return own != null && own.CompanyId == companyId ? own : null;
 		}
+
+		public const string EmployeeCannotAct = "The interface employee is inactive or not of its company";
 
 		/// The interface a key opens for one of the given kinds, and the context of the employee it acts for (null: refused).
 		public static async Task<(HospitalInterface I, BusinessContext Ctx)?> OpenAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct)
+			=> (await OpenWhyAsync(sp, code, key, kinds, ct)).Open;
+
+		/// As OpenAsync, with the reason when the key opened an interface whose employee may not act (Why null: no interface).
+		public static async Task<((HospitalInterface I, BusinessContext Ctx)? Open, string? Why)> OpenWhyAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct)
 		{
 			var svc = ActivatorUtilities.CreateInstance<HospitalInterfaceService>(sp);
 			foreach (var kind in kinds)
 			{
 				var i = await svc.ByKeyAsync(code, key, kind, DateTime.UtcNow, ct);
 				if (i == null) continue;
-				var factory = sp.GetRequiredService<IBusinessContextFactory>();
-				var ctx = await factory.ForEmployeeAsync(i.ActsAsEmployeeId, null, ct);
-				if (ctx == null || ctx.CompanyId != i.CompanyId) return null;
-				await BindAsync(sp.GetRequiredService<IBusinessContextAccessor>(), factory, i.CompanyId, ct);
-				return (i, ctx);
+				var ctx = await BindAsync(sp.GetRequiredService<IBusinessContextAccessor>(), sp.GetRequiredService<IBusinessContextFactory>(), i.ActsAsEmployeeId, i.CompanyId, ct);
+				return ctx == null ? (null, EmployeeCannotAct) : ((i, ctx), null);
 			}
-			return null;
+			return (null, null);
 		}
 
 		/// An analyser's ORU^R01 through the laboratory's receive path; the HL7 acknowledgement back.

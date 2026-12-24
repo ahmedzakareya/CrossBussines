@@ -59,6 +59,17 @@ namespace CrossBuy.BL.Platform
         // fall back to anything.
         Task<BusinessContext?> ForEmployeeAsync(
             int employeeId, int? fallbackCompanyIdForOrphanRow = null, CancellationToken cancellationToken = default);
+
+        // A device that has no session acting AS the employee a stored row names (a hospital interface's
+        // ActsAsEmployeeId): that employee's context, published and BOUND to this DI scope, so what the scope
+        // calls next (the File Manager, BusinessEventService) resolves a real employee and checks that
+        // person's rights. Null - and nothing bound - when the employee is missing, inactive, not of this
+        // company (no orphan fallback), or when another context is already bound to the scope.
+        //
+        // KERNEL SEAM WITH A CLOSED CALLER LIST: the employee id must come from a stored row an administrator
+        // set, never from a route, a query string, a form field or a message. The callers are pinned by
+        // HospitalInterfaceBindingTests; a new caller is added to that list on purpose.
+        Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken cancellationToken = default);
     }
 
     public class BusinessContextFactory : IBusinessContextFactory
@@ -278,6 +289,43 @@ namespace CrossBuy.BL.Platform
         public BusinessContext? ScopeBoundContext => _scopeBound;
 
         private void Bind(BusinessContext context) => _scopeBound ??= context;
+
+        // -----------------------------------------------------------------------------------------------
+        // A named employee, bound to this scope (a device acting as the employee its interface names)
+        // -----------------------------------------------------------------------------------------------
+
+        /// Only an ACTIVE employee OF THIS company may act: no orphan-row fallback, no other company.
+        public static bool EmployeeMayAct(int? employeeCompanyId, bool isActive, int companyId)
+            => isActive && companyId > 0 && employeeCompanyId == companyId;
+
+        public async Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken cancellationToken = default)
+        {
+            if (employeeId <= 0 || companyId <= 0) return null;
+            var row = await _db.Employee.AsNoTracking()
+                .Where(e => e.ID == employeeId)
+                .Select(e => new { e.EmpCompanyID, e.IsActive })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!EmployeeMayAct(row?.EmpCompanyID, row?.IsActive == true, companyId))
+            {
+                _log.LogWarning("Employee {EmployeeId} may not act for company {Company} (missing, inactive or of another company); nothing bound.",
+                    employeeId, companyId);
+                return null;
+            }
+            var context = await ForEmployeeAsync(employeeId, null, cancellationToken);
+            return context == null ? null : BindEmployee(context, companyId);
+        }
+
+        /// Publishes and binds an employee's context. First binding wins, as for the others - but here a scope
+        /// already bound to SOMEONE ELSE answers null rather than letting the caller act as an employee the
+        /// scope does not resolve to.
+        public BusinessContext? BindEmployee(BusinessContext employee, int companyId)
+        {
+            if (employee.EmployeeId is not > 0 || companyId <= 0 || employee.CompanyId != companyId) return null;
+            if (_scopeBound != null && !ReferenceEquals(_scopeBound, employee)) return null;
+            Publish(employee);
+            Bind(employee);
+            return employee;
+        }
 
         // -----------------------------------------------------------------------------------------------
         // A specific employee, with no HTTP request

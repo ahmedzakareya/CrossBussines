@@ -358,6 +358,7 @@ namespace CrossBuy.Tests
                 => throw new NotSupportedException("a worker scope never resolves from HTTP");
             public Task<BusinessContext?> TryForHttpAsync(CancellationToken cancellationToken = default)
                 => Task.FromResult<BusinessContext?>(null);
+            public Task<BusinessContext?> BindEmployeeAsync(int employeeId, int companyId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
             public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallbackCompanyIdForOrphanRow = null,
                 CancellationToken cancellationToken = default)
                 => Task.FromResult<BusinessContext?>(null);

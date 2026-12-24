@@ -23,6 +23,8 @@ namespace CrossBuy.BL.Hospital
 		public const string NoOrder = "No open imaging order has this accession number";
 		public const string OtherPatient = "This file is of another patient (file number {0})";
 		public const string OtherOrder = "This file names another accession number ({0})";
+		public const string NoImagingRights = "The interface employee lacks imaging rights";
+		public const string NoFileRights = "The interface employee lacks File Manager rights";
 		public static readonly IReadOnlyList<string> Open = new[] { HospitalRadStatus.Scheduled, HospitalRadStatus.Arrived, HospitalRadStatus.Scanning, HospitalRadStatus.Reporting };
 
 		/// The patient and the accession number a DICOM file names (either may be absent); nulls for anything else.
@@ -63,6 +65,10 @@ namespace CrossBuy.BL.Hospital
 			}
 			var acc = string.IsNullOrWhiteSpace(accession) ? fileAccession : accession.Trim();
 			if (acc == null) return (false, null, null, HospitalImagingInboundRules.NoAccession);
+			// the upload's own checks answer a bare "forbidden"; a device's operator needs to know WHICH right is missing
+			var access = sp.GetRequiredService<IHospitalAccessService>();
+			if (!await access.CanAsync(ctx, HospitalActions.Rad, null, ct) && !await access.CanAsync(ctx, HospitalActions.RadReport, null, ct))
+				return (false, acc, null, HospitalImagingInboundRules.NoImagingRights);
 			var db = sp.GetRequiredService<CrossDbContext>();
 			var order = await (from o in db.HospitalRadOrders.AsNoTracking()
 							   join p in db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
@@ -74,7 +80,7 @@ namespace CrossBuy.BL.Hospital
 			buffer.Position = 0;
 			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(sp);
 			var r = await images.UploadAsync(ctx, order.ID, buffer, buffer.Length, fileName, null, ctx.EmployeeId, nowUtc, ct);
-			return r.Ok ? (true, acc, r.Id, null) : (false, acc, null, r.Error);
+			return r.Ok ? (true, acc, r.Id, null) : (false, acc, null, r.Error == "forbidden" ? HospitalImagingInboundRules.NoFileRights : r.Error);
 		}
 	}
 }
