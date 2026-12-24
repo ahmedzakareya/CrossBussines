@@ -39,7 +39,9 @@ namespace CrossBuy.BL.Hospital
 							  join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
 							  where a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active && b.CompanyId == ctx.CompanyId && b.VoidedAt == null && b.BornAt >= since
 							  select new { a.ID, a.PatientId, p.Name, p.NameEn, p.PhotoPath, b.BornAt, b.GestationWeeks, b.WeightGrams }).ToListAsync(ct);
-			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); rows = rows.Where(r => r.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (r.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)).ToList(); }
+			// a restricted file: no name search finds it, and the board names it by its bed only
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); rows = rows.Where(r => !mask.Hides(r.PatientId) && (r.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (r.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase))).ToList(); }
 			var ids = rows.Select(r => r.ID).ToList();
 			var beds = await (from s in _db.HospitalBedStays.AsNoTracking() join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
 							  where s.CompanyId == ctx.CompanyId && s.EndedAt == null && ids.Contains(s.AdmissionId) select new { s.AdmissionId, b.Code }).ToListAsync(ct);
@@ -60,7 +62,7 @@ namespace CrossBuy.BL.Hospital
 				decimal? vel = last != null && weekAgo != null && weekAgo != last ? HospitalNicuRules.Velocity(weekAgo.WeightGrams!.Value, weekAgo.Day, last.WeightGrams!.Value, last.Day) : null;
 				var todayRow = mine.FirstOrDefault(d => d.Day == today);
 				int? weight = last?.WeightGrams;
-				return new HospitalNicuBaby(r.ID, r.PatientId, r.Name, r.NameEn, r.PhotoPath, beds.FirstOrDefault(b => b.AdmissionId == r.ID)?.Code, r.BornAt, r.GestationWeeks, r.WeightGrams,
+				return new HospitalNicuBaby(r.ID, r.PatientId, mask.Name(r.PatientId, r.Name), r.NameEn == null ? null : mask.NameEn(r.PatientId, r.NameEn), mask.Detail(r.PatientId, r.PhotoPath), beds.FirstOrDefault(b => b.AdmissionId == r.ID)?.Code, r.BornAt, r.GestationWeeks, r.WeightGrams,
 					dol, HospitalNicuRules.Pma(r.GestationWeeks, dol), HospitalNicuRules.CorrectedDays(r.GestationWeeks, dol), weight, HospitalNicuRules.PercentOfBirth(weight, r.WeightGrams), vel,
 					HospitalNicuRules.FeedsPerKg(todayRow?.FeedsMl, todayRow?.WeightGrams ?? weight ?? r.WeightGrams), todayRow, mine.TakeLast(7).ToList());
 			}).ToList();

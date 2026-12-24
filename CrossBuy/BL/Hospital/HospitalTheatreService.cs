@@ -293,10 +293,11 @@ namespace CrossBuy.BL.Hospital
 			var patIds = cases.Select(c => c.PatientId).Distinct().ToList();
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patIds.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
 			var team = (await TeamAsync(ctx, ct)).ToDictionary(t => t.Doctor.Id, t => t.Doctor);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the day's list: a restricted file keeps its number and its case
 			var shown = cases.Where(c => pats.ContainsKey(c.PatientId)).Select(c =>
 			{
 				var p = pats[c.PatientId];
-				return new HospitalTheatreCase(c, p.Name, p.NameEn ?? p.Name, p.Mrn, p.PhotoPath, team.GetValueOrDefault(c.SurgeonId),
+				return new HospitalTheatreCase(c, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn ?? p.Name), p.Mrn, mask.Detail(p.ID, p.PhotoPath), team.GetValueOrDefault(c.SurgeonId),
 					c.AnaesthetistId is int a ? team.GetValueOrDefault(a) : null, checks.Where(k => k.SurgeryId == c.ID).Select(k => k.Item).ToList());
 			}).ToList();
 			var live = shown.Where(c => c.Case.Status != HospitalSurgeryStatus.Cancelled).ToList();

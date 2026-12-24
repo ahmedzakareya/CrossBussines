@@ -70,11 +70,13 @@ namespace CrossBuy.BL.Hospital
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
 				var dids = rows.Where(r => r.AttendantPractitionerId != null).Select(r => r.AttendantPractitionerId!.Value).Distinct().ToList();
 				var docs = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && dids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // mother and newborn: a restricted file keeps its number
 				return (rows.Select(r =>
 				{
 					var m = pats.GetValueOrDefault(r.MotherPatientId); var n = r.NewbornPatientId is int nid ? pats.GetValueOrDefault(nid) : null;
 					var d = r.AttendantPractitionerId is int did ? docs.GetValueOrDefault(did) : null;
-					return new HospitalBirthRow(r, m?.Name ?? "", m?.NameEn, m?.Mrn ?? "", n?.Name, n?.NameEn, n?.Mrn, d?.Name, d?.NameEn);
+					return new HospitalBirthRow(r, mask.Name(r.MotherPatientId, m?.Name ?? ""), m?.NameEn == null ? null : mask.NameEn(r.MotherPatientId, m.NameEn), m?.Mrn ?? "",
+						n?.Name == null ? null : mask.Name(r.NewbornPatientId, n.Name), n?.NameEn == null ? null : mask.NameEn(r.NewbornPatientId, n.NameEn), n?.Mrn, d?.Name, d?.NameEn);
 				}).ToList(), true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalBirthRow>(), false); }

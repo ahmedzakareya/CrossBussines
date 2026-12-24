@@ -91,7 +91,10 @@ namespace CrossBuy.BL.Hospital
 
 		/// The patients in intensive care now (an open stay in an Icu room), by bed.
 		public async Task<IReadOnlyList<HospitalIcuPatient>> PatientsAsync(BusinessContext ctx, CancellationToken ct = default)
-			=> await (from s in _db.HospitalBedStays.AsNoTracking()
+		{
+			// the unit's list: a restricted file keeps its bed, number and clinical facts, not its name or face
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var list = await (from s in _db.HospitalBedStays.AsNoTracking()
 					  join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
 					  join r in _db.HospitalRooms.AsNoTracking() on s.RoomId equals r.ID
 					  join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
@@ -99,6 +102,8 @@ namespace CrossBuy.BL.Hospital
 					  where s.CompanyId == ctx.CompanyId && s.EndedAt == null && r.Kind == HospitalRoomKinds.Icu && a.Status == HospitalAdmissionStatus.Active && p.CompanyId == ctx.CompanyId
 					  orderby b.Code
 					  select new HospitalIcuPatient(a.ID, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, b.Code, p.BirthDate, p.Sex, p.BloodGroup, p.Allergies, a.Diagnosis, a.AdmittedAt)).ToListAsync(ct);
+			return list.Select(x => mask.Hides(x.PatientId) ? x with { Name = mask.Name(x.PatientId, x.Name), NameEn = mask.NameEn(x.PatientId, x.NameEn), Photo = null } : x).ToList();
+		}
 
 		public async Task<(HospitalIcuBoard Board, bool Ready)> BoardAsync(BusinessContext ctx, int? admissionId, DateTime nowUtc, CancellationToken ct = default)
 		{
