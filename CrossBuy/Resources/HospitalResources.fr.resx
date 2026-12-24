@@ -12903,4 +12903,43 @@
   <data name="mar:Resumed" xml:space="preserve">
     <value>Perfusion reprise</value>
   </data>
+  <data name="cart:Held" xml:space="preserve">
+    <value>En pause au-delà de sa durée de pose : à terminer</value>
+  </data>
+  <data name="cart:OnWard" xml:space="preserve">
+    <value>Ses poches couvrent la période</value>
+  </data>
+  <data name="cart:NoBagVolume" xml:space="preserve">
+    <value>Pas de volume de poche sur l'ordonnance</value>
+  </data>
+  <data name="cart:Infusion" xml:space="preserve">
+    <value>Perfusion continue</value>
+  </data>
+  <data name="{0} bags of {1} mL" xml:space="preserve">
+    <value>{0} poche(s) de {1} mL</value>
+  </data>
+  <data name="This bag did not come from the pharmacy and will not be charged" xml:space="preserve">
+    <value>Cette poche ne vient pas de la pharmacie et ne sera pas facturée</value>
+  </data>
+  <data name="The pharmacy's bag {0} is started and charged to the patient" xml:space="preserve">
+    <value>La poche {0} de la pharmacie est posée et facturée au patient</value>
+  </data>
+  <data name="Bag from ward stock: not charged" xml:space="preserve">
+    <value>Poche du stock du service : non facturée</value>
+  </data>
+  <data name="This infusion already has {0} bags on their way: enough for 48 hours" xml:space="preserve">
+    <value>Cette perfusion a déjà {0} poches en route : assez pour 48 heures</value>
+  </data>
+  <data name="A bag from the pharmacy is waiting for this infusion: start it from its delivery" xml:space="preserve">
+    <value>Une poche de la pharmacie attend cette perfusion : posez-la depuis sa livraison</value>
+  </data>
+  <data name="Infusion bags: whole bags only" xml:space="preserve">
+    <value>Poches de perfusion : poches entières seulement</value>
+  </data>
+  <data name="Off (the safer default): when part of a bag is needed, the cart fill sends a whole bag. On: only the whole bags the window needs." xml:space="preserve">
+    <value>Désactivé (par défaut, le plus sûr) : s'il faut une partie de poche, une poche entière est envoyée. Activé : seulement les poches entières nécessaires.</value>
+  </data>
+  <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
+    <value>Poche de la pharmacie en attente : {0}</value>
+  </data>
 </root>

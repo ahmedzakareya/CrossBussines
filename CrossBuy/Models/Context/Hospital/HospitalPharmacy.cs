@@ -57,6 +57,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-150: how many hours a continuous infusion's bag may hang, pauses included, before the nursing station warns
 		/// that it is to be changed. NULL = 24 (HospitalInfusionRules.DefaultHangHours); else 12 to 168.
 		public int? BagHangHours { get; set; }
+		/// SQL-151: how the cart fill counts a continuous infusion's bags. NULL or false (the default, the safer rule): a
+		/// part of a bag needed sends a whole bag; true: only the whole bags the fill window needs.
+		public bool? InfusionFillWholeBags { get; set; }
 	}
 
 	public class HospitalDispense

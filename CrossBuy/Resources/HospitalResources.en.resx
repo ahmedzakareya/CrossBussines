@@ -12927,4 +12927,43 @@
   <data name="mar:Resumed" xml:space="preserve">
     <value>Infusion resumed</value>
   </data>
+  <data name="cart:Held" xml:space="preserve">
+    <value>Paused past its hang time: end it</value>
+  </data>
+  <data name="cart:OnWard" xml:space="preserve">
+    <value>Its bags cover the window</value>
+  </data>
+  <data name="cart:NoBagVolume" xml:space="preserve">
+    <value>No bag volume on the order</value>
+  </data>
+  <data name="cart:Infusion" xml:space="preserve">
+    <value>Continuous infusion</value>
+  </data>
+  <data name="{0} bags of {1} mL" xml:space="preserve">
+    <value>{0} bags of {1} mL</value>
+  </data>
+  <data name="This bag did not come from the pharmacy and will not be charged" xml:space="preserve">
+    <value>This bag did not come from the pharmacy and will not be charged</value>
+  </data>
+  <data name="The pharmacy's bag {0} is started and charged to the patient" xml:space="preserve">
+    <value>The pharmacy's bag {0} is started and charged to the patient</value>
+  </data>
+  <data name="Bag from ward stock: not charged" xml:space="preserve">
+    <value>Bag from ward stock: not charged</value>
+  </data>
+  <data name="This infusion already has {0} bags on their way: enough for 48 hours" xml:space="preserve">
+    <value>This infusion already has {0} bags on their way: enough for 48 hours</value>
+  </data>
+  <data name="A bag from the pharmacy is waiting for this infusion: start it from its delivery" xml:space="preserve">
+    <value>A bag from the pharmacy is waiting for this infusion: start it from its delivery</value>
+  </data>
+  <data name="Infusion bags: whole bags only" xml:space="preserve">
+    <value>Infusion bags: whole bags only</value>
+  </data>
+  <data name="Off (the safer default): when part of a bag is needed, the cart fill sends a whole bag. On: only the whole bags the window needs." xml:space="preserve">
+    <value>Off (the safer default): when part of a bag is needed, the cart fill sends a whole bag. On: only the whole bags the window needs.</value>
+  </data>
+  <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
+    <value>Bag waiting from the pharmacy: {0}</value>
+  </data>
 </root>

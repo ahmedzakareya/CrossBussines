@@ -70,6 +70,10 @@ namespace CrossBuy.BL.Hospital
 		public const string PauseReasonRule = "Choose why the infusion is paused";
 		public const string HangHoursRange = "A bag hangs 12 to 168 hours";
 		public const string FPauseReason = "pauseReason";
+		/// SQL-151: the start of a bag that did not come from the pharmacy (an emergency bag from ward stock) - allowed,
+		/// never charged, and never silent: the MAR start keeps this code as its reason, and the station marks the line.
+		public const string NotFromPharmacy = "NotFromPharmacy";
+		public const string StartFromItsDelivery = "A bag from the pharmacy is waiting for this infusion: start it from its delivery";
 		public const int DefaultHangHours = 24, MinHangHours = 12, MaxHangHours = 168;
 		// the fields of the end window
 		public const string FEndReason = "endReason", FEndAt = "endAt", FEndVolume = "volumeMl";

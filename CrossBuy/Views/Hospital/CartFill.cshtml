@@ -20,7 +20,7 @@
     bool canFill = ViewBag.CanPharmacy == true && Model != null;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Q(decimal v) => v.ToString("0.##", inv);
-    string StateTone(string s) => s == HospitalCartLineState.Fill ? "primary" : s == HospitalCartLineState.Short ? "danger" : s == HospitalCartLineState.Cabinet ? "info" : "secondary";
+    string StateTone(string s) => s == HospitalCartLineState.Fill ? "primary" : s is HospitalCartLineState.Short or HospitalCartLineState.Held or HospitalCartLineState.NoBagVolume ? "danger" : s == HospitalCartLineState.Cabinet ? "info" : "secondary";
     var fill = Model?.Lines.Where(l => l.State == HospitalCartLineState.Fill).ToList() ?? new();
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -107,9 +107,12 @@
                                                         <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi dir="auto">@(l.DrugShown ?? l.Drug)</bdi>@if (l.Controlled) {<span class="badge badge-light-dark fs-9 fw-bold ms-1">@T["Controlled"]</span>}</span>
                                                             @if (l.DrugShown != null) {<span class="text-muted fs-8"><bdi>@l.Drug</bdi></span>}</div></div></td>
                                                     <td><span class="text-gray-800 fw-semibold fs-7" dir="auto">@l.Dose</span><span class="text-muted fs-8 d-block">@T["route:" + l.Route]</span></td>
-                                                    <td>@if (l.AsNeeded) {<span class="badge badge-light-info fs-8 fw-bold">@T["As needed"]</span>}
+                                                    <td>@if (l.BagMl != null || l.State == HospitalCartLineState.NoBagVolume) {<span class="badge badge-light-primary fs-8 fw-bold">@T["cart:Infusion"]</span>}
+                                                        else if (l.AsNeeded) {<span class="badge badge-light-info fs-8 fw-bold">@T["As needed"]</span>}
                                                         else if (l.Hours != null) {<div class="d-flex flex-wrap gap-1">@foreach (var h in l.Hours.Split(',')) {<span class="badge badge-light fs-8 fw-bold hp-num">@h:00</span>}</div>}</td>
                                                     <td class="text-end text-nowrap"><span class="text-gray-900 fw-bold hp-num">@l.Doses × @Q(l.UnitsPerDose) = @Q(l.Units)</span>
+                                                        @* SQL-151: a continuous infusion's line counts bags, one delivery each *@
+                                                        @if (l.BagMl is decimal bml) {<span class="text-muted fs-8 d-block" data-bags="@l.Bags">@T["{0} bags of {1} mL", l.Bags, Q(bml)]</span>}
                                                         @if (!l.UnitsExact && l.ItemId != null) {<span class="badge badge-light-danger fs-9 fw-bold d-block mt-1" title="@T["The written dose could not be matched to the item's strength: one unit a dose is assumed."]" data-bs-toggle="tooltip">@T["Check the dose"]</span>}</td>
                                                     <td class="pe-4"><span class="badge badge-light-@tone fs-7 fw-bold">@T["cart:" + l.State]</span></td>
                                                 </tr>
@@ -132,7 +135,7 @@
                             @if (!Model.HasCabinet) {<div class="text-muted fs-8 mb-4">@T["This ward keeps no cabinet: every medicine comes from the pharmacy."]</div>}
                             @if (canFill && fill.Count > 0)
                             {
-                                <button type="button" class="btn btn-primary w-100" data-fill="@Model.WardId" data-window="@window" data-ask="@string.Format(T["Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store."].Value, DisplayName.Of(Model.WardName, Model.WardNameEn), fill.Count)"><i class="ki-outline ki-delivery fs-4"></i>@T["Fill the cart"]</button>
+                                <button type="button" class="btn btn-primary w-100" data-fill="@Model.WardId" data-window="@window" data-ask="@string.Format(T["Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store."].Value, DisplayName.Of(Model.WardName, Model.WardNameEn), fill.Sum(l => l.Bags > 0 && l.BagMl != null ? l.Bags : 1))"><i class="ki-outline ki-delivery fs-4"></i>@T["Fill the cart"]</button>
                             }
                             @if (Model.LastFill is { } lf)
                             {

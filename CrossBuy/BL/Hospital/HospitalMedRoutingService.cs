@@ -153,8 +153,12 @@ namespace CrossBuy.BL.Hospital
 			string via = input.Via ?? HospitalMedRoutingRules.SuggestedVia(input.Priority, o.Controlled);
 			var refusal = HospitalMedRoutingRules.CreateRefusal(input.Priority, via, o.Controlled, input.Quantity, o.ItemId != null);
 			if (refusal != null) return HospitalResult.Fail(refusal);
-			if (await Deliveries(ctx).AnyAsync(d => d.MedOrderId == o.ID && d.CancelledAt == null && d.Stage < HospitalMedStage.Administered, ct))
-				return HospitalResult.Fail("This order already has a delivery on its way");
+			// SQL-151: a dose order has one delivery on its way; a continuous infusion one per BAG (each start takes one and
+			// charges one), up to the bags 48 hours need - repeated fills or requests cannot pile them up
+			int open = await Deliveries(ctx).CountAsync(d => d.MedOrderId == o.ID && d.CancelledAt == null && d.Stage < HospitalMedStage.Administered, ct);
+			if (!HospitalInfusionRules.IsContinuous(o) && open > 0) return HospitalResult.Fail("This order already has a delivery on its way");
+			if (HospitalInfusionRules.IsContinuous(o) && open >= HospitalCartFillRules.MaxOpenBags(o, await new HospitalNursingService(_db, _access).BagHangHoursAsync(ctx, ct)))
+				return HospitalResult.Fail(HospitalCartFillRules.TooManyBags, open);
 			var nos = await Deliveries(ctx).Select(d => d.DeliveryNo).ToListAsync(ct);
 			var d = new HospitalMedDelivery
 			{
@@ -258,7 +262,7 @@ namespace CrossBuy.BL.Hospital
 				if (due == null) return HospitalResult.Fail("No dose of this order is due now");
 			}
 			// the wristband, the pack or the reason go with the dose: the MAR's bedside rule (H205) checks the patient and the medicine
-			var mar = await new HospitalNursingService(_db, _access).RecordAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride, input.LateReason), employeeId, nowUtc, ct);
+			var mar = await new HospitalNursingService(_db, _access).RecordCoreAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride, input.LateReason), employeeId, nowUtc, ct);
 			if (!mar.Ok) return mar;
 			row.MarEntryId = mar.Id;
 			if (o.ItemId is int itemId && row.Quantity > 0)

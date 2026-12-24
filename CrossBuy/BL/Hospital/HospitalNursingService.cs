@@ -2,6 +2,7 @@ using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -107,7 +108,10 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalMarDose(DateTime DueAt, int Hour, string State, HospitalMarEntry? Entry);
 
-	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven, HospitalInfusionNow? Infusion = null);
+	/// SQL-151: WaitingBag, the number of the oldest bag of a continuous infusion received on the ward and not yet started
+	/// (a Start takes it, and charges it); StartNotCharged, the running bag was started from ward stock, not the pharmacy.
+	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven, HospitalInfusionNow? Infusion = null,
+		string? WaitingBag = null, bool StartNotCharged = false);
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
@@ -124,8 +128,11 @@ namespace CrossBuy.BL.Hospital
 	{
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
+		private readonly IServiceProvider? _services;
 
-		public HospitalNursingService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		/// The services build the delivery path a continuous infusion's Start goes through when a bag from the pharmacy
+		/// waits (SQL-151). Without them that Start is refused, never recorded uncharged.
+		public HospitalNursingService(CrossDbContext db, IHospitalAccessService access, IServiceProvider? services = null) { _db = db; _access = access; _services = services; }
 
 		public const string ConcurrentChange = HospitalInsuranceService.ConcurrentChange;
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
@@ -202,18 +209,13 @@ namespace CrossBuy.BL.Hospital
 			var tasks = await Tasks(ctx).AsNoTracking().Where(t => admissions.Contains(t.AdmissionId) && (t.DoneAt == null || t.DoneAt >= dayStartUtc)).OrderBy(t => t.DueAt).ToListAsync(ct);
 			// SQL-148: each continuous infusion's last start, whenever it was (a bag started yesterday may still run)
 			var contIds = orders.Where(HospitalInfusionRules.IsContinuous).Select(o => o.ID).ToList();
-			var starts = contIds.Count == 0 ? new Dictionary<int, DateTime>() : await Mar(ctx).AsNoTracking().Where(m => contIds.Contains(m.OrderId) && m.DueAt == null && m.Status == HospitalMarStatus.Given)
-				.GroupBy(m => m.OrderId).Select(g => new { g.Key, At = g.Max(m => m.RecordedAt) }).ToDictionaryAsync(x => x.Key, x => x.At, ct);
-			// SQL-149: each one's last recorded end (one row per bag ended, so few)
-			var ends = contIds.Count == 0 ? new Dictionary<int, HospitalInfusionEnd>() : (await Mar(ctx).AsNoTracking()
-					.Where(m => contIds.Contains(m.OrderId) && m.Status == HospitalMarStatus.Ended && m.EndAt != null)
-					.Select(m => new { m.OrderId, m.EndAt, m.Reason, m.VolumeMl }).ToListAsync(ct))
-				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.EndAt).Select(m => new HospitalInfusionEnd(m.EndAt!.Value, m.Reason ?? "", m.VolumeMl)).First());
-			// SQL-150: their pauses and resumes (each bag's own are picked by its start), and the hours a bag may hang
-			var pauses = contIds.Count == 0 ? new Dictionary<int, List<HospitalInfusionPause>>() : (await Mar(ctx).AsNoTracking()
-					.Where(m => contIds.Contains(m.OrderId) && (m.Status == HospitalMarStatus.Paused || m.Status == HospitalMarStatus.Resumed))
-					.Select(m => new { m.OrderId, m.RecordedAt, m.Status, m.Reason }).ToListAsync(ct))
-				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.Select(m => new HospitalInfusionPause(m.RecordedAt, m.Status == HospitalMarStatus.Paused, m.Reason)).ToList());
+			// SQL-149/150: each one's last recorded end, and its pauses and resumes (each bag's own are picked by its start)
+			var (starts, ends, pauses) = await InfusionHistoryAsync(ctx, contIds, ct);
+			// SQL-151: the oldest bag from the pharmacy received on the ward and not yet started, per infusion
+			var waiting = contIds.Count == 0 ? new Dictionary<int, string>() : (await _db.Set<HospitalMedDelivery>().AsNoTracking()
+					.Where(d => d.CompanyId == ctx.CompanyId && contIds.Contains(d.MedOrderId) && d.CancelledAt == null && d.Stage == HospitalMedStage.Received)
+					.Select(d => new { d.MedOrderId, d.ReceivedAt, d.ID, d.DeliveryNo }).ToListAsync(ct))
+				.GroupBy(d => d.MedOrderId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.ReceivedAt).ThenBy(d => d.ID).First().DeliveryNo);
 			int hangHours = contIds.Count == 0 ? HospitalInfusionRules.DefaultHangHours : await BagHangHoursAsync(ctx, ct);
 
 			// SQL-131: each patient's structured handover - the one this shift writes, and the one it takes over
@@ -241,7 +243,8 @@ namespace CrossBuy.BL.Hospital
 						return new HospitalMarDose(t, hour, state, entry);
 					}).ToList();
 					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && HospitalMarStatus.All.Contains(m.Status)).OrderBy(m => m.RecordedAt).ToList(),
-						HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null);
+						HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st.At : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null,
+						waiting.GetValueOrDefault(o.ID), starts.TryGetValue(o.ID, out var st2) && st2.Reason == HospitalInfusionRules.NotFromPharmacy);
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
@@ -341,8 +344,42 @@ namespace CrossBuy.BL.Hospital
 			return n == 1 ? HospitalResult.Success(orderId) : HospitalResult.Fail("This order is already stopped");
 		}
 
-		/// Records what happened to one dose. A scheduled dose must be one of the order's own doses; only one answer lands.
+		/// Records what happened to one dose - the station's door. SQL-151: the Start of a continuous infusion takes the oldest
+		/// bag the pharmacy sent and the ward received: it goes through that delivery's Administered step, so the bag is
+		/// started and charged once, by the delivery path. With no such bag the Start stands (an emergency bag from ward
+		/// stock) but is never silent: the MAR start keeps NotFromPharmacy, the confirm and the line say it is not charged.
+		/// The delivery path itself records through RecordCoreAsync, the other door (HospitalInfusionFillTests pins both).
 		public async Task<HospitalResult> RecordAsync(BusinessContext ctx, HospitalMarInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (input.DueAt == null && input.Status == HospitalMarStatus.Given)
+			{
+				if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
+				var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct);
+				if (o != null && HospitalInfusionRules.IsContinuous(o))
+				{
+					var bag = await _db.Set<HospitalMedDelivery>().AsNoTracking()
+						.Where(d => d.CompanyId == ctx.CompanyId && d.MedOrderId == o.ID && d.CancelledAt == null && d.Stage == HospitalMedStage.Received)
+						.OrderBy(d => d.ReceivedAt).ThenBy(d => d.ID).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
+					if (bag is int id)
+					{
+						if (_services == null) return HospitalResult.Fail(HospitalInfusionRules.StartFromItsDelivery);
+						var done = await ActivatorUtilities.CreateInstance<HospitalMedRoutingService>(_services).StepAsync(ctx, id, new HospitalMedStepInput
+						{
+							Stage = HospitalMedStage.Administered, WitnessEmployeeId = input.WitnessEmployeeId, Wristband = input.Wristband, Pack = input.Pack,
+							ScanOverride = input.ScanOverride,
+						}, employeeId, null, nowUtc, ct);
+						if (!done.Ok) return done;
+						var mar = await _db.Set<HospitalMedDelivery>().AsNoTracking().Where(d => d.ID == id).Select(d => d.MarEntryId).FirstOrDefaultAsync(ct);
+						return HospitalResult.Success(mar ?? id);
+					}
+					input.Reason = HospitalInfusionRules.NotFromPharmacy;
+				}
+			}
+			return await RecordCoreAsync(ctx, input, employeeId, nowUtc, ct);
+		}
+
+		/// The MAR entry itself. A scheduled dose must be one of the order's own doses; only one answer lands.
+		internal async Task<HospitalResult> RecordCoreAsync(BusinessContext ctx, HospitalMarInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
 			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct);
@@ -413,6 +450,34 @@ namespace CrossBuy.BL.Hospital
 				catch (DbUpdateException) { _db.Entry(scan).State = EntityState.Detached; }
 			}
 			return HospitalResult.Success(m.ID);
+		}
+
+		/// SQL-148/149/150: the infusions' last starts (with the start's reason: SQL-151 NotFromPharmacy), last recorded ends,
+		/// and pauses and resumes - the board's and the cart fill's one reading.
+		private async Task<(Dictionary<int, (DateTime At, string? Reason)> Starts, Dictionary<int, HospitalInfusionEnd> Ends, Dictionary<int, List<HospitalInfusionPause>> Pauses)> InfusionHistoryAsync(
+			BusinessContext ctx, List<int> contIds, CancellationToken ct)
+		{
+			if (contIds.Count == 0) return (new(), new(), new());
+			var starts = (await Mar(ctx).AsNoTracking().Where(m => contIds.Contains(m.OrderId) && m.DueAt == null && m.Status == HospitalMarStatus.Given)
+					.Select(m => new { m.OrderId, m.RecordedAt, m.Reason }).ToListAsync(ct))
+				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.RecordedAt).Select(m => (m.RecordedAt, m.Reason)).First());
+			var ends = (await Mar(ctx).AsNoTracking()
+					.Where(m => contIds.Contains(m.OrderId) && m.Status == HospitalMarStatus.Ended && m.EndAt != null)
+					.Select(m => new { m.OrderId, m.EndAt, m.Reason, m.VolumeMl }).ToListAsync(ct))
+				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.EndAt).Select(m => new HospitalInfusionEnd(m.EndAt!.Value, m.Reason ?? "", m.VolumeMl)).First());
+			var pauses = (await Mar(ctx).AsNoTracking()
+					.Where(m => contIds.Contains(m.OrderId) && (m.Status == HospitalMarStatus.Paused || m.Status == HospitalMarStatus.Resumed))
+					.Select(m => new { m.OrderId, m.RecordedAt, m.Status, m.Reason }).ToListAsync(ct))
+				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.Select(m => new HospitalInfusionPause(m.RecordedAt, m.Status == HospitalMarStatus.Paused, m.Reason)).ToList());
+			return (starts, ends, pauses);
+		}
+
+		/// SQL-151: where each continuous infusion among these orders stands now (the cart fill counts its bags from it).
+		public async Task<Dictionary<int, HospitalInfusionNow>> InfusionsNowAsync(BusinessContext ctx, IReadOnlyCollection<HospitalMedOrder> orders, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var cont = orders.Where(HospitalInfusionRules.IsContinuous).ToList();
+			var (starts, ends, pauses) = await InfusionHistoryAsync(ctx, cont.Select(o => o.ID).ToList(), ct);
+			return cont.ToDictionary(o => o.ID, o => HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st.At : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)));
 		}
 
 		/// SQL-148/149/150: a continuous infusion's last start, its last recorded end, and the current bag's pauses and resumes.

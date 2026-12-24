@@ -21,7 +21,9 @@ namespace CrossBuy.Controllers
 			/// SQL-135: whether a late dose needs its reason, and after how many minutes.
 			public bool? LateReasonOn { get; set; } public int? LateReasonMinutes { get; set; }
 			/// SQL-150: the hours a continuous infusion's bag may hang before the nursing station warns.
-			public int? BagHangHours { get; set; } }
+			public int? BagHangHours { get; set; }
+			/// SQL-151: the cart fill sends only the whole bags of a continuous infusion the window needs (off = round up).
+			public bool? InfusionFillWholeBags { get; set; } }
 
 		[HttpGet("Pharmacy")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -87,7 +89,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours));
+			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours, input?.InfusionFillWholeBags));
 		}
 	}
 }

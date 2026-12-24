@@ -13076,4 +13076,43 @@
   <data name="mar:Resumed" xml:space="preserve">
     <value>استُؤنف التسريب</value>
   </data>
+  <data name="cart:Held" xml:space="preserve">
+    <value>متوقف أكثر من مدة تعليق الكيس: يُنهى</value>
+  </data>
+  <data name="cart:OnWard" xml:space="preserve">
+    <value>أكياسه تكفي هذه الفترة</value>
+  </data>
+  <data name="cart:NoBagVolume" xml:space="preserve">
+    <value>لا حجم للكيس في الأمر</value>
+  </data>
+  <data name="cart:Infusion" xml:space="preserve">
+    <value>تسريب مستمر</value>
+  </data>
+  <data name="{0} bags of {1} mL" xml:space="preserve">
+    <value>عدد الأكياس: {0} · حجم الكيس {1} مل</value>
+  </data>
+  <data name="This bag did not come from the pharmacy and will not be charged" xml:space="preserve">
+    <value>هذا الكيس لم يُصرف من الصيدلية ولن يُحتسب</value>
+  </data>
+  <data name="The pharmacy's bag {0} is started and charged to the patient" xml:space="preserve">
+    <value>يُبدأ كيس الصيدلية {0} ويُحتسب على المريض</value>
+  </data>
+  <data name="Bag from ward stock: not charged" xml:space="preserve">
+    <value>كيس من مخزون القسم: لم يُحتسب</value>
+  </data>
+  <data name="This infusion already has {0} bags on their way: enough for 48 hours" xml:space="preserve">
+    <value>عدد أكياس هذا التسريب في الطريق: {0}، وهي تكفي 48 ساعة</value>
+  </data>
+  <data name="A bag from the pharmacy is waiting for this infusion: start it from its delivery" xml:space="preserve">
+    <value>كيس من الصيدلية ينتظر هذا التسريب: ابدأه من طلب الصرف الخاص به</value>
+  </data>
+  <data name="Infusion bags: whole bags only" xml:space="preserve">
+    <value>أكياس التسريب: الأكياس الكاملة فقط</value>
+  </data>
+  <data name="Off (the safer default): when part of a bag is needed, the cart fill sends a whole bag. On: only the whole bags the window needs." xml:space="preserve">
+    <value>عند الإيقاف (الافتراضي والأسلم): إذا احتاجت الفترة جزءًا من كيس صُرف كيس كامل. عند التشغيل: تُصرف الأكياس الكاملة التي تحتاجها الفترة فقط.</value>
+  </data>
+  <data name="Bag waiting from the pharmacy: {0}" xml:space="preserve">
+    <value>كيس من الصيدلية ينتظر البدء: {0}</value>
+  </data>
 </root>

@@ -1,0 +1,131 @@
+using System.Reflection;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Hospital;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	/// SQL-151: the pharmacy's cart fill supplies a continuous infusion in bags - its rate over the window, less the running
+	/// bag and the bags already sent, over what one bag gives before it is changed; rounded up unless the pharmacy chose
+	/// whole bags; nothing for a bag paused past its hang time or past the doctor's stop; a red line with no bag volume.
+	/// And the two doors of the MAR: the station's Start takes a waiting pharmacy bag through the delivery path, which
+	/// itself records through the core - never the other way round.
+	public class HospitalInfusionFillTests
+	{
+		static readonly DateTime T0 = new(2026, 12, 25, 8, 0, 0, DateTimeKind.Utc);
+		static readonly DateTime T24 = T0.AddHours(24);
+		static HospitalMedOrder Iv(decimal? bag = 1000m, decimal mlh = 100m, decimal? conc = null, DateTime? stop = null) =>
+			new() { ID = 7, Route = HospitalMedRoute.Intravenous, RateValue = mlh, RateUnit = HospitalIvRateUnit.MlH, RateMlH = mlh, VtbiMl = bag, ConcVolumeMl = conc, Status = HospitalMedOrderStatus.Active, StoppedAt = stop };
+		static readonly HospitalInfusionNow NotStarted = new(HospitalInfusionState.NotStarted, null, null);
+
+		static HospitalInfusionBags Bags(HospitalMedOrder o, HospitalInfusionNow now, int waiting = 0, int hang = 24, bool whole = false, DateTime? nowUtc = null) =>
+			HospitalCartFillRules.InfusionBags(o, now, T0, T24, nowUtc ?? T0, waiting, hang, whole);
+
+		[Fact]
+		public void A_day_at_its_rate_is_rounded_up_to_bags_unless_the_pharmacy_chose_whole_bags()
+		{
+			var b = Bags(Iv(), NotStarted);                       // 2400 mL over 1000 mL bags
+			Assert.Equal((3, 1000m, HospitalCartLineState.Fill), (b.Bags, b.BagMl, b.State));
+			Assert.Equal(2, Bags(Iv(), NotStarted, whole: true).Bags);
+			Assert.Equal(3, Bags(Iv(bag: 800m), NotStarted, whole: true).Bags);   // exactly three bags: the same either way
+		}
+
+		[Fact]
+		public void The_running_bag_covers_the_window_until_it_ends()
+		{
+			var running = new HospitalInfusionNow(HospitalInfusionState.Running, T0.AddHours(-2), T0.AddHours(8));   // 1000 mL at 100 mL/h
+			Assert.Equal(2, Bags(Iv(), running).Bags);            // 16 h left: 1600 mL
+			Assert.Equal(1, Bags(Iv(), running, whole: true).Bags);
+		}
+
+		[Fact]
+		public void Bags_already_sent_and_not_started_are_taken_off()
+		{
+			Assert.Equal(1, Bags(Iv(), NotStarted, waiting: 2).Bags);
+			var b = Bags(Iv(), NotStarted, waiting: 3);
+			Assert.Equal((0, HospitalCartLineState.OnWard), (b.Bags, b.State));
+		}
+
+		[Fact]
+		public void A_bag_gives_only_what_runs_in_its_hang_time()
+		{
+			// 100 mL at 2 mL/h would run 50 h; changed at 12 h it gives 24 mL: the day needs two bags, not one
+			Assert.Equal(2, Bags(Iv(bag: 100m, mlh: 2m), NotStarted, hang: 12).Bags);
+			Assert.Equal(1, Bags(Iv(bag: 100m, mlh: 2m), NotStarted, hang: 48).Bags);
+			Assert.Equal(24m, HospitalCartFillRules.UsefulMl(100m, 2m, 12));
+		}
+
+		[Fact]
+		public void A_bag_paused_past_its_hang_time_gets_nothing_a_short_pause_still_counts()
+		{
+			var longPause = new HospitalInfusionNow(HospitalInfusionState.Paused, T0.AddHours(-25), null, PausedAt: T0.AddHours(-23));
+			var held = Bags(Iv(), longPause);
+			Assert.Equal((0, HospitalCartLineState.Held), (held.Bags, held.State));
+			var shortPause = new HospitalInfusionNow(HospitalInfusionState.Paused, T0.AddHours(-2), null, PausedAt: T0.AddHours(-1));
+			Assert.Equal(1, Bags(Iv(), shortPause).Bags);         // changed at its hang time, 22 h in: 200 mL more
+		}
+
+		[Fact]
+		public void Nothing_past_the_doctors_stop()
+		{
+			Assert.Equal(1, Bags(Iv(stop: T0.AddHours(6)), NotStarted).Bags);
+			var b = Bags(Iv(stop: T0.AddHours(-1)), NotStarted);
+			Assert.Equal((0, HospitalCartLineState.NoDose), (b.Bags, b.State));
+		}
+
+		[Fact]
+		public void No_bag_volume_is_said_in_red_never_a_silent_zero()
+		{
+			var b = Bags(Iv(bag: null), NotStarted);
+			Assert.Equal((0, (decimal?)null, HospitalCartLineState.NoBagVolume), (b.Bags, b.BagMl, b.State));
+			Assert.Equal(50m, Bags(Iv(bag: null, conc: 50m), NotStarted).BagMl);   // the bag the drug is mixed in
+		}
+
+		[Fact]
+		public void The_bags_on_their_way_are_capped_at_two_days()
+		{
+			Assert.Equal(5, HospitalCartFillRules.MaxOpenBags(Iv(), 24));                       // 4800 mL over 1000 mL bags
+			Assert.Equal(4, HospitalCartFillRules.MaxOpenBags(Iv(bag: 100m, mlh: 2m), 12));      // 96 mL over 24 mL useful
+			Assert.Equal(1, HospitalCartFillRules.MaxOpenBags(Iv(bag: null), 24));
+		}
+
+		[Fact]
+		public void A_drug_bag_takes_the_drug_mixed_in_it_a_fluid_bag_its_written_content()
+		{
+			var drug = new HospitalMedOrder { Dose = "2 mg", RateMlH = 2m, VtbiMl = 48m, ConcAmount = 50m, ConcUnit = "mg", ConcVolumeMl = 50m };
+			Assert.Equal((10m, true), HospitalCartFillRules.UnitsPerBag(drug, 5m, "mg"));       // 50 mg in the syringe: ten 5 mg ampoules, not the hourly 2 mg
+			Assert.Equal((1m, true), HospitalCartFillRules.UnitsPerBag(new HospitalMedOrder { Dose = "1000 mL", RateMlH = 125m, VtbiMl = 1000m }, 1000m, "mL"));     // 1000 mL of saline: one bag
+			Assert.Equal((1m, true), HospitalCartFillRules.UnitsPerBag(new HospitalMedOrder { Dose = "1 g", RateMlH = 200m, VtbiMl = 100m }, 1m, "g"));
+		}
+
+		static List<MethodBase> Calls(Type t)
+		{
+			var found = new List<MethodBase>();
+			foreach (var type in new[] { t }.Concat(t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)))
+				foreach (var m in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+				{
+					var il = m.GetMethodBody()?.GetILAsByteArray();
+					if (il == null) continue;
+					for (int i = 0; i + 4 < il.Length; i++)
+					{
+						if (il[i] != 0x28 && il[i] != 0x6F) continue;   // call, callvirt
+						try { if (type.Module.ResolveMethod(BitConverter.ToInt32(il, i + 1)) is MethodBase mb && mb.DeclaringType == typeof(HospitalNursingService)) found.Add(mb); }
+						catch (ArgumentException) { }
+						catch (BadImageFormatException) { }
+					}
+				}
+			return found;
+		}
+
+		[Fact]
+		public void The_delivery_path_records_through_the_core_and_the_station_through_the_door()
+		{
+			var routing = Calls(typeof(HospitalMedRoutingService)).Select(m => m.Name).ToList();
+			Assert.Contains("RecordCoreAsync", routing);
+			Assert.DoesNotContain("RecordAsync", routing);     // else a Start would look for a bag inside its own delivery
+			var station = Calls(typeof(CrossBuy.Controllers.HospitalController)).Select(m => m.Name).ToList();
+			Assert.Contains("RecordAsync", station);
+			Assert.DoesNotContain("RecordCoreAsync", station); // else a waiting pharmacy bag would be bypassed, uncharged
+		}
+	}
+}

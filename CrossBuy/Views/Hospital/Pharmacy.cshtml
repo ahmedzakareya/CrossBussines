@@ -615,6 +615,14 @@
                 <div class="form-text">@T["Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed."]</div>
                 <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="bagHangHours"></div>
             </div>
+            @* SQL-151: how the cart fill counts a continuous infusion's bags - round up unless the pharmacy chose whole bags *@
+            <div class="mb-8">
+                <label class="form-check form-switch form-check-custom form-check-solid align-items-start">
+                    <input class="form-check-input mt-1" type="checkbox" data-k="infusionFillWholeBags" @(settings.InfusionFillWholeBags == true ? "checked" : "") />
+                    <span class="form-check-label"><span class="fs-6 fw-semibold text-gray-800 d-block">@T["Infusion bags: whole bags only"]</span>
+                        <span class="text-muted fs-7">@T["Off (the safer default): when part of a bag is needed, the cart fill sends a whole bag. On: only the whole bags the window needs."]</span></span>
+                </label>
+            </div>
             <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-save-settings data-confirm="@T["Save the pharmacy settings?"]">@T["Save"]</button></div>
         </div>
     </div></div></div>
@@ -802,7 +810,7 @@
                     post(base + '/Settings', { warehouseId: w ? +w : null, nearExpiryDays: +m.querySelector('[data-k="nearExpiryDays"]').value || 60, quarantineWarehouseId: qw ? +qw : null,
                         verbalOrders: m.querySelector('[data-k="verbalOrders"]').checked, verbalSignHours: Number(m.querySelector('[data-k="verbalSignHours"]').value || 0),
                         lateReasonOn: m.querySelector('[data-k="lateReasonOn"]').checked, lateReasonMinutes: Number(m.querySelector('[data-k="lateReasonMinutes"]').value || 0),
-                        bagHangHours: Number(m.querySelector('[data-k="bagHangHours"]').value || 0) }).then(function (r) {
+                        bagHangHours: Number(m.querySelector('[data-k="bagHangHours"]').value || 0), infusionFillWholeBags: m.querySelector('[data-k="infusionFillWholeBags"]').checked }).then(function (r) {
                         t.disabled = false;
                         if (!r.ok && r.key === @Json.Serialize(HospitalInfusionRules.HangHoursRange)) { bErr.textContent = r.error; bErr.classList.remove('d-none'); return; }
                         if (!r.ok && r.key === 'A late dose needs its reason after 15 to 1440 minutes') { lErr.textContent = r.error; lErr.classList.remove('d-none'); return; }
