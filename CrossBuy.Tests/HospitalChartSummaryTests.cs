@@ -123,6 +123,24 @@ namespace CrossBuy.Tests
 			Assert.Null(HospitalChartSummaryRules.Score(new HospitalObservation { Scale = HospitalEwsScale.Meows }));
 		}
 
+		// ---- the paper: in section order, a heading per section, red only for what the record marked ----
+
+		[Fact]
+		public void The_paper_bands_on_the_section_title_sorts_on_a_shown_line_number_and_reds_only_the_alert()
+		{
+			var layout = HospitalDeskLayouts.ChartSummary();
+			Assert.Equal("SectionTitle", layout.Band(CrossBuy.BL.Reporting.ReportBandKind.GroupHeader)!.GroupFieldKey);
+			var fields = HospitalDocumentDatasets.ChartSummary().Fields.ToDictionary(f => f.Key);
+			Assert.True(fields["LineNo"].VisibleByDefault);        // the sort key is fetched
+			Assert.True(fields["SectionTitle"].VisibleByDefault);  // and the band key
+			var els = layout.Bands.SelectMany(b => b.Elements).Where(e => e.FieldKey != null).ToDictionary(e => e.FieldKey!);
+			Assert.NotEqual(els["AlertText"].Style.Color, els["FlagText"].Style.Color);
+			// a flag the record did not mark is a plain word; one it marked is the alert
+			var plain = HospitalChartSummaryText.Line(new HospitalChartLine(HospitalChartSection.Medications, "x", Kind: "Outpatient"), true);
+			Assert.False(plain.Abnormal);
+			Assert.Contains("[\"AlertText\"] = abnormal ? flag : null", Src("CrossBuy/BL/Reporting/HospitalChartSummarySource.cs"));
+		}
+
 		// ---- the gate: the page and the paper open the file the way the file opens ---------------
 
 		private static string Src(string p)

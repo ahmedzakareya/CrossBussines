@@ -594,6 +594,7 @@ namespace CrossBuy.BL.Reporting
                 F("Code", "الرمز", "Code", width: 26, visible: true),
                 F("Value", "القيمة", "Value", width: 70, visible: true),
                 F("FlagText", "العلامة", "Flag", width: 22, visible: true),
+                F("AlertText", "تنبيه", "Alert", width: 22, visible: true),   // the flag of a line the record marked
                 F("Abnormal", "غير طبيعي", "Abnormal", width: 12),
                 F("When", "التاريخ", "When", ReportFieldType.DateTime, visible: true),
                 F("Until", "حتى", "Until", ReportFieldType.DateTime),
@@ -602,7 +603,7 @@ namespace CrossBuy.BL.Reporting
             {
                 F("BloodGroup", "الفصيلة", "Blood group", width: 14),
             },
-            Params("PatientId", "رقم المريض الداخلي", "Patient id")), "DocumentDate", "PatientName", "PatientMrn");
+            Params("PatientId", "رقم المريض الداخلي", "Patient id")), "DocumentDate", "PatientName", "PatientMrn", "LineNo");   // LineNo shown: the sort key must be fetched
 
         /// H206: the specimen tube's label — the accession number (its QR is what the bedside scan reads), the patient, the
         /// test, the specimen and its section, the priority, and when it was ordered and collected.
@@ -762,7 +763,7 @@ namespace CrossBuy.BL.Reporting
                 F("CaseNo", "رقم الحالة", "Case no.", width: 30),
                 F("Specimen", "العينة", "Specimen", width: 60),
             },
-            Params("PathCaseId", "رقم الحالة الداخلي", "Case id")), "PatientName", "PatientMrn");
+            Params("PathCaseId", "رقم الحالة الداخلي", "Case id")), "PatientName", "PatientMrn", "LineNo");   // LineNo shown: the sort key must be fetched
 
         public static ReportDatasetDefinition CreditNote() => Show(Doc(HospitalDocumentDatasetCodes.CreditNote,
             "إشعار دائن", "Credit note",

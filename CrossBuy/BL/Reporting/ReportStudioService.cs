@@ -767,11 +767,10 @@ namespace CrossBuy.BL.Reporting
             // every row, and the shaper's filter compared against a missing value and matched nothing. No error,
             // no warning — just an empty report that looked like an answer.
             //
-            // The platform already solves exactly this for groupings: ReportEngine.ResolveRequestedColumns adds
-            // the grouping fields to the fetch set for the same reason. This extends that rule to filters and
-            // sorts rather than inventing a new one, and it is done HERE rather than in the engine because the
-            // engine's behaviour is correct for every report whose columns an author fixed — Studio is the only
-            // surface where the display set and the predicate set are chosen independently.
+            // The platform already solves this for groupings, sorts and a designed layout's group bands:
+            // ReportRequestedColumns.Resolve adds them to the FETCH set (not the display set). Filters are added
+            // HERE rather than in the engine because Studio is the only surface where the display set and the
+            // predicate set are chosen independently, and a filtered field is shown on purpose (below).
             //
             // The consequence is deliberate and visible: a field you filter on appears as a column. That is a
             // far better outcome than a silently empty page, and it shows the user what the filter acted on.

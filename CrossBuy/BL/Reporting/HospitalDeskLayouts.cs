@@ -311,7 +311,7 @@ namespace CrossBuy.BL.Reporting
 			pageHead.Elements.AddRange(head);
 
 			double hs = Need(10);
-			var group = new ReportBand { Kind = ReportBandKind.GroupHeader, GroupFieldKey = "Section", HeightMm = hs + 2 };
+			var group = new ReportBand { Kind = ReportBandKind.GroupHeader, GroupFieldKey = "SectionTitle", HeightMm = hs + 2 };
 			group.Elements.Add(Box(0, 1, W, hs, Rule, "#F1F4F9"));
 			group.Elements.Add(Field("SectionTitle", 1, 1, W - 2, hs, S(10, true, Brand)));
 
@@ -319,10 +319,11 @@ namespace CrossBuy.BL.Reporting
 			var detail = new ReportBand { Kind = ReportBandKind.Detail, HeightMm = hd + 0.6 };
 			detail.Elements.AddRange(new[]
 			{
-				Field("Item", 1, 0, 61, hd, S(8.5, true)),
-				Field("Code", 62, 0, 26, hd, S(8, color: Muted)),
-				Field("Value", 88, 0, 54, hd, S(8.5)),
-				Field("FlagText", 142, 0, 18, hd, S(8, true, Alert)),
+				Field("Item", 1, 0, 55, hd, S(8.5, true)),
+				Field("Code", 56, 0, 24, hd, S(8, color: Muted)),
+				Field("Value", 80, 0, 44, hd, S(8.5)),
+				Field("FlagText", 124, 0, 18, hd, S(8, color: Muted)),        // a word about the line
+				Field("AlertText", 142, 0, 18, hd, S(8, true, Alert)),        // only a flag the record itself marked
 				Field("When", 160, 0, W - 160, hd, S(8, color: Muted, date: "yyyy-MM-dd")),
 				Line(0, hd + 0.3, W),
 			});

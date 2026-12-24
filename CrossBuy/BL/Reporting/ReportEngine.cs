@@ -657,7 +657,11 @@ namespace CrossBuy.BL.Reporting
             // ---- 6. data ----------------------------------------------------------------------------------
             var dataSource = _dataSources.Resolve(definition.DataSourceKey, definition.Code);
 
-            var requestedColumns = ResolveRequestedColumns(definition, visibleColumns, groupings);
+            // Every key the run sorts or bands on is fetched with the visible set — the designed layout's group bands too —
+            // each one already through the field gate above (a band key is gated here, as a grouping is).
+            var bandKeys = visual?.Bands.Select(b => b.GroupFieldKey).Where(k => !string.IsNullOrEmpty(k) && Allowed(k)).Select(k => k!).ToList()
+                ?? new List<string>();
+            var requestedColumns = ReportRequestedColumns.Resolve(definition, visibleColumns, groupings, sorts, bandKeys);
 
             ReportDataSet data;
             try
@@ -903,24 +907,6 @@ namespace CrossBuy.BL.Reporting
             return request.MaxRows is > 0 ? Math.Min(ceiling, request.MaxRows.Value) : ceiling;
         }
 
-        // The columns the data source is asked for: the visible set PLUS every grouping key. Grouping on a column
-        // that was not fetched would silently band everything into one "(blank)" group.
-        private static IReadOnlyList<ReportColumn> ResolveRequestedColumns(ReportDefinition definition,
-            IReadOnlyList<string> visibleColumns, IReadOnlyList<ReportGrouping> groupings)
-        {
-            var keys = new List<string>(visibleColumns.Count > 0
-                ? visibleColumns
-                : definition.DefaultVisibleColumns.Select(c => c.Key));
-
-            foreach (var grouping in groupings)
-                if (!keys.Contains(grouping.Field, StringComparer.Ordinal)) keys.Add(grouping.Field);
-
-            var columns = keys.Select(definition.FindColumn).Where(c => c != null).Select(c => c!).ToList();
-
-            // A layout naming only removed columns must not turn into an empty fetch.
-            return columns.Count > 0 ? columns : definition.Columns;
-        }
-
         private static string ResolveTitle(ReportDefinition definition, ReportLayout layout, CultureInfo culture)
         {
             var arabic = culture.TwoLetterISOLanguageName == "ar";
@@ -988,6 +974,31 @@ namespace CrossBuy.BL.Reporting
                 // URL must not be able to break a report.
                 return CultureInfo.CurrentUICulture;
             }
+        }
+    }
+
+    // THE COLUMNS A DATA SOURCE IS ASKED FOR: the visible set PLUS every key the run sorts or groups on, and every
+    // group band of a designed layout. A key that is not fetched is null on every row: grouping on it bands everything
+    // into one "(blank)" group, and sorting on it sorts nothing — every hospital document sorts on a hidden LineNo,
+    // and the chart summary printed its sections in a scrambled order until the sort keys were fetched too.
+    public static class ReportRequestedColumns
+    {
+        public static IReadOnlyList<ReportColumn> Resolve(ReportDefinition definition, IReadOnlyList<string> visibleColumns,
+            IReadOnlyList<ReportGrouping> groupings, IReadOnlyList<ReportSort> sorts, IReadOnlyList<string>? bandKeys = null)
+        {
+            var keys = new List<string>(visibleColumns.Count > 0
+                ? visibleColumns
+                : definition.DefaultVisibleColumns.Select(c => c.Key));
+
+            void Add(string? key) { if (!string.IsNullOrEmpty(key) && !keys.Contains(key, StringComparer.Ordinal)) keys.Add(key); }
+            foreach (var grouping in groupings) Add(grouping.Field);
+            foreach (var sort in sorts) Add(sort.Field);
+            foreach (var key in bandKeys ?? Array.Empty<string>()) Add(key);
+
+            var columns = keys.Select(definition.FindColumn).Where(c => c != null).Select(c => c!).ToList();
+
+            // A layout naming only removed columns must not turn into an empty fetch.
+            return columns.Count > 0 ? columns : definition.Columns;
         }
     }
 }

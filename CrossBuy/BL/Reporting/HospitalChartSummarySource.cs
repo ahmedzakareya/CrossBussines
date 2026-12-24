@@ -56,7 +56,7 @@ namespace CrossBuy.BL.Reporting
 			var row = new Dictionary<string, object?>(StringComparer.Ordinal)
 			{
 				["LineNo"] = n, ["Section"] = section, ["SectionTitle"] = HospitalChartSummaryText.Section(section, ar), ["Item"] = item, ["Code"] = code,
-				["Value"] = value, ["FlagText"] = flag, ["Abnormal"] = abnormal ? "1" : "", ["When"] = when, ["Until"] = until,
+				["Value"] = value, ["FlagText"] = abnormal ? null : flag, ["AlertText"] = abnormal ? flag : null, ["Abnormal"] = abnormal ? "1" : "", ["When"] = when, ["Until"] = until,
 			};
 			return HospitalDocumentRows.Merge(header, row);
 		}

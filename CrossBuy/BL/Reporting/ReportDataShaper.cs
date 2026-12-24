@@ -356,24 +356,24 @@ namespace CrossBuy.BL.Reporting
         {
             // One comparer over the whole key list rather than chained OrderBy/ThenBy: the key list is dynamic,
             // and List.Sort with a composite comparer avoids materialising an ordered enumerable per level.
-            // List.Sort is unstable, so the comparer falls back to nothing — every sort key is explicit, which
-            // makes the order reproducible regardless of stability.
+            // List.Sort is UNSTABLE, so rows the keys cannot tell apart fall back to the order the source gave them
+            // (their index): equal keys keep the written order instead of scrambling.
             var comparers = sorts
                 .Select(s => (Sort: s, Column: definition.FindColumn(s.Field)))
                 .Where(x => x.Column != null)
                 .ToList();
 
-            var copy = rows.ToList();
+            var copy = rows.Select((row, index) => (Row: row, Index: index)).ToList();
             copy.Sort((left, right) =>
             {
                 foreach (var (sort, column) in comparers)
                 {
-                    var c = ReportValues.Compare(left[column!.Key], right[column.Key], column.Type, culture);
+                    var c = ReportValues.Compare(left.Row[column!.Key], right.Row[column.Key], column.Type, culture);
                     if (c != 0) return sort.Descending ? -c : c;
                 }
-                return 0;
+                return left.Index.CompareTo(right.Index);
             });
-            return copy;
+            return copy.Select(x => x.Row).ToList();
         }
 
         // ------------------------------------------------------------------------------------------------
