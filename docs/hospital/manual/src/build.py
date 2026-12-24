@@ -81,5 +81,16 @@ if __name__ == '__main__':
                 else:
                     # a second page of the artifact is served as it is (no host skeleton): a whole document, with the
                     # published names in its language switch
-                    f.write(build(code, False).replace(EDITIONS['ar']['file'], 'index.html').replace(EDITIONS['en']['file'], 'en.html'))
+                    # the artifact holds at most 512 files: an English picture identical to the Arabic one is served from img/,
+                    # and its img/en/ copy is not uploaded (the names are printed so the publisher leaves them out)
+                    page = build(code, False).replace(EDITIONS['ar']['file'], 'index.html').replace(EDITIONS['en']['file'], 'en.html')
+                    same = []
+                    for n in sorted(os.listdir(os.path.join(ROOT, 'img', 'en'))):
+                        a, b = os.path.join(ROOT, 'img', n), os.path.join(ROOT, 'img', 'en', n)
+                        if os.path.isfile(a) and f'src="img/en/{n}"' in page and open(a, 'rb').read() == open(b, 'rb').read():
+                            page = page.replace(f'src="img/en/{n}"', f'src="img/{n}"'); same.append(n)
+                    f.write(page)
+                    with open(os.path.join(out, 'shared-images.txt'), 'w', encoding='utf-8') as s:
+                        s.write(''.join(f'img/en/{n}\n' for n in same))
+                    print(f'{len(same)} English pictures are served from img/ (listed in shared-images.txt; do not upload img/en/ for them)')
     print('built')
