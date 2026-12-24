@@ -70,12 +70,12 @@
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column">
                         <span class="card-label fw-bold text-gray-800">@T["Pump programmes"]</span>
-                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["{0} programmes", programs.Total]</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Programmes: {0}", programs.Total]</span>
                     </h3>
                     <div class="card-toolbar gap-2">
                         <form class="d-flex flex-wrap gap-2" method="get" action="@Url.Action("TherapyDevices")">
                             <input type="hidden" name="q" value="@q" /><input type="hidden" name="kind" value="@kind" /><input type="hidden" name="status" value="@status" />
-                            <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="pq" value="@pq" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Pump, bed, patient, drug"]" /></div>
+                            <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="pq" value="@pq" class="form-control form-control-solid w-275px ps-12" placeholder="@T["Pump, bed, patient, drug"]" /></div>
                             <div class="w-150px"><select name="ps" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var st in HospitalPumpProgramStatus.All) {<option value="@st" selected="@(st == ps)">@T["pps:" + st]</option>}</select></div>
                             <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
                         </form>
@@ -113,7 +113,7 @@
                                         <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
                                             <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
                                         <td class="fs-7"><div class="d-flex flex-wrap gap-1">
-                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi dir="ltr">@g.Drug@(string.IsNullOrEmpty(g.Dose) ? "" : " " + g.Dose)</bdi></span>
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@g.Drug</bdi>@if (!string.IsNullOrEmpty(g.Dose)) {<text> </text><bdi class="hp-num">@g.Dose</bdi>}</span>
                                             <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
                                             @if (g.VtbiMl is decimal gv) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@gv.ToString("0.##", inv) mL</bdi></span>}
                                         </div></td>
@@ -178,7 +178,7 @@
                                         <div class="d-flex flex-wrap gap-1">
                                             @if (r.DeviceKind == HospitalTherapyDeviceKind.Pump)
                                             {
-                                                if (r.Drug != null) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi dir="ltr">@r.Drug</bdi></span>}
+                                                if (r.Drug != null) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@r.Drug</bdi></span>}
                                                 if (r.RateMlH is decimal rate) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@rate.ToString("0.##", inv) mL/h</bdi></span>}
                                                 if (r.VolumeInfusedMl is decimal vol) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infused"]</span><bdi class="hp-num" dir="ltr">@vol.ToString("0.0", inv) mL</bdi></span>}
                                                 if (r.VtbiMl is decimal vtbi) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@vtbi.ToString("0.0", inv) mL</bdi></span>}
@@ -250,6 +250,8 @@
             var rateBox = f.querySelector('[data-pump-rate]'), rates = {}, asked = 0;
             function showRate() { var r = rates[ord.value]; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h'; }
             ord.addEventListener('change', showRate);
+            function iso(t) { return '\u2068' + t + '\u2069'; }   // each part keeps its own direction inside the other language
+            function ltr(t) { return '\u2066' + t + '\u2069'; }
             function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
             dev.addEventListener('change', function () {
                 ord.innerHTML = ''; rates = {}; showRate(); var o = dev.options[dev.selectedIndex], mine = ++asked;
@@ -259,7 +261,7 @@
                     ord.innerHTML = ''; rates = {};
                     var list = (res && res.orders) || []; ord.appendChild(opt('', list.length ? W.choose : W.none));
                     list.forEach(function (x) {
-                        var el = opt(x.id, x.drug + (x.dose ? ' ' + x.dose : '') + (x.why ? ' — ' + x.why : ''));
+                        var el = opt(x.id, iso(x.drug) + (x.dose ? ' ' + iso(x.dose) : '') + (x.why ? ' — ' + x.why : ''));
                         if (x.why) el.disabled = true; else rates[x.id] = x.rateMlH;
                         ord.appendChild(el);
                     });
@@ -272,8 +274,8 @@
                 cbFieldError.clear(f);
                 if (cbFieldError.firstEmpty(f)) return;
                 var o = dev.options[dev.selectedIndex], rate = rates[ord.value];
-                var msg = W.ask.replace('{0}', o.getAttribute('data-who') || '').replace('{1}', ord.options[ord.selectedIndex].text).replace('{2}', rate == null ? '' : rate)
-                    .replace('{3}', dev.value).replace('{4}', o.getAttribute('data-bed') || '');
+                var msg = W.ask.replace('{0}', iso(o.getAttribute('data-who') || '')).replace('{1}', ord.options[ord.selectedIndex].text).replace('{2}', ltr(rate == null ? '' : rate))
+                    .replace('{3}', ltr(dev.value)).replace('{4}', ltr(o.getAttribute('data-bed') || ''));
                 cbConfirm(msg).then(function (ok) {
                     if (!ok) return; b.disabled = true;
                     fetch(W.send, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk.value },

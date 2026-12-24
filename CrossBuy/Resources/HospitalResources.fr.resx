@@ -12425,4 +12425,7 @@
   <data name="Infusion rate" xml:space="preserve">
     <value>Débit de perfusion</value>
   </data>
+  <data name="Programmes: {0}" xml:space="preserve">
+    <value>Programmes : {0}</value>
+  </data>
 </root>
