@@ -12428,4 +12428,7 @@
   <data name="Programmes: {0}" xml:space="preserve">
     <value>Programmes : {0}</value>
   </data>
+  <data name="Programmes that differ from what their pump runs: {0}. Check the pump at the bed" xml:space="preserve">
+    <value>Programmes différents de ce que fait leur pompe : {0}. Vérifiez la pompe au lit</value>
+  </data>
 </root>

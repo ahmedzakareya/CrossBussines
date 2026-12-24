@@ -12601,4 +12601,7 @@
   <data name="Programmes: {0}" xml:space="preserve">
     <value>عدد البرامج: {0}</value>
   </data>
+  <data name="Programmes that differ from what their pump runs: {0}. Check the pump at the bed" xml:space="preserve">
+    <value>عدد البرامج المخالفة لما تعمل به المضخة: {0}. راجع المضخة عند السرير</value>
+  </data>
 </root>

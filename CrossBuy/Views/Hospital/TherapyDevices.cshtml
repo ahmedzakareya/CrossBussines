@@ -87,7 +87,7 @@
                     {
                         <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mb-4" data-pump-mismatch>
                             <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
-                            <div class="fs-6 fw-bold text-gray-900">@T["{0} programmes differ from what their pump runs: check the pump at the bed", programs.Mismatches]</div>
+                            <div class="fs-6 fw-bold text-gray-900">@T["Programmes that differ from what their pump runs: {0}. Check the pump at the bed", programs.Mismatches]</div>
                         </div>
                     }
                     @if (programs.Rows.Count == 0)
@@ -222,7 +222,7 @@
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Send a programme to a pump"]</h1><div class="text-muted fw-semibold fs-6">@T["The order goes as the doctor wrote it. The pump takes or refuses it; the nurse checks it on the pump and starts it at the bed."]</div></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Pump"]</label>
             <select class="form-select form-select-solid" name="device" data-cb-need="@T["Choose the pump"]"><option value="">@T["Choose…"]</option>
-                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @DisplayName.Of(pu.Patient, pu.PatientEn) · @T["Bed"] @pu.Bed</option>}
+                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @DisplayName.Of(pu.Patient, pu.PatientEn) · @T["Bed"] @("\u2066" + pu.Bed + "\u2069")</option>}
             </select></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Medication order"]</label>
             <select class="form-select form-select-solid" name="orderId" data-cb-need="@T["Choose the medication order"]"><option value="">@T["Choose the pump first"]</option></select>
