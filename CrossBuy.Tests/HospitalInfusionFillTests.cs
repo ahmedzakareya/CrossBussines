@@ -110,6 +110,26 @@ namespace CrossBuy.Tests
 			Assert.Equal(24, Bags(Iv(bag: 100m, mlh: 100m), NotStarted).Bags);
 		}
 
+		[Fact]
+		public void A_lines_state_says_what_is_wrong_with_the_order_first_then_where_it_comes_from()
+		{
+			string S(bool stocked = true, string? inf = null, bool cabinet = false, bool onWay = false, int doses = 2, bool covers = true) =>
+				HospitalCartFillRules.LineState(stocked, inf, cabinet, onWay, doses, covers);
+			foreach (var flag in new[] { HospitalCartLineState.CheckOrder, HospitalCartLineState.NoBagVolume, HospitalCartLineState.Held })
+			{
+				Assert.Equal(flag, S(inf: flag, cabinet: true));      // order 41: a cabinet drug, still «check the order»
+				Assert.Equal(flag, S(stocked: false, inf: flag));
+			}
+			Assert.Equal(HospitalCartLineState.NotStocked, S(stocked: false, cabinet: true));
+			Assert.Equal(HospitalCartLineState.Cabinet, S(inf: HospitalCartLineState.OnWard, cabinet: true));
+			Assert.Equal(HospitalCartLineState.OnWard, S(inf: HospitalCartLineState.OnWard, onWay: true));
+			Assert.Equal(HospitalCartLineState.Fill, S(inf: HospitalCartLineState.Fill, onWay: true));   // an infusion's waiting bags are counted, not «on its way»
+			Assert.Equal(HospitalCartLineState.OnItsWay, S(onWay: true));
+			Assert.Equal(HospitalCartLineState.NoDose, S(doses: 0, covers: false));
+			Assert.Equal(HospitalCartLineState.Short, S(covers: false));
+			Assert.Equal(HospitalCartLineState.Fill, S());
+		}
+
 		static List<MethodBase> Calls(Type t)
 		{
 			var found = new List<MethodBase>();

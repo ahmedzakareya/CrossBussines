@@ -7074,7 +7074,7 @@
   <data name="Each patient's doses for the next 24 hours, prepared in one go" xml:space="preserve"><value>Each patient's doses for the next 24 hours, prepared in one go</value></data>
   <data name="Fill list" xml:space="preserve"><value>Fill list</value></data>
   <data name="Fill the cart" xml:space="preserve"><value>Fill the cart</value></data>
-  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store.</value></data>
+  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>Fill the cart of {0}? Deliveries to prepare from the pharmacy store: {1}.</value></data>
   <data name="Last fill" xml:space="preserve"><value>Last fill</value></data>
   <data name="Lines to fill" xml:space="preserve"><value>Lines to fill</value></data>
   <data name="No active medication order on this ward." xml:space="preserve"><value>No active medication order on this ward.</value></data>
@@ -7084,7 +7084,7 @@
   <data name="Nothing to pick." xml:space="preserve"><value>Nothing to pick.</value></data>
   <data name="Patients on the fill" xml:space="preserve"><value>Patients on the fill</value></data>
   <data name="Schedule" xml:space="preserve"><value>Schedule</value></data>
-  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>The cart is filled: {0} deliveries prepared</value></data>
+  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>The cart is filled. Deliveries prepared: {0}</value></data>
   <data name="The fill works from the wards of the hospital's facility and their admitted patients." xml:space="preserve"><value>The fill works from the wards of the hospital's facility and their admitted patients.</value></data>
   <data name="The written dose could not be matched to the item's strength: one unit a dose is assumed." xml:space="preserve"><value>The written dose could not be matched to the item's strength: one unit a dose is assumed.</value></data>
   <data name="This ward keeps no cabinet: every medicine comes from the pharmacy." xml:space="preserve"><value>This ward keeps no cabinet: every medicine comes from the pharmacy.</value></data>
@@ -11898,7 +11898,7 @@
   <data name="Write the patient summary" xml:space="preserve"><value>Write the patient summary</value></data>
   <data name="Write what to do if the patient worsens" xml:space="preserve"><value>Write what to do if the patient worsens</value></data>
   <data name="Written by {0}" xml:space="preserve"><value>Written by {0}</value></data>
-  <data name="accepted" xml:space="preserve"><value>accepted</value></data>
+  <data name="handover:accepted" xml:space="preserve"><value>accepted</value></data>
   <data name="hsev:Stable" xml:space="preserve"><value>Stable</value></data>
   <data name="hsev:Watcher" xml:space="preserve"><value>Under watch</value></data>
   <data name="hsev:Unstable" xml:space="preserve"><value>Unstable</value></data>

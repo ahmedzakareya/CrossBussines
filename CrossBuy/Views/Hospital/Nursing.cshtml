@@ -173,7 +173,7 @@
                                                                 {<button type="button" class="badge badge-light fs-8 fw-bold border-0" data-ho-in="@inData" data-who="@who" title="@T["Accepted by {0}", Person(hin.AcceptedByEmployeeId)]"><i class="ki-outline ki-check fs-8 me-1 text-primary"></i>@T["Handover accepted"] · @T["hsev:" + hin.Severity]</button>}
                                                             }
                                                             @if (p.HandoverOut is { } hout)
-                                                            {<span class="badge badge-light fs-8 fw-bold" title="@T["Written by {0}", Person(hout.GivenByEmployeeId)]"><i class="ki-outline ki-notepad-edit fs-8 me-1 text-primary"></i>@T["Handover written"] · @T["hsev:" + hout.Severity]@if (hout.AcceptedAt != null) {<text> · @T["accepted"]</text>}</span>}
+                                                            {<span class="badge badge-light fs-8 fw-bold" title="@T["Written by {0}", Person(hout.GivenByEmployeeId)]"><i class="ki-outline ki-notepad-edit fs-8 me-1 text-primary"></i>@T["Handover written"] · @T["hsev:" + hout.Severity]@if (hout.AcceptedAt != null) {<text> · @T["handover:accepted"]</text>}</span>}
                                                         </div>
                                                     }
                                                     <div class="d-flex flex-wrap gap-1 mt-2">

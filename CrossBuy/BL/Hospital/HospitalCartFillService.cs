@@ -74,6 +74,21 @@ namespace CrossBuy.BL.Hospital
 		/// What one bag gives before it is changed: all of it, or what runs in the hours a bag may hang.
 		public static decimal UsefulMl(decimal bagMl, decimal rateMlH, int hangHours) => Math.Min(bagMl, rateMlH * hangHours);
 
+		/// A line's state, in one order (HospitalInfusionFillTests pins it): first what is wrong with the ORDER, wherever the
+		/// drug comes from - a bag that runs through in under an hour, no bag volume, a bag paused past its hang time; then
+		/// where it comes from - not stocked, the ward's cabinet; then an infusion's own count (its bags cover the window, no
+		/// dose) or a dose order's delivery already on its way; then no dose, the store short, or filled.
+		public static string LineState(bool stocked, string? infusionState, bool inCabinet, bool onItsWay, int doses, bool storeCovers)
+		{
+			if (infusionState is HospitalCartLineState.CheckOrder or HospitalCartLineState.NoBagVolume or HospitalCartLineState.Held) return infusionState;
+			if (!stocked) return HospitalCartLineState.NotStocked;
+			if (inCabinet) return HospitalCartLineState.Cabinet;
+			if (infusionState != null && infusionState != HospitalCartLineState.Fill) return infusionState;
+			if (infusionState == null && onItsWay) return HospitalCartLineState.OnItsWay;
+			if (doses == 0) return HospitalCartLineState.NoDose;
+			return storeCovers ? HospitalCartLineState.Fill : HospitalCartLineState.Short;
+		}
+
 		/// SQL-151: the units of the item one BAG takes - the drug amount mixed in it (50 mg in 50 mL) when the order names it,
 		/// else the written dose, which for a mL/h order is the bag's content (1000 mL, 1 g).
 		public static (decimal Units, bool Exact) UnitsPerBag(HospitalMedOrder o, decimal? strength, string? strengthUnit) =>
@@ -222,14 +237,9 @@ namespace CrossBuy.BL.Hospital
 						: HospitalCartFillRules.DosesIn(HospitalNursingRules.DoseHours(o), o.StartAt, o.StoppedAt, startUtc, endUtc, HospitalNursingService.WardToUtc, HospitalNursingService.UtcToWard);
 					var (per, exact) = bags != null ? HospitalCartFillRules.UnitsPerBag(o, dm?.Strength, dm?.StrengthUnit) : HospitalCartFillRules.UnitsPerDose(o.Dose, dm?.Strength, dm?.StrengthUnit);
 					decimal units = doses * per;
-					string state;
-					if (o.ItemId is not int item) state = HospitalCartLineState.NotStocked;
-					else if (cabinet.Contains(item)) state = HospitalCartLineState.Cabinet;
-					else if (bags != null && bags.State != HospitalCartLineState.Fill) state = bags.State;
-					else if (bags == null && onItsWay.Contains(o.ID)) state = HospitalCartLineState.OnItsWay;
-					else if (doses == 0) state = HospitalCartLineState.NoDose;
-					else if (left.GetValueOrDefault(item) < units) state = HospitalCartLineState.Short;
-					else { state = HospitalCartLineState.Fill; left[item] = left.GetValueOrDefault(item) - units; }
+					string state = HospitalCartFillRules.LineState(o.ItemId != null, bags?.State, o.ItemId is int ci && cabinet.Contains(ci), onItsWay.Contains(o.ID), doses,
+						o.ItemId is int si && left.GetValueOrDefault(si) >= units);
+					if (state == HospitalCartLineState.Fill) left[o.ItemId!.Value] = left.GetValueOrDefault(o.ItemId!.Value) - units;
 					lines.Add(new HospitalCartLine(h.AdmissionId, h.PatientId, mask.Name(h.PatientId, h.Name), h.NameEn == null ? null : mask.NameEn(h.PatientId, h.NameEn), h.Mrn, mask.Detail(h.PatientId, h.PhotoPath), h.Bed, o.ID, o.Drug, o.Dose, o.Route, o.Hours, o.AsNeeded, o.Controlled,
 						o.ItemId, HospitalDrugRules.Shown(dm), doses, per, exact, units, state, bags?.Bags ?? 0, bags?.BagMl, bags?.AfterRunningMin));
 				}

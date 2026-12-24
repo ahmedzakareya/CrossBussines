@@ -12047,7 +12047,7 @@
   <data name="Write the patient summary" xml:space="preserve"><value>اكتب ملخص المريض</value></data>
   <data name="Write what to do if the patient worsens" xml:space="preserve"><value>اكتب ما يُفعل إن ساءت حالة المريض</value></data>
   <data name="Written by {0}" xml:space="preserve"><value>كتبه {0}</value></data>
-  <data name="accepted" xml:space="preserve"><value>مُستلَم</value></data>
+  <data name="handover:accepted" xml:space="preserve"><value>مُستلَم</value></data>
   <data name="hsev:Stable" xml:space="preserve"><value>مستقر</value></data>
   <data name="hsev:Watcher" xml:space="preserve"><value>تحت المراقبة</value></data>
   <data name="hsev:Unstable" xml:space="preserve"><value>غير مستقر</value></data>

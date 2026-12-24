@@ -7074,7 +7074,7 @@
   <data name="Each patient's doses for the next 24 hours, prepared in one go" xml:space="preserve"><value>Les doses de chaque patient pour 24 heures, préparées en une fois</value></data>
   <data name="Fill list" xml:space="preserve"><value>Liste de remplissage</value></data>
   <data name="Fill the cart" xml:space="preserve"><value>Remplir le chariot</value></data>
-  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>Remplir le chariot de {0} ? {1} livraisons seront préparées.</value></data>
+  <data name="Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store." xml:space="preserve"><value>Remplir le chariot de {0} ? Livraisons à préparer : {1}.</value></data>
   <data name="Last fill" xml:space="preserve"><value>Dernier remplissage</value></data>
   <data name="Lines to fill" xml:space="preserve"><value>Lignes à remplir</value></data>
   <data name="No active medication order on this ward." xml:space="preserve"><value>Aucune prescription active dans ce service.</value></data>
@@ -7084,7 +7084,7 @@
   <data name="Nothing to pick." xml:space="preserve"><value>Rien à prélever.</value></data>
   <data name="Patients on the fill" xml:space="preserve"><value>Patients au remplissage</value></data>
   <data name="Schedule" xml:space="preserve"><value>Horaires</value></data>
-  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>Chariot rempli : {0} livraisons préparées</value></data>
+  <data name="The cart is filled: {0} deliveries prepared" xml:space="preserve"><value>Chariot rempli. Livraisons préparées : {0}</value></data>
   <data name="The fill works from the wards of the hospital's facility and their admitted patients." xml:space="preserve"><value>Le remplissage part des services et de leurs patients hospitalisés.</value></data>
   <data name="The written dose could not be matched to the item's strength: one unit a dose is assumed." xml:space="preserve"><value>La dose écrite ne correspond pas au dosage de l'article : une unité par dose est supposée.</value></data>
   <data name="This ward keeps no cabinet: every medicine comes from the pharmacy." xml:space="preserve"><value>Ce service n'a pas d'armoire : tout vient de la pharmacie.</value></data>
@@ -11874,7 +11874,7 @@
   <data name="Write the patient summary" xml:space="preserve"><value>Rédigez le résumé du patient</value></data>
   <data name="Write what to do if the patient worsens" xml:space="preserve"><value>Indiquez la conduite à tenir si le patient s'aggrave</value></data>
   <data name="Written by {0}" xml:space="preserve"><value>Rédigée par {0}</value></data>
-  <data name="accepted" xml:space="preserve"><value>acceptée</value></data>
+  <data name="handover:accepted" xml:space="preserve"><value>acceptée</value></data>
   <data name="hsev:Stable" xml:space="preserve"><value>Stable</value></data>
   <data name="hsev:Watcher" xml:space="preserve"><value>À surveiller</value></data>
   <data name="hsev:Unstable" xml:space="preserve"><value>Instable</value></data>
