@@ -113,7 +113,7 @@
                                         <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
                                             <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
                                         <td class="fs-7"><div class="d-flex flex-wrap gap-1">
-                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@g.Drug</bdi>@if (!string.IsNullOrEmpty(g.Dose)) {<text> </text><bdi class="hp-num">@g.Dose</bdi>}</span>
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@g.Drug</bdi>@if (!string.IsNullOrEmpty(g.Dose)) {<bdi class="hp-num ms-1">@g.Dose</bdi>}</span>
                                             <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
                                             @if (g.VtbiMl is decimal gv) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@gv.ToString("0.##", inv) mL</bdi></span>}
                                         </div></td>
