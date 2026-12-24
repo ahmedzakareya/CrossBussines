@@ -42,7 +42,7 @@ F(286, 'rf-emergency-log', 'الوصول الطارئ للملفات: فتحتا
 '  <p>ومن <b>الإمداد والجودة ← مراقبة الخصوصية</b> يرى المدير تنبيهات مستخرجة من هذا السجل لآخر 14 يومًا، مثل الاطلاع على ملف يحمل اسم العائلة نفسه، أو فتح طبيب ملفًا دون علاقة علاجية. ومنها يفتح <b>سجل الوصول</b>.</p>',
 F(287, 'rf-privacy', 'مراقبة الخصوصية: تنبيهات الأيام الأربعة عشر الأخيرة.'),
 F(288, 'rf-access-log', 'سجل الوصول لملف MRN-100023.'),
-'  <p class="note">إذا طلب القارئ ورقةً من ملف لا يحق له فتحه عرضت شاشة المعاينة عبارة «لا يمكنك فتح هذا الملف»، أما الملف المُصدَّر فيخرج فارغًا؛ ويُسجَّل الرفض في الحالتين في سجل الوصول.</p>',
+'  <p class="note">إذا طلب القارئ ورقةً من ملف لا يحق له فتحه عرضت شاشة المعاينة عبارة «لا يمكنك فتح هذا الملف»، ويحمل الملف المُصدَّر السبب نفسه: ملاحظةً على الورقة في PDF والطباعة، وفي سطر العنوان في Excel، وفي السطر الأول في CSV، ومن ذلك التقارير المجدولة التي تُرسل بالبريد؛ ويُسجَّل الرفض في الحالتين في سجل الوصول.</p>',
 ])
 EN = '\n'.join([
 '  <p class="open"><span class="w">Some files</span> should not be open to everyone in the hospital: a member of the hospital\'s own staff, a public figure, or a patient who asked for confidentiality. Such a file is restricted. Only the people treating the patient and those allowed confidential files open it, and every attempt by anyone else is recorded.</p>',
@@ -77,5 +77,5 @@ G(286, 'rf-emergency-log', 'Emergency file access: two openings, one awaiting re
 '  <p>From <b>Supply &amp; quality › Privacy monitoring</b> the administrator sees alerts drawn from this log for the last 14 days, such as a look at a file with the same family name, or a doctor opening a file with no treating relationship. The <b>Access log</b> opens from there.</p>',
 G(287, 'rf-privacy', 'Privacy monitoring: the alerts of the last fourteen days.'),
 G(288, 'rf-access-log', 'The access log for MRN-100023.'),
-'  <p class="note">When a reader asks for a paper from a file they may not open, the preview screen shows &ldquo;You may not open this file&rdquo;, while an exported file comes out empty; both refusals are recorded in the access log.</p>',
+'  <p class="note">When a reader asks for a paper from a file they may not open, the preview screen shows &ldquo;You may not open this file&rdquo;, and an exported file carries the same reason: a note on the paper in a PDF or print, in the title line in Excel, as the first line of a CSV, scheduled reports sent by email included; both refusals are recorded in the access log.</p>',
 ])
