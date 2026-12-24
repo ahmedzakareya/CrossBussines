@@ -1338,6 +1338,16 @@
       "gatesCorePath": "No: one new table. No earlier table changes.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-142: device alarms go up the line from the background'. EF maps HospitalDeviceAlarmSettings; every read catches the missing table (SqlException 207/208) and falls back to ON, so without the slice the background escalator runs for every company and the alarms screen shows the switch's missing-table notice instead of the switch. The escalator queries HospitalDeviceAlarms (and, for a due alarm, admissions, patients, practitioners, on-call) every 30 seconds per company. Needs SQL-140 first.",
       "note": "Creates dbo.HospitalDeviceAlarmSettings (4 columns: CompanyId PK, BackgroundEscalation bit NOT NULL DEFAULT 1, UpdatedAt, UpdatedByEmployeeId). No data written. Guard THROWs 53144 without SQL-140; read-back THROWs 53145 on any difference."
+    },
+    {
+      "sliceId": "SQL-143",
+      "slice": "hospital_cash_ban_and_interaction_approval.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the owner's second hospital review, 2026-12-24: a company setting that refuses any cash on a bill above the cash limit, and a pharmacist's approval of each interacting pair)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the three columns there inside, the existing settings row reads NoCashAboveLimit 0, a pair approved inside; no column after the rollback (10 interaction columns kept). sha256 8150918fb42e6a3a10893d94c01ec94559fc6d965fe092ba10f38f26a03b238b, 3003 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one bit column with a default on the billing settings and two nullable columns on the interaction pairs. No data written.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-143: no cash above the limit, and the pharmacist approves each interaction'. EF reads HospitalBillingSettings.NoCashAboveLimit on every billing settings read (every bill, payment and deposit) and HospitalDrugInteractions.ApprovedAt/ApprovedByEmployeeId on every drug-safety check: without the columns those reads fail. Needs SQL-122 (cash limit) and H73 (drug safety) first.",
+      "note": "Adds dbo.HospitalBillingSettings.NoCashAboveLimit bit NOT NULL CONSTRAINT DF_HospitalBillingSettings_NoCashAboveLimit DEFAULT (0), and dbo.HospitalDrugInteractions.ApprovedAt datetime2 NULL and ApprovedByEmployeeId int NULL. No data written: existing pairs read as awaiting approval. Guard THROWs 53420 without SQL-122's CashLimit or H73's table; read-back THROWs 53421 on any difference."
     }
   ]
 }

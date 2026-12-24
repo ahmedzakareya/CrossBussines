@@ -65,5 +65,61 @@ namespace CrossBuy.Tests
 					Assert.Contains("name=\"" + k + "\"", resx);
 			}
 		}
+
+		// SQL-143 (owner's second review): «no cash at all above the limit». Off, nothing changes; on, a bill above the
+		// limit takes no cash, one at or under it is unchanged; a card payment is never refused by it.
+		public static IEnumerable<object?[]> WholeBill() => new[]
+		{
+			new object?[] { 10m, false, 25m, 5m, null },          // off (the default): the SQL-122 rule alone
+			new object?[] { 10m, true, 25m, 5m, "25|10" },        // on: no cash at all, even under the limit
+			new object?[] { 10m, true, 10m, 10m, null },          // a bill at the limit: as before
+			new object?[] { 10m, true, 9.5m, 2m, null },          // under: as before
+			new object?[] { 10m, true, 25m, 0m, null },           // nothing in cash: nothing to refuse
+			new object?[] { null, true, 25m, 5m, null },          // no limit: no rule
+			new object?[] { 0m, true, 0.001m, 0.001m, "0.001|0" }, // a zero limit with the switch: no cash on any bill
+		};
+
+		[Theory, MemberData(nameof(WholeBill))]
+		public void Above_the_limit_with_the_switch_on_a_bill_takes_no_cash_at_all(decimal? limit, bool on, decimal total, decimal cash, string? said)
+		{
+			var r = HospitalCashLimitRules.WholeBillRefusal(limit, on, total, cash);
+			if (said == null) { Assert.Null(r); return; }
+			Assert.Equal(HospitalCashLimitRules.WholeBill, r!.Value.Key);
+			Assert.Equal(said, string.Join("|", r.Value.Args));
+		}
+
+		[Fact]
+		public void The_switch_needs_a_limit_and_is_off_by_default()
+		{
+			Assert.Equal(HospitalCashLimitRules.NeedsLimit, HospitalCashLimitRules.SwitchRefusal(null, true));
+			Assert.Null(HospitalCashLimitRules.SwitchRefusal(null, false));
+			Assert.Null(HospitalCashLimitRules.SwitchRefusal(10m, true));
+			Assert.False(new HospitalBillingSettings().NoCashAboveLimit);
+			Assert.False(new HospitalBillingSettingsInput().NoCashAboveLimit);
+			var p = HospitalSliceParity.Model(HospitalBillingModel.Configure).FindEntityType(typeof(HospitalBillingSettings))!.FindProperty(nameof(HospitalBillingSettings.NoCashAboveLimit))!;
+			Assert.False(p.IsNullable);
+		}
+
+		[Fact]
+		public void The_bill_door_asks_the_switch_before_the_limit_and_the_slice_defaults_it_off()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			string root = d?.FullName ?? throw new InvalidOperationException("repo root not found");
+			string Src(string p) => File.ReadAllText(Path.Combine(root, p));
+			var svc = Src("CrossBuy/BL/Hospital/HospitalBillingService.cs");
+			int whole = svc.IndexOf("HospitalCashLimitRules.WholeBillRefusal(s.CashLimit, s.NoCashAboveLimit, billTotal, baseAmount)"), part = svc.IndexOf("HospitalCashLimitRules.Refusal(s.CashLimit, cashAlready, baseAmount, deposit: false)");
+			Assert.True(whole > 0 && whole < part);
+			Assert.Contains("row.NoCashAboveLimit = input.NoCashAboveLimit;", svc);
+			var sql = Src("CrossBuy/deploy/sql/hospital_cash_ban_and_interaction_approval.sql");
+			Assert.Contains("ADD NoCashAboveLimit bit NOT NULL", sql);
+			Assert.Contains("DEFAULT (0)", sql);
+			foreach (var r in new[] { "", ".en", ".ar", ".fr" })
+			{
+				var resx = Src("CrossBuy/Resources/HospitalResources" + r + ".resx");
+				foreach (var k in new[] { HospitalCashLimitRules.WholeBill, HospitalCashLimitRules.NeedsLimit, "No cash at all when the bill is above the limit" })
+					Assert.Contains("name=\"" + k + "\"", resx);
+			}
+		}
 	}
 }

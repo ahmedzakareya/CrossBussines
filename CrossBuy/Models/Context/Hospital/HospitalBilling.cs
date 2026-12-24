@@ -84,6 +84,8 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-122: the most a bill takes in cash (and a patient's deposits in one day), in the facility's currency, where
 		/// the country limits cash (Kuwait: 10 KWD). Empty: no limit (HospitalCashLimitRules).
 		public decimal? CashLimit { get; set; }
+		/// SQL-143: a bill above CashLimit takes no cash at all (off: cash up to the limit, the rest by card).
+		public bool NoCashAboveLimit { get; set; }
 		/// Dental phase 3j: what the facility is - "Hospital" (null) or "DentalClinic", which runs dental on its own with a
 		/// dental clinic's menu over the same tables (HospitalPracticeMode).
 		public string? PracticeMode { get; set; }

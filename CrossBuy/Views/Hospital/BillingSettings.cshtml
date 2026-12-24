@@ -131,6 +131,9 @@
                         <label class="fs-6 fw-semibold mb-2">@T["The most taken in cash"]</label>
                         <div class="input-group input-group-solid"><input name="cashLimit" type="number" min="0" step="0.001" value="@(Model.CashLimit?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-solid hp-num" dir="ltr" /><span class="input-group-text">@(currency?.Code ?? "")</span></div>
                         <div class="text-gray-500 fw-semibold fs-7 mt-3">@T["A bill takes at most this much in cash in all, and a patient's deposits at most this much in cash a day; the rest is taken by card or transfer. Empty: no limit."]</div>
+                        @* SQL-143: no cash at all on a bill above the limit (off: as above) *@
+                        <label class="form-check form-switch form-check-custom form-check-solid mt-5"><input class="form-check-input" type="checkbox" name="noCashAboveLimit" @(Model.NoCashAboveLimit ? "checked" : "") /><span class="form-check-label fw-semibold text-gray-700">@T["No cash at all when the bill is above the limit"]</span></label>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-2">@T["On: a bill above the limit is paid in full by card or transfer, with no cash. Off: cash up to the limit, and the rest by card or transfer."]</div>
                         @if (known is (decimal kAmount, string kSource))
                         {
                             <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
@@ -281,13 +284,13 @@
                 form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit') };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { b.disabled = false;
                         if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
                         // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
-                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit' }[res.key];
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit' }[res.key];
                         var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
                         var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
                         host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });

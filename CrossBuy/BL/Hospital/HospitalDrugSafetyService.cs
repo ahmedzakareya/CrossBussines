@@ -16,7 +16,52 @@ namespace CrossBuy.BL.Hospital
 
 	/// An alert: its kind, how severe, whether it stops the order, and what to say — as a resource key with values
 	/// (the screen says it in the reader's language); an interaction carries its effect in both languages.
-	public sealed record HospitalDrugAlert(string Kind, string Severity, bool Blocks, string Key, IReadOnlyList<string> Args, string? EffectAr, string? EffectEn, string Detail);
+	/// SQL-143: `Unapproved` = the interaction comes from a pair no pharmacist has approved yet; it warns all the same.
+	public sealed record HospitalDrugAlert(string Kind, string Severity, bool Blocks, string Key, IReadOnlyList<string> Args, string? EffectAr, string? EffectEn, string Detail, bool Unapproved = false);
+
+	/// SQL-143 (owner's second hospital review, 2026-12-24): the starter list. The most serious and best-known interacting
+	/// pairs, so a new hospital's table is not empty. They come in awaiting a pharmacist's approval: they warn and stop an
+	/// order as any pair does, and the screen and the alert say that no pharmacist has approved them yet. The pharmacy
+	/// adds a pair only if the company has none with the same two medicines; it changes nothing already in the table.
+	public static class HospitalInteractionStarter
+	{
+		private const string C = HospitalInteractionSeverity.Contraindicated, M = HospitalInteractionSeverity.Major;
+		public static readonly IReadOnlyList<(string A, string B, string Severity, string Ar, string En)> Pairs = new[]
+		{
+			("warfarin", "aspirin", M, "يزيد خطر النزف زيادة كبيرة", "Markedly raises the risk of bleeding"),
+			("warfarin", "ibuprofen", M, "يزيد خطر النزف، ولا سيما نزف المعدة", "Raises the risk of bleeding, above all from the stomach"),
+			("warfarin", "fluconazole", M, "يرفع أثر الوارفارين ونسبة INR، فيزيد خطر النزف", "Raises warfarin's effect and the INR: risk of bleeding"),
+			("warfarin", "metronidazole", M, "يرفع أثر الوارفارين ونسبة INR، فيزيد خطر النزف", "Raises warfarin's effect and the INR: risk of bleeding"),
+			("warfarin", "amiodarone", M, "يرفع أثر الوارفارين ونسبة INR أسابيع؛ تُخفَّض الجرعة ويُراقب INR", "Raises warfarin's effect and the INR for weeks: lower the dose and monitor the INR"),
+			("sildenafil", "nitroglycerin", C, "هبوط شديد في ضغط الدم قد يكون مميتًا", "Severe, possibly fatal, low blood pressure"),
+			("sildenafil", "isosorbide", C, "هبوط شديد في ضغط الدم قد يكون مميتًا", "Severe, possibly fatal, low blood pressure"),
+			("simvastatin", "clarithromycin", C, "خطر اعتلال العضلات وانحلال الربيدات", "Risk of myopathy and rhabdomyolysis"),
+			("simvastatin", "itraconazole", C, "خطر اعتلال العضلات وانحلال الربيدات", "Risk of myopathy and rhabdomyolysis"),
+			("simvastatin", "ketoconazole", C, "خطر اعتلال العضلات وانحلال الربيدات", "Risk of myopathy and rhabdomyolysis"),
+			("simvastatin", "amiodarone", M, "خطر اعتلال العضلات؛ لا تزيد جرعة السيمفاستاتين على 20 ملغ يوميًا", "Risk of myopathy: keep simvastatin at 20 mg a day or less"),
+			("methotrexate", "trimethoprim", M, "تثبيط نقي العظم", "Bone-marrow suppression"),
+			("sertraline", "tramadol", M, "متلازمة السيروتونين وخطر النوبات التشنجية", "Serotonin syndrome and seizure risk"),
+			("fluoxetine", "tramadol", M, "متلازمة السيروتونين وخطر النوبات التشنجية", "Serotonin syndrome and seizure risk"),
+			("sertraline", "linezolid", M, "متلازمة السيروتونين", "Serotonin syndrome"),
+			("lithium", "ibuprofen", M, "يرفع مستوى الليثيوم في الدم إلى حد السمية", "Raises lithium to toxic levels"),
+			("lithium", "hydrochlorothiazide", M, "يرفع مستوى الليثيوم في الدم إلى حد السمية", "Raises lithium to toxic levels"),
+			("digoxin", "amiodarone", M, "يرفع مستوى الديجوكسين في الدم؛ تُخفَّض جرعته إلى النصف ويُراقب", "Raises digoxin levels: halve its dose and monitor"),
+			("azathioprine", "allopurinol", M, "تثبيط شديد لنقي العظم؛ تُخفَّض جرعة الآزاثيوبرين إلى الربع", "Severe bone-marrow suppression: cut azathioprine to a quarter"),
+			("colchicine", "clarithromycin", M, "سمية الكولشيسين، وقد تكون مميتة", "Colchicine toxicity, possibly fatal"),
+			("tizanidine", "ciprofloxacin", C, "هبوط شديد في ضغط الدم ونعاس مفرط", "Severe low blood pressure and sedation"),
+			("theophylline", "ciprofloxacin", M, "يرفع مستوى الثيوفيلين إلى حد السمية والتشنجات", "Raises theophylline to toxic levels and seizures"),
+			("carbamazepine", "clarithromycin", M, "يرفع مستوى الكاربامازيبين إلى حد السمية", "Raises carbamazepine to toxic levels"),
+			("spironolactone", "potassium", M, "ارتفاع خطير في بوتاسيوم الدم", "Dangerously high blood potassium"),
+			("furosemide", "gentamicin", M, "زيادة السمية على السمع والكلى", "More ear and kidney toxicity"),
+		};
+
+		/// The starter pairs a company does not have yet, by their two medicines (stored A before B).
+		public static IReadOnlyList<(string A, string B, string Severity, string Ar, string En)> Missing(IEnumerable<(string A, string B)> existing)
+		{
+			var have = existing.Select(p => HospitalDrugSafetyRules.Pair(p.A, p.B)).ToHashSet();
+			return Pairs.Where(p => !have.Contains(HospitalDrugSafetyRules.Pair(p.A, p.B))).Select(p => { var (a, b) = HospitalDrugSafetyRules.Pair(p.A, p.B); return (a, b, p.Severity, p.Ar, p.En); }).ToList();
+		}
+	}
 
 	/// What an alert's values read as on the screen. The values stay as recorded (an allergy as the file wrote it); only
 	/// their reading changes: the allergy of an allergy alert (its second value) in the reader's language, as the patient's
@@ -352,7 +397,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var other in running)
 				foreach (var (_, hit) in HospitalDrugSafetyRules.Interactions(me.Text, new[] { other.Text }, pairs))
 					alerts.Add(new(HospitalAlertKind.Interaction, hit.Severity, HospitalInteractionSeverity.Blocks(hit.Severity), "{0} with {1}", new[] { drug, other.Display }, hit.EffectAr, hit.EffectEn,
-						$"{hit.DrugA} + {hit.DrugB} — {hit.Severity}"));
+						$"{hit.DrugA} + {hit.DrugB} — {hit.Severity}" + (hit.ApprovedAt == null ? " — unapproved" : ""), hit.ApprovedAt == null));
 			int? perDay = asNeeded ? null : HospitalNursingRules.ParseHours(hours)?.Count;
 			foreach (var (limit, daily, value) in HospitalDrugSafetyRules.DoseHits(me.Text, dose, route, perDay, limits))
 			{
@@ -538,8 +583,58 @@ namespace CrossBuy.BL.Hospital
 				HospitalDrugInteraction? row;
 				if (input.Id is int id) { row = await set.FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct); if (row == null) return HospitalResult.Fail("not_found"); }
 				else { row = new HospitalDrugInteraction { CompanyId = ctx.CompanyId }; set.Add(row); }
-				row.DrugA = a; row.DrugB = b; row.Severity = input.Severity!; row.EffectAr = Clip(input.EffectAr, 400)!; row.EffectEn = Clip(input.EffectEn, 400)!;
+				string effAr = Clip(input.EffectAr, 400)!, effEn = Clip(input.EffectEn, 400)!;
+				// SQL-143: a change to what the pair says clears the pharmacist's approval; switching it on or off does not
+				if (row.DrugA != a || row.DrugB != b || row.Severity != input.Severity || row.EffectAr != effAr || row.EffectEn != effEn) { row.ApprovedAt = null; row.ApprovedByEmployeeId = null; }
+				row.DrugA = a; row.DrugB = b; row.Severity = input.Severity!; row.EffectAr = effAr; row.EffectEn = effEn;
 				row.IsActive = input.IsActive; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
+				await _db.SaveChangesAsync(ct);
+				return HospitalResult.Success(row.ID);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
+		}
+
+		/// SQL-143: how many starter pairs the company does not have yet (0 when the table is not created).
+		public async Task<int> StarterMissingAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try
+			{
+				var have = await _db.Set<HospitalDrugInteraction>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).Select(x => new { x.DrugA, x.DrugB }).ToListAsync(ct);
+				return HospitalInteractionStarter.Missing(have.Select(x => (x.DrugA, x.DrugB))).Count;
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return 0; }
+		}
+
+		/// SQL-143: adds the starter pairs the company does not have, each awaiting a pharmacist's approval. Returns how many.
+		public async Task<HospitalResult> AddStarterAsync(BusinessContext ctx, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await CanKeepAsync(ctx, ct)) return HospitalResult.Fail("forbidden");
+			try
+			{
+				var set = _db.Set<HospitalDrugInteraction>();
+				var have = await set.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).Select(x => new { x.DrugA, x.DrugB }).ToListAsync(ct);
+				var add = HospitalInteractionStarter.Missing(have.Select(x => (x.DrugA, x.DrugB)));
+				if (add.Count == 0) return HospitalResult.Fail(StarterAllThere);
+				foreach (var p in add)
+					set.Add(new HospitalDrugInteraction { CompanyId = ctx.CompanyId, DrugA = p.A, DrugB = p.B, Severity = p.Severity, EffectAr = p.Ar, EffectEn = p.En, IsActive = true, UpdatedAt = nowUtc, UpdatedByEmployeeId = employeeId });
+				await _db.SaveChangesAsync(ct);
+				return HospitalResult.Success(add.Count);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
+		}
+		public const string StarterAllThere = "Every pair of the starter list is already in the table";
+		public const string AlreadyApproved = "A pharmacist has already approved this pair";
+
+		/// SQL-143: a pharmacist approves a pair (the pharmacy permission, not the manager's).
+		public async Task<HospitalResult> ApproveInteractionAsync(BusinessContext ctx, int id, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct)) return HospitalResult.Fail("forbidden");
+			try
+			{
+				var row = await _db.Set<HospitalDrugInteraction>().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct);
+				if (row == null) return HospitalResult.Fail("not_found");
+				if (row.ApprovedAt != null) return HospitalResult.Fail(AlreadyApproved);
+				row.ApprovedAt = nowUtc; row.ApprovedByEmployeeId = employeeId;
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}
@@ -567,12 +662,13 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
 		}
 
-		public async Task<(List<HospitalDrugInteraction> Rows, int Total, bool Ready)> InteractionsAsync(BusinessContext ctx, string? q, string? severity, int page, int pageSize, CancellationToken ct = default)
+		public async Task<(List<HospitalDrugInteraction> Rows, int Total, bool Ready)> InteractionsAsync(BusinessContext ctx, string? q, string? severity, int page, int pageSize, CancellationToken ct = default, string? approval = null)
 		{
 			try
 			{
 				var rows = _db.Set<HospitalDrugInteraction>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId);
 				if (!string.IsNullOrEmpty(severity)) rows = rows.Where(x => x.Severity == severity);
+				if (approval == "pending") rows = rows.Where(x => x.ApprovedAt == null); else if (approval == "approved") rows = rows.Where(x => x.ApprovedAt != null);   // SQL-143
 				foreach (var t in (q ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
 				{
 					var term = t.Trim();

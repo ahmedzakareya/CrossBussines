@@ -27,7 +27,14 @@
         </div>
         @if (canKeep && ready && tab != "overrides")
         {
+            <div class="d-flex flex-column align-items-end gap-1"><div class="d-flex gap-2">
+            @if (tab == "interactions" && ViewBag.StarterMissing is int sm && sm > 0)
+            {
+                @* SQL-143: the well-known serious pairs a new hospital starts from, each awaiting a pharmacist's approval *@
+                <button type="button" class="btn btn-sm btn-light-primary" data-ds-starter="@sm"><i class="ki-outline ki-add-files fs-4"></i>@T["Add the starter list ({0})", sm]</button>
+            }
             <button type="button" class="btn btn-sm btn-primary" data-ds-new><i class="ki-outline ki-notepad-edit fs-4"></i>@(tab == "limits" ? T["Add a dose limit"] : T["Add an interaction"])</button>
+            </div><div class="text-danger fs-7 fw-semibold d-none" data-starter-err></div></div>
         }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -72,6 +79,7 @@
                         @if (tab == "interactions")
                         {
                             <div class="w-175px"><select class="form-select form-select-solid form-select-sm cb-filter" id="f_sev"><option value="">@T["All severities"]</option>@foreach (var s in HospitalInteractionSeverity.All) { <option value="@s">@T["sev:" + s]</option> }</select></div>
+                            <div class="w-200px"><select class="form-select form-select-solid form-select-sm cb-filter" id="f_appr"><option value="">@T["Approved or not"]</option><option value="pending">@T["Awaiting pharmacist approval"]</option><option value="approved">@T["Approved by a pharmacist"]</option></select></div>
                         }
                         <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
                         <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-light-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-4"></i></button>
@@ -152,9 +160,30 @@
             if (!document.getElementById('rows')) return;
             var tab = @Json.Serialize(tab);
             var list = cbServerList({ url: @Json.Serialize(Url.Action("DrugSafetyData")), isAr: @(isAr ? "true" : "false"),
-                addParams: function (p) { p.set('tab', tab); var s = document.getElementById('f_sev'); if (s) p.set('severity', s.value); } });
-            var mEl = document.getElementById('dsModal'); if (!mEl) return;
+                addParams: function (p) { p.set('tab', tab); var s = document.getElementById('f_sev'); if (s) p.set('severity', s.value); var ap = document.getElementById('f_appr'); if (ap && ap.value) p.set('approval', ap.value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
+            // SQL-143: the starter list, and a pharmacist's approval of a pair; each asks first, a refusal is red beside the button
+            var S = { starter: @Json.Serialize(T["Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same."].Value),
+                approve: @Json.Serialize(T["Approve the interaction {0} ({1}) as the pharmacist?"].Value), added: @Json.Serialize(T["{0} interactions added, awaiting a pharmacist's approval"].Value),
+                failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
+            function sfmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            function spost(u) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: '{}' }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+            document.addEventListener('click', function (e) {
+                var st = e.target.closest('[data-ds-starter]');
+                if (st) { var se = document.querySelector('[data-starter-err]'); se.classList.add('d-none');
+                    cbConfirm(sfmt(S.starter, st.getAttribute('data-ds-starter'))).then(function (ok) { if (!ok) return; st.disabled = true;
+                        spost(@Json.Serialize(Url.Content("~/Hospital/DrugSafety/Interactions/Starter"))).then(function (res) { st.disabled = false;
+                            if (!res.ok) { se.textContent = res.error || S.failed; se.classList.remove('d-none'); return; }
+                            toastr.success(sfmt(S.added, res.id)); setTimeout(function () { location.reload(); }, 700); }); });
+                    return; }
+                var apb = e.target.closest('[data-ds-approve]'); if (!apb) return;
+                var cell = apb.closest('td'); cell.querySelectorAll('[data-err]').forEach(function (x) { x.remove(); });
+                cbConfirm(sfmt(S.approve, '\u2066' + apb.getAttribute('data-pair') + '\u2069', apb.getAttribute('data-sev'))).then(function (ok) { if (!ok) return; apb.disabled = true;
+                    spost(@Json.Serialize(Url.Content("~/Hospital/DrugSafety/Interactions/")) + apb.getAttribute('data-ds-approve') + '/Approve').then(function (res) { apb.disabled = false;
+                        if (!res.ok) { var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-err', ''); d.textContent = res.error || S.failed; cell.appendChild(d); return; }
+                        toastr.success(S.saved); list.reload(); }); });
+            });
+            var mEl = document.getElementById('dsModal'); if (!mEl) return;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Save this to the drug-safety list?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // the reason under the control it concerns (the owner's rule), never a toast; a reason of no field goes under Save

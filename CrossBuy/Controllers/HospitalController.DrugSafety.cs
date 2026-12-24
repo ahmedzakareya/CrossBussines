@@ -30,13 +30,14 @@ namespace CrossBuy.Controllers
 			ViewBag.Counts = (pairs, limits, overrides);
 			ViewBag.Tab = DrugSafetyTabs.Contains(tab) ? tab : "interactions";
 			ViewBag.CanKeep = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.StarterMissing = ready && ViewBag.CanKeep == true ? await DrugSafetySvc.StarterMissingAsync(ctx, ct) : 0;   // SQL-143
 			if ((string)ViewBag.Tab == "overrides") ViewBag.OverrideStats = await DrugSafetySvc.OverrideStatsAsync(ctx, 90, DateTime.UtcNow, ct);   // H236
 			return View();
 		}
 
 		[HttpGet("DrugSafety/Data")]
 		[HospitalPerm(HospitalActions.Read)]
-		public async Task<IActionResult> DrugSafetyData(string? tab, string? q, string? severity, int page = 1, int pageSize = 25, CancellationToken ct = default)
+		public async Task<IActionResult> DrugSafetyData(string? tab, string? q, string? severity, int page = 1, int pageSize = 25, string? approval = null, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound();
@@ -44,9 +45,10 @@ namespace CrossBuy.Controllers
 			if (page < 1) page = 1;
 			int total; IActionResult view;
 			ViewBag.CanKeep = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.CanApprove = await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct);   // SQL-143: the pharmacist approves a pair
 			if (tab == "limits") { var (rows, t) = await DrugSafetySvc.LimitsAsync(ctx, q, page, pageSize, ct); total = t; view = PartialView("_DoseLimitRows", rows); }
 			else if (tab == "overrides") { var (rows, t) = await DrugSafetySvc.OverridesAsync(ctx, q, page, pageSize, ct); total = t; view = PartialView("_AlertOverrideRows", rows); }
-			else { var (rows, t, _) = await DrugSafetySvc.InteractionsAsync(ctx, q, string.IsNullOrEmpty(severity) ? null : severity, page, pageSize, ct); total = t; view = PartialView("_InteractionRows", rows); }
+			else { var (rows, t, _) = await DrugSafetySvc.InteractionsAsync(ctx, q, string.IsNullOrEmpty(severity) ? null : severity, page, pageSize, ct, approval); total = t; view = PartialView("_InteractionRows", rows); }
 			Response.Headers["X-Total"] = total.ToString();
 			Response.Headers["X-Page"] = page.ToString();
 			Response.Headers["X-Pages"] = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)).ToString();
@@ -59,6 +61,24 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await DrugSafetySvc.SaveInteractionAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-143: the starter list of well-known serious pairs, each awaiting a pharmacist's approval.
+		[HttpPost("DrugSafety/Interactions/Starter"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> AddStarterInteractions(CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DrugSafetySvc.AddStarterAsync(ctx, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-143: a pharmacist approves a pair.
+		[HttpPost("DrugSafety/Interactions/{id:int}/Approve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		public async Task<IActionResult> ApproveInteraction(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DrugSafetySvc.ApproveInteractionAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("DrugSafety/Limits"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
@@ -78,8 +98,8 @@ namespace CrossBuy.Controllers
 			bool ar = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
 			return new
 			{
-				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, severityText = _t["sev:" + a.Severity].Value,
-				text = string.Format(_t[a.Key].Value, HospitalDrugAlertText.Shown(a, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : ""),
+				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, severityText = _t["sev:" + a.Severity].Value, unapproved = a.Unapproved,
+				text = string.Format(_t[a.Key].Value, HospitalDrugAlertText.Shown(a, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : "") + (a.Unapproved ? " (" + _t["Awaiting pharmacist approval"].Value + ")" : ""),   // SQL-143
 			};
 		}
 	}

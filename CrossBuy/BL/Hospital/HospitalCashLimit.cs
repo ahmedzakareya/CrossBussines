@@ -11,6 +11,10 @@ namespace CrossBuy.BL.Hospital
 	//   · a bill takes cash up to the limit in all (the cash already taken on it counts: splitting a payment does not
 	//     get round it); a deposit takes cash up to the limit a patient in one ward day;
 	//   · the rest is taken by card, transfer or wallet. Refunds pay money out and are not limited.
+	// SQL-143 (owner's second hospital review, 2026-12-24): a second setting, «no cash at all above the limit». Off (the
+	// default), the rule above holds unchanged. On, a bill whose total is above the limit takes no cash at all: it is
+	// paid in full by card, transfer or wallet, so no part of it is split into cash. A bill at or under the limit is
+	// unchanged. It is never switched on for a company by itself: Kuwait waits for the owner's reading of Decision 220.
 	// The settings screen names the legal limit of the company's country when it is known; it never sets it alone.
 	// ==========================================================================================
 	public static class HospitalCashLimitRules
@@ -26,6 +30,9 @@ namespace CrossBuy.BL.Hospital
 			_ => null,
 		};
 
+		public const string WholeBill = "This bill comes to {0}, above the cash limit of {1}: it is paid in full by card or transfer, with no cash";
+		public const string NeedsLimit = "Enter the cash limit to refuse cash above it";
+
 		public static string? LimitRefusal(decimal? limit) => limit is < 0 or > Max ? "The cash limit is zero or more" : null;
 
 		private static string N(decimal v) => v.ToString("0.###", CultureInfo.InvariantCulture);
@@ -37,5 +44,16 @@ namespace CrossBuy.BL.Hospital
 			if (cashAlready + cashNow <= l) return null;
 			return (deposit ? OnDeposit : OnBill, new object[] { N(l), N(Math.Max(0, l - cashAlready)) });
 		}
+
+		/// SQL-143: with «no cash above the limit» on, a bill whose total (in the facility's currency) is above the limit
+		/// takes no cash at all; its values are the bill's total and the limit. Off, or no limit: null (the rule above holds).
+		public static (string Key, object[] Args)? WholeBillRefusal(decimal? limit, bool noCashAbove, decimal billTotal, decimal cashNow)
+		{
+			if (!noCashAbove || limit is not decimal l || cashNow <= 0 || billTotal <= l) return null;
+			return (WholeBill, new object[] { N(billTotal), N(l) });
+		}
+
+		/// The setting asks for a limit: «no cash above the limit» with no limit is refused.
+		public static string? SwitchRefusal(decimal? limit, bool noCashAbove) => noCashAbove && limit == null ? NeedsLimit : null;
 	}
 }

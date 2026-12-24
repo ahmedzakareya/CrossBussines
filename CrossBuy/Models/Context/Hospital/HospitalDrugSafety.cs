@@ -62,6 +62,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool IsActive { get; set; } = true;
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
+		/// SQL-143: when a pharmacist approved the pair, and who. Null: awaiting approval. An unapproved pair still warns
+		/// and still stops an order; the alert says it is not yet approved. A change to the pair, its severity or its
+		/// effect clears the approval.
+		public DateTime? ApprovedAt { get; set; }
+		public int? ApprovedByEmployeeId { get; set; }
 	}
 
 	public class HospitalDoseLimit

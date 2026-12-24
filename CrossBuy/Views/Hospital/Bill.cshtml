@@ -474,9 +474,10 @@
             var urls = { search: @Json.Serialize(Url.Action("SearchServices")), add: @Json.Serialize(Url.Action("AddBillLine", new { id = b.ID })), remove: @Json.Serialize(Url.Action("RemoveBillLine", new { id = 0 })),
                 collect: @Json.Serialize(Url.Action("CollectPayment", new { id = b.ID })), close: @Json.Serialize(Url.Action("CloseBill", new { id = b.ID })) };
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose a service first"].Value),
-                addAsk: @Json.Serialize(T["Add {0} × {1} to the bill?"].Value), removeAsk: @Json.Serialize(T["Remove {0} from the bill?"].Value),
-                confirmClose: @Json.Serialize(T["Close this bill and post it to the ledger? It cannot be changed afterwards."].Value),
-                collectAsk: @Json.Serialize(T["Collect {0} by {1}?"].Value), cur: @Json.Serialize(cur),
+                // each confirm names the patient (the owner's rule) and what is saved
+                addAsk: @Json.Serialize(T["Add {0} × {1} to the bill of {2}?"].Value), removeAsk: @Json.Serialize(T["Remove {0} from the bill of {1}?"].Value),
+                confirmClose: @Json.Serialize(T["Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards."].Value),
+                collectAsk: @Json.Serialize(T["Collect {0} by {1} from {2}?"].Value), cur: @Json.Serialize(cur), who: @Json.Serialize(name), billNo: @Json.Serialize(b.BillNo),
                 pm: @Json.Serialize(HospitalPaymentMethods.All.ToDictionary(m => m, m => T["pm:" + m].Value)) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // every refusal in red under the control that asked: the toolbar's line, under the lines card's header, in the line's cell, after the charity row
@@ -517,13 +518,13 @@
                     var sel = document.querySelector('[data-add-service]'), aErr = errFor(t); say(aErr, '');
                     if (!sel.value) { say(aErr, W.choose); return; }
                     var qty = +document.querySelector('[data-add-qty]').value || 1, sName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : '';
-                    cbConfirm(W.addAsk.replace('{0}', sName).replace('{1}', qty)).then(function (ok) {
+                    cbConfirm(W.addAsk.replace('{0}', sName).replace('{1}', qty).replace('{2}', W.who)).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(urls.add, { serviceId: +sel.value, quantity: qty }).then(function (res) { t.disabled = false; if (!res.ok) { say(aErr, res.error || W.failed); return; } toast('success', W.saved); refresh(); });
                     });
                 } else if ((t = e.target.closest('[data-remove]'))) {
                     var rBtn = t, rErr = errFor(t), rName = t.closest('tr') && t.closest('tr').querySelector('.fw-bold.fs-6'); say(rErr, '');
-                    cbConfirm(W.removeAsk.replace('{0}', rName ? rName.textContent.trim() : ''), { kind: 'danger' }).then(function (ok) {
+                    cbConfirm(W.removeAsk.replace('{0}', rName ? rName.textContent.trim() : '').replace('{1}', W.who), { kind: 'danger' }).then(function (ok) {
                         if (!ok) return; rBtn.disabled = true;
                         post(urls.remove.replace(/0\/Remove$/, rBtn.getAttribute('data-remove') + '/Remove')).then(function (res) { rBtn.disabled = false; if (!res.ok) { say(rErr, res.error || W.failed); return; } refresh(); });
                     });
@@ -532,7 +533,7 @@
                     var m = document.querySelector('[name=pm]:checked'), amt = document.querySelector('[data-amount]'), payBtn = t, how = m ? m.value : 'Cash';
                     var row = amt.closest('.mb-6') || amt.parentNode;
                     row.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
-                    cbConfirm(W.collectAsk.replace('{0}', '\u2066' + (amt.value || '0') + ' ' + W.cur + '\u2069').replace('{1}', W.pm[how] || how)).then(function (ok) {
+                    cbConfirm(W.collectAsk.replace('{0}', '\u2066' + (amt.value || '0') + ' ' + W.cur + '\u2069').replace('{1}', W.pm[how] || how).replace('{2}', W.who)).then(function (ok) {
                         if (!ok) return;
                         payBtn.disabled = true;
                         post(urls.collect, { amount: +(amt.value || 0), method: how }).then(function (res) { payBtn.disabled = false;
@@ -541,7 +542,7 @@
                     });
                 } else if ((t = e.target.closest('[data-close]'))) {
                     var closeBtn = t, cErr = errFor(t); say(cErr, '');
-                    cbConfirm(W.confirmClose).then(function (ok) {
+                    cbConfirm(W.confirmClose.replace('{0}', '\u2066' + W.billNo + '\u2069').replace('{1}', W.who)).then(function (ok) {
                         if (!ok) return;
                         closeBtn.disabled = true;
                         post(urls.close).then(function (res) { closeBtn.disabled = false; if (!res.ok) { say(cErr, res.error || W.failed); return; } toast('success', W.saved); refresh(); HospitalJourney.after(@b.PatientId, 'close-bill', { root: @Json.Serialize(Url.Content("~/Hospital")) }); });

@@ -12446,4 +12446,21 @@
   <data name="The alarm settings table is not created yet (hospital_device_alarm_settings.sql)." xml:space="preserve">
     <value>La table des réglages d'alarmes n'est pas encore créée (hospital_device_alarm_settings.sql).</value>
   </data>
+  <data name="This bill comes to {0}, above the cash limit of {1}: it is paid in full by card or transfer, with no cash" xml:space="preserve"><value>Cette facture s'élève à {0}, au-dessus du plafond d'espèces de {1} : elle est payée en entier par carte ou virement, sans espèces</value></data>
+  <data name="Enter the cash limit to refuse cash above it" xml:space="preserve"><value>Saisissez le plafond d'espèces pour refuser les espèces au-dessus</value></data>
+  <data name="No cash at all when the bill is above the limit" xml:space="preserve"><value>Aucune espèce lorsque la facture dépasse le plafond</value></data>
+  <data name="On: a bill above the limit is paid in full by card or transfer, with no cash. Off: cash up to the limit, and the rest by card or transfer." xml:space="preserve"><value>Activé : une facture au-dessus du plafond est payée en entier par carte ou virement, sans espèces. Désactivé : espèces jusqu'au plafond, le reste par carte ou virement.</value></data>
+  <data name="Awaiting pharmacist approval" xml:space="preserve"><value>En attente de validation par le pharmacien</value></data>
+  <data name="Approved by a pharmacist" xml:space="preserve"><value>Validé par un pharmacien</value></data>
+  <data name="Approved or not" xml:space="preserve"><value>Validées ou non</value></data>
+  <data name="Add the starter list ({0})" xml:space="preserve"><value>Ajouter la liste de départ ({0})</value></data>
+  <data name="Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same." xml:space="preserve"><value>Ajouter {0} interactions graves bien connues à la liste ? Chacune attend la validation d'un pharmacien et alerte d'ici là tout de même.</value></data>
+  <data name="Approve the interaction {0} ({1}) as the pharmacist?" xml:space="preserve"><value>Valider l'interaction {0} ({1}) en tant que pharmacien ?</value></data>
+  <data name="{0} interactions added, awaiting a pharmacist's approval" xml:space="preserve"><value>{0} interactions ajoutées, en attente de validation par un pharmacien</value></data>
+  <data name="Every pair of the starter list is already in the table" xml:space="preserve"><value>Toutes les paires de la liste de départ sont déjà dans la table</value></data>
+  <data name="A pharmacist has already approved this pair" xml:space="preserve"><value>Un pharmacien a déjà validé cette paire</value></data>
+  <data name="Add {0} × {1} to the bill of {2}?" xml:space="preserve"><value>Ajouter {0} × {1} à la facture de {2} ?</value></data>
+  <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>Retirer {0} de la facture de {1} ?</value></data>
+  <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>Encaisser {0} par {1} auprès de {2} ?</value></data>
+  <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>Clôturer la facture {0} de {1} et la passer au grand livre ? Elle ne pourra plus être modifiée.</value></data>
 </root>

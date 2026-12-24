@@ -12619,4 +12619,21 @@
   <data name="The alarm settings table is not created yet (hospital_device_alarm_settings.sql)." xml:space="preserve">
     <value>جدول إعدادات الإنذارات لم يُنشأ بعد (hospital_device_alarm_settings.sql).</value>
   </data>
+  <data name="This bill comes to {0}, above the cash limit of {1}: it is paid in full by card or transfer, with no cash" xml:space="preserve"><value>تبلغ هذه الفاتورة {0}، وهي فوق سقف النقد البالغ {1}: تُدفع كاملة ببطاقة أو تحويل، ولا يُقبل فيها نقد</value></data>
+  <data name="Enter the cash limit to refuse cash above it" xml:space="preserve"><value>أدخل سقف النقد ليُرفض النقد فوقه</value></data>
+  <data name="No cash at all when the bill is above the limit" xml:space="preserve"><value>لا نقد إطلاقًا إذا تجاوزت الفاتورة الحد</value></data>
+  <data name="On: a bill above the limit is paid in full by card or transfer, with no cash. Off: cash up to the limit, and the rest by card or transfer." xml:space="preserve"><value>عند التشغيل: الفاتورة التي تتجاوز الحد تُدفع كاملة ببطاقة أو تحويل، بلا نقد. عند الإيقاف: نقد حتى الحد، والباقي ببطاقة أو تحويل.</value></data>
+  <data name="Awaiting pharmacist approval" xml:space="preserve"><value>بانتظار اعتماد الصيدلي</value></data>
+  <data name="Approved by a pharmacist" xml:space="preserve"><value>اعتمده الصيدلي</value></data>
+  <data name="Approved or not" xml:space="preserve"><value>المعتمد وغير المعتمد</value></data>
+  <data name="Add the starter list ({0})" xml:space="preserve"><value>إضافة القائمة الأولية ({0})</value></data>
+  <data name="Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same." xml:space="preserve"><value>هل تضيف {0} من التداخلات الخطيرة المعروفة إلى القائمة؟ يبقى كل منها بانتظار اعتماد الصيدلي، ويُنبّه قبل ذلك كما ينبّه بعده.</value></data>
+  <data name="Approve the interaction {0} ({1}) as the pharmacist?" xml:space="preserve"><value>هل تعتمد التداخل {0} ({1}) بصفتك الصيدلي؟</value></data>
+  <data name="{0} interactions added, awaiting a pharmacist's approval" xml:space="preserve"><value>أُضيف {0} من التداخلات، بانتظار اعتماد الصيدلي</value></data>
+  <data name="Every pair of the starter list is already in the table" xml:space="preserve"><value>كل أزواج القائمة الأولية موجودة في الجدول</value></data>
+  <data name="A pharmacist has already approved this pair" xml:space="preserve"><value>اعتمد صيدلي هذا الزوج من قبل</value></data>
+  <data name="Add {0} × {1} to the bill of {2}?" xml:space="preserve"><value>هل تضيف {0} × {1} إلى فاتورة {2}؟</value></data>
+  <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>هل تحذف {0} من فاتورة {1}؟</value></data>
+  <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>هل تحصّل {0} بطريقة {1} من {2}؟</value></data>
+  <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>هل تغلق الفاتورة {0} لـ{1} وتُرحّلها إلى الأستاذ العام؟ لا يمكن تعديلها بعد ذلك.</value></data>
 </root>

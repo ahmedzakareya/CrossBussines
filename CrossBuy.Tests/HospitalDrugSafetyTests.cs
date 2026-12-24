@@ -171,6 +171,7 @@ namespace CrossBuy.Tests
 			s += Environment.NewLine + HospitalSliceParity.Slice("hospital_h95_paediatrics.sql");   // H95: a child's dose by weight
 			s += Environment.NewLine + HospitalSliceParity.Slice("hospital_h104_renal_dosing.sql");   // H104: the kidney thresholds
 			s += Environment.NewLine + HospitalSliceParity.Slice("hospital_gap02_drug_safety.sql");   // GAP-2: the range and the age band
+			s += Environment.NewLine + HospitalSliceParity.Slice("hospital_cash_ban_and_interaction_approval.sql");   // SQL-143: a pharmacist's approval of a pair
 			var m = HospitalSliceParity.Model(HospitalDrugSafetyModel.Configure);
 			foreach (var (t, n) in new[] { (typeof(HospitalDrugInteraction), "HospitalDrugInteractions"), (typeof(HospitalDoseLimit), "HospitalDoseLimits"), (typeof(HospitalAlertOverride), "HospitalAlertOverrides") })
 			{ HospitalSliceParity.NamesItsTable(m, s, t, n); HospitalSliceParity.ColumnsMatch(m, s, t, n); }

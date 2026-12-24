@@ -12470,4 +12470,21 @@
   <data name="The alarm settings table is not created yet (hospital_device_alarm_settings.sql)." xml:space="preserve">
     <value>The alarm settings table is not created yet (hospital_device_alarm_settings.sql).</value>
   </data>
+  <data name="This bill comes to {0}, above the cash limit of {1}: it is paid in full by card or transfer, with no cash" xml:space="preserve"><value>This bill comes to {0}, above the cash limit of {1}: it is paid in full by card or transfer, with no cash</value></data>
+  <data name="Enter the cash limit to refuse cash above it" xml:space="preserve"><value>Enter the cash limit to refuse cash above it</value></data>
+  <data name="No cash at all when the bill is above the limit" xml:space="preserve"><value>No cash at all when the bill is above the limit</value></data>
+  <data name="On: a bill above the limit is paid in full by card or transfer, with no cash. Off: cash up to the limit, and the rest by card or transfer." xml:space="preserve"><value>On: a bill above the limit is paid in full by card or transfer, with no cash. Off: cash up to the limit, and the rest by card or transfer.</value></data>
+  <data name="Awaiting pharmacist approval" xml:space="preserve"><value>Awaiting pharmacist approval</value></data>
+  <data name="Approved by a pharmacist" xml:space="preserve"><value>Approved by a pharmacist</value></data>
+  <data name="Approved or not" xml:space="preserve"><value>Approved or not</value></data>
+  <data name="Add the starter list ({0})" xml:space="preserve"><value>Add the starter list ({0})</value></data>
+  <data name="Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same." xml:space="preserve"><value>Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same.</value></data>
+  <data name="Approve the interaction {0} ({1}) as the pharmacist?" xml:space="preserve"><value>Approve the interaction {0} ({1}) as the pharmacist?</value></data>
+  <data name="{0} interactions added, awaiting a pharmacist's approval" xml:space="preserve"><value>{0} interactions added, awaiting a pharmacist's approval</value></data>
+  <data name="Every pair of the starter list is already in the table" xml:space="preserve"><value>Every pair of the starter list is already in the table</value></data>
+  <data name="A pharmacist has already approved this pair" xml:space="preserve"><value>A pharmacist has already approved this pair</value></data>
+  <data name="Add {0} × {1} to the bill of {2}?" xml:space="preserve"><value>Add {0} × {1} to the bill of {2}?</value></data>
+  <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>Remove {0} from the bill of {1}?</value></data>
+  <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>Collect {0} by {1} from {2}?</value></data>
+  <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards.</value></data>
 </root>
