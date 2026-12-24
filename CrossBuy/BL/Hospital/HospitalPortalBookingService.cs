@@ -161,7 +161,7 @@ namespace CrossBuy.BL.Hospital
 
 		/// The account's own requests, newest first.
 		public async Task<IReadOnlyList<HospitalPortalRequestRow>> MyRequestsAsync(BusinessContext ctx, int accountId, CancellationToken ct = default) =>
-			(await RequestsForAsync(ctx, _db.Set<HospitalPortalRequest>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && r.AccountId == accountId), ct)).OrderByDescending(r => r.Request.CreatedAt).ToList();
+			(await RequestsForAsync(ctx, _db.Set<HospitalPortalRequest>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && r.AccountId == accountId), HospitalNameMask.None, ct)).OrderByDescending(r => r.Request.CreatedAt).ToList();
 
 		/// The doctors whose sessions a request for slots reads: the one chosen, or (first free doctor) all allowed.
 		private static List<int> SlotDoctors(HospitalPortalClinic c, IReadOnlyList<int> allowed, int? practitionerId) =>
@@ -330,11 +330,13 @@ namespace CrossBuy.BL.Hospital
 		{
 			var q = _db.Set<HospitalPortalRequest>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId);
 			q = status == null ? q.Where(r => r.Status == HospitalPortalRequestStatus.Open) : q.Where(r => r.Status == status);
-			return await RequestsForAsync(ctx, q.OrderBy(r => r.CreatedAt).Take(300), ct);
+			return await RequestsForAsync(ctx, q.OrderBy(r => r.CreatedAt).Take(300), await HospitalNameMask.ForAsync(_db, _access, ctx, ct), ct);
 		}
 
 		/// Request rows with whom they are for, their clinic and the person's photo (the call centre's list and the patient's own).
-		private async Task<IReadOnlyList<HospitalPortalRequestRow>> RequestsForAsync(BusinessContext ctx, IQueryable<HospitalPortalRequest> query, CancellationToken ct)
+		/// The call centre's list masks a restricted file (its name, photo and phone, the account's too: the same person);
+		/// the patient's own list masks nothing (HospitalNameMask.None).
+		private async Task<IReadOnlyList<HospitalPortalRequestRow>> RequestsForAsync(BusinessContext ctx, IQueryable<HospitalPortalRequest> query, HospitalNameMask mask, CancellationToken ct)
 		{
 			var rows = await query.ToListAsync(ct);
 			var accIds = rows.Select(r => r.AccountId).Distinct().ToList();
@@ -345,8 +347,9 @@ namespace CrossBuy.BL.Hospital
 			return rows.Select(r =>
 			{
 				var a = accs.GetValueOrDefault(r.AccountId); var p = r.PatientId is int pid ? pats.GetValueOrDefault(pid) : null; var d = depts.GetValueOrDefault(r.DepartmentId);
-				return new HospitalPortalRequestRow(r, d?.Name ?? "", d?.NameEn ?? d?.Name ?? "", p?.Name ?? a?.Name ?? "", p?.NameEn ?? a?.NameEn ?? a?.Name ?? "", p?.Mrn, p?.PhotoPath,
-					a?.Phone ?? p?.Phone, a?.Status == HospitalPortalAccountStatus.Verified, r.PatientId);
+				bool hide = mask.Hides(r.PatientId);
+				return new HospitalPortalRequestRow(r, d?.Name ?? "", d?.NameEn ?? d?.Name ?? "", hide ? HospitalNameMask.Ar : p?.Name ?? a?.Name ?? "", hide ? HospitalNameMask.En : p?.NameEn ?? a?.NameEn ?? a?.Name ?? "", p?.Mrn, hide ? null : p?.PhotoPath,
+					hide ? null : a?.Phone ?? p?.Phone, a?.Status == HospitalPortalAccountStatus.Verified, r.PatientId);
 			}).ToList();
 		}
 

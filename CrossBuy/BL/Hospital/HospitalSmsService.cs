@@ -395,6 +395,10 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<(List<HospitalSmsRow> Rows, int Total)> ListAsync(BusinessContext ctx, string? q, string? kind, string? state, int page, int pageSize, CancellationToken ct = default)
 		{
+			// a restricted file's messages: found by their number or the file's exact MRN only, never by a name, a phone or
+			// the text (which names the person); listed, they keep the number and lose the name, the phone and the text
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var rows = from m in Messages(ctx).AsNoTracking()
@@ -407,25 +411,30 @@ namespace CrossBuy.BL.Hospital
 				foreach (var t in (q ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
 				{
 					var term = t.Trim();
-					rows = rows.Where(x => x.m.MessageNo.Contains(term) || (x.m.Phone != null && x.m.Phone.Contains(term)) || x.m.Body.Contains(term)
-						|| (x.Name != null && x.Name.Contains(term)) || (x.NameEn != null && x.NameEn.Contains(term)) || (x.Mrn != null && x.Mrn.Contains(term)));
+					rows = rows.Where(x => x.m.MessageNo.Contains(term) || (x.m.PatientId != null && hidden.Contains(x.m.PatientId.Value)
+						? x.Mrn == term
+						: (x.m.Phone != null && x.m.Phone.Contains(term)) || x.m.Body.Contains(term)
+							|| (x.Name != null && x.Name.Contains(term)) || (x.NameEn != null && x.NameEn.Contains(term)) || (x.Mrn != null && x.Mrn.Contains(term))));
 				}
 				int total = await rows.CountAsync(ct);
 				var list = await rows.OrderByDescending(x => x.m.QueuedAt).ThenByDescending(x => x.m.ID).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-				return (list.Select(x => new HospitalSmsRow(x.m, x.Name, x.NameEn, x.Mrn)).ToList(), total);
+				foreach (var x in list.Where(x => mask.Hides(x.m.PatientId))) { x.m.Phone = null; x.m.Body = HospitalNameMask.Ar; }   // read without tracking: nothing is saved
+				return (list.Select(x => new HospitalSmsRow(x.m, x.Name == null ? null : mask.Name(x.m.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.m.PatientId, x.NameEn), x.Mrn)).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (new(), 0); }
 		}
 
 		public async Task<IReadOnlyList<HospitalSmsOptOutRow>> OptOutsAsync(BusinessContext ctx, CancellationToken ct = default)
 		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			try
 			{
-				return await (from o in _db.Set<HospitalSmsOptOut>().AsNoTracking()
+				return (await (from o in _db.Set<HospitalSmsOptOut>().AsNoTracking()
 							  join p in _db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
 							  where o.CompanyId == ctx.CompanyId
 							  orderby o.At descending
-							  select new HospitalSmsOptOutRow(o, p.Name, p.NameEn, p.Mrn)).ToListAsync(ct);
+							  select new HospitalSmsOptOutRow(o, p.Name, p.NameEn, p.Mrn)).ToListAsync(ct))
+					.Select(r => r with { Name = mask.Name(r.Row.PatientId, r.Name), NameEn = mask.NameEn(r.Row.PatientId, r.NameEn) }).ToList();
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return Array.Empty<HospitalSmsOptOutRow>(); }
 		}

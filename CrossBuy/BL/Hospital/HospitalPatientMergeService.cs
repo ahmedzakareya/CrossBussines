@@ -248,7 +248,11 @@ namespace CrossBuy.BL.Hospital
 			Add(all.Where(p => p.BirthDate != null).GroupBy(p => p.BirthDate!.Value.ToString("yyyyMMdd")));
 			Add(all.GroupBy(p => new string((p.Phone ?? "").Where(char.IsDigit).ToArray()) is { Length: >= 7 } d ? d[^7..] : ""));
 			var byId = all.ToDictionary(p => p.ID);
-			return pairs.Select(kv => new HospitalDuplicatePair(byId[kv.Key.Item1], byId[kv.Key.Item2], kv.Value)).OrderBy(x => x.A.ID).ToList();
+			// a population list (H267): a pair with a restricted file is left out for whoever may not open it; those who
+			// manage the hospital, who merge, see every pair
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return pairs.Where(kv => !mask.Hides(kv.Key.Item1) && !mask.Hides(kv.Key.Item2))
+				.Select(kv => new HospitalDuplicatePair(byId[kv.Key.Item1], byId[kv.Key.Item2], kv.Value)).OrderBy(x => x.A.ID).ToList();
 		}
 
 		/// The past merges, newest first. `Ready` false = no H57 table.
@@ -260,8 +264,9 @@ namespace CrossBuy.BL.Hospital
 				var pids = rows.Select(r => r.SurvivorPatientId).Distinct().ToList(); var eids = rows.Select(r => r.MergedByEmployeeId).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
 				var people = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && eids.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				return (rows.Select(r => { var p = pats.GetValueOrDefault(r.SurvivorPatientId); var e = people.GetValueOrDefault(r.MergedByEmployeeId);
-					return new HospitalMergeRow(r, p?.Name, p?.NameEn, p?.Mrn, e?.FullName, e?.FullNameEn ?? e?.FullName); }).ToList(), true);
+					return new HospitalMergeRow(r, p == null ? null : mask.Name(p.ID, p.Name), p == null ? null : mask.NameEn(p.ID, p.NameEn!), p?.Mrn, e?.FullName, e?.FullNameEn ?? e?.FullName); }).ToList(), true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalMergeRow>(), false); }
 		}

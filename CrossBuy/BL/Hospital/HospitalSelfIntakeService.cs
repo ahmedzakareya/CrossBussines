@@ -215,6 +215,9 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				await ExpireAsync(ctx, nowUtc, ct);
+				// an intake linked to a restricted file: found by its ticket or intake number only, listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				var query = from x in Intakes(ctx).AsNoTracking()
 							join p in _db.HospitalPatients.AsNoTracking() on x.PatientId equals p.ID into pj from p in pj.DefaultIfEmpty()
 							select new { x, PName = p == null ? null : p.Name, PMrn = p == null ? null : p.Mrn };
@@ -225,14 +228,16 @@ namespace CrossBuy.BL.Hospital
 					"urgent" => query.Where(r => r.x.Status == HospitalIntakeStatus.Submitted && r.x.Urgent),
 					_ => query.Where(r => r.x.Status == HospitalIntakeStatus.Submitted),
 				};
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => r.x.TicketNo.Contains(s) || r.x.IntakeNo.Contains(s) || (r.x.Name != null && r.x.Name.Contains(s))
-					|| (r.x.NameEn != null && r.x.NameEn.Contains(s)) || (r.x.Phone != null && r.x.Phone.Contains(s)) || (r.x.IdNumber != null && r.x.IdNumber.Contains(s))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => r.x.TicketNo.Contains(s) || r.x.IntakeNo.Contains(s) || (r.x.PatientId != null && hidden.Contains(r.x.PatientId.Value)
+					? r.PMrn == s
+					: (r.x.Name != null && r.x.Name.Contains(s)) || (r.x.NameEn != null && r.x.NameEn.Contains(s)) || (r.x.Phone != null && r.x.Phone.Contains(s)) || (r.x.IdNumber != null && r.x.IdNumber.Contains(s)))); }
 				int total = await query.CountAsync(ct);
 				int urgent = await Intakes(ctx).CountAsync(x => x.Status == HospitalIntakeStatus.Submitted && x.Urgent && x.AlertAckAt == null, ct);
 				var list = await query.OrderByDescending(r => r.x.Urgent && r.x.AlertAckAt == null).ThenBy(r => r.x.Status == HospitalIntakeStatus.Submitted ? 0 : 1)
 					.ThenBy(r => r.x.Status == HospitalIntakeStatus.Submitted ? r.x.SubmittedAt : DateTime.MaxValue).ThenByDescending(r => r.x.SubmittedAt)
 					.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-				return (list.Select(r => new HospitalIntakeRow(r.x, r.PName, r.PMrn, (int)Math.Round((nowUtc - r.x.SubmittedAt).TotalMinutes))).ToList(), total, true, urgent);
+				foreach (var r in list.Where(r => mask.Hides(r.x.PatientId))) { r.x.Name = HospitalNameMask.Ar; r.x.NameEn = HospitalNameMask.En; r.x.Phone = null; r.x.IdNumber = null; }   // untracked
+				return (list.Select(r => new HospitalIntakeRow(r.x, r.PName == null ? null : mask.Name(r.x.PatientId, r.PName), r.PMrn, (int)Math.Round((nowUtc - r.x.SubmittedAt).TotalMinutes))).ToList(), total, true, urgent);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (Array.Empty<HospitalIntakeRow>(), 0, false, 0); }
 		}
@@ -249,6 +254,10 @@ namespace CrossBuy.BL.Hospital
 					(id != null && p.NationalId == id) || (dob != null && p.BirthDate == dob) || (tail != null && p.Phone != null && p.Phone.EndsWith(tail))
 					|| (s.Name != null && first != null && p.Name.Contains(first))))
 				.Take(400).ToListAsync(ct);
+			// a restricted file is a candidate only on its exact identity number, and then shows its number, not the person
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			pool = pool.Where(p => !mask.Hides(p.ID) || (id != null && p.NationalId == id)).ToList();
+			foreach (var p in pool.Where(p => mask.Hides(p.ID))) { p.Name = HospitalNameMask.Ar; p.NameEn = HospitalNameMask.En; p.Phone = null; p.PhotoPath = null; }   // untracked
 			return pool.Select(p => { var (sc, m, f) = HospitalIntakeRules.Score(s, p); return new HospitalIntakeCandidate(p, sc, m, f); })
 				.Where(c => c.Score >= HospitalIntakeRules.Review).OrderByDescending(c => c.Score).Take(8).ToList();
 		}

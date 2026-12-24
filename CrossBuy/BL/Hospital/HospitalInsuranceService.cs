@@ -166,7 +166,8 @@ namespace CrossBuy.BL.Hospital
 					select new { po, pa, py };
 			if (patientId != null) q = q.Where(x => x.po.PatientId == patientId);
 			var rows = await q.OrderBy(x => x.pa.Name).Take(500).ToListAsync(ct);
-			return rows.Select(x => new HospitalPolicyRow(x.po, x.pa.Name, x.pa.NameEn, x.pa.Mrn, x.pa.PhotoPath, x.py.Name, x.py.NameEn,
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return rows.Select(x => new HospitalPolicyRow(x.po, mask.Name(x.pa.ID, x.pa.Name), mask.NameEn(x.pa.ID, x.pa.NameEn!), x.pa.Mrn, mask.Detail(x.pa.ID, x.pa.PhotoPath), x.py.Name, x.py.NameEn,
 				HospitalInsuranceRules.Ineligibility(x.po, x.py, day))).ToList();
 		}
 
@@ -218,7 +219,8 @@ namespace CrossBuy.BL.Hospital
 					select new { a, pa, py, s };
 			if (status != null) q = q.Where(x => x.a.Status == status);
 			var rows = await q.OrderBy(x => x.a.Status == HospitalPreauthStatus.Pending ? 0 : 1).ThenByDescending(x => x.a.RequestedAt).Take(300).ToListAsync(ct);
-			return rows.Select(x => new HospitalPreauthRow(x.a, x.pa.Name, x.pa.NameEn, x.pa.Mrn, x.pa.PhotoPath, x.py.Name, x.py.NameEn, x.s.Name, x.s.NameEn, x.s.Code)).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return rows.Select(x => new HospitalPreauthRow(x.a, mask.Name(x.pa.ID, x.pa.Name), mask.NameEn(x.pa.ID, x.pa.NameEn!), x.pa.Mrn, mask.Detail(x.pa.ID, x.pa.PhotoPath), x.py.Name, x.py.NameEn, x.s.Name, x.s.NameEn, x.s.Code)).ToList();
 		}
 
 		public async Task<HospitalResult> RequestPreauthAsync(BusinessContext ctx, int patientId, int serviceId, decimal? amount, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
@@ -320,7 +322,8 @@ namespace CrossBuy.BL.Hospital
 								select new { c, b.BillNo, p.Name, p.NameEn, p.Mrn, po.PolicyNo }).ToListAsync(ct);
 			var cids = claims.Select(c => c.c.ID).ToList();
 			var lines = await Lines(ctx).AsNoTracking().Where(l => cids.Contains(l.ClaimId)).OrderBy(l => l.ID).ToListAsync(ct);
-			return new HospitalBatchView(row, claims.Select(c => new HospitalClaimView(c.c, c.BillNo, c.Name, c.NameEn, c.Mrn, c.PolicyNo, lines.Where(l => l.ClaimId == c.c.ID).ToList())).ToList());
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return new HospitalBatchView(row, claims.Select(c => new HospitalClaimView(c.c, c.BillNo, mask.Name(c.c.PatientId, c.Name), mask.NameEn(c.c.PatientId, c.NameEn!), c.Mrn, c.PolicyNo, lines.Where(l => l.ClaimId == c.c.ID).ToList())).ToList());
 		}
 
 		private async Task<HospitalClaimBatch> DraftBatchAsync(BusinessContext ctx, HospitalPayer payer, string period, int? employeeId, DateTime nowUtc, CancellationToken ct)
@@ -540,8 +543,9 @@ namespace CrossBuy.BL.Hospital
 							  join p in _db.HospitalPatients.AsNoTracking() on c.PatientId equals p.ID
 							  where l.Status == HospitalClaimLineStatus.Rejected && p.CompanyId == ctx.CompanyId
 							  orderby l.DecidedAt descending
-							  select new { l, b.BatchNo, b.ID, p.Name, p.NameEn, p.PhotoPath }).Take(300).ToListAsync(ct);
-			return rows.Select(r => new HospitalRejectionRow(r.l, r.BatchNo, r.ID, r.Name, r.NameEn, r.PhotoPath)).ToList();
+							  select new { l, b.BatchNo, b.ID, PatientId = p.ID, p.Name, p.NameEn, p.PhotoPath }).Take(300).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return rows.Select(r => new HospitalRejectionRow(r.l, r.BatchNo, r.ID, mask.Name(r.PatientId, r.Name), mask.NameEn(r.PatientId, r.NameEn!), mask.Detail(r.PatientId, r.PhotoPath))).ToList();
 		}
 
 		public async Task<HospitalInsuranceStats> StatsAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)

@@ -182,8 +182,9 @@ namespace CrossBuy.BL.Hospital
 					where a.AppointmentDate == day && a.Status != HospitalAppointmentStatus.Cancelled
 					select new { v, a, p.Name, p.NameEn, p.Mrn, p.PhotoPath, SName = s == null ? null : s.Name, SNameEn = s == null ? null : s.NameEn, LabNo = l == null ? null : l.CaseNo, LabStage = l == null ? null : l.Stage };
 			var rows = await q.ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var cols = chairs.Select(c => new HospitalChairColumn(c, people.FirstOrDefault(x => x.Id == c.PractitionerId),
-				rows.Where(r => r.v.ChairId == c.ID).OrderBy(r => r.a.StartMinute).Select(r => new HospitalChairSlot(r.a, r.v, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.SName, r.SNameEn, r.LabNo,
+				rows.Where(r => r.v.ChairId == c.ID).OrderBy(r => r.a.StartMinute).Select(r => new HospitalChairSlot(r.a, r.v, mask.Name(r.a.PatientId, r.Name), mask.NameEn(r.a.PatientId, r.NameEn!), r.Mrn, mask.Detail(r.a.PatientId, r.PhotoPath), r.SName, r.SNameEn, r.LabNo,
 					r.LabStage != null && HospitalDentalPracticeRules.AtRisk(r.LabStage, r.a.AppointmentDate.AddMinutes(r.a.StartMinute), nowLocal))).ToList())).ToList();
 			int booked = rows.Where(r => chairs.Any(c => c.ID == r.v.ChairId)).Sum(r => r.a.DurationMinutes);
 			var risky = (await CasesAsync(ctx, nowLocal, ct)).Where(c => c.AtRisk).ToList();
@@ -292,10 +293,11 @@ namespace CrossBuy.BL.Hospital
 					from b in bb.DefaultIfEmpty()
 					select new { c, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Lab = l.Name, LabEn = l.NameEn, FitDay = a == null ? (DateTime?)null : a.AppointmentDate, FitMin = a == null ? 0 : a.StartMinute, BillNo = b == null ? null : b.InvoiceNo };
 			var rows = await q.OrderByDescending(x => x.c.CreatedAt).Take(300).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			return rows.Select(x =>
 			{
 				DateTime? fit = x.FitDay?.AddMinutes(x.FitMin);
-				return new HospitalLabCaseRow(x.c, x.Name, x.NameEn, x.Mrn, x.PhotoPath, x.Lab, x.LabEn, fit, HospitalDentalPracticeRules.AtRisk(x.c.Stage, fit, nowLocal), x.BillNo);
+				return new HospitalLabCaseRow(x.c, mask.Name(x.c.PatientId, x.Name), mask.NameEn(x.c.PatientId, x.NameEn!), x.Mrn, mask.Detail(x.c.PatientId, x.PhotoPath), x.Lab, x.LabEn, fit, HospitalDentalPracticeRules.AtRisk(x.c.Stage, fit, nowLocal), x.BillNo);
 			}).ToList();
 		}
 
@@ -443,6 +445,7 @@ namespace CrossBuy.BL.Hospital
 			var q = from r in Recalls(ctx).AsNoTracking() join p in _db.HospitalPatients.AsNoTracking() on r.PatientId equals p.ID
 					select new { r, p.Name, p.NameEn, p.Mrn, p.Phone, p.PhotoPath };
 			var rows = await q.OrderBy(x => x.r.DueDate).Take(500).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var ids = rows.Select(x => x.r.PatientId).ToList();
 			// the next chair visit of each patient (booked, today or later)
 			var next = await (from v in Visits(ctx) join a in Appts(ctx) on v.AppointmentId equals a.ID
@@ -451,7 +454,7 @@ namespace CrossBuy.BL.Hospital
 			var list = rows.Select(x =>
 			{
 				DateTime? n = next.Where(y => y.PatientId == x.r.PatientId).Select(y => (DateTime?)y.At).Min();
-				return new HospitalRecallRow(x.r, x.Name, x.NameEn, x.Mrn, x.Phone, x.PhotoPath, n, HospitalDentalPracticeRules.RecallState(x.r.DueDate, n, today));
+				return new HospitalRecallRow(x.r, mask.Name(x.r.PatientId, x.Name), mask.NameEn(x.r.PatientId, x.NameEn!), x.Mrn, mask.Detail(x.r.PatientId, x.Phone), mask.Detail(x.r.PatientId, x.PhotoPath), n, HospitalDentalPracticeRules.RecallState(x.r.DueDate, n, today));
 			}).ToList();
 			var dueSoon = list.Where(x => x.Recall.DueDate <= today.AddMonths(1)).ToList();
 			int failed = await Cycles(ctx).CountAsync(c => c.Biological == HospitalIndicator.Fail || c.Chemical == HospitalIndicator.Fail || c.PhysicalOk == false || c.RecalledAt != null, ct);
@@ -472,14 +475,15 @@ namespace CrossBuy.BL.Hospital
 			var cycles = await Cycles(ctx).AsNoTracking().Where(c => c.Load != null).OrderByDescending(c => c.StartedAt).Take(60).ToListAsync(ct);
 			var ids = cycles.Select(c => c.ID).ToList();
 			var uses = await (from u in _db.Set<HospitalSterilUse>().AsNoTracking() join p in _db.HospitalPatients.AsNoTracking() on u.PatientId equals p.ID
-							  where ids.Contains(u.CycleId) select new { u.CycleId, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
+							  where ids.Contains(u.CycleId) select new { u.CycleId, PatientId = p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var emps = cycles.Where(c => c.StartedByEmployeeId != null).Select(c => c.StartedByEmployeeId!.Value)
 				.Concat(cycles.Where(c => c.ReleasedByEmployeeId != null).Select(c => c.ReleasedByEmployeeId!.Value)).Distinct().ToList();
 			var names = await _db.Employee.AsNoTracking().Where(e => emps.Contains(e.ID)).Select(e => new { e.ID, Name = e.FullName, NameEn = e.FullNameEn }).ToListAsync(ct);
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, emps, ct);
 			return cycles.Select(c => new HospitalSterilRow(c, uses.Count(u => u.CycleId == c.ID), names.FirstOrDefault(n => n.ID == c.StartedByEmployeeId) is { } op ? DisplayName.Of(op.Name, op.NameEn ?? op.Name) : null, names.FirstOrDefault(n => n.ID == c.StartedByEmployeeId)?.NameEn,
 				c.StartedByEmployeeId is int e ? photos.GetValueOrDefault(e) : null,
-				uses.Where(u => u.CycleId == c.ID).Select(u => DisplayName.Of(u.Name, u.NameEn) + " — " + u.Mrn).ToList(),
+				uses.Where(u => u.CycleId == c.ID).Select(u => DisplayName.Of(mask.Name(u.PatientId, u.Name), mask.NameEn(u.PatientId, u.NameEn!)) + " — " + u.Mrn).ToList(),
 				names.FirstOrDefault(n => n.ID == c.ReleasedByEmployeeId) is { } rb ? DisplayName.Of(rb.Name, rb.NameEn ?? rb.Name) : null)).ToList();
 		}
 
@@ -592,7 +596,9 @@ namespace CrossBuy.BL.Hospital
 							  where r.CompanyId == ctx.CompanyId && (r.ClosedAt == null || r.ClosedAt >= since)
 							  orderby r.ClosedAt != null, r.CreatedAt descending
 							  select new { r, c.CycleNo, c.RecallReason, p.Name, p.NameEn, p.Mrn, p.Phone, p.PhotoPath, u.UsedAt }).Take(200).ToListAsync(ct);
-			return rows.Select(x => new HospitalSterilRecallRow(x.r, x.CycleNo, x.RecallReason, x.Name, x.NameEn ?? x.Name, x.Mrn, x.Phone, x.PhotoPath, x.UsedAt)).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return rows.Select(x => new HospitalSterilRecallRow(x.r, x.CycleNo, x.RecallReason, mask.Name(x.r.PatientId, x.Name), mask.NameEn(x.r.PatientId, x.NameEn ?? x.Name), x.Mrn,
+				mask.Detail(x.r.PatientId, x.Phone), mask.Detail(x.r.PatientId, x.PhotoPath), x.UsedAt)).ToList();
 		}
 
 		/// H169: the patient was told.

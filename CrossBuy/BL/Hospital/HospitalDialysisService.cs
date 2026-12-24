@@ -457,6 +457,8 @@ namespace CrossBuy.BL.Hospital
 								   where (p.Status == HospitalDialysisPlanStatus.Active && (p.DaysMask & bit) != 0) || sPlanIds.Contains(p.ID)
 								   select new { p, pt.Name, pt.NameEn, pt.Mrn, pt.Phone, pt.PhotoPath }).ToListAsync(ct);
 				var sIds = sessions.Select(s => s.ID).ToList();
+				// a restricted file on the board keeps its number and station, not its name, face or phone; it is found by its exact MRN
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				var obs = await Obs(ctx).AsNoTracking().Where(o => sIds.Contains(o.SessionId)).ToListAsync(ct);
 				var pIds = plans.Select(x => x.p.PatientId).ToList();
 				var prev = (await Sessions(ctx).AsNoTracking().Where(s => pIds.Contains(s.PatientId) && s.SessionDate < d && s.Status == HospitalDialysisSessionStatus.Done)
@@ -469,12 +471,14 @@ namespace CrossBuy.BL.Hospital
 					var outcome = s == null || s.Status == HospitalDialysisSessionStatus.Missed ? null : HospitalDialysisRules.Outcome(s, prev.GetValueOrDefault(x.p.PatientId), mine);
 					var st = s == null ? HospitalDialysisDayState.Due : s.Status;
 					int? on = s?.Status == HospitalDialysisSessionStatus.Running && s.StartedAt != null ? (int)Math.Round((nowUtc - s.StartedAt.Value).TotalMinutes) : null;
-					return (Row: new HospitalDialysisBoardRow(x.p, s, x.Name, x.NameEn ?? "", x.Mrn, x.PhotoPath, st, mine.LastOrDefault(), outcome, on), Phone: (string?)x.Phone);
+					var pid = x.p.PatientId;
+					return (Row: new HospitalDialysisBoardRow(x.p, s, mask.Name(pid, x.Name), mask.NameEn(pid, x.NameEn ?? ""), x.Mrn, mask.Detail(pid, x.PhotoPath), st, mine.LastOrDefault(), outcome, on), Phone: mask.Detail(pid, x.Phone));
 				}).ToList();
 				int warned = all.Count(r => r.Row.Outcome?.Warnings.Count > 0);
 				int Count(string s) => all.Count(r => r.Row.State == s);
 				IEnumerable<(HospitalDialysisBoardRow Row, string? Phone)> f = all;
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); f = f.Where(r => r.Row.Name.Contains(s) || r.Row.NameEn.Contains(s, StringComparison.OrdinalIgnoreCase) || r.Row.Mrn.Contains(s) || (r.Row.Session?.Station ?? "").Contains(s) || (r.Phone ?? "").Contains(s)); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); f = f.Where(r => (r.Row.Session?.Station ?? "").Contains(s) || (mask.Hides(r.Row.Plan.PatientId) ? r.Row.Mrn == s
+					: r.Row.Name.Contains(s) || r.Row.NameEn.Contains(s, StringComparison.OrdinalIgnoreCase) || r.Row.Mrn.Contains(s) || (r.Phone ?? "").Contains(s))); }
 				if (shift is >= 1 and <= 3) f = f.Where(r => (r.Row.Session?.Shift ?? r.Row.Plan.Shift) == shift);
 				if (state == "warning") f = f.Where(r => r.Row.Outcome?.Warnings.Count > 0);
 				else if (!string.IsNullOrEmpty(state)) f = f.Where(r => r.Row.State == state);
@@ -492,11 +496,14 @@ namespace CrossBuy.BL.Hospital
 		{
 			try
 			{
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				var query = from p in Plans(ctx).AsNoTracking()
 							join pt in _db.HospitalPatients.AsNoTracking() on p.PatientId equals pt.ID
 							where p.Status == HospitalDialysisPlanStatus.Active
 							select new { p, pt.Name, pt.NameEn, pt.Mrn, pt.Phone };
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => r.Name.Contains(s) || (r.NameEn != null && r.NameEn.Contains(s)) || r.Mrn.Contains(s) || (r.Phone != null && r.Phone.Contains(s))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => hidden.Contains(r.p.PatientId) ? r.Mrn == s
+					: r.Name.Contains(s) || (r.NameEn != null && r.NameEn.Contains(s)) || r.Mrn.Contains(s) || (r.Phone != null && r.Phone.Contains(s))); }
 				int total = await query.CountAsync(ct);
 				var list = await query.OrderBy(r => r.p.Shift).ThenBy(r => r.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 				var pIds = list.Select(r => r.p.PatientId).ToList();
@@ -510,7 +517,7 @@ namespace CrossBuy.BL.Hospital
 					var before = last == null ? null : done.Where(s => s.SessionDate < last.SessionDate).LastOrDefault()?.PostWeightKg;
 					var o = last == null ? null : HospitalDialysisRules.Outcome(last, before, Array.Empty<HospitalDialysisObservation>());
 					var ktv = done.Where(s => s.PreUrea != null).Select(s => HospitalDialysisRules.Outcome(s, null, Array.Empty<HospitalDialysisObservation>()).KtV).LastOrDefault(k => k != null);
-					return new HospitalDialysisPatientRow(r.p, r.Name, r.NameEn ?? "", r.Mrn, last?.SessionDate, ktv,
+					return new HospitalDialysisPatientRow(r.p, mask.Name(r.p.PatientId, r.Name), mask.NameEn(r.p.PatientId, r.NameEn ?? ""), r.Mrn, last?.SessionDate, ktv,
 						mine.Count(s => s.Status == HospitalDialysisSessionStatus.Missed && s.SessionDate >= since), o?.Warnings ?? Array.Empty<string>());
 				}).ToList();
 				return (rows, total, true);
