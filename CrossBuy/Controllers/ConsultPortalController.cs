@@ -163,8 +163,10 @@ namespace CrossBuy.Controllers
 		{
 			if (await MeAsync(ct) is not { } me) return RedirectToAction(nameof(Login));
 			var room = await Exams.ConsultantRoomAsync(me, id, ct);
-			if (room == null) return NotFound();
 			var now = DateTime.UtcNow;
+			// the page names the patient (its band: name, MRN, the question), so an ended or revoked access is the same 404 as
+			// Patient/{id}: what is left to say ("the session ended", "not started yet") is said only while the access is live
+			if (room == null || !HospitalConsultRules.Live(room.Grant, now)) return NotFound();
 			string? refusal = HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, now);
 			if (refusal == null) await Exams.MarkConsultantJoinedAsync(me.CompanyId, id, now, ct);
 			ViewBag.Refusal = refusal;
