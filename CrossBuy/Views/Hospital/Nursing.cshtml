@@ -723,7 +723,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                record: @Json.Serialize(T["Record «{1}» for {0}?"].Value), start: @Json.Serialize(T["Start infusion"].Value + " — {0}?"), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
+                record: @Json.Serialize(T["Record «{1}» for {0}?"].Value), start: @Json.Serialize(T["Start infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
                 verbal: @Json.Serialize(T["Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards."].Value),
                 sign: @Json.Serialize(T["Sign the verbal order {0}? You confirm it is the order you gave."].Value),
