@@ -165,16 +165,19 @@ namespace CrossBuy.BL.Hospital
 			{
 				var query = from u in Rows(ctx).AsNoTracking()
 							join p in _db.HospitalPatients.AsNoTracking() on (u.MergedIntoPatientId ?? u.PatientId) equals p.ID
-							select new { u, p.Name, p.Mrn };
+							select new { u, PatientId = p.ID, p.Name, p.Mrn };
+				// once identified, a restricted file: found by its exact MRN or the case's own description and police reference
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				query = filter == "done" ? query.Where(x => x.u.IdentifiedAt != null) : query.Where(x => x.u.IdentifiedAt == null);
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.Name.Contains(s) || x.Mrn.Contains(s) || x.u.Description.Contains(s) || (x.u.PoliceRef != null && x.u.PoliceRef.Contains(s))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == s : x.Name.Contains(s) || x.Mrn.Contains(s)) || x.u.Description.Contains(s) || (x.u.PoliceRef != null && x.u.PoliceRef.Contains(s))); }
 				int total = await query.CountAsync(ct);
 				int open = await Rows(ctx).CountAsync(x => x.IdentifiedAt == null, ct);
 				var list = await (filter == "done" ? query.OrderByDescending(x => x.u.IdentifiedAt) : query.OrderBy(x => x.u.CreatedAt)).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 				var pids = list.Select(x => x.u.MergedIntoPatientId ?? x.u.PatientId).ToList();
 				var inEr = await _db.Set<HospitalErVisit>().AsNoTracking().Where(v => v.CompanyId == ctx.CompanyId && v.PatientId != null && pids.Contains(v.PatientId.Value) && v.Stage != HospitalErStage.Closed)
 					.Select(v => v.PatientId!.Value).ToListAsync(ct);
-				return (list.Select(x => new HospitalUnidentifiedRow(x.u, x.Name, x.Mrn, (int)Math.Floor(((x.u.IdentifiedAt ?? nowUtc) - x.u.CreatedAt).TotalHours), inEr.Contains(x.u.MergedIntoPatientId ?? x.u.PatientId))).ToList(), total, true, open);
+				return (list.Select(x => new HospitalUnidentifiedRow(x.u, mask.Name(x.PatientId, x.Name), x.Mrn, (int)Math.Floor(((x.u.IdentifiedAt ?? nowUtc) - x.u.CreatedAt).TotalHours), inEr.Contains(x.u.MergedIntoPatientId ?? x.u.PatientId))).ToList(), total, true, open);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (Array.Empty<HospitalUnidentifiedRow>(), 0, false, 0); }
 		}

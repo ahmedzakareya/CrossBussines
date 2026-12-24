@@ -60,6 +60,8 @@ namespace CrossBuy.BL.Hospital
 							   where s.CompanyId == ctx.CompanyId && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active && p.CompanyId == ctx.CompanyId
 							   select new { a.ID, a.PatientId, p.Name, p.NameEn, p.PhotoPath, p.Mrn, Bed = b.Code, r.WardId, a.AdmittedAt, a.Diagnosis }).ToListAsync(ct);
 
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the capacity centre: a restricted file keeps its bed and expected day
+
 			// the length-of-stay history: discharges of the last year
 			var since = nowUtc.AddDays(-365);
 			var past = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Discharged && a.DischargedAt != null && a.DischargedAt >= since)
@@ -87,7 +89,7 @@ namespace CrossBuy.BL.Hospital
 				int? dx = s.Diagnosis is string d && byDx.TryGetValue(d.Trim().ToLowerInvariant(), out var m) ? m : null;
 				var e = HospitalCapacityRules.ExpectedDischarge(plan?.ExpectedDate, Ward(s.AdmittedAt), dx, overall, today);
 				var w = s.WardId is int wid ? wards.GetValueOrDefault(wid) : null;
-				return new HospitalCapacityPatient(s.ID, s.PatientId, s.Name, s.NameEn, s.PhotoPath, s.Bed, w?.Name, w?.NameEn, s.AdmittedAt, Math.Max(0, (today - Ward(s.AdmittedAt).Date).Days),
+				return new HospitalCapacityPatient(s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), s.NameEn == null ? null : mask.NameEn(s.PatientId, s.NameEn), mask.Detail(s.PatientId, s.PhotoPath), s.Bed, w?.Name, w?.NameEn, s.AdmittedAt, Math.Max(0, (today - Ward(s.AdmittedAt).Date).Days),
 					s.Diagnosis, e?.Day, e?.Planned ?? false, plan?.Confidence, plan?.Barriers, plan?.Note);
 			}).ToList();
 
@@ -110,9 +112,10 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var t = q.Trim();
-				var mrns = stays.Where(s => (s.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)).Select(s => s.ID).ToHashSet();
-				list = list.Where(p => p.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (p.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
-					|| p.Bed.Contains(t, StringComparison.OrdinalIgnoreCase) || (p.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || mrns.Contains(p.AdmissionId));
+				// a restricted file: found by its bed or exact MRN, never by its name or diagnosis
+				var mrns = stays.Where(s => mask.Hides(s.PatientId) ? s.Mrn == t : (s.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)).Select(s => s.ID).ToHashSet();
+				list = list.Where(p => p.Bed.Contains(t, StringComparison.OrdinalIgnoreCase) || mrns.Contains(p.AdmissionId) || (!mask.Hides(p.PatientId)
+					&& (p.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (p.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (p.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase))));
 			}
 			var ordered = list.OrderBy(p => p.Expected ?? DateTime.MaxValue).ThenBy(p => p.Bed).ToList();
 			page = Math.Max(1, page);

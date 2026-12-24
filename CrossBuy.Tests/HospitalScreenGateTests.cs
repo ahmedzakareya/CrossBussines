@@ -815,11 +815,8 @@ namespace CrossBuy.Tests
 		private static readonly string[] PendingRegisters =
 		{
 			"HospitalAccessAuditService",
-			"HospitalAcuityService",
 			"HospitalBedsideScanService",
 			"HospitalCallService",
-			"HospitalCapacityService",
-			"HospitalCardiologyService",
 			"HospitalCartFillService",
 			"HospitalCharityService",
 			"HospitalChartReviewService",
@@ -839,17 +836,13 @@ namespace CrossBuy.Tests
 			"HospitalDeviceAlarms",
 			"HospitalDeviceSimulator",
 			"HospitalDeviceVitalService",
-			"HospitalDietaryService",
 			"HospitalDrgService",
 			"HospitalDrugSafetyService",
 			"HospitalEClaimService",
 			"HospitalEcgWaveform",
-			"HospitalEndoscopyService",
-			"HospitalErPathwayService",
 			"HospitalEstimateService",
 			"HospitalFeeService",
 			"HospitalFhirExchangeService",
-			"HospitalFluidService",
 			"HospitalFormularyGovernanceService",
 			"HospitalFrontDeskWork",
 			"HospitalHl7Tester",
@@ -863,8 +856,6 @@ namespace CrossBuy.Tests
 			"HospitalMohGatewayService",
 			"HospitalNerveService",
 			"HospitalOutboundService",
-			"HospitalPacsService",
-			"HospitalPathologyService",
 			"HospitalPatientContactService",
 			"HospitalPoct",
 			"HospitalPortalAccountsAdminService",
@@ -876,11 +867,8 @@ namespace CrossBuy.Tests
 			"HospitalRadQualityService",
 			"HospitalStaffRolesService",
 			"HospitalSupportDeskService",
-			"HospitalTeleVisitService",
 			"HospitalTherapyDevices",
 			"HospitalTransfusionMonitor",
-			"HospitalUnidentifiedService",
-			"HospitalVisitCoverageService",
 		};
 
 		// services that read a patient's name and are not a register of other people's files
@@ -897,8 +885,12 @@ namespace CrossBuy.Tests
 			["HospitalAnaesthesiaService"] = "one surgery's anaesthetic record, behind the surgery's tag",
 			["HospitalDischargeService"] = "one admission's discharge, behind the admission's tag",
 			["HospitalCarePlanService"] = "one admission's care plan, behind the admission's tag",
+			["HospitalFluidService"] = "one admission's fluid chart, behind the admission's tag",
+			["HospitalPacsService"] = "one imaging order's message to the imaging system, behind the order's tag (the device must name the patient)",
 			["HospitalPricingService"] = "counts a price list's patients and reads one patient's list; names no one",
 			["HospitalSickLeaveService"] = "the public QR check names a leave by its holder's initials only, from its code",
+			["HospitalTeleVisitService"] = "one remote visit's room, behind the visit's tag",
+			["HospitalVisitCoverageService"] = "one appointment's coverage sheet, behind the appointment's tag",
 			["HospitalRestrictedAccessService"] = "the break-glass review, for those who manage the hospital (privileged: nothing hidden)",
 		};
 

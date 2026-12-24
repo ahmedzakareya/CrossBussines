@@ -55,15 +55,20 @@ namespace CrossBuy.BL.Hospital
 
 		private sealed record Here(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string? Allergies, string Bed);
 
-		private Task<List<Here>> OnWardAsync(BusinessContext ctx, int wardId, CancellationToken ct)
-			=> (from s in _db.HospitalBedStays.AsNoTracking()
+		// the ward's patients, for the diet board and the trays: a restricted file keeps its bed, number and allergies
+		private async Task<List<Here>> OnWardAsync(BusinessContext ctx, int wardId, CancellationToken ct)
+		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return (await (from s in _db.HospitalBedStays.AsNoTracking()
 				join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
 				join r in _db.HospitalRooms.AsNoTracking() on s.RoomId equals r.ID
 				join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
 				join p in _db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
 				where s.CompanyId == ctx.CompanyId && s.EndedAt == null && r.WardId == wardId && a.Status == HospitalAdmissionStatus.Active && p.CompanyId == ctx.CompanyId
 				orderby b.Code
-				select new Here(s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Allergies, b.Code)).ToListAsync(ct);
+				select new Here(s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Allergies, b.Code)).ToListAsync(ct))
+				.Select(h => mask.Hides(h.PatientId) ? h with { Name = mask.Name(h.PatientId, h.Name), NameEn = mask.NameEn(h.PatientId, h.NameEn), Photo = null } : h).ToList();
+		}
 
 		public async Task<(HospitalDietBoard? Board, bool Ready)> BoardAsync(BusinessContext ctx, int wardId, string? round, DateTime nowUtc, CancellationToken ct = default)
 		{

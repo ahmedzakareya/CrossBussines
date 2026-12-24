@@ -49,10 +49,11 @@ namespace CrossBuy.BL.Hospital
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { ready = false; }
 
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the acuity board: a restricted file keeps its bed and score
 			var patients = stays.Select(s =>
 			{
 				var w = s.WardId is int wid ? wards.GetValueOrDefault(wid) : null;
-				return new HospitalAcuityPatient(s.ID, s.PatientId, s.Name, s.NameEn, s.PhotoPath, s.Bed, s.WardId, w?.Name, w?.NameEn, scores.GetValueOrDefault(s.ID));
+				return new HospitalAcuityPatient(s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), s.NameEn == null ? null : mask.NameEn(s.PatientId, s.NameEn), mask.Detail(s.PatientId, s.PhotoPath), s.Bed, s.WardId, w?.Name, w?.NameEn, scores.GetValueOrDefault(s.ID));
 			}).ToList();
 			var wardRows = patients.GroupBy(p => p.WardId).Select(g =>
 			{

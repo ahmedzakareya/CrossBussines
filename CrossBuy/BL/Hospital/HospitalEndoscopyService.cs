@@ -231,14 +231,17 @@ namespace CrossBuy.BL.Hospital
 							where p.CompanyId == ctx.CompanyId && pt.CompanyId == ctx.CompanyId
 							select new { p, pt, s.Serial };
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.p.Status == status);
-				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.p.ProcNo.Contains(t) || x.pt.Name.Contains(t) || x.pt.NameEn.Contains(t) || x.pt.Mrn.Contains(t) || x.Serial.Contains(t)); }
+				// a restricted file: found by its procedure number, scope serial or exact MRN; listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.p.ProcNo.Contains(t) || x.Serial.Contains(t) || (hidden.Contains(x.pt.ID) ? x.pt.Mrn == t : x.pt.Name.Contains(t) || x.pt.NameEn.Contains(t) || x.pt.Mrn.Contains(t))); }
 				int total = await query.CountAsync(ct);
 				var rows = await query.OrderByDescending(x => x.p.Status == HospitalEndoStatus.Started).ThenByDescending(x => x.p.ID).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 				var caseIds = rows.Where(x => x.p.PathCaseId != null).Select(x => x.p.PathCaseId!.Value).ToList();
 				var cases = await _db.Set<HospitalPathCase>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && caseIds.Contains(c.ID)).ToDictionaryAsync(c => c.ID, c => c.CaseNo, ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(x => x.p.EndoscopistEmployeeId), ct);
-				return (rows.Select(x => new HospitalEndoRow(x.p, x.pt.Name, x.pt.NameEn, x.pt.Mrn, x.Serial, x.p.PathCaseId is int c ? cases.GetValueOrDefault(c) : null, HospitalEndoRules.QualityMet(x.p),
-					x.p.EndoscopistEmployeeId is int e ? faces.GetValueOrDefault(e) : null) { PatientPhoto = x.pt.PhotoPath }).ToList(), total, true);
+				return (rows.Select(x => new HospitalEndoRow(x.p, mask.Name(x.pt.ID, x.pt.Name), mask.NameEn(x.pt.ID, x.pt.NameEn), x.pt.Mrn, x.Serial, x.p.PathCaseId is int c ? cases.GetValueOrDefault(c) : null, HospitalEndoRules.QualityMet(x.p),
+					x.p.EndoscopistEmployeeId is int e ? faces.GetValueOrDefault(e) : null) { PatientPhoto = mask.Detail(x.pt.ID, x.pt.PhotoPath) }).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalEndoRow>(), 0, false); }
 		}

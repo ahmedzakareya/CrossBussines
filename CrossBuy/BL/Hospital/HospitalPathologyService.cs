@@ -223,7 +223,10 @@ namespace CrossBuy.BL.Hospital
 							select new { c, p };
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.c.Status == status);
 				if (patientId is int pid) query = query.Where(x => x.c.PatientId == pid);
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CaseNo.Contains(s) || x.c.Specimen.Contains(s) || x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)); }
+				// a restricted file: found by its case number, specimen or exact MRN; listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CaseNo.Contains(s) || x.c.Specimen.Contains(s) || (hidden.Contains(x.p.ID) ? x.p.Mrn == s : x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s))); }
 				int total = await query.CountAsync(ct);
 				var openQ = Cases(ctx).Where(c => c.Status == HospitalPathStatus.Requested || c.Status == HospitalPathStatus.Received || c.Status == HospitalPathStatus.Grossed);
 				int open = await openQ.CountAsync(ct);
@@ -235,7 +238,7 @@ namespace CrossBuy.BL.Hospital
 				var amends = await _db.Set<HospitalPathAmendment>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && ids.Contains(a.CaseId)).GroupBy(a => a.CaseId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.SelectMany(x => new[] { x.c.ReportedByEmployeeId, x.c.RequestedByEmployeeId }), ct);
 				HospitalFace? F(int? id) => id is int i ? faces.GetValueOrDefault(i) : null;
-				return (rows.Select(x => new HospitalPathRow(x.c, x.p.Name, x.p.NameEn, x.p.Mrn, F(x.c.ReportedByEmployeeId), F(x.c.RequestedByEmployeeId), amends.GetValueOrDefault(x.c.ID), HospitalPathRules.Late(x.c, nowUtc)) { PatientPhoto = x.p.PhotoPath }).ToList(), total, open, late, true);
+				return (rows.Select(x => new HospitalPathRow(x.c, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, F(x.c.ReportedByEmployeeId), F(x.c.RequestedByEmployeeId), amends.GetValueOrDefault(x.c.ID), HospitalPathRules.Late(x.c, nowUtc)) { PatientPhoto = mask.Detail(x.p.ID, x.p.PhotoPath) }).ToList(), total, open, late, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalPathRow>(), 0, 0, 0, false); }
 		}

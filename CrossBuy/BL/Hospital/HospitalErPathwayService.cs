@@ -50,10 +50,11 @@ namespace CrossBuy.BL.Hospital
 				var steps = await _db.Set<HospitalErPathwayStep>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId && ids.Contains(s.PathwayId)).ToListAsync(ct);
 				var pids = rows.Where(r => r.v.PatientId != null).Select(r => r.v.PatientId!.Value).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && pids.Contains(x.ID)).Select(x => new { x.ID, x.Name, x.NameEn, x.PhotoPath }).ToDictionaryAsync(x => x.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the pathway board: a restricted file keeps its pathway and clock
 				var active = rows.Select(r =>
 				{
 					var pt = r.v.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
-					return new HospitalErPathwayView(r.p, r.v, pt?.Name ?? r.v.UnknownLabel, pt?.NameEn, pt?.PhotoPath,
+					return new HospitalErPathwayView(r.p, r.v, pt == null ? r.v.UnknownLabel : mask.Name(r.v.PatientId, pt.Name), pt?.NameEn == null ? null : mask.NameEn(r.v.PatientId, pt.NameEn), mask.Detail(r.v.PatientId, pt?.PhotoPath),
 						HospitalErPathwayRules.Evaluate(r.p.Kind, r.v.ArrivedAt, steps.Where(s => s.PathwayId == r.p.ID).ToList(), nowUtc));
 				}).OrderByDescending(x => x.Overdue).ThenBy(x => x.Visit.ArrivedAt).ToList();
 				var incoming = await _db.Set<HospitalErPreArrival>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.Status == HospitalPreArrivalStatus.Expected && a.ExpectedAt >= nowUtc.AddHours(-6))

@@ -250,14 +250,17 @@ namespace CrossBuy.BL.Hospital
 							select new { s, p };
 				if (!string.IsNullOrEmpty(kind)) query = query.Where(x => x.s.Kind == kind);
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.s.Status == status);
-				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.s.StudyNo.Contains(t) || x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t)); }
+				// a restricted file: found by its study number or exact MRN, listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.s.StudyNo.Contains(t) || (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))); }
 				int total = await query.CountAsync(ct);
 				int waiting = await Studies(ctx).CountAsync(s => s.Status == HospitalCardioStatus.Requested, ct);
 				int critical = await Studies(ctx).CountAsync(s => s.Critical, ct);
 				var rows = await query.OrderBy(x => x.s.Status == HospitalCardioStatus.Reported).ThenByDescending(x => x.s.ID).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.SelectMany(x => new[] { x.s.ReportedByEmployeeId, x.s.RequestedByEmployeeId }), ct);
 				HospitalFace? F(int? id) => id is int i ? faces.GetValueOrDefault(i) : null;
-				return (rows.Select(x => new HospitalCardioRow(x.s, x.p.Name, x.p.NameEn, x.p.Mrn, F(x.s.ReportedByEmployeeId), F(x.s.RequestedByEmployeeId)) { PatientPhoto = x.p.PhotoPath }).ToList(), total, waiting, critical, true);
+				return (rows.Select(x => new HospitalCardioRow(x.s, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, F(x.s.ReportedByEmployeeId), F(x.s.RequestedByEmployeeId)) { PatientPhoto = mask.Detail(x.p.ID, x.p.PhotoPath) }).ToList(), total, waiting, critical, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalCardioRow>(), 0, 0, 0, false); }
 		}
