@@ -11,6 +11,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dialysis session"].Value;
+    ViewData["HpPatientName"] = DisplayName.Of(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
     bool canTreat = ViewBag.CanTreat == true;
     var s = Model.Session; var o = Model.Outcome; bool running = s.Status == HospitalDialysisSessionStatus.Running;
     string Who(int? id) => id is int i && Model.People.TryGetValue(i, out var n) ? n : "";

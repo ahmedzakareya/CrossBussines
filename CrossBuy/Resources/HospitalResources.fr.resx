@@ -12612,4 +12612,45 @@
   <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
     <value>Scannez l'UDI de l'implant ou saisissez son numéro de série. D'un UDI, la série, le lot et la péremption sont lus et le GTIN est conservé : un rappel du fournisseur retrouve chaque patient.</value>
   </data>
+  <data name="Open a pregnancy on the file of {0}?" xml:space="preserve"><value>Ouvrir une grossesse dans le dossier de {0} ?</value></data>
+  <data name="Start a partograph for {0}?" xml:space="preserve"><value>Commencer un partogramme pour {0} ?</value></data>
+  <data name="Save this antenatal visit of {0}?" xml:space="preserve"><value>Enregistrer cette visite prénatale de {0} ?</value></data>
+  <data name="Close the pregnancy of {0}?" xml:space="preserve"><value>Clôturer la grossesse de {0} ?</value></data>
+  <data name="Save this labour assessment of {0}?" xml:space="preserve"><value>Enregistrer cette évaluation du travail de {0} ?</value></data>
+  <data name="Close the labour of {0}?" xml:space="preserve"><value>Clôturer l'accouchement de {0} ?</value></data>
+  <data name="Save the labour characteristics of {0}?" xml:space="preserve"><value>Enregistrer les caractéristiques du travail de {0} ?</value></data>
+  <data name="Start the physiotherapy of {0} with this assessment?" xml:space="preserve"><value>Commencer la kinésithérapie de {0} avec cette évaluation ?</value></data>
+  <data name="Save this physiotherapy session of {0}?" xml:space="preserve"><value>Enregistrer cette séance de kinésithérapie de {0} ?</value></data>
+  <data name="Discharge {0} from physiotherapy?" xml:space="preserve"><value>Terminer la kinésithérapie de {0} ?</value></data>
+  <data name="Close the goal «{0}» of {1} as: {2}?" xml:space="preserve"><value>Clôturer l'objectif « {0} » de {1} comme : {2} ?</value></data>
+  <data name="Refer {0} to physiotherapy?" xml:space="preserve"><value>Adresser {0} en kinésithérapie ?</value></data>
+  <data name="Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards." xml:space="preserve"><value>Signer la visite de {0} ? La consultation et ses formulaires sont signés ensemble et ne peuvent plus changer.</value></data>
+  <data name="Add this template to the visit of {0}?" xml:space="preserve"><value>Ajouter ce modèle à la visite de {0} ?</value></data>
+  <data name="Add the ticked lines to the orders of the visit of {0}?" xml:space="preserve"><value>Ajouter les lignes cochées aux demandes de la visite de {0} ?</value></data>
+  <data name="Order this test on the visit of {0}?" xml:space="preserve"><value>Demander cet examen sur la visite de {0} ?</value></data>
+  <data name="Add this visit's diagnoses to the problem list of {0}?" xml:space="preserve"><value>Ajouter les diagnostics de cette visite à la liste des problèmes de {0} ?</value></data>
+  <data name="Start the immunotherapy course of {0}?" xml:space="preserve"><value>Commencer le protocole d'immunothérapie de {0} ?</value></data>
+  <data name="Give this dose to {0} now? {0} stays 30 minutes under observation." xml:space="preserve"><value>Administrer cette dose à {0} maintenant ? {0} reste 30 minutes sous observation.</value></data>
+  <data name="Record this reaction for {0}?" xml:space="preserve"><value>Enregistrer cette réaction pour {0} ?</value></data>
+  <data name="Stop the immunotherapy course of {0}?" xml:space="preserve"><value>Arrêter le protocole d'immunothérapie de {0} ?</value></data>
+  <data name="Order OCT and visual fields on the visit of {0}?" xml:space="preserve"><value>Demander l'OCT et le champ visuel sur la visite de {0} ?</value></data>
+  <data name="Charge this session to the bill of {0}?" xml:space="preserve"><value>Facturer cette séance sur la facture de {0} ?</value></data>
+  <data name="Lift the restriction on the file of {0}?" xml:space="preserve"><value>Lever la restriction sur le dossier de {0} ?</value></data>
+  <data name="Clear the discharge plan of {0}?" xml:space="preserve"><value>Effacer le plan de sortie de {0} ?</value></data>
+  <data name="Save the discharge summary of {0} as a draft?" xml:space="preserve"><value>Enregistrer le résumé de sortie de {0} comme brouillon ?</value></data>
+  <data name="Sign the discharge summary of {0}? Once signed it cannot change." xml:space="preserve"><value>Signer le résumé de sortie de {0} ? Une fois signé, il ne peut plus changer.</value></data>
+  <data name="Mark {0} as reached?" xml:space="preserve"><value>Noter que {0} a été joint ?</value></data>
+  <data name="Send the answer on {0} to the team?" xml:space="preserve"><value>Envoyer la réponse sur {0} à l'équipe ?</value></data>
+  <data name="Close the pathway of {0}?" xml:space="preserve"><value>Clôturer le parcours de {0} ?</value></data>
+  <data name="Close the conversation with {0} without a reply?" xml:space="preserve"><value>Clôturer la conversation avec {0} sans réponse ?</value></data>
+  <data name="Open a treatment plan for {0}?" xml:space="preserve"><value>Ouvrir un plan de traitement pour {0} ?</value></data>
+  <data name="Save the payment terms of plan {0} for {1}?" xml:space="preserve"><value>Enregistrer les conditions de paiement du plan {0} de {1} ?</value></data>
+  <data name="Take back the discount request on the plan of {0}?" xml:space="preserve"><value>Retirer la demande de remise sur le plan de {0} ?</value></data>
+  <data name="Send {0} an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>Envoyer à {0} un SMS indiquant que les consignes de soins de cette séance sont sur le portail patient ?</value></data>
+  <data name="Attach this photo to the case {0} of {1}?" xml:space="preserve"><value>Joindre cette photo au dossier {0} de {1} ?</value></data>
+  <data name="Start a tracing on this X-ray for the case {0} of {1}?" xml:space="preserve"><value>Commencer un tracé sur cette radiographie pour le dossier {0} de {1} ?</value></data>
+  <data name="You saw {0} and passed them to the nurse?" xml:space="preserve"><value>Vous avez vu {0} et l'avez confié à l'infirmier ?</value></data>
+  <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>Envoyer la prescription de {0} au laboratoire {1} ?</value></data>
+  <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>Ouvrir un contrat d'orthodontie pour {0} ?</value></data>
+  <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>Enregistrer le kit {0} comme utilisé pour {1} ?</value></data>
 </root>

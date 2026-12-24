@@ -86,7 +86,7 @@
                             <div class="card-title d-flex align-items-center gap-3">@HospitalUi.Avatar(open.Photo, DisplayName.Of(open.PatientName, open.PatientNameEn), 40)
                                 <div><div class="fw-bold text-gray-900 fs-5"><a href="@Url.Action("Patient", new { id = open.Thread.PatientId })" class="text-gray-900 text-hover-primary">@DisplayName.Of(open.PatientName, open.PatientNameEn)</a></div>
                                     <div class="text-muted fs-7" dir="auto">@T["pt:" + open.Thread.Topic] · @open.Thread.Subject</div></div></div>
-                            @if (open.Thread.Status == HospitalPortalThreadStatus.Open) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light" data-pmc-close="@open.Thread.ID">@T["Close the conversation"]</button></div>}
+                            @if (open.Thread.Status == HospitalPortalThreadStatus.Open) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light" data-pmc-close="@open.Thread.ID" data-who="@DisplayName.Of(open.PatientName, open.PatientNameEn)">@T["Close the conversation"]</button></div>}
                         </div>
                         <div class="card-body pt-2">
                             @foreach (var (m, staff) in open.Messages)
@@ -117,12 +117,12 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/PortalMessages/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), close: @Json.Serialize(T["Close this conversation without a reply?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), close: @Json.Serialize(T["Close the conversation with {0} without a reply?"].Value) };
             function post(id, b) { return fetch(root + id, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function after(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-pmc-send],[data-pmc-close]'); if (!t) return;
-                if (t.hasAttribute('data-pmc-close')) { cbConfirm(W.close).then(function (ok) { if (ok) post(t.getAttribute('data-pmc-close'), { close: true }).then(after); }); return; }
+                if (t.hasAttribute('data-pmc-close')) { cbConfirm(W.close.replace('{0}', function () { return t.getAttribute('data-who') || ''; })).then(function (ok) { if (ok) post(t.getAttribute('data-pmc-close'), { close: true }).then(after); }); return; }
                 t.disabled = true;
                 post(t.getAttribute('data-pmc-send'), { body: document.querySelector('[data-pmc-body]').value, close: t.getAttribute('data-close') === '1' }).then(function (r) { t.disabled = false; after(r); });
             });

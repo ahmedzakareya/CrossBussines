@@ -93,7 +93,7 @@
                 document.querySelectorAll('[data-scope]').forEach(function (x) { x.classList.toggle('active', x === a); }); list.reload(); }); });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, mEl = document.getElementById('answerModal'), answering = null;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                accept: @Json.Serialize(T["Accept this consultation? The team will see that you are on it."].Value), answer: @Json.Serialize(T["Send this answer to the team?"].Value),
+                accept: @Json.Serialize(T["Accept this consultation? The team will see that you are on it."].Value), answer: @Json.Serialize(T["Send this answer to the team?"].Value), answerOf: @Json.Serialize(T["Send the answer on {0} to the team?"].Value),
                 cancel: @Json.Serialize(T["Cancel this consultation request"].Value), cancelWhy: @Json.Serialize(T["Why it is cancelled"].Value) };
             var base = @Json.Serialize(Url.Content("~/Hospital/Consults/"));
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -111,7 +111,9 @@
                     bootstrap.Modal.getOrCreateInstance(mEl).show(); return;
                 }
                 var body = {}; mEl.querySelectorAll('[data-a]').forEach(function (i) { body[i.getAttribute('data-a')] = i.type === 'checkbox' ? i.checked : (i.value.trim() || null); });
-                cbConfirm(W.answer).then(function (ok) { if (!ok) return; t.disabled = true;
+                var aWho = mEl.querySelector('[data-a-who]').textContent || '';
+                // the confirm names the request, the patient and the department being answered
+                cbConfirm(aWho ? W.answerOf.replace('{0}', function () { return '\u2068' + aWho + '\u2069'; }) : W.answer).then(function (ok) { if (!ok) return; t.disabled = true;
                     post(base + answering + '/Answer', body).then(function (res) { t.disabled = false; if (done(res)) bootstrap.Modal.getOrCreateInstance(mEl).hide(); }); });
             });
         })();

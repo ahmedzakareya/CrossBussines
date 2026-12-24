@@ -141,7 +141,7 @@
     <script>
         (function () {
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, vEl = document.getElementById('visitModal'), eEl = document.getElementById('endModal');
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), visit: @Json.Serialize(T["Save this antenatal visit?"].Value), end: @Json.Serialize(T["Close this pregnancy?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), visit: @Json.Serialize(string.Format(T["Save this antenatal visit of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), end: @Json.Serialize(string.Format(T["Close the pregnancy of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function done(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }
             var nums = ['bpSystolic', 'bpDiastolic', 'weightKg', 'fundalHeightCm', 'fetalHeartRate'];

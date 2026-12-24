@@ -696,9 +696,9 @@
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var base = @Json.Serialize(Url.Content("~/Hospital/Consult/" + e.ID + "/Specialty"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(T["Sign this visit? The consultation and its forms are signed together and cannot change afterwards."].Value), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
-                      tpl: @Json.Serialize(T["Add this template to the visit?"].Value), set: @Json.Serialize(T["Add the ticked lines to this visit's orders?"].Value), added: @Json.Serialize(T["Lines added: {0}"].Value),
-                      order: @Json.Serialize(T["Order this test on this visit?"].Value), probs: @Json.Serialize(T["Add this visit's diagnoses to the patient's problem list?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(string.Format(T["Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards."].Value, name)), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
+                      tpl: @Json.Serialize(string.Format(T["Add this template to the visit of {0}?"].Value, name)), set: @Json.Serialize(string.Format(T["Add the ticked lines to the orders of the visit of {0}?"].Value, name)), added: @Json.Serialize(T["Lines added: {0}"].Value),
+                      order: @Json.Serialize(string.Format(T["Order this test on the visit of {0}?"].Value, name)), probs: @Json.Serialize(string.Format(T["Add this visit's diagnoses to the problem list of {0}?"].Value, name)) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function run(msg, u, b, then) { cbConfirm(msg).then(function (ok) { if (!ok) return; post(u, b).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } then(res); }); }); }
@@ -831,8 +831,8 @@
             }
             if (form && document.querySelector('[data-milestone]')) { form.addEventListener('change', devTicks); if (window.jQuery) jQuery(form).find('select[data-key]').on('change', devTicks); }
             // H97: immunotherapy — start, give (and its 30-minute timer), the reaction, resume / stop
-            var IM = { start: @Json.Serialize(T["Start this immunotherapy course?"].Value), give: @Json.Serialize(T["Give this dose now? The patient stays 30 minutes under observation."].Value),
-                       react: @Json.Serialize(T["Record this reaction?"].Value), resume: @Json.Serialize(T["Resume the course {0} steps lower?", (int)(ViewBag.ImmunoSteps ?? 2)].Value), stop: @Json.Serialize(T["Stop this course?"].Value),
+            var IM = { start: @Json.Serialize(string.Format(T["Start the immunotherapy course of {0}?"].Value, name)), give: @Json.Serialize(string.Format(T["Give this dose to {0} now? {0} stays 30 minutes under observation."].Value, name)),
+                       react: @Json.Serialize(string.Format(T["Record this reaction for {0}?"].Value, name)), resume: @Json.Serialize(string.Format(T["Resume the course {0} steps lower?"].Value, (int)(ViewBag.ImmunoSteps ?? 2))), stop: @Json.Serialize(string.Format(T["Stop the immunotherapy course of {0}?"].Value, name)),
                        why: @Json.Serialize(T["Write the reason"].Value), left: @Json.Serialize(T["Observation: {0} min left"].Value), over: @Json.Serialize(T["Observation over"].Value) };
             var ibase = @Json.Serialize(Url.Content("~/Hospital/Immuno/")), reactId = 0, decide = null;
             function timers() { document.querySelectorAll('[data-timer]').forEach(function (t) { var ms = new Date(t.dataset.timer) - new Date(); t.textContent = ms > 0 ? IM.left.replace('{0}', Math.ceil(ms / 60000)) : IM.over; }); }
@@ -889,7 +889,7 @@
                 var o = e.target.closest('[data-order]'); if (o) { run(W.order, base + '/Order', { serviceId: Number(o.getAttribute('data-order')) }, function () { location.reload(); }); return; }
                 // H108: OCT + visual fields — both lines, one confirmation; a line already on the visit is reported, not repeated
                 var om = e.target.closest('[data-order-many]'); if (om) { var ids = om.getAttribute('data-order-many').split(',').map(Number);
-                    cbConfirm(@(Json.Serialize(T["Order OCT and visual fields on this visit?"].Value))).then(function (ok) { if (!ok) return;
+                    cbConfirm(@(Json.Serialize(string.Format(T["Order OCT and visual fields on the visit of {0}?"].Value, name)))).then(function (ok) { if (!ok) return;
                         ids.reduce(function (p, id) { return p.then(function (errs) { return post(base + '/Order', { serviceId: id }).then(function (r) { if (!r.ok && r.key !== 'This test is already ordered on this visit') errs.push(r.error || W.failed); return errs; });   /* H272: one already ordered is skipped, not an error */ }); }, Promise.resolve([]))
                             .then(function (errs) { if (errs.length) toastr.error(errs.join(' · ')); location.reload(); }); }); return; }
                 var a = e.target.closest('[data-apply]'); if (a) { var box = a.closest('[data-set]'); var ids = Array.prototype.map.call(box.querySelectorAll('[data-item]:checked'), function (c) { return Number(c.getAttribute('data-item')); });

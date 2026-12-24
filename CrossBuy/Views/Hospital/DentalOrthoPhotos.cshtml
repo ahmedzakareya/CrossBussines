@@ -161,7 +161,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var caseUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/" + c.ID + "/Photos")), photoUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/Photo/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), addQ: @Json.Serialize(T["Attach this photo to the case?"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), addQ: @Json.Serialize(string.Format(T["Attach this photo to the case {0} of {1}?"].Value, "\u2066" + Model.Case.CaseNo + "\u2069", DisplayName.Of(Model.Patient.Name, Model.Patient.NameEn))),
                 voidQ: @Json.Serialize(T["Why is this photo voided?"].Value), voidErr: @Json.Serialize(T["Write why the photo is voided"].Value) };
             var fields = { 'Choose the photo to attach': 'file', 'Only JPEG, PNG or WebP photos are attached': 'file', 'A photo is up to 15 MB': 'file',
                 'Choose which photo of the set this is': 'view', 'Choose the stage of the case': 'stage', 'Enter the day the photo was taken': 'taken', 'The photo cannot be taken in the future': 'taken' };

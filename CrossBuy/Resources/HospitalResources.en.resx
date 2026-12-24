@@ -12636,4 +12636,45 @@
   <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
     <value>Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient.</value>
   </data>
+  <data name="Open a pregnancy on the file of {0}?" xml:space="preserve"><value>Open a pregnancy on the file of {0}?</value></data>
+  <data name="Start a partograph for {0}?" xml:space="preserve"><value>Start a partograph for {0}?</value></data>
+  <data name="Save this antenatal visit of {0}?" xml:space="preserve"><value>Save this antenatal visit of {0}?</value></data>
+  <data name="Close the pregnancy of {0}?" xml:space="preserve"><value>Close the pregnancy of {0}?</value></data>
+  <data name="Save this labour assessment of {0}?" xml:space="preserve"><value>Save this labour assessment of {0}?</value></data>
+  <data name="Close the labour of {0}?" xml:space="preserve"><value>Close the labour of {0}?</value></data>
+  <data name="Save the labour characteristics of {0}?" xml:space="preserve"><value>Save the labour characteristics of {0}?</value></data>
+  <data name="Start the physiotherapy of {0} with this assessment?" xml:space="preserve"><value>Start the physiotherapy of {0} with this assessment?</value></data>
+  <data name="Save this physiotherapy session of {0}?" xml:space="preserve"><value>Save this physiotherapy session of {0}?</value></data>
+  <data name="Discharge {0} from physiotherapy?" xml:space="preserve"><value>Discharge {0} from physiotherapy?</value></data>
+  <data name="Close the goal «{0}» of {1} as: {2}?" xml:space="preserve"><value>Close the goal «{0}» of {1} as: {2}?</value></data>
+  <data name="Refer {0} to physiotherapy?" xml:space="preserve"><value>Refer {0} to physiotherapy?</value></data>
+  <data name="Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards." xml:space="preserve"><value>Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards.</value></data>
+  <data name="Add this template to the visit of {0}?" xml:space="preserve"><value>Add this template to the visit of {0}?</value></data>
+  <data name="Add the ticked lines to the orders of the visit of {0}?" xml:space="preserve"><value>Add the ticked lines to the orders of the visit of {0}?</value></data>
+  <data name="Order this test on the visit of {0}?" xml:space="preserve"><value>Order this test on the visit of {0}?</value></data>
+  <data name="Add this visit's diagnoses to the problem list of {0}?" xml:space="preserve"><value>Add this visit's diagnoses to the problem list of {0}?</value></data>
+  <data name="Start the immunotherapy course of {0}?" xml:space="preserve"><value>Start the immunotherapy course of {0}?</value></data>
+  <data name="Give this dose to {0} now? {0} stays 30 minutes under observation." xml:space="preserve"><value>Give this dose to {0} now? {0} stays 30 minutes under observation.</value></data>
+  <data name="Record this reaction for {0}?" xml:space="preserve"><value>Record this reaction for {0}?</value></data>
+  <data name="Stop the immunotherapy course of {0}?" xml:space="preserve"><value>Stop the immunotherapy course of {0}?</value></data>
+  <data name="Order OCT and visual fields on the visit of {0}?" xml:space="preserve"><value>Order OCT and visual fields on the visit of {0}?</value></data>
+  <data name="Charge this session to the bill of {0}?" xml:space="preserve"><value>Charge this session to the bill of {0}?</value></data>
+  <data name="Lift the restriction on the file of {0}?" xml:space="preserve"><value>Lift the restriction on the file of {0}?</value></data>
+  <data name="Clear the discharge plan of {0}?" xml:space="preserve"><value>Clear the discharge plan of {0}?</value></data>
+  <data name="Save the discharge summary of {0} as a draft?" xml:space="preserve"><value>Save the discharge summary of {0} as a draft?</value></data>
+  <data name="Sign the discharge summary of {0}? Once signed it cannot change." xml:space="preserve"><value>Sign the discharge summary of {0}? Once signed it cannot change.</value></data>
+  <data name="Mark {0} as reached?" xml:space="preserve"><value>Mark {0} as reached?</value></data>
+  <data name="Send the answer on {0} to the team?" xml:space="preserve"><value>Send the answer on {0} to the team?</value></data>
+  <data name="Close the pathway of {0}?" xml:space="preserve"><value>Close the pathway of {0}?</value></data>
+  <data name="Close the conversation with {0} without a reply?" xml:space="preserve"><value>Close the conversation with {0} without a reply?</value></data>
+  <data name="Open a treatment plan for {0}?" xml:space="preserve"><value>Open a treatment plan for {0}?</value></data>
+  <data name="Save the payment terms of plan {0} for {1}?" xml:space="preserve"><value>Save the payment terms of plan {0} for {1}?</value></data>
+  <data name="Take back the discount request on the plan of {0}?" xml:space="preserve"><value>Take back the discount request on the plan of {0}?</value></data>
+  <data name="Send {0} an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>Send {0} an SMS that the care instructions of this session are in the patient portal?</value></data>
+  <data name="Attach this photo to the case {0} of {1}?" xml:space="preserve"><value>Attach this photo to the case {0} of {1}?</value></data>
+  <data name="Start a tracing on this X-ray for the case {0} of {1}?" xml:space="preserve"><value>Start a tracing on this X-ray for the case {0} of {1}?</value></data>
+  <data name="You saw {0} and passed them to the nurse?" xml:space="preserve"><value>You saw {0} and passed them to the nurse?</value></data>
+  <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>Send the prescription of {0} to the lab {1}?</value></data>
+  <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>Open an orthodontic contract for {0}?</value></data>
+  <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>Record the kit {0} as used on {1}?</value></data>
 </root>

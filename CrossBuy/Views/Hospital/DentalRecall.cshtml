@@ -288,7 +288,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 contact: @Json.Serialize(T["Record a contact attempt with {0}?"].Value), ind: @Json.Serialize(T["Record {1} for {0}? A result is not changed afterwards."].Value),
-                pass: @Json.Serialize(T["Pass"].Value), fail: @Json.Serialize(T["Fail"].Value), cycle: @Json.Serialize(T["Record this cycle?"].Value), use: @Json.Serialize(T["Record this kit as used on the patient?"].Value),
+                pass: @Json.Serialize(T["Pass"].Value), fail: @Json.Serialize(T["Fail"].Value), cycle: @Json.Serialize(T["Record this cycle?"].Value), use: @Json.Serialize(T["Record this kit as used on the patient?"].Value), useOf: @Json.Serialize(T["Record the kit {0} as used on {1}?"].Value),
                 release: @Json.Serialize(T["Release {0}? Its kits become usable."].Value), recall: @Json.Serialize(T["Why is {0} recalled? Its kits are held and the patients they reached are listed."].Value),
                 phys: @Json.Serialize(T["Record these readings? They are not changed afterwards."].Value), told: @Json.Serialize(T["Record that {0} was told?"].Value),
                 outcome: @Json.Serialize(T["The outcome of the follow-up"].Value), intact: @Json.Serialize(T["Confirm the pack was checked intact"].Value) };
@@ -354,7 +354,9 @@
                 if (t.hasAttribute('data-use')) { useCycle = +t.getAttribute('data-use'); um.querySelector('[data-use-what]').textContent = t.getAttribute('data-what'); $(um.querySelector('[data-use-patient]')).val(null).trigger('change'); um.querySelector('[data-use-intact]').checked = false; bootstrap.Modal.getOrCreateInstance(um).show(); return; }
                 var p = um.querySelector('[data-use-patient]').value, intact = um.querySelector('[data-use-intact]').checked;
                 if (!intact) { toast('error', W.intact); return; }
-                cbConfirm(W.use).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Steril/' + useCycle + '/Use', { patientId: +p || 0, packIntact: intact }).then(done(t, um)); });
+                var upS = um.querySelector('[data-use-patient]'), upT = upS && upS.value && upS.selectedIndex >= 0 ? upS.options[upS.selectedIndex].text.trim() : '', ukT = um.querySelector('[data-use-what]').textContent || '';
+                // the confirm names the kit and the patient picked
+                cbConfirm(upT ? W.useOf.replace('{0}', function () { return '\u2068' + ukT + '\u2069'; }).replace('{1}', function () { return '\u2068' + upT + '\u2069'; }) : W.use).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Steril/' + useCycle + '/Use', { patientId: +p || 0, packIntact: intact }).then(done(t, um)); });
             });
         })();
     </script>

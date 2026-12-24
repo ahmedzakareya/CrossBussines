@@ -193,7 +193,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                open: @Json.Serialize(T["Open this orthodontic contract?"].Value), visit: @Json.Serialize(T["Log this adjustment on {0}?"].Value), pay: @Json.Serialize(T["The amount paid on {0}"].Value), num: @Json.Serialize(T["Enter a number"].Value), of: @Json.Serialize(T["of"].Value) };
+                open: @Json.Serialize(T["Open this orthodontic contract?"].Value), openOf: @Json.Serialize(T["Open an orthodontic contract for {0}?"].Value), visit: @Json.Serialize(T["Log this adjustment on {0}?"].Value), pay: @Json.Serialize(T["The amount paid on {0}"].Value), num: @Json.Serialize(T["Enter a number"].Value), of: @Json.Serialize(T["of"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // a code inside an Arabic sentence keeps its own direction (first-strong isolate … pop)
             function iso(x) { return '⁨' + x + '⁩'; }
@@ -224,7 +224,8 @@
                         stages: aligners ? (+g('stages') || 0) : null, contractTotal: +g('total') || 0, monthlyInstalment: +g('instalment') || 0, nextVisit: g('next') || null,
                         angleClass: g('angle') || null, iotn: g('iotn') ? +g('iotn') : null, overjetMm: g('overjet') === '' ? null : +g('overjet'), overbiteMm: g('overbite') === '' ? null : +g('overbite'),
                         crowdingUpperMm: g('crowdU') === '' ? null : +g('crowdU'), crowdingLowerMm: g('crowdL') === '' ? null : +g('crowdL') };
-                    cbConfirm(W.open).then(function (ok) { if (!ok) return; t.disabled = true; post(root, body).then(done(t, cm)); });
+                    var ot = function (s) { return s && s.value && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }, ocP = ot(cm.querySelector('[data-oc=patient]'));
+                    cbConfirm(ocP ? W.openOf.replace('{0}', function () { return '\u2068' + ocP + '\u2069'; }) : W.open).then(function (ok) { if (!ok) return; t.disabled = true; post(root, body).then(done(t, cm)); });
                     return;
                 }
                 if (t.hasAttribute('data-visit')) {

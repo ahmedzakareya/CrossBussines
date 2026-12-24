@@ -12785,4 +12785,45 @@
   <data name="Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient." xml:space="preserve">
     <value>امسح رمز UDI للزرعة أو اكتب رقمها التسلسلي. من رمز UDI يُقرأ الرقم التسلسلي والتشغيلة وتاريخ الانتهاء ويُحفظ رقم GTIN، فيجد سحبُ المورد للمنتج كلَّ مريض زُرعت له.</value>
   </data>
+  <data name="Open a pregnancy on the file of {0}?" xml:space="preserve"><value>هل تفتح حملاً على ملف {0}؟</value></data>
+  <data name="Start a partograph for {0}?" xml:space="preserve"><value>هل تبدأ بارتوجراف لـ{0}؟</value></data>
+  <data name="Save this antenatal visit of {0}?" xml:space="preserve"><value>هل تحفظ زيارة المتابعة هذه لـ{0}؟</value></data>
+  <data name="Close the pregnancy of {0}?" xml:space="preserve"><value>هل تُغلق حمل {0}؟</value></data>
+  <data name="Save this labour assessment of {0}?" xml:space="preserve"><value>هل تحفظ تقييم المخاض هذا لـ{0}؟</value></data>
+  <data name="Close the labour of {0}?" xml:space="preserve"><value>هل تُغلق ولادة {0}؟</value></data>
+  <data name="Save the labour characteristics of {0}?" xml:space="preserve"><value>هل تحفظ خصائص المخاض لـ{0}؟</value></data>
+  <data name="Start the physiotherapy of {0} with this assessment?" xml:space="preserve"><value>هل تبدأ العلاج الطبيعي لـ{0} بهذا التقييم؟</value></data>
+  <data name="Save this physiotherapy session of {0}?" xml:space="preserve"><value>هل تحفظ جلسة العلاج الطبيعي هذه لـ{0}؟</value></data>
+  <data name="Discharge {0} from physiotherapy?" xml:space="preserve"><value>هل تُنهي العلاج الطبيعي لـ{0}؟</value></data>
+  <data name="Close the goal «{0}» of {1} as: {2}?" xml:space="preserve"><value>هل تُغلق هدف {1} «{0}» بحالة: {2}؟</value></data>
+  <data name="Refer {0} to physiotherapy?" xml:space="preserve"><value>هل تحيل {0} إلى العلاج الطبيعي؟</value></data>
+  <data name="Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards." xml:space="preserve"><value>هل توقّع زيارة {0}؟ يُوقّع الكشف ونماذجه معاً ولا يمكن تغييرها بعد ذلك.</value></data>
+  <data name="Add this template to the visit of {0}?" xml:space="preserve"><value>هل تضيف هذا النموذج إلى زيارة {0}؟</value></data>
+  <data name="Add the ticked lines to the orders of the visit of {0}?" xml:space="preserve"><value>هل تضيف البنود المحددة إلى طلبات زيارة {0}؟</value></data>
+  <data name="Order this test on the visit of {0}?" xml:space="preserve"><value>هل تطلب هذا التحليل في زيارة {0}؟</value></data>
+  <data name="Add this visit's diagnoses to the problem list of {0}?" xml:space="preserve"><value>هل تضيف تشخيصات هذه الزيارة إلى قائمة مشاكل {0}؟</value></data>
+  <data name="Start the immunotherapy course of {0}?" xml:space="preserve"><value>هل تبدأ كورس العلاج المناعي لـ{0}؟</value></data>
+  <data name="Give this dose to {0} now? {0} stays 30 minutes under observation." xml:space="preserve"><value>هل تعطي هذه الجرعة لـ{0} الآن؟ تليها ملاحظة مدتها ٣٠ دقيقة.</value></data>
+  <data name="Record this reaction for {0}?" xml:space="preserve"><value>هل تسجّل رد الفعل هذا لـ{0}؟</value></data>
+  <data name="Stop the immunotherapy course of {0}?" xml:space="preserve"><value>هل توقف كورس العلاج المناعي لـ{0}؟</value></data>
+  <data name="Order OCT and visual fields on the visit of {0}?" xml:space="preserve"><value>هل تطلب OCT ومجال الإبصار في زيارة {0}؟</value></data>
+  <data name="Charge this session to the bill of {0}?" xml:space="preserve"><value>هل تضيف هذه الجلسة إلى فاتورة {0}؟</value></data>
+  <data name="Lift the restriction on the file of {0}?" xml:space="preserve"><value>هل ترفع التقييد عن ملف {0}؟</value></data>
+  <data name="Clear the discharge plan of {0}?" xml:space="preserve"><value>هل تمسح خطة الخروج لـ{0}؟</value></data>
+  <data name="Save the discharge summary of {0} as a draft?" xml:space="preserve"><value>هل تحفظ ملخص خروج {0} كمسودة؟</value></data>
+  <data name="Sign the discharge summary of {0}? Once signed it cannot change." xml:space="preserve"><value>هل توقّع ملخص خروج {0}؟ بعد التوقيع لا يمكن تعديله.</value></data>
+  <data name="Mark {0} as reached?" xml:space="preserve"><value>هل تسجّل أنه تم الوصول إلى {0}؟</value></data>
+  <data name="Send the answer on {0} to the team?" xml:space="preserve"><value>هل ترسل الرد على {0} إلى الفريق؟</value></data>
+  <data name="Close the pathway of {0}?" xml:space="preserve"><value>هل تُغلق مسار {0}؟</value></data>
+  <data name="Close the conversation with {0} without a reply?" xml:space="preserve"><value>هل تُغلق المحادثة مع {0} دون رد؟</value></data>
+  <data name="Open a treatment plan for {0}?" xml:space="preserve"><value>هل تفتح خطة علاج لـ{0}؟</value></data>
+  <data name="Save the payment terms of plan {0} for {1}?" xml:space="preserve"><value>هل تحفظ شروط الدفع للخطة {0} لـ{1}؟</value></data>
+  <data name="Take back the discount request on the plan of {0}?" xml:space="preserve"><value>هل تسترد طلب الخصم على خطة {0}؟</value></data>
+  <data name="Send {0} an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>هل تُرسَل إلى {0} رسالة نصية بأن تعليمات العناية لهذه الجلسة موجودة في بوابة المريض؟</value></data>
+  <data name="Attach this photo to the case {0} of {1}?" xml:space="preserve"><value>هل تُرفق هذه الصورة بالحالة {0} لـ{1}؟</value></data>
+  <data name="Start a tracing on this X-ray for the case {0} of {1}?" xml:space="preserve"><value>هل تبدأ تتبعاً على صورة الأشعة هذه للحالة {0} لـ{1}؟</value></data>
+  <data name="You saw {0} and passed them to the nurse?" xml:space="preserve"><value>هل رأيت {0} وأحلت الحالة إلى التمريض؟</value></data>
+  <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>هل ترسل وصفة {0} إلى المعمل {1}؟</value></data>
+  <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>هل تفتح عقد تقويم لـ{0}؟</value></data>
+  <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>هل تسجّل استخدام الطقم {0} لـ{1}؟</value></data>
 </root>

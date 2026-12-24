@@ -147,7 +147,7 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Action("SaveDischargeSummary", new { id = a.ID }));
-            var W = { save: @Json.Serialize(T["Save the summary as a draft?"].Value), sign: @Json.Serialize(T["Sign the discharge summary? Once signed it cannot change."].Value),
+            var W = { save: @Json.Serialize(string.Format(T["Save the discharge summary of {0} as a draft?"].Value, name)), sign: @Json.Serialize(string.Format(T["Sign the discharge summary of {0}? Once signed it cannot change."].Value, name)),
                 saved: @Json.Serialize(T["Saved"].Value), signed: @Json.Serialize(T["The summary is signed"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
             function body() { var o = {}; document.querySelectorAll('[data-ds-form] [data-k]').forEach(function (el) { o[el.getAttribute('data-k')] = el.value === '' ? null : el.value; }); return o; }
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }

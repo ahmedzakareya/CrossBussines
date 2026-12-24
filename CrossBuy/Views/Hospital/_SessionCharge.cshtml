@@ -39,7 +39,7 @@ else
         <script>
             (function () {
                 if (window.__sessCharge) return; window.__sessCharge = true;
-                var W = { ask: @Json.Serialize(T["Charge this session to the patient's bill?"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
+                var W = { ask: @Json.Serialize(ViewData["HpPatientName"] is string hpWho && hpWho.Length > 0 ? string.Format(T["Charge this session to the bill of {0}?"].Value, hpWho) : T["Charge this session to the patient's bill?"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
                 document.addEventListener('click', function (e) {
                     var b = e.target.closest('[data-sess-charge]'); if (!b) return;
                     cbConfirm(W.ask).then(function (ok) { if (!ok) return; b.disabled = true;

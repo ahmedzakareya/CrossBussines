@@ -76,7 +76,7 @@ else
                             @HospitalUi.Avatar(p.Photo, DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn), 35)
                             <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800">@DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn) <span class="badge badge-light-@PathTone(p.Pathway.Kind) fs-8 ms-1">@T["path:" + p.Pathway.Kind]</span>@if (p.Overdue > 0) {<span class="badge badge-danger fs-8 ms-1">@T["{0} overdue", p.Overdue]</span>}</div>
                                 <div class="text-muted fs-8 hp-num" dir="ltr" style="text-align:start">@p.Visit.VisitNo · @T["Arrived"] <span data-fmt data-utc="@p.Visit.ArrivedAt.ToString("o")">@p.Visit.ArrivedAt.ToLocalTime().ToString("HH:mm", inv)</span></div></div>
-                            @if (canAdmit) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Close the pathway"]" data-bs-toggle="tooltip" data-erp-close="@p.Pathway.ID"><i class="ki-outline ki-check-square fs-3"></i></button>}
+                            @if (canAdmit) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Close the pathway"]" data-bs-toggle="tooltip" data-erp-close="@p.Pathway.ID" data-who="@DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn)"><i class="ki-outline ki-check-square fs-3"></i></button>}
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach (var s in p.Steps)
@@ -131,7 +131,7 @@ else
     (function () {
         var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Emergency"));
         var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), done: @Json.Serialize(T["Record {0} as done now?"].Value), why: @Json.Serialize(T["Not indicated — why?"].Value),
-            choose: @Json.Serialize(T["Choose the patient and the pathway"].Value), cancel: @Json.Serialize(T["Cancel this pre-alert?"].Value), close: @Json.Serialize(T["Close this pathway?"].Value), preQ: @Json.Serialize(T["Record this pre-alert ({0})?"].Value), startQ: @Json.Serialize(T["Start the {0} pathway for this patient?"].Value), arrivedQ: @Json.Serialize(T["The pre-alerted patient has arrived: open their visit?"].Value), notInd: @Json.Serialize(T["Not indicated"].Value) };
+            choose: @Json.Serialize(T["Choose the patient and the pathway"].Value), cancel: @Json.Serialize(T["Cancel this pre-alert?"].Value), close: @Json.Serialize(T["Close the pathway of {0}?"].Value), preQ: @Json.Serialize(T["Record this pre-alert ({0})?"].Value), startQ: @Json.Serialize(T["Start the {0} pathway for this patient?"].Value), arrivedQ: @Json.Serialize(T["The pre-alerted patient has arrived: open their visit?"].Value), notInd: @Json.Serialize(T["Not indicated"].Value) };
         function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
         function after(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }
         document.addEventListener('click', function (e) {
@@ -167,7 +167,7 @@ else
             }
             if (t.hasAttribute('data-erp-receive')) { cbConfirm(W.arrivedQ).then(function (ok) { if (!ok) return; t.disabled = true; post('/PreArrivals/' + t.getAttribute('data-erp-receive') + '/Receive', {}).then(function (res) { t.disabled = false; after(res); }); }); return; }
             if (t.hasAttribute('data-erp-cancel')) { cbConfirm(W.cancel, { kind: 'danger' }).then(function (ok) { if (ok) post('/PreArrivals/' + t.getAttribute('data-erp-cancel') + '/Cancel').then(after); }); return; }
-            cbConfirm(W.close).then(function (ok) { if (ok) post('/Pathways/' + t.getAttribute('data-erp-close') + '/Close', {}).then(after); });
+            cbConfirm(W.close.replace('{0}', function () { return t.getAttribute('data-who') || ''; })).then(function (ok) { if (ok) post('/Pathways/' + t.getAttribute('data-erp-close') + '/Close', {}).then(after); });
         });
     })();
 </script>

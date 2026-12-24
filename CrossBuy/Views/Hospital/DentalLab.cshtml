@@ -249,7 +249,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 move: @Json.Serialize(T["{1}: {0}?"].Value), why: @Json.Serialize(T["Why is {0} remade?"].Value), whose: @Json.Serialize(T["Whose fault is the remake?"].Value), lab_: @Json.Serialize(T["The lab's"].Value), clinic: @Json.Serialize(T["The clinic's"].Value), cancel: @Json.Serialize(T["Cancel"].Value),
-                send: @Json.Serialize(T["Send this prescription to the lab?"].Value),
+                send: @Json.Serialize(T["Send this prescription to the lab?"].Value), sendOf: @Json.Serialize(T["Send the prescription of {0} to the lab {1}?"].Value),
                 disinfect: @Json.Serialize(T["Which disinfectant was the impression of {0} treated with?"].Value), disinfectant: @Json.Serialize(T["e.g. sodium hypochlorite 1%, 10 minutes"].Value), qcFail: @Json.Serialize(T["The work passes every check to be received: send what fails back as a remake"].Value), lab: @Json.Serialize(T["Save this lab?"].Value), bill: @Json.Serialize(T["Raise the lab's supplier bill for {0}?"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // a code inside an Arabic sentence keeps its own direction (first-strong isolate … pop)
@@ -330,7 +330,9 @@
                     var g = function (k) { return cm.querySelector('[data-lc=' + k + ']').value.trim(); };
                     var body = { patientId: +g('patient') || 0, labId: +g('lab') || 0, caseType: g('type'), teeth: g('teeth') || null, material: g('material'), shade: g('shade') || null,
                         dueDate: g('due') || null, cost: +g('cost') || 0, fitAppointmentId: g('fit') ? +g('fit') : null, impressionKind: g('impression') || null };
-                    cbConfirm(W.send).then(function (ok) { if (!ok) return; t.disabled = true; lcErr(null); post(root + '/LabCase', body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; lcErr(res); return; } done(t, cm)(res); }); });
+                    var ot = function (s) { return s && s.value && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }, lcP = ot(cm.querySelector('[data-lc=patient]')), lcL = ot(cm.querySelector('[data-lc=lab]'));
+                    // the confirm names the patient and the lab picked
+                    cbConfirm(lcP && lcL ? W.sendOf.replace('{0}', function () { return '\u2068' + lcP + '\u2069'; }).replace('{1}', function () { return '\u2068' + lcL + '\u2069'; }) : W.send).then(function (ok) { if (!ok) return; t.disabled = true; lcErr(null); post(root + '/LabCase', body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; lcErr(res); return; } done(t, cm)(res); }); });
                     return;
                 }
                 if (t.hasAttribute('data-labs-open') || t.hasAttribute('data-lab-edit')) {

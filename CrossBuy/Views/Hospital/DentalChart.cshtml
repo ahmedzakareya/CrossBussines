@@ -281,7 +281,7 @@
                 add: @Json.Serialize(T["Add a procedure to this tooth"].Value),
                 voidQ: @Json.Serialize(T["Take this mark off the chart? It stays in the record as made in error."].Value), noTooth: @Json.Serialize(T["— no tooth —"].Value),
                 need: @Json.Serialize(T["this code bills {0} surfaces"].Value), recordQ: @Json.Serialize(T["Record this on tooth {0}?"].Value), planQ: @Json.Serialize(T["Add {0} to the plan?"].Value),
-                openQ: @Json.Serialize(T["Open a treatment plan for this patient?"].Value), searching: @Json.Serialize(T["Searching…"].Value), noResults: @Json.Serialize(T["No patient matches"].Value), perioQ: @Json.Serialize(T["Save the perio exam of {0} teeth?"].Value), dentQ: @Json.Serialize(T["Draw the chart in this dentition from now on?"].Value) });
+                openQ: @Json.Serialize(string.Format(T["Open a treatment plan for {0}?"].Value, DisplayName.Of(m.Patient.Name, m.Patient.NameEn))), searching: @Json.Serialize(T["Searching…"].Value), noResults: @Json.Serialize(T["No patient matches"].Value), perioQ: @Json.Serialize(T["Save the perio exam of {0} teeth?"].Value), dentQ: @Json.Serialize(T["Draw the chart in this dentition from now on?"].Value) });
             // dental p1d: the root canal record's words (codes → labels; the service's refusals arrive translated with their key)
             W.rcOpen = canConsultW ? @Json.Serialize(T["Root canal record"].Value) : null;
             W.rc = {

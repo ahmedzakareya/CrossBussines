@@ -83,7 +83,7 @@
             cbServerList({ url: @Json.Serialize(Url.Action("RehabData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('filter', document.getElementById('f_filter').value); } });
             var mEl = document.getElementById('referModal'); if (!mEl) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, pick = mEl.querySelector('[data-r="patientId"]');
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Send this referral to physiotherapy?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Send this referral to physiotherapy?"].Value), askOf: @Json.Serialize(T["Refer {0} to physiotherapy?"].Value) };
             if (window.jQuery && jQuery.fn.select2) jQuery(pick).select2({ width: '100%', dir: @Json.Serialize(isAr ? "rtl" : "ltr"), dropdownParent: jQuery(mEl), placeholder: pick.getAttribute('data-placeholder'),
                 ajax: { url: @Json.Serialize(Url.Action("SearchPatients")), dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
             document.addEventListener('click', function (e) {
@@ -91,7 +91,9 @@
                 var s = e.target.closest('[data-refer-save]'); if (!s) return;
                 var b = {}; mEl.querySelectorAll('[data-r]').forEach(function (i) { var k = i.getAttribute('data-r'), v = (window.jQuery && (k === 'patientId' || k === 'region')) ? (jQuery(i).val() || '') : (i.value || '').trim();
                     b[k] = (k === 'patientId' || k === 'plannedSessions' || k === 'perWeek') ? Number(v || 0) : (v || null); });
-                cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
+                var rp = mEl.querySelector('[data-r="patientId"]'), rpT = rp.value && rp.selectedIndex >= 0 ? rp.options[rp.selectedIndex].text : '';
+                // the confirm names the patient picked
+                cbConfirm(rpT ? W.askOf.replace('{0}', function () { return '\u2068' + rpT + '\u2069'; }) : W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
                     fetch(@Json.Serialize(Url.Action("ReferRehab")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Rehab/")) + res.id; }); });

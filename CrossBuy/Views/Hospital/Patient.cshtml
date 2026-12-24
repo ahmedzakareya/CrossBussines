@@ -82,7 +82,7 @@
             @if (canManageFile)
             {
                 if (restriction == null) { <button type="button" class="btn btn-sm btn-light" data-file-restrict data-ask="@T["Why is this file restricted? Only its care team and those allowed confidential files will open it; anyone else needs an emergency opening."]"><i class="ki-outline ki-lock fs-4"></i>@T["Restrict the file"]</button> }
-                else { <button type="button" class="btn btn-sm btn-light" data-file-unrestrict data-ask="@T["Lift the restriction on this file?"]"><i class="ki-outline ki-lock-3 fs-4"></i>@T["Lift the restriction"]</button> }
+                else { <button type="button" class="btn btn-sm btn-light" data-file-unrestrict data-ask="@(string.Format(T["Lift the restriction on the file of {0}?"].Value, name))"><i class="ki-outline ki-lock-3 fs-4"></i>@T["Lift the restriction"]</button> }
             }
         </div>
     </div></div>

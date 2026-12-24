@@ -11,6 +11,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Physiotherapy episode"].Value;
+    ViewData["HpPatientName"] = DisplayName.Of(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
     bool canTreat = ViewBag.CanTreat == true;
     var today = (DateTime)ViewBag.Today;
     var e = Model.Episode; var p = Model.Progress;
@@ -167,8 +168,8 @@
                                     <div class="me-3"><span class="text-gray-800 fw-bold fs-6 d-block"><bdi>@g.Text</bdi></span>
                                         <span class="fw-semibold fs-7 d-block">@if (g.TargetDate != null) {<span class="hp-num @(g.Status == HospitalRehabGoalStatus.Open && g.TargetDate < today ? "text-danger fw-bold" : "text-gray-500")">@T["By {0}", g.TargetDate.Value.ToString("yyyy-MM-dd")]</span>}
                                             @if (g.Status != HospitalRehabGoalStatus.Open) {<span class="badge badge-light-@gTone fs-8 fw-bold ms-1">@T["rgs:" + g.Status]</span>}</span></div>
-                                    @if (active && canTreat && g.Status == HospitalRehabGoalStatus.Open) {<div class="d-flex gap-1 flex-shrink-0"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["rgs:Met"]" data-bs-toggle="tooltip" data-goal="@g.ID" data-st="Met"><i class="ki-outline ki-check fs-2"></i></button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["rgs:NotMet"]" data-bs-toggle="tooltip" data-goal="@g.ID" data-st="NotMet"><i class="ki-outline ki-minus-circle fs-2"></i></button></div>}
+                                    @if (active && canTreat && g.Status == HospitalRehabGoalStatus.Open) {<div class="d-flex gap-1 flex-shrink-0"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["rgs:Met"]" data-bs-toggle="tooltip" data-goal="@g.ID" data-st="Met" data-goal-text="@g.Text" data-st-label="@T["rgs:Met"]"><i class="ki-outline ki-check fs-2"></i></button>
+                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["rgs:NotMet"]" data-bs-toggle="tooltip" data-goal="@g.ID" data-st="NotMet" data-goal-text="@g.Text" data-st-label="@T["rgs:NotMet"]"><i class="ki-outline ki-minus-circle fs-2"></i></button></div>}
                                 </div>
                             </div>
                             if (gi < Model.Goals.Count - 1) { <div class="separator separator-dashed my-3"></div> }
@@ -256,9 +257,9 @@
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var id = @e.ID, base = @Json.Serialize(Url.Content("~/Hospital/Rehab/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), assess: @Json.Serialize(T["Start the episode with this assessment?"].Value),
-                      ses: @Json.Serialize(T["Save this session?"].Value), end: @Json.Serialize(T["Discharge the patient from physiotherapy?"].Value), cancel: @Json.Serialize(T["Why is the referral cancelled?"].Value),
-                      cancelT: @Json.Serialize(T["Cancel the referral"].Value), goal: @Json.Serialize(T["Write the goal"].Value), goalT: @Json.Serialize(T["Add a goal"].Value), mark: @Json.Serialize(T["Close this goal?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), assess: @Json.Serialize(string.Format(T["Start the physiotherapy of {0} with this assessment?"].Value, DisplayName.Of(Model.Name, Model.NameEn))),
+                      ses: @Json.Serialize(string.Format(T["Save this physiotherapy session of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), end: @Json.Serialize(string.Format(T["Discharge {0} from physiotherapy?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), cancel: @Json.Serialize(T["Why is the referral cancelled?"].Value),
+                      cancelT: @Json.Serialize(T["Cancel the referral"].Value), goal: @Json.Serialize(T["Write the goal"].Value), goalT: @Json.Serialize(T["Add a goal"].Value), mark: @Json.Serialize(T["Close this goal?"].Value), markOf: @Json.Serialize(T["Close the goal «{0}» of {1} as: {2}?"].Value), who: @Json.Serialize(DisplayName.Of(Model.Name, Model.NameEn)) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // H130: the session is recorded; a short store leaves its kit waiting, and says so
@@ -289,7 +290,7 @@
                 if (cn) { cbPrompt(W.cancel, { title: W.cancelT, kind: 'danger', textarea: true }).then(function (why) { if (why) post(base + id + '/End', { cancel: true, summary: why }).then(done(cn)); }); return; }
                 if (ev.target.closest('[data-goal-new]')) { cbPrompt(W.goal, { title: W.goalT }).then(function (t) { if (t) post(base + 'Goal', { episodeId: id, text: t }).then(done(null)); }); return; }
                 var g = ev.target.closest('[data-goal]');
-                if (g) cbConfirm(W.mark).then(function (ok) { if (ok) post(base + 'Goal/' + g.getAttribute('data-goal'), { status: g.getAttribute('data-st') }).then(done(g)); });
+                if (g) cbConfirm(W.markOf.replace('{0}', function () { return '\u2068' + (g.getAttribute('data-goal-text') || '') + '\u2069'; }).replace('{1}', function () { return W.who; }).replace('{2}', function () { return g.getAttribute('data-st-label') || ''; })).then(function (ok) { if (ok) post(base + 'Goal/' + g.getAttribute('data-goal'), { status: g.getAttribute('data-st') }).then(done(g)); });
             });
         })();
     </script>

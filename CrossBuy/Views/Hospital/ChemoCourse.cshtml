@@ -16,6 +16,7 @@
     var rxs = rxIds.Count == 0 ? new Dictionary<int, HospitalDispense>() : Db.HospitalDispenses.AsNoTracking().Where(d => rxIds.Contains(d.ID)).ToDictionary(d => d.ID);
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Chemotherapy course"].Value;
+    ViewData["HpPatientName"] = DisplayName.Of(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
     bool canTreat = ViewBag.CanTreat == true;
     var today = (DateTime)ViewBag.Today;
     var c = Model.Course; var r = Model.Regimen;

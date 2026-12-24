@@ -188,14 +188,14 @@
         (function () {
             var m = document.getElementById('capModal'); if (!m) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Capacity/")), id = 0;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), clear: @Json.Serialize(T["Clear this discharge plan?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), clear: @Json.Serialize(T["Clear the discharge plan of {0}?"].Value) }, capName = '';
             function f(k) { return m.querySelector('[data-cap-f=' + k + ']'); }
             function post(u, b) { return fetch(root + id + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function after(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-cap],[data-cap-save],[data-cap-clear]'); if (!t) return;
                 if (t.hasAttribute('data-cap')) {
-                    id = +t.getAttribute('data-cap'); f('name').textContent = t.getAttribute('data-name');
+                    id = +t.getAttribute('data-cap'); f('name').textContent = t.getAttribute('data-name'); capName = t.getAttribute('data-name') || '';
                     f('date').value = t.getAttribute('data-date') || ''; f('note').value = t.getAttribute('data-note') || '';
                     if (t.getAttribute('data-conf')) f('conf').value = t.getAttribute('data-conf');
                     var bars = (t.getAttribute('data-bars') || '').split(',');
@@ -203,7 +203,7 @@
                     m.querySelector('[data-cap-clear]').classList.toggle('d-none', !t.getAttribute('data-date'));
                     bootstrap.Modal.getOrCreateInstance(m).show(); return;
                 }
-                if (t.hasAttribute('data-cap-clear')) { cbConfirm(W.clear, { kind: 'danger' }).then(function (ok) { if (ok) post('/Plan/Clear').then(after); }); return; }
+                if (t.hasAttribute('data-cap-clear')) { cbConfirm(W.clear.replace('{0}', function () { return capName; }), { kind: 'danger' }).then(function (ok) { if (ok) post('/Plan/Clear').then(after); }); return; }
                 var bars2 = []; m.querySelectorAll('[data-cap-bar]:checked').forEach(function (c) { bars2.push(c.value); });
                 t.disabled = true;
                 post('/Plan', { expectedDate: f('date').value || '0001-01-01', confidence: f('conf').value, barriers: bars2, note: f('note').value || null }).then(function (res) { t.disabled = false; after(res); });

@@ -270,8 +270,8 @@
         (function () {
             var oEl = document.getElementById('obsModal2'), cEl = document.getElementById('closeModal'), iEl = document.getElementById('infoModal'); if (!oEl) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), obs: @Json.Serialize(T["Save this assessment?"].Value),
-                close: @Json.Serialize(T["Close this labour?"].Value), info: @Json.Serialize(T["Save the labour's characteristics?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), obs: @Json.Serialize(string.Format(T["Save this labour assessment of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))),
+                close: @Json.Serialize(string.Format(T["Close the labour of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), info: @Json.Serialize(string.Format(T["Save the labour characteristics of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))) };
             var nums = ['cervixCm', 'descentFifths', 'contractionsPer10', 'contractionSeconds', 'fetalHeartRate', 'bpSystolic', 'bpDiastolic', 'pulse', 'temperatureC', 'caput', 'moulding', 'urineProtein', 'urineAcetone', 'parity'];
             var bools = ['companion', 'painRelief', 'oralFluid', 'ivFluids'];
             function val(k, v) { if (v === '') return null; if (nums.indexOf(k) >= 0) return Number(v); if (bools.indexOf(k) >= 0) return v === 'true'; return v; }
