@@ -37,7 +37,7 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	/// GAP-1b: the header facts a DICOM file is filed by. Frames > 1 is a multi-frame file (a cine, a tomosynthesis).
-	public sealed record HospitalDicomHeader(string? SeriesUid, string? Series, string? Modality, int? Instance, int Frames);
+	public sealed record HospitalDicomHeader(string? SeriesUid, string? Series, string? Modality, int? Instance, int Frames, string? SopInstanceUid = null);
 
 	public static class HospitalRadImageRules
 	{
@@ -47,6 +47,8 @@ namespace CrossBuy.BL.Hospital
 		public const string Dicom = "application/dicom";
 		/// Dental P2c: an intraoral surface scan (D0801-D0804), as every intraoral scanner exports it; up to 60 MB.
 		public const string Stl = "model/stl";
+		/// SQL-146: a picture (its SOP Instance UID) already filed on another order of the company is not filed again.
+		public const string FiledElsewhere = "This picture is already filed on another imaging order";
 		public const int StlMaxBytes = 60 * 1024 * 1024;
 		public static readonly IReadOnlyList<string> Types = new[] { "image/jpeg", "image/png", "image/webp", Dicom, Stl };
 
@@ -110,7 +112,8 @@ namespace CrossBuy.BL.Hospital
 					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SeriesDescription, null), 120),
 					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.Modality, null), 16),
 					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.InstanceNumber, out var n) ? n : null,
-					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.NumberOfFrames, out var fr) && fr > 0 ? fr : 1);
+					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.NumberOfFrames, out var fr) && fr > 0 ? fr : 1,
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SOPInstanceUID, null), 64));
 			}
 			catch (Exception) { return null; }   // fo-dicom throws its own types for a broken file; every one means "not a DICOM image"
 		}
@@ -202,6 +205,9 @@ namespace CrossBuy.BL.Hospital
 				buffer.Position = 0;
 				head = HospitalRadImageRules.ReadHeader(buffer);
 				if (head == null) return HospitalResult.Fail("This file could not be read as a DICOM image");
+				// SQL-146: the same picture sent again (a scanner's resend, a device posting twice) is answered as filed, once
+				if (head.SopInstanceUid != null && await FiledAsync(ctx, head.SopInstanceUid, ct) is { } before)
+					return before.OrderId == orderId ? HospitalResult.Success(before.Id) : HospitalResult.Fail(HospitalRadImageRules.FiledElsewhere);
 			}
 			buffer.Position = 0;
 			var name = Path.GetFileName(fileName ?? "");
@@ -217,6 +223,7 @@ namespace CrossBuy.BL.Hospital
 				ContentType = type!, SizeBytes = (int)buffer.Length, Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim()[..Math.Min(200, caption.Trim().Length)],
 				UploadedAt = nowUtc, UploadedByEmployeeId = employeeId,
 				DicomSeriesUid = head?.SeriesUid, DicomSeries = head?.Series, DicomModality = head?.Modality, DicomInstance = head?.Instance,
+				DicomSopInstanceUid = head?.SopInstanceUid,
 			};
 			try
 			{
@@ -224,7 +231,28 @@ namespace CrossBuy.BL.Hospital
 				await _db.SaveChangesAsync(ct);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 208 or 207) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTables); }
+			catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 } && head?.SopInstanceUid != null)
+			{
+				// two sends of one picture at the same moment both passed the read above; the unique index let one in, and
+				// this one is answered as filed (its copy stays in the File Manager as the order's history: the platform has no delete)
+				_db.ChangeTracker.Clear();
+				var won = await FiledAsync(ctx, head.SopInstanceUid, ct);
+				if (won == null) throw;
+				return won.Value.OrderId == orderId ? HospitalResult.Success(won.Value.Id) : HospitalResult.Fail(HospitalRadImageRules.FiledElsewhere);
+			}
 			return HospitalResult.Success(row.ID);
+		}
+
+		/// SQL-146: the picture already filed with this SOP Instance UID in the company, and its order (null: none).
+		private async Task<(int Id, int OrderId)?> FiledAsync(BusinessContext ctx, string sopInstanceUid, CancellationToken ct)
+		{
+			try
+			{
+				var f = await _db.Set<HospitalRadImage>().AsNoTracking().Where(i => i.CompanyId == ctx.CompanyId && i.DicomSopInstanceUid == sopInstanceUid)
+					.Select(i => new { i.ID, i.RadOrderId }).FirstOrDefaultAsync(ct);
+				return f == null ? null : (f.ID, f.RadOrderId);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207) { return null; }   // SQL-146 not applied yet: no dedupe, as before
 		}
 
 		public async Task<HospitalResult> RemoveAsync(BusinessContext ctx, int imageId, CancellationToken ct = default)

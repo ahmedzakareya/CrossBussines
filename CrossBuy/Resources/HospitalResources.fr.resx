@@ -12663,4 +12663,7 @@
   <data name="Return the implant {0} to {1}?" xml:space="preserve"><value>Retourner l'implant {0} à {1} ?</value></data>
   <data name="Chart summary" xml:space="preserve"><value>Résumé du dossier</value></data>
   <data name="As of" xml:space="preserve"><value>À la date du</value></data>
+  <data name="This picture is already filed on another imaging order" xml:space="preserve">
+    <value>Cette image est déjà classée sur une autre demande d'imagerie</value>
+  </data>
 </root>

@@ -34,6 +34,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? DicomSeries { get; set; }
 		public string? DicomModality { get; set; }
 		public int? DicomInstance { get; set; }
+		/// SQL-146: the DICOM file's SOP Instance UID, so the same picture sent twice (a scanner resends; a device posts again)
+		/// is filed once; unique per company where present (a filtered index: writers need QUOTED_IDENTIFIER ON, as EF sets).
+		public string? DicomSopInstanceUid { get; set; }
 	}
 
 	public static class HospitalRadImagesModel
@@ -50,7 +53,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.DicomSeriesUid).HasMaxLength(64);
 				e.Property(x => x.DicomSeries).HasMaxLength(120);
 				e.Property(x => x.DicomModality).HasMaxLength(16);
+				e.Property(x => x.DicomSopInstanceUid).HasMaxLength(64);
 				e.HasIndex(x => new { x.CompanyId, x.RadOrderId });
+				e.HasIndex(x => new { x.CompanyId, x.DicomSopInstanceUid }).IsUnique().HasFilter("[DicomSopInstanceUid] IS NOT NULL").HasDatabaseName("UX_HospitalRadImages_Company_Sop");
 			});
 		}
 	}

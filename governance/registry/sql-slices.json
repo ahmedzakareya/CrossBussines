@@ -1368,6 +1368,16 @@
       "gatesCorePath": "No: two nullable columns, one filtered index and one check on the consignment implants. No data written.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-145: supplier implants are received by their UDI, and a recall finds them'. EF reads HospitalConsignments.Gtin and Udi on every consignment read (the Supply screen, the theatre's implant picker, the operative note): without the columns those reads fail. Needs H38 (consignment) first.",
       "note": "Adds dbo.HospitalConsignments.Gtin nvarchar(14) NULL and Udi nvarchar(120) NULL, CK_HospitalConsignments_Gtin (14 digits or NULL), and IX_HospitalConsignments_GtinLot (CompanyId, Gtin, Lot) WHERE Gtin IS NOT NULL. No data written: implants received by serial alone keep NULL. Guard THROWs 53148 without H38's table; read-back THROWs 53149 on any difference."
+    },
+    {
+      "sliceId": "SQL-146",
+      "slice": "hospital_dicom_store.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the owner's second hospital review, item 9, 2026-12-24: a scanner's pictures arrive by DICOM C-STORE; device linking)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., -I, run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the column there inside (51 images, all NULL), a message row took Channel DICOM, a second image given the same SOP Instance UID refused (2601); no column and no DICOM in the check after the rollback. sha256 e00f735e32bd5919cef8f203e407df99f5c8c8cbc477472bd1f1ea6ac38c078b, 4057 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one nullable column with a unique filtered index on the imaging pictures, and one value added to the interface log's channel check. No data written. The filtered index makes every write to dbo.HospitalRadImages need QUOTED_IDENTIFIER ON (EF sets it; no raw writer exists).",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-146: a scanner's pictures arrive by DICOM C-STORE'. EF maps HospitalRadImages.DicomSopInstanceUid, so every read of the imaging pictures (the radiology order, the viewer, the dental films, the ceph) fails without the column; a DICOM picture's log line needs the DICOM channel. Needs hospital_gap01b and SQL-132 first.",
+      "note": "Adds dbo.HospitalRadImages.DicomSopInstanceUid nvarchar(64) NULL and UX_HospitalRadImages_Company_Sop UNIQUE (CompanyId, DicomSopInstanceUid) WHERE NOT NULL; widens CK_HospitalInterfaceMessages_Channel with 'DICOM'. Pictures filed before keep NULL. Guard THROWs 53150 without its prerequisites; read-back THROWs 53151 on any difference."
     }
   ]
 }

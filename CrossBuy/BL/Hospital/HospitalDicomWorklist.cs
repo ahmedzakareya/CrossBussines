@@ -199,7 +199,6 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed class HospitalDicomWorklistService : BackgroundService
 	{
-		private static int _setup;
 		private readonly IServiceScopeFactory _scopes;
 		private readonly IWorkerGate _gate;
 		private readonly CertificationRuntimeState _certification;
@@ -216,7 +215,7 @@ namespace CrossBuy.BL.Hospital
 			if (o == null) { _log.LogInformation("Hospital DICOM worklist: not configured (Hospital:Dicom:Worklist); no port is open."); return; }
 			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital DICOM worklist is suppressed: this host is a certification runtime."); return; }
 			if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDicomWorklistService), stop)) return;
-			if (Interlocked.Exchange(ref _setup, 1) == 0) new DicomSetupBuilder().RegisterServices(s => s.AddFellowOakDicom()).Build();
+			HospitalDicomSetup.Ensure();   // once for the process: the store port (SQL-146) shares it
 			IDicomServer? server = null;
 			try
 			{

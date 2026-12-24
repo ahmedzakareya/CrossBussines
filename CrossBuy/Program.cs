@@ -1320,6 +1320,7 @@ builder.Services.AddHostedService<CrmReminderHostedService>();
 // this line changes nothing on its own; see ReportScheduleHostedService for why that order matters.
 builder.Services.AddHostedService<CrossBuy.BL.Reporting.ReportScheduleHostedService>();
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalMllpListenerService>();   // H227 (owner-approved 2026-11-22): opens no port unless Hospital:Mllp:Listeners is configured
+builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomStoreService>();   // SQL-146 (second review item 9, 2026-12-24): a scanner's pictures by DICOM C-STORE; opens no port unless Hospital:Dicom:Store names at least one device
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomWorklistService>();   // H228 (owner-approved 2026-11-22): opens no port unless Hospital:Dicom:Worklist is configured
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>();   // SQL-142 (owner-approved 2026-12-24): unacknowledged device alarms go up the line with nobody signed in; per-company setting, default on
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalOutboundSenderService>();   // H257 (owner-approved 2026-11-23): sends the enabled outbound HL7 feeds every minute
