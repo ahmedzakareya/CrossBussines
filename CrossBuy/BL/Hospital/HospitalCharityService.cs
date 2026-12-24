@@ -109,7 +109,8 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return 0; }
 		}
 
-		private async Task<List<HospitalCharityRow>> RowsAsync(BusinessContext ctx, IQueryable<HospitalCharityGrant> q, CancellationToken ct)
+		// a restricted file: its grants name it by its number only (the caller's mask also drives its search)
+		private async Task<List<HospitalCharityRow>> RowsAsync(BusinessContext ctx, IQueryable<HospitalCharityGrant> q, HospitalNameMask mask, CancellationToken ct)
 		{
 			var rows = await (from g in q.AsNoTracking()
 							  join b in _db.HospitalBills.AsNoTracking() on g.BillId equals b.ID
@@ -122,13 +123,13 @@ namespace CrossBuy.BL.Hospital
 			return rows.Select(r =>
 			{
 				var (q1, q1e) = Who(r.g.RequestedByEmployeeId); var (d, de) = Who(r.g.DecidedByEmployeeId);
-				return new HospitalCharityRow(r.g, r.BillNo, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.Fund, r.FundEn, q1, q1e, r.g.DecidedByEmployeeId == null ? null : d, r.g.DecidedByEmployeeId == null ? null : de);
+				return new HospitalCharityRow(r.g, r.BillNo, mask.Name(r.g.PatientId, r.Name), mask.NameEn(r.g.PatientId, r.NameEn!), r.Mrn, mask.Detail(r.g.PatientId, r.PhotoPath), r.Fund, r.FundEn, q1, q1e, r.g.DecidedByEmployeeId == null ? null : d, r.g.DecidedByEmployeeId == null ? null : de);
 			}).ToList();
 		}
 
 		public async Task<(IReadOnlyList<HospitalCharityRow> Rows, bool Ready)> ForBillAsync(BusinessContext ctx, int billId, CancellationToken ct = default)
 		{
-			try { return ((await RowsAsync(ctx, Grants(ctx).Where(g => g.BillId == billId), ct)).OrderByDescending(r => r.Grant.ID).ToList(), true); }
+			try { return ((await RowsAsync(ctx, Grants(ctx).Where(g => g.BillId == billId), await HospitalNameMask.ForAsync(_db, _access, ctx, ct), ct)).OrderByDescending(r => r.Grant.ID).ToList(), true); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (Array.Empty<HospitalCharityRow>(), false); }
 		}
 
@@ -136,13 +137,14 @@ namespace CrossBuy.BL.Hospital
 		/// patient, MRN, bill or number; one page of it and the total.
 		public async Task<(IReadOnlyList<HospitalCharityRow> Rows, int Total, int Pending, decimal ApprovedSum)> ListAsync(BusinessContext ctx, string? status, string? q, int page, int pageSize, CancellationToken ct = default)
 		{
-			var all = await RowsAsync(ctx, Grants(ctx), ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var all = await RowsAsync(ctx, Grants(ctx), mask, ct);
 			int pending = all.Count(r => r.Grant.Status == HospitalCharityStatus.Requested);
 			decimal approved = all.Where(r => r.Grant.Status == HospitalCharityStatus.Approved).Sum(r => r.Grant.Amount);
 			var terms = (q ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
 			var hit = all.Where(r => (string.IsNullOrEmpty(status) || r.Grant.Status == status)
-				&& terms.All(t => r.PatientName.Contains(t, StringComparison.OrdinalIgnoreCase) || r.PatientNameEn.Contains(t, StringComparison.OrdinalIgnoreCase)
-					|| r.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase) || r.BillNo.Contains(t, StringComparison.OrdinalIgnoreCase) || r.Grant.GrantNo.Contains(t, StringComparison.OrdinalIgnoreCase)))
+				&& terms.All(t => (mask.Hides(r.Grant.PatientId) ? r.Mrn == t : r.PatientName.Contains(t, StringComparison.OrdinalIgnoreCase) || r.PatientNameEn.Contains(t, StringComparison.OrdinalIgnoreCase)
+					|| r.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase)) || r.BillNo.Contains(t, StringComparison.OrdinalIgnoreCase) || r.Grant.GrantNo.Contains(t, StringComparison.OrdinalIgnoreCase)))
 				.OrderBy(r => r.Grant.Status == HospitalCharityStatus.Requested ? 0 : 1)
 				.ThenBy(r => r.Grant.Status == HospitalCharityStatus.Requested ? r.Grant.RequestedAt : DateTime.MaxValue)
 				.ThenByDescending(r => r.Grant.DecidedAt).ToList();

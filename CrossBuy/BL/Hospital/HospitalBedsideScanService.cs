@@ -218,13 +218,16 @@ namespace CrossBuy.BL.Hospital
 							from e in ee.DefaultIfEmpty()
 							where p.CompanyId == ctx.CompanyId
 							select new { s, p, e };
+				// the scan log: a restricted file is listed by its number, found by its exact MRN or the scanned item
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrEmpty(kind)) query = query.Where(x => x.s.Kind == kind);
 				if (!string.IsNullOrEmpty(outcome)) query = query.Where(x => x.s.Outcome == outcome);
-				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t) || (x.s.Item != null && x.s.Item.Contains(t))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t)) || (x.s.Item != null && x.s.Item.Contains(t))); }
 				int total = await query.CountAsync(ct);
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.s.At).ThenByDescending(x => x.s.ID).Skip((page - 1) * size).Take(size).ToListAsync(ct);
-				return (rows.Select(x => new HospitalBedsideScanRow(x.s, x.p.Name, x.p.NameEn, x.p.Mrn, x.e == null ? null : EmployeeNames.Of(x.e))).ToList(), total);
+				return (rows.Select(x => new HospitalBedsideScanRow(x.s, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, x.e == null ? null : EmployeeNames.Of(x.e))).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return (Array.Empty<HospitalBedsideScanRow>(), 0); }
 		}

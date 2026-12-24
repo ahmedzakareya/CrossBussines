@@ -159,11 +159,12 @@ namespace CrossBuy.BL.Hospital
 				var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, emp, ct);
 				var pids = entries.Where(e => e.PatientId != null).Select(e => e.PatientId!.Value).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID) && p.CompanyId == ctx.CompanyId).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the controlled-drug register traces a restricted file by its number
 				var rows = entries.Take(50).Select(e =>
 				{
 					var it = items.FirstOrDefault(i => i.Id == e.ItemId); var n = people.GetValueOrDefault(e.RecordedByEmployeeId); var w = people.GetValueOrDefault(e.WitnessEmployeeId);
 					var p = e.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
-					return new HospitalControlledEntryRow(e, it.Name ?? "", it.NameEn ?? it.Name ?? "", p?.Name, p?.NameEn, p?.Mrn,
+					return new HospitalControlledEntryRow(e, it.Name ?? "", it.NameEn ?? it.Name ?? "", p?.Name == null ? null : mask.Name(e.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(e.PatientId, p.NameEn), p?.Mrn,
 						n?.FullName ?? "", n?.FullNameEn ?? n?.FullName ?? "", photos.GetValueOrDefault(e.RecordedByEmployeeId),
 						w?.FullName ?? "", w?.FullNameEn ?? w?.FullName ?? "", photos.GetValueOrDefault(e.WitnessEmployeeId));
 				}).ToList();

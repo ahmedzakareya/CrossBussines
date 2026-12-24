@@ -125,6 +125,7 @@ namespace CrossBuy.BL.Hospital
 			string Shown(HospitalDispenseLine l) => DisplayName.Of(l.Drug, l.PrescriptionLineId is int pl ? written.GetValueOrDefault(pl) : null);
 			var patIds = disp.Values.Select(d => d.PatientId).Distinct().ToList();
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patIds.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the compounding worklist: a restricted file keeps its number and prescription
 			var empIds = recs.SelectMany(r => new[] { r.PreparedByEmployeeId, r.CheckedByEmployeeId }).Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
 			var emps = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && empIds.Contains(e.ID)).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName, e.FullNameEn), ct);
 			var tasks = new List<HospitalCompoundTask>();
@@ -139,7 +140,7 @@ namespace CrossBuy.BL.Hospital
 					bool req = required.TryGetValue(l.ID, out var dose);
 					if (!req && rec == null) continue;   // not to be compounded, and not chosen to be
 					if (rec == null && !open.Any(o => o.ID == d.ID)) continue;   // a request no longer open with nothing made
-					tasks.Add(new HospitalCompoundTask(d.ID, d.RxNo, l.ID, Shown(l), p.ID, p.Name, p.NameEn, p.Mrn, req ? dose.DoseMg : rec?.DoseMg, req ? dose.Route : rec?.Route, req, rec,
+					tasks.Add(new HospitalCompoundTask(d.ID, d.RxNo, l.ID, Shown(l), p.ID, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), p.Mrn, req ? dose.DoseMg : rec?.DoseMg, req ? dose.Route : rec?.Route, req, rec,
 						rec?.PreparedByEmployeeId is int pb ? emps.GetValueOrDefault(pb) : null, rec?.CheckedByEmployeeId is int cb ? emps.GetValueOrDefault(cb) : null));
 				}
 			}
@@ -166,8 +167,9 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				t = t.Where(x => x.RxNo.Contains(s, StringComparison.OrdinalIgnoreCase) || x.Product.Contains(s, StringComparison.OrdinalIgnoreCase) || x.PatientName.Contains(s, StringComparison.OrdinalIgnoreCase)
-					|| (x.PatientNameEn ?? "").Contains(s, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(s, StringComparison.OrdinalIgnoreCase) || (x.Record?.CompoundNo ?? "").Contains(s, StringComparison.OrdinalIgnoreCase));
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file: found by its prescription, product, compound number or exact MRN
+				t = t.Where(x => x.RxNo.Contains(s, StringComparison.OrdinalIgnoreCase) || x.Product.Contains(s, StringComparison.OrdinalIgnoreCase) || (x.Record?.CompoundNo ?? "").Contains(s, StringComparison.OrdinalIgnoreCase)
+					|| (mask.Hides(x.PatientId) ? x.Mrn == s : x.PatientName.Contains(s, StringComparison.OrdinalIgnoreCase) || (x.PatientNameEn ?? "").Contains(s, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(s, StringComparison.OrdinalIgnoreCase)));
 			}
 			// to make first, then to check, then the rest; the newest request first within each
 			var list = t.OrderBy(x => ToMake(x) ? 0 : x.Record!.Status == HospitalCompoundStatus.Prepared ? 1 : 2).ThenByDescending(x => x.DispenseId).ThenBy(x => x.LineId).ToList();

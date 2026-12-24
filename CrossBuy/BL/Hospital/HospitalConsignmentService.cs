@@ -151,6 +151,7 @@ namespace CrossBuy.BL.Hospital
 				var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID) && i.CompanyID == ctx.CompanyId).ToDictionaryAsync(i => i.ID, ct);
 				var vens = await _db.Vendors.AsNoTracking().Where(v => venIds.Contains(v.ID) && v.CompanyID == ctx.CompanyId).Select(v => new { v.ID, v.Name, v.NameEn }).ToDictionaryAsync(v => v.ID, ct);
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => patIds.Contains(p.ID) && p.CompanyId == ctx.CompanyId).Select(p => new { p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn }).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the consignment log: a restricted file keeps its number
 				var cases = await _db.Set<HospitalSurgery>().AsNoTracking().Where(s => caseIds.Contains(s.ID) && s.CompanyId == ctx.CompanyId).Select(s => new { s.ID, s.CaseNo }).ToDictionaryAsync(s => s.ID, s => s.CaseNo, ct);
 				var pos = await _db.PurchaseOrders.AsNoTracking().Where(p => poIds.Contains(p.ID) && p.CompanyID == ctx.CompanyId).Select(p => new { p.ID, p.OrderNo, p.Status }).ToDictionaryAsync(p => p.ID, ct);
 				return (rows.Select(r =>
@@ -159,7 +160,7 @@ namespace CrossBuy.BL.Hospital
 					var p = r.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
 					var po = r.PurchaseOrderId is int oid ? pos.GetValueOrDefault(oid) : null;
 					return new HospitalConsignmentRow(r, it?.ItemCode ?? "", it?.Name ?? "", it?.NameEn ?? it?.Name ?? "", v?.Name ?? "", v?.NameEn ?? v?.Name ?? "",
-						p?.Name, p?.NameEn, p?.PhotoPath, p?.Mrn, r.SurgeryId is int c ? cases.GetValueOrDefault(c) : null, po?.OrderNo, po?.Status);
+						p?.Name == null ? null : mask.Name(r.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(r.PatientId, p.NameEn), mask.Detail(r.PatientId, p?.PhotoPath), p?.Mrn, r.SurgeryId is int c ? cases.GetValueOrDefault(c) : null, po?.OrderNo, po?.Status);
 				}).ToList(), true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return (Array.Empty<HospitalConsignmentRow>(), false); }

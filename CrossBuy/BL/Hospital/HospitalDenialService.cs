@@ -73,7 +73,8 @@ namespace CrossBuy.BL.Hospital
 							 join py in _db.Set<HospitalPayer>().AsNoTracking() on b.PayerId equals py.ID
 							 join p in _db.HospitalPatients.AsNoTracking() on c.PatientId equals p.ID
 							 where w.CompanyId == ctx.CompanyId
-							 select new { w, l, b.BatchNo, BatchId = b.ID, Payer = py.Name, PayerEn = py.NameEn, p.Name, p.NameEn, p.PhotoPath, p.Mrn }).ToListAsync(ct);
+							 select new { w, l, b.BatchNo, BatchId = b.ID, Payer = py.Name, PayerEn = py.NameEn, PatientId = p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn }).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the denial queue: a restricted file keeps its number, found by its exact MRN or the claim's own codes
 			// a resubmitted line was paid when its resubmission was accepted
 			var lineIds = all.Select(a => (int?)a.l.ID).ToList();
 			var paid = (await _db.Set<HospitalClaimLine>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.ResubmitsLineId != null && lineIds.Contains(x.ResubmitsLineId) && x.Status == HospitalClaimLineStatus.Accepted)
@@ -95,14 +96,14 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var t = q.Trim();
-				list = list.Where(a => a.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (a.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (a.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
+				list = list.Where(a => (mask.Hides(a.PatientId) ? a.Mrn == t : a.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (a.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (a.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase))
 					|| a.l.Code.Contains(t, StringComparison.OrdinalIgnoreCase) || a.BatchNo.Contains(t, StringComparison.OrdinalIgnoreCase) || (a.l.RejectCode ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
 					|| a.Payer.Contains(t, StringComparison.OrdinalIgnoreCase) || a.PayerEn.Contains(t, StringComparison.OrdinalIgnoreCase));
 			}
 			var ordered = list.OrderBy(a => HospitalDenialStatus.Active(a.w.Status) ? 0 : 1).ThenBy(a => a.w.DueDate).ThenByDescending(a => a.l.InsurerAmount).ToList();
 			var pageRows = ordered.Skip((Math.Max(1, page) - 1) * size).Take(size).ToList();
 			var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, pageRows.Select(a => a.w.OwnerEmployeeId), ct);
-			var rows = pageRows.Select(a => new HospitalDenialRow(a.w, a.l, a.BatchNo, a.BatchId, a.Payer, a.PayerEn, a.Name, a.NameEn, a.PhotoPath,
+			var rows = pageRows.Select(a => new HospitalDenialRow(a.w, a.l, a.BatchNo, a.BatchId, a.Payer, a.PayerEn, mask.Name(a.PatientId, a.Name), a.NameEn == null ? null : mask.NameEn(a.PatientId, a.NameEn), mask.Detail(a.PatientId, a.PhotoPath),
 				a.w.OwnerEmployeeId is int o ? faces.GetValueOrDefault(o) : null, HospitalDenialRules.Overdue(a.w.Status, a.w.DueDate, today), paid.Contains(a.l.ID))).ToList();
 			return new HospitalDenialQueue(true, rows, ordered.Count, active.Count, active.Count(a => HospitalDenialRules.Overdue(a.w.Status, a.w.DueDate, today)),
 				active.Sum(a => a.l.InsurerAmount), byCause, byPayer);

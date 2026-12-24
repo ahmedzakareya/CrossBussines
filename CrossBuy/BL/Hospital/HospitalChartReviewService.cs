@@ -97,11 +97,12 @@ namespace CrossBuy.BL.Hospital
 			var docs = await _db.Employee.AsNoTracking().Where(e => docIds.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			var today = Local(nowUtc);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the chart register: a restricted file keeps its number, found by its exact MRN only
 			var all = stays.Select(s =>
 			{
 				var d = def[s.ID]; var r = reviews.FirstOrDefault(x => x.AdmissionId == s.ID);
 				int since0 = HospitalChartReviewRules.DaysSince(Local(s.DischargedAt!.Value), today);
-				return new HospitalChartRow(s.ID, s.PatientId, s.Name, s.NameEn ?? "", s.Mrn, s.DischargedAt!.Value, since0,
+				return new HospitalChartRow(s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), mask.NameEn(s.PatientId, s.NameEn ?? ""), s.Mrn, s.DischargedAt!.Value, since0,
 					s.AttendingEmployeeId is int a && docs.TryGetValue(a, out var n) ? n : null, d, r, HospitalChartReviewRules.Delinquent(since0, d.Count, r != null));
 			}).ToList();
 			var monthStart = new DateTime(today.Year, today.Month, 1);
@@ -115,7 +116,8 @@ namespace CrossBuy.BL.Hospital
 				"delinquent" => all.Where(x => x.Delinquent),
 				_ => all,
 			};
-			if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); f = f.Where(x => x.Name.Contains(s, StringComparison.OrdinalIgnoreCase) || x.NameEn.Contains(s, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(s, StringComparison.OrdinalIgnoreCase)); }
+			if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); f = f.Where(x => mask.Hides(x.PatientId) ? x.Mrn == s
+				: x.Name.Contains(s, StringComparison.OrdinalIgnoreCase) || x.NameEn.Contains(s, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(s, StringComparison.OrdinalIgnoreCase)); }
 			var list = f.OrderByDescending(x => x.Delinquent).ThenByDescending(x => x.Review == null).ThenByDescending(x => x.DaysSince).ToList();
 			pageSize = Math.Clamp(pageSize, 5, 100); page = Math.Max(1, page);
 			return (list.Skip((page - 1) * pageSize).Take(pageSize).ToList(), list.Count, stats, ready);

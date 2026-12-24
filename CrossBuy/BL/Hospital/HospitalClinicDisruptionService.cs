@@ -252,6 +252,7 @@ namespace CrossBuy.BL.Hospital
 			var pids = rows.Select(r => r.PatientId).Distinct().ToList(); var aids = rows.Select(r => r.AppointmentId).ToList();
 			var sids = rows.Where(r => r.SmsMessageId != null).Select(r => r.SmsMessageId!.Value).ToList();
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the rebooking list: a restricted file keeps its number
 			var starts = await _db.HospitalAppointments.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && aids.Contains(a.ID)).ToDictionaryAsync(a => a.ID, a => a.StartMinute, ct);
 			var docs = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).ToDictionaryAsync(x => x.ID, x => (x.Name, x.NameEn), ct);
 			var sms = new Dictionary<int, (string Status, string? Error)>();
@@ -261,7 +262,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var p = pats.GetValueOrDefault(r.PatientId); var nd = r.NewPractitionerId is int n ? docs.GetValueOrDefault(n) : default;
 				var s = r.SmsMessageId is int sid && sms.TryGetValue(sid, out var x) ? x : (null, null);
-				return new HospitalDisruptionRow(r, p?.Name ?? "", p?.NameEn, p?.Mrn ?? "", starts.GetValueOrDefault(r.AppointmentId), nd.Name, nd.NameEn, s.Item1, s.Item2);
+				return new HospitalDisruptionRow(r, mask.Name(r.PatientId, p?.Name ?? ""), p?.NameEn == null ? null : mask.NameEn(r.PatientId, p.NameEn), p?.Mrn ?? "", starts.GetValueOrDefault(r.AppointmentId), nd.Name, nd.NameEn, s.Item1, s.Item2);
 			}).ToList();
 		}
 

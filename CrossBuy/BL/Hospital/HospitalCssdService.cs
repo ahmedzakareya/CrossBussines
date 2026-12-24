@@ -34,7 +34,7 @@ namespace CrossBuy.BL.Hospital
 		public decimal? TemperatureC { get; set; }
 		public decimal? PressureKpa { get; set; }
 	}
-	public sealed record HospitalCssdCase(int Id, string CaseNo, string Name, string NameEn, string Patient, string PatientEn);
+	public sealed record HospitalCssdCase(int Id, string CaseNo, string Name, string NameEn, string Patient, string PatientEn, int? PatientId = null);
 	public sealed record HospitalCssdBoard(IReadOnlyList<HospitalSetRow> Sets, IReadOnlyList<HospitalCycleRow> Cycles, IReadOnlyList<HospitalCssdCase> Cases)
 	{
 		/// H170: the cycles waiting on a person (release) or a result (biological), and the recall follow-up.
@@ -132,7 +132,10 @@ namespace CrossBuy.BL.Hospital
 							   join p in _db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
 							   where s.CompanyId == ctx.CompanyId && (s.Status == HospitalSurgeryStatus.Planned || s.Status == HospitalSurgeryStatus.InProgress) && s.CaseDate >= today.AddDays(-1) && s.CaseDate <= today.AddDays(1)
 							   orderby s.CaseDate, s.StartMinute
-							   select new HospitalCssdCase(s.ID, s.CaseNo, s.Name, s.NameEn, p.Name, p.NameEn)).ToListAsync(ct);
+							   select new HospitalCssdCase(s.ID, s.CaseNo, s.Name, s.NameEn, p.Name, p.NameEn, p.ID)).ToListAsync(ct);
+			// the sterile-supply board names a restricted file's case by its case number only
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			cases = cases.Select(c => mask.Hides(c.PatientId) ? c with { Patient = mask.Name(c.PatientId, c.Patient), PatientEn = mask.NameEn(c.PatientId, c.PatientEn) } : c).ToList();
 			try
 			{
 				var sets = await Sets(ctx).AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.Code).ToListAsync(ct);
@@ -382,7 +385,9 @@ namespace CrossBuy.BL.Hospital
 							  where r.CompanyId == ctx.CompanyId && (r.ClosedAt == null || r.ClosedAt >= since)
 							  orderby r.ClosedAt != null, r.CreatedAt descending
 							  select new { r, c.CycleNo, c.RecallReason, s.Code, g.CaseNo, p.Name, p.NameEn, p.Mrn, p.Phone, e.At }).Take(200).ToListAsync(ct);
-			return rows.Select(x => new HospitalCssdRecallRow(x.r, x.CycleNo, x.RecallReason, x.Code, x.CaseNo, x.Name, x.NameEn ?? x.Name, x.Mrn, x.Phone, x.At)).ToList();
+			// a recall reaches a restricted file by its number; its name and phone open with the file
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			return rows.Select(x => new HospitalCssdRecallRow(x.r, x.CycleNo, x.RecallReason, x.Code, x.CaseNo, mask.Name(x.r.PatientId, x.Name), mask.NameEn(x.r.PatientId, x.NameEn ?? x.Name), x.Mrn, mask.Detail(x.r.PatientId, x.Phone), x.At)).ToList();
 		}
 
 		public async Task<HospitalResult> RecallNotifyAsync(BusinessContext ctx, int id, int? employeeId, DateTime nowUtc, CancellationToken ct = default)

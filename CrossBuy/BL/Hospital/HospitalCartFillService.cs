@@ -116,6 +116,7 @@ namespace CrossBuy.BL.Hospital
 							  orderby b.Code
 							  select new { s.AdmissionId, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Bed = b.Code }).ToListAsync(ct);
 			var admissions = here.Select(h => h.AdmissionId).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the cart fill: a restricted file keeps its bed and number
 			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && admissions.Contains(o.AdmissionId) && o.Status == HospitalMedOrderStatus.Active)
 				.OrderBy(o => o.ID).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
@@ -147,7 +148,7 @@ namespace CrossBuy.BL.Hospital
 					else if (doses == 0) state = HospitalCartLineState.NoDose;
 					else if (left.GetValueOrDefault(item) < units) state = HospitalCartLineState.Short;
 					else { state = HospitalCartLineState.Fill; left[item] = left.GetValueOrDefault(item) - units; }
-					lines.Add(new HospitalCartLine(h.AdmissionId, h.PatientId, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, o.ID, o.Drug, o.Dose, o.Route, o.Hours, o.AsNeeded, o.Controlled,
+					lines.Add(new HospitalCartLine(h.AdmissionId, h.PatientId, mask.Name(h.PatientId, h.Name), h.NameEn == null ? null : mask.NameEn(h.PatientId, h.NameEn), h.Mrn, mask.Detail(h.PatientId, h.PhotoPath), h.Bed, o.ID, o.Drug, o.Dose, o.Route, o.Hours, o.AsNeeded, o.Controlled,
 						o.ItemId, HospitalDrugRules.Shown(dm), doses, per, exact, units, state));
 				}
 			var fillItems = lines.Where(l => l.State == HospitalCartLineState.Fill && l.ItemId != null).GroupBy(l => l.ItemId!.Value).ToList();
