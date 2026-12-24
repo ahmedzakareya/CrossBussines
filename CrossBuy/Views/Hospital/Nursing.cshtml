@@ -176,8 +176,8 @@
                                                     @if (canConsult || canAdmit)
                                                     {
                                                         <div class="d-flex flex-wrap gap-2 mt-3">
-                                                            @if (canConsult) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-capsule fs-4"></i>@T["Medication order"]</button>}
-                                                            else if (canVerbal) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-call fs-4"></i>@T["Verbal order"]</button>}
+                                                            @if (canConsult) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who" data-weight="@(p.WeightKg?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" data-weight-on="@(p.WeightOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))"><i class="ki-outline ki-capsule fs-4"></i>@T["Medication order"]</button>}
+                                                            else if (canVerbal) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who" data-weight="@(p.WeightKg?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" data-weight-on="@(p.WeightOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))"><i class="ki-outline ki-call fs-4"></i>@T["Verbal order"]</button>}
                                                             <div class="dropdown">
                                                                 <button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["More"]</button>
                                                                 <ul class="dropdown-menu dropdown-menu-end py-2 min-w-200px">
@@ -221,6 +221,9 @@
                                                         <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label @(o.Controlled ? "bg-light-danger" : "bg-light-primary")"><i class="ki-outline ki-capsule fs-3 @(o.Controlled ? "text-danger" : "text-primary")"></i></span></div>
                                                         <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@D(o.ID, o.Drug)</bdi></span>
                                                             <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route] · @if (o.AsNeeded) {@T["As needed"]} else {<bdi class="hp-num" dir="ltr">@o.Hours</bdi>}</span>
+                                                            @* SQL-148: a continuous infusion's rate as ordered, and what the pump runs *@
+                                                            @if (HospitalIvRateRules.Describe(o) is string ivRate)
+                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="hp-num" dir="ltr">@ivRate</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="hp-num" dir="ltr">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) mL</bdi></span>}@if (o.DurationMin is int dm) {<span> · @T["{0} min", dm]</span>}</span>}
                                                             @if (o.OrderMode != null)
                                                             {
                                                                 bool late = HospitalVerbalOrderRules.SignLate(o, b!.VerbalSignHours, DateTime.UtcNow);
@@ -459,6 +462,21 @@
                 <div class="col-md-4"><label class="form-label required">@T["Dose"]</label><input class="form-control form-control-solid hp-num" maxlength="60" data-k="dose" placeholder="1 g" /></div>
                 <div class="col-md-4"><label class="form-label required">@T["Route"]</label><select class="form-select form-select-solid" data-k="route">@foreach (var r in HospitalMedRoute.All) { <option value="@r">@T["route:" + r]</option> }</select></div>
                 <div class="col-md-4"><label class="form-label">@T["Hours"] <span class="text-muted fs-8">06,14,22</span></label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="60" data-k="hours" placeholder="06,14,22" /></div>
+                @* SQL-148: an intravenous order may be a continuous infusion: its rate as numbers (the pump reads them). The mL/h line is
+                   shown only; the server works the rate out again when the order is saved. *@
+                <div class="col-12 d-none" data-iv-wrap><div class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="infusion" data-iv-on /><label class="form-check-label fw-semibold">@T["Continuous infusion (on a pump)"]</label></div></div>
+                <div class="col-12 d-none" data-iv-fields><div class="row g-4">
+                    <div class="col-md-4"><label class="form-label required">@T["Infusion rate"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="rate" data-iv="rate" /></div>
+                    <div class="col-md-4"><label class="form-label required">@T["Rate unit"]</label><select class="form-select form-select-solid" dir="ltr" data-k="rateUnit" data-iv="rateUnit">@foreach (var u in HospitalIvRateUnit.All) {<option value="@u">@u</option>}</select></div>
+                    <div class="col-md-4" data-iv-weight><label class="form-label required">@T["Dosing weight (kg)"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="weightKg" data-iv="weightKg" /><div class="form-text" data-iv-weight-note></div></div>
+                    <div class="col-md-4" data-iv-strength><label class="form-label required">@T["Strength: amount"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="concAmount" data-iv="concAmount" /></div>
+                    <div class="col-md-4" data-iv-strength><label class="form-label required">@T["Strength unit"]</label><select class="form-select form-select-solid" dir="ltr" data-k="concUnit" data-iv="concUnit">@foreach (var u in HospitalIvConcUnit.All) {<option value="@u">@u</option>}</select></div>
+                    <div class="col-md-4" data-iv-strength><label class="form-label required">@T["In (mL)"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="concVolumeMl" data-iv="concVolumeMl" /></div>
+                    <div class="col-md-6"><label class="form-label">@T["Volume to be infused (mL)"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" dir="ltr" data-k="vtbiMl" data-iv="vtbiMl" /></div>
+                    <div class="col-md-6"><label class="form-label">@T["Duration (minutes)"]</label><input type="number" step="1" min="1" class="form-control form-control-solid hp-num" dir="ltr" data-k="durationMin" data-iv="durationMin" /></div>
+                    <div class="col-12"><div class="rounded border border-dashed border-gray-300 p-3"><span class="text-gray-600 fs-7">@T["The pump runs"]</span> <bdi class="fw-bold text-primary fs-5 hp-num" dir="ltr" data-iv-mlh>—</bdi>
+                        <div class="text-muted fs-8">@T["Worked out again by the system when the order is saved."]</div></div></div>
+                </div></div>
                 <div class="col-md-6"><div class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="asNeeded" /><label class="form-check-label">@T["As needed (PRN)"]</label></div></div>
                 <div class="col-md-6"><div class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="controlled" /><label class="form-check-label">@T["Controlled drug"]</label></div></div>
                 <div class="col-12"><label class="form-label">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" data-k="note" /></div>
@@ -766,6 +784,48 @@
             var oEl = document.getElementById('orderModal'), orderFor = null;
             // H270: an as-needed order has no fixed hours (the owner's walk-through hit the refusal after typing them) -
             // the hours box empties and locks while "as needed" is on, so the form cannot ask for what the rule refuses
+            // SQL-148: the infusion fields - shown for the intravenous route, the weight only for mcg/kg/min, the strength for a dose rate
+            var IVW = { weightOn: @Json.Serialize(T["Latest recorded weight, {0}"].Value), noWeight: @Json.Serialize(T["No weight recorded: weigh the patient"].Value),
+                rate: @Json.Serialize(T[HospitalIvRateRules.RateRule].Value), weight: @Json.Serialize(T[HospitalIvRateRules.WeightRule].Value),
+                strength: @Json.Serialize(T[HospitalIvRateRules.StrengthRule].Value), duration: @Json.Serialize(T[HospitalIvRateRules.DurationRule].Value),
+                vtbi: @Json.Serialize(T[HospitalIvRateRules.VtbiRule].Value) };
+            var ivField = {}; ivField[@Json.Serialize(HospitalIvRateRules.RateRule)] = '[data-iv=rate]'; ivField[@Json.Serialize(HospitalIvRateRules.NotPrn)] = '[data-iv=rate]';
+            ivField[@Json.Serialize(HospitalIvRateRules.PumpRange)] = '[data-iv=rate]'; ivField[@Json.Serialize(HospitalIvRateRules.UnitRule)] = '[data-iv=rateUnit]';
+            ivField[@Json.Serialize(HospitalIvRateRules.WeightRule)] = '[data-iv=weightKg]'; ivField[@Json.Serialize(HospitalIvRateRules.StrengthRule)] = '[data-iv=concAmount]';
+            ivField[@Json.Serialize(HospitalIvRateRules.StrengthUnitRule)] = '[data-iv=concUnit]'; ivField[@Json.Serialize(HospitalIvRateRules.VtbiRule)] = '[data-iv=vtbiMl]';
+            ivField[@Json.Serialize(HospitalIvRateRules.DurationRule)] = '[data-iv=durationMin]'; ivField[@Json.Serialize(HospitalIvRateRules.Disagree)] = '[data-iv=durationMin]';
+            ivField[@Json.Serialize(HospitalIvRateRules.NotIv)] = '[data-k=route]';
+            function ivv(k) { var el = oEl.querySelector('[data-iv=' + k + ']'); return el ? el.value.trim() : ''; }
+            function ivNum(k) { var v = ivv(k); return v === '' ? null : Number(v); }
+            // display only: the same arithmetic as HospitalIvRateRules.MlH, which the server runs again on save
+            function ivMlh() {
+                var r = ivNum('rate'), u = ivv('rateUnit'), kg = ivNum('weightKg'), a = ivNum('concAmount'), cu = ivv('concUnit'), v = ivNum('concVolumeMl');
+                if (!(r > 0)) return null; if (u === 'mL/h') return r;
+                if (!(a > 0) || !(v > 0)) return null;
+                var per = u === 'mcg/kg/min' ? (cu === 'mcg' ? a / v : cu === 'mg' ? a * 1000 / v : null) : u === 'mg/h' ? (cu === 'mg' ? a / v : cu === 'mcg' ? a / 1000 / v : null) : u === 'units/h' ? (cu === 'units' ? a / v : null) : null;
+                if (!(per > 0)) return null; var h = u === 'mcg/kg/min' ? (kg > 0 ? r * kg * 60 : null) : r;
+                return h == null ? null : Math.round(h / per * 100) / 100;
+            }
+            function ivShown() {
+                if (!oEl) return;
+                var iv = oEl.querySelector('[data-k=route]').value === @Json.Serialize(HospitalMedRoute.Intravenous), on = oEl.querySelector('[data-iv-on]');
+                if (!iv) on.checked = false;
+                oEl.querySelector('[data-iv-wrap]').classList.toggle('d-none', !iv);
+                oEl.querySelector('[data-iv-fields]').classList.toggle('d-none', !on.checked);
+                var u = ivv('rateUnit');
+                oEl.querySelector('[data-iv-weight]').classList.toggle('d-none', u !== 'mcg/kg/min');
+                oEl.querySelectorAll('[data-iv-strength]').forEach(function (x) { x.classList.toggle('d-none', u === 'mL/h'); });
+                var m = ivMlh(); oEl.querySelector('[data-iv-mlh]').textContent = m == null ? '—' : m + ' mL/h';
+            }
+            if (oEl) { oEl.addEventListener('change', function (e) { if (e.target.matches('[data-k=route],[data-iv-on],[data-iv]')) ivShown(); });
+                oEl.addEventListener('input', function (e) { if (e.target.matches('[data-iv]')) { ivShown(); var h = e.target.closest('[class*="col-"]'); if (h) h.querySelectorAll('[data-o-err]').forEach(function (x) { x.remove(); }); } }); }
+            function ivReset(btn) {
+                var kg = btn.getAttribute('data-weight'), on = btn.getAttribute('data-weight-on');
+                oEl.querySelector('[data-iv=rateUnit]').value = 'mL/h'; oEl.querySelector('[data-iv=concUnit]').value = 'mg';
+                oEl.querySelector('[data-iv=weightKg]').value = kg || '';
+                oEl.querySelector('[data-iv-weight-note]').textContent = kg ? IVW.weightOn.replace('{0}', '\u2066' + kg + ' kg · ' + on + '\u2069') : IVW.noWeight;
+                ivShown();
+            }
             function prnHours() { var prn = oEl.querySelector('[data-k=asNeeded]').checked, h = oEl.querySelector('[data-k=hours]'); if (prn) h.value = ''; h.disabled = prn; }
             if (oEl) oEl.querySelector('[data-k=asNeeded]').addEventListener('change', prnHours);
             function verbalShown() { var m = oEl.querySelector('[name=o-mode]:checked'), w = oEl.querySelector('[data-o-verbal]'); if (w) w.classList.toggle('d-none', !(m && m.value)); }
@@ -840,7 +900,7 @@
                     if (window.__orderReset) window.__orderReset();
                     var vr = oEl.querySelector('[data-o-readback]'); if (vr) { vr.checked = false; jQuery(oEl.querySelector('[data-o-prescriber]')).val(null).trigger('change'); }
                     var first = oEl.querySelector('[name=o-mode]'); if (first) { first.checked = true; verbalShown(); }
-                    prnHours();
+                    prnHours(); ivReset(t);
                     bootstrap.Modal.getOrCreateInstance(oEl).show(); return;
                 }
                 if (t.hasAttribute('data-task-add')) {
@@ -882,6 +942,7 @@
             function placeOrder(body, btn) {
                 post(root + (body.mode ? '/VerbalOrder' : '/Order'), body).then(function (res) {
                     if (!res.ok && res.key && verbalField[res.key] && oUnder(verbalField[res.key], res.error)) { btn.disabled = false; return; }
+                    if (!res.ok && res.key && ivField[res.key] && oUnder(ivField[res.key], res.error)) { btn.disabled = false; return; }   // SQL-148
                     if (!res.ok && res.code === 'clinical_alert') {
                         btn.disabled = false;
                         var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
@@ -908,6 +969,19 @@
                     if (!nm || !why) return;
                     body.drug = nm; body.itemId = null; body.note = why + (body.note ? ' · ' + body.note : '');
                 } else if (!body.itemId) { under('[data-o-drug]', W.pickMed); return; }
+                // SQL-148: the infusion's numbers go as numbers; a missing one is said in red under its field before anything is sent
+                var ivKeys = ['rate', 'weightKg', 'concAmount', 'concVolumeMl', 'vtbiMl', 'durationMin'];
+                if (body.infusion) {
+                    ivKeys.forEach(function (k) { body[k] = body[k] == null ? null : Number(body[k]); });
+                    var bad = false;
+                    if (!(body.rate > 0)) { under('[data-iv=rate]', IVW.rate); bad = true; }
+                    if (body.rateUnit === 'mcg/kg/min' && !(body.weightKg >= 0.3 && body.weightKg <= 400)) { under('[data-iv=weightKg]', IVW.weight); bad = true; }
+                    if (body.rateUnit !== 'mL/h' && !(body.concAmount > 0)) { under('[data-iv=concAmount]', IVW.strength); bad = true; }
+                    if (body.rateUnit !== 'mL/h' && !(body.concVolumeMl > 0 && body.concVolumeMl <= 5000)) { under('[data-iv=concVolumeMl]', IVW.strength); bad = true; }
+                    if (body.vtbiMl != null && !(body.vtbiMl > 0 && body.vtbiMl <= 5000)) { under('[data-iv=vtbiMl]', IVW.vtbi); bad = true; }
+                    if (body.durationMin != null && !(body.durationMin >= 1 && body.durationMin <= 10080 && Math.floor(body.durationMin) === body.durationMin)) { under('[data-iv=durationMin]', IVW.duration); bad = true; }
+                    if (bad) return;
+                } else { ivKeys.forEach(function (k) { body[k] = null; }); body.rateUnit = null; body.concUnit = null; }
                 // SQL-129: a verbal order names its doctor and is read back
                 var modeEl = oEl.querySelector('[name=o-mode]:checked'), ask = W.order.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who);
                 body.mode = modeEl && modeEl.value ? modeEl.value : null;

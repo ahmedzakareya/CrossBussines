@@ -86,9 +86,18 @@ namespace CrossBuy.BL.Hospital
 		/// The patient's latest recorded weight (from a consultation's vitals) and its date.
 		private async Task<(decimal? Kg, DateTime? On)> WeightAsync(BusinessContext ctx, int patientId, CancellationToken ct)
 		{
-			var w = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == ctx.CompanyId && e.PatientId == patientId && e.WeightKg != null)
-				.OrderByDescending(e => e.CreatedAt).Select(e => new { e.WeightKg, e.CreatedAt }).FirstOrDefaultAsync(ct);
-			return (w?.WeightKg, w?.CreatedAt);
+			var w = (await LatestWeightsAsync(_db, ctx.CompanyId, new[] { patientId }, ct)).GetValueOrDefault(patientId);
+			return (w.Kg, w.On);
+		}
+
+		/// Each patient's latest recorded weight (a consultation's vitals) and its date; a patient with none is left out.
+		/// SQL-148: the nursing station prefills an infusion's dosing weight from it.
+		public static async Task<Dictionary<int, (decimal? Kg, DateTime? On)>> LatestWeightsAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int> patientIds, CancellationToken ct)
+		{
+			if (patientIds.Count == 0) return new();
+			var rows = await db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == companyId && patientIds.Contains(e.PatientId) && e.WeightKg != null)
+				.Select(e => new { e.PatientId, e.WeightKg, e.CreatedAt }).ToListAsync(ct);
+			return rows.GroupBy(r => r.PatientId).ToDictionary(g => g.Key, g => { var w = g.OrderByDescending(r => r.CreatedAt).First(); return (w.WeightKg, (DateTime?)w.CreatedAt); });
 		}
 
 		/// Today's balance of these admissions (the nursing station's badge); only admissions with an entry today. Empty when not installed.

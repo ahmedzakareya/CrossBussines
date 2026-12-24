@@ -12690,4 +12690,88 @@
   <data name="This picture is already filed on another imaging order" xml:space="preserve">
     <value>This picture is already filed on another imaging order</value>
   </data>
+  <data name="Continuous infusion (on a pump)" xml:space="preserve">
+    <value>Continuous infusion (on a pump)</value>
+  </data>
+  <data name="Rate unit" xml:space="preserve">
+    <value>Rate unit</value>
+  </data>
+  <data name="Dosing weight (kg)" xml:space="preserve">
+    <value>Dosing weight (kg)</value>
+  </data>
+  <data name="Strength: amount" xml:space="preserve">
+    <value>Strength: amount</value>
+  </data>
+  <data name="Strength unit" xml:space="preserve">
+    <value>Strength unit</value>
+  </data>
+  <data name="In (mL)" xml:space="preserve">
+    <value>In (mL)</value>
+  </data>
+  <data name="Volume to be infused (mL)" xml:space="preserve">
+    <value>Volume to be infused (mL)</value>
+  </data>
+  <data name="Duration (minutes)" xml:space="preserve">
+    <value>Duration (minutes)</value>
+  </data>
+  <data name="The pump runs" xml:space="preserve">
+    <value>The pump runs</value>
+  </data>
+  <data name="Worked out again by the system when the order is saved." xml:space="preserve">
+    <value>Worked out again by the system when the order is saved.</value>
+  </data>
+  <data name="Latest recorded weight, {0}" xml:space="preserve">
+    <value>Latest recorded weight, {0}</value>
+  </data>
+  <data name="No weight recorded: weigh the patient" xml:space="preserve">
+    <value>No weight recorded: weigh the patient</value>
+  </data>
+  <data name="The patient's active intravenous orders; one goes to a pump only when the doctor ordered it as a continuous infusion, with its rate." xml:space="preserve">
+    <value>The patient's active intravenous orders; one goes to a pump only when the doctor ordered it as a continuous infusion, with its rate.</value>
+  </data>
+  <data name="Rate, as the doctor ordered it" xml:space="preserve">
+    <value>Rate, as the doctor ordered it</value>
+  </data>
+  <data name="Volume to be infused" xml:space="preserve">
+    <value>Volume to be infused</value>
+  </data>
+  <data name="Rate read from the order's text (an older order): check it against the order" xml:space="preserve">
+    <value>Rate read from the order's text (an older order): check it against the order</value>
+  </data>
+  <data name="Only an intravenous order runs on a pump" xml:space="preserve">
+    <value>Only an intravenous order runs on a pump</value>
+  </data>
+  <data name="A continuous infusion is not an as-needed order" xml:space="preserve">
+    <value>A continuous infusion is not an as-needed order</value>
+  </data>
+  <data name="Write the rate: a number above 0" xml:space="preserve">
+    <value>Write the rate: a number above 0</value>
+  </data>
+  <data name="Choose the rate's unit" xml:space="preserve">
+    <value>Choose the rate's unit</value>
+  </data>
+  <data name="A rate per kilogram needs the patient's weight (0.3 to 400 kg)" xml:space="preserve">
+    <value>A rate per kilogram needs the patient's weight (0.3 to 400 kg)</value>
+  </data>
+  <data name="A dose rate needs the bag's strength: the amount, and the volume it is in (up to 5000 mL)" xml:space="preserve">
+    <value>A dose rate needs the bag's strength: the amount, and the volume it is in (up to 5000 mL)</value>
+  </data>
+  <data name="The strength's unit does not match the rate: mcg or mg for mcg/kg/min and mg/h, units for units/h" xml:space="preserve">
+    <value>The strength's unit does not match the rate: mcg or mg for mcg/kg/min and mg/h, units for units/h</value>
+  </data>
+  <data name="The rate works out at {0} mL/h: a pump runs 0.1 to 999 mL/h" xml:space="preserve">
+    <value>The rate works out at {0} mL/h: a pump runs 0.1 to 999 mL/h</value>
+  </data>
+  <data name="The volume to be infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>The volume to be infused is above 0 and at most 5000 mL</value>
+  </data>
+  <data name="The duration is 1 minute to 7 days" xml:space="preserve">
+    <value>The duration is 1 minute to 7 days</value>
+  </data>
+  <data name="Volume, rate and duration do not agree: {0} mL/h for {1} min gives {2} mL" xml:space="preserve">
+    <value>Volume, rate and duration do not agree: {0} mL/h for {1} min gives {2} mL</value>
+  </data>
+  <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
+    <value>The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit</value>
+  </data>
 </root>

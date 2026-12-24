@@ -42,6 +42,19 @@ namespace CrossBuy.BL.Hospital
 		public string? Note { get; set; }
 		/// H73: why the order is still right past a stopping alert (an interaction or a dose above its limit).
 		public string? OverrideReason { get; set; }
+		/// SQL-148: a continuous infusion (intravenous, on a pump): its rate and unit, the dosing weight (mcg/kg/min), the bag's
+		/// strength (a dose rate), the volume to be infused and the duration. Ignored unless Infusion is set; the pump rate in
+		/// mL/h is worked out by the server, never taken from the screen.
+		public bool Infusion { get; set; }
+		public decimal? Rate { get; set; }
+		public string? RateUnit { get; set; }
+		public decimal? WeightKg { get; set; }
+		public decimal? ConcAmount { get; set; }
+		public string? ConcUnit { get; set; }
+		public decimal? ConcVolumeMl { get; set; }
+		public decimal? VtbiMl { get; set; }
+		public int? DurationMin { get; set; }
+		public HospitalIvRateInput Iv() => new(Rate, RateUnit?.Trim(), WeightKg, ConcAmount, ConcUnit?.Trim(), ConcVolumeMl, VtbiMl, DurationMin);
 		/// SQL-129: a verbal or telephone order taken by a nurse (Verbal, Phone; null = the doctor writes it), the doctor
 		/// who gave it, and the nurse's tick that she read it back and the doctor confirmed it.
 		public string? Mode { get; set; }
@@ -72,7 +85,8 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
-		HospitalPatientHandover? HandoverOut = null, HospitalPatientHandover? HandoverIn = null);   // SQL-131: this shift's handover, and the one it takes over
+		HospitalPatientHandover? HandoverOut = null, HospitalPatientHandover? HandoverIn = null,   // SQL-131: this shift's handover, and the one it takes over
+		decimal? WeightKg = null, DateTime? WeightOn = null);   // SQL-148: the latest recorded weight, the infusion's dosing weight by default
 
 	/// VerbalOrders, VerbalSignHours (SQL-129): whether nurses take verbal orders here, and the doctor's signing window.
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
@@ -158,6 +172,8 @@ namespace CrossBuy.BL.Hospital
 			var prev = HospitalHandoverRules.Previous(shiftDate, shift);
 			var patientHandovers = await PatientHandoversAsync(ctx, admissions, shiftDate, shift, prev, ct);
 
+			var weights = await HospitalFluidService.LatestWeightsAsync(_db, ctx.CompanyId, here.Select(h => h.ID).Distinct().ToList(), ct);   // SQL-148
+
 			int dueNow = 0, overdue = 0;
 			var hoursUsed = new SortedSet<int>();
 			var patients = here.Select(h =>
@@ -178,7 +194,8 @@ namespace CrossBuy.BL.Hospital
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
-					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == prev.Date && x.Shift == prev.Shift));
+					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == prev.Date && x.Shift == prev.Shift),
+					weights.GetValueOrDefault(h.ID).Kg, weights.GetValueOrDefault(h.ID).On);
 			}).ToList();
 			int tasksDue = tasks.Count(t => t.DoneAt == null && t.DueAt <= nowUtc.AddHours(1));
 			var handover = await _db.Set<HospitalShiftHandover>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.WardId == wardId && x.ShiftDate == shiftDate && x.Shift == shift, ct);
@@ -209,6 +226,9 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, verbal ? HospitalActions.Admit : HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
 			var refusal = HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded);
 			if (refusal != null) return HospitalResult.Fail(refusal);
+			// SQL-148: a continuous infusion is checked here and its pump rate worked out here, whatever the screen showed
+			var iv = input.Infusion ? input.Iv() : null;
+			if (iv != null && HospitalIvRateRules.Refusal(iv, input.Route, input.AsNeeded) is HospitalIvRateRefusal ivWhy) return HospitalResult.Fail(ivWhy.Error, ivWhy.Args);
 			if (verbal)
 			{
 				var (allowed, _) = await VerbalPolicyAsync(ctx, ct);
@@ -232,6 +252,19 @@ namespace CrossBuy.BL.Hospital
 			}
 			// GAP-2: the dose kept as numbers too ("٥٠٠ مجم" → 500 mg); the text stays as the doctor wrote it
 			if (HospitalDrugSafetyRules.ParseDose(input.Dose) is var (amount, unit)) { o.DoseAmount = amount; o.DoseUnit = unit; }
+			if (iv != null)
+			{
+				// what each unit needs, and nothing else: the weight only for mcg/kg/min, the strength only for a dose rate
+				bool doseRate = iv.Unit != HospitalIvRateUnit.MlH;
+				o.RateValue = Math.Round(iv.Rate!.Value, 3, MidpointRounding.AwayFromZero); o.RateUnit = iv.Unit;
+				o.WeightKg = iv.Unit == HospitalIvRateUnit.McgKgMin ? Math.Round(iv.WeightKg!.Value, 2, MidpointRounding.AwayFromZero) : null;
+				o.ConcAmount = doseRate ? Math.Round(iv.ConcAmount!.Value, 4, MidpointRounding.AwayFromZero) : null;
+				o.ConcUnit = doseRate ? iv.ConcUnit : null;
+				o.ConcVolumeMl = doseRate ? Math.Round(iv.ConcVolumeMl!.Value, 2, MidpointRounding.AwayFromZero) : null;
+				o.RateMlH = HospitalIvRateRules.MlH(o.RateValue, o.RateUnit, o.WeightKg, o.ConcAmount, o.ConcUnit, o.ConcVolumeMl);
+				o.VtbiMl = iv.VtbiMl is decimal t ? Math.Round(t, 2, MidpointRounding.AwayFromZero) : null;
+				o.DurationMin = iv.DurationMin;
+			}
 			_db.Set<HospitalMedOrder>().Add(o);
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
 		}

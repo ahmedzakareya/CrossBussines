@@ -12666,4 +12666,88 @@
   <data name="This picture is already filed on another imaging order" xml:space="preserve">
     <value>Cette image est déjà classée sur une autre demande d'imagerie</value>
   </data>
+  <data name="Continuous infusion (on a pump)" xml:space="preserve">
+    <value>Perfusion continue (sur pompe)</value>
+  </data>
+  <data name="Rate unit" xml:space="preserve">
+    <value>Unité du débit</value>
+  </data>
+  <data name="Dosing weight (kg)" xml:space="preserve">
+    <value>Poids de calcul de la dose (kg)</value>
+  </data>
+  <data name="Strength: amount" xml:space="preserve">
+    <value>Concentration : quantité</value>
+  </data>
+  <data name="Strength unit" xml:space="preserve">
+    <value>Unité de la concentration</value>
+  </data>
+  <data name="In (mL)" xml:space="preserve">
+    <value>Dans (mL)</value>
+  </data>
+  <data name="Volume to be infused (mL)" xml:space="preserve">
+    <value>Volume à perfuser (mL)</value>
+  </data>
+  <data name="Duration (minutes)" xml:space="preserve">
+    <value>Durée (minutes)</value>
+  </data>
+  <data name="The pump runs" xml:space="preserve">
+    <value>La pompe tourne à</value>
+  </data>
+  <data name="Worked out again by the system when the order is saved." xml:space="preserve">
+    <value>Recalculé par le système à l'enregistrement de la prescription.</value>
+  </data>
+  <data name="Latest recorded weight, {0}" xml:space="preserve">
+    <value>Dernier poids enregistré : {0}</value>
+  </data>
+  <data name="No weight recorded: weigh the patient" xml:space="preserve">
+    <value>Aucun poids enregistré : pesez le patient</value>
+  </data>
+  <data name="The patient's active intravenous orders; one goes to a pump only when the doctor ordered it as a continuous infusion, with its rate." xml:space="preserve">
+    <value>Les prescriptions intraveineuses actives du patient ; une prescription ne va à une pompe que si le médecin l'a prescrite en perfusion continue, avec son débit.</value>
+  </data>
+  <data name="Rate, as the doctor ordered it" xml:space="preserve">
+    <value>Débit, tel que prescrit par le médecin</value>
+  </data>
+  <data name="Volume to be infused" xml:space="preserve">
+    <value>Volume à perfuser</value>
+  </data>
+  <data name="Rate read from the order's text (an older order): check it against the order" xml:space="preserve">
+    <value>Débit lu dans le texte de la prescription (ancienne prescription) : vérifiez-le sur la prescription</value>
+  </data>
+  <data name="Only an intravenous order runs on a pump" xml:space="preserve">
+    <value>Seule une prescription intraveineuse passe sur une pompe</value>
+  </data>
+  <data name="A continuous infusion is not an as-needed order" xml:space="preserve">
+    <value>Une perfusion continue n'est pas une prescription si besoin</value>
+  </data>
+  <data name="Write the rate: a number above 0" xml:space="preserve">
+    <value>Indiquez le débit : un nombre supérieur à 0</value>
+  </data>
+  <data name="Choose the rate's unit" xml:space="preserve">
+    <value>Choisissez l'unité du débit</value>
+  </data>
+  <data name="A rate per kilogram needs the patient's weight (0.3 to 400 kg)" xml:space="preserve">
+    <value>Un débit par kilogramme nécessite le poids du patient (0,3 à 400 kg)</value>
+  </data>
+  <data name="A dose rate needs the bag's strength: the amount, and the volume it is in (up to 5000 mL)" xml:space="preserve">
+    <value>Un débit de dose nécessite la concentration de la poche : la quantité et le volume qui la contient (jusqu'à 5000 mL)</value>
+  </data>
+  <data name="The strength's unit does not match the rate: mcg or mg for mcg/kg/min and mg/h, units for units/h" xml:space="preserve">
+    <value>L'unité de la concentration ne correspond pas au débit : mcg ou mg pour mcg/kg/min et mg/h, units pour units/h</value>
+  </data>
+  <data name="The rate works out at {0} mL/h: a pump runs 0.1 to 999 mL/h" xml:space="preserve">
+    <value>Le débit calculé est de {0} mL/h : une pompe fonctionne de 0,1 à 999 mL/h</value>
+  </data>
+  <data name="The volume to be infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>Le volume à perfuser est supérieur à 0 et au plus 5000 mL</value>
+  </data>
+  <data name="The duration is 1 minute to 7 days" xml:space="preserve">
+    <value>La durée va de 1 minute à 7 jours</value>
+  </data>
+  <data name="Volume, rate and duration do not agree: {0} mL/h for {1} min gives {2} mL" xml:space="preserve">
+    <value>Volume, débit et durée ne concordent pas : {0} mL/h pendant {1} min donnent {2} mL</value>
+  </data>
+  <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
+    <value>La prescription n'a pas de débit : le médecin la prescrit en perfusion continue, avec son débit et son unité</value>
+  </data>
 </root>

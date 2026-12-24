@@ -27,7 +27,8 @@ namespace CrossBuy.BL.Hospital
 	}
 	public sealed record HospitalPumpChoice(string Device, int AdmissionId, int PatientId, string? Bed, string Patient, string? PatientEn, string Mrn, string? Drug, decimal? RateMlH, DateTime At);
 	/// An intravenous order of the patient, its rate as the doctor wrote it, and why it cannot go to a pump (null: it can).
-	public sealed record HospitalPumpOrderChoice(int Id, string Drug, string Dose, decimal? RateMlH, string? Why);
+	/// FromText (SQL-148): the rate was read from the order's text - an order written before infusions carried their rate as numbers.
+	public sealed record HospitalPumpOrderChoice(int Id, string Drug, string Dose, decimal? RateMlH, string? Why, bool FromText = false, decimal? VtbiMl = null);
 	public sealed record HospitalPumpProgramRow(HospitalPumpProgram Program, string? Patient, string? PatientEn, string? Mrn, string? SentBy);
 	/// Mismatches: every programme the pump's reading contradicted, shown above the list until none is left.
 	public sealed record HospitalPumpProgramPage(bool Ready, IReadOnlyList<HospitalPumpProgramRow> Rows, int Total, int Mismatches);
@@ -37,7 +38,7 @@ namespace CrossBuy.BL.Hospital
 		public const string NoTables = "The pump programmes table is not created yet (hospital_pump_programs.sql).";
 		public const string ChoosePump = "Choose the pump";
 		public const string ChooseOrder = "Choose the medication order";
-		public const string NoRate = "The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)";
+		public const string NoRate = "The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit";
 		public const string RateRule = "The order's rate is above 0 and at most 999 mL/h";
 		public const string NotSigned = "A verbal order goes to a pump only after the doctor signs it";
 		public const string AsNeeded = "An as-needed order does not go to a pump";
@@ -63,6 +64,7 @@ namespace CrossBuy.BL.Hospital
 			System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
 		/// The rate the doctor wrote in the dose, in mL/h ("80 mL/h", "12.5 ml/hr", "٨٠ مل/ساعة"), or null when none is written.
+		/// SQL-148: only the FALLBACK for an order written before infusions carried their rate as numbers (HospitalIvRateRules.PumpRate).
 		public static decimal? RateOf(string? dose)
 		{
 			var m = RateText.Match(HospitalDrugSafetyRules.NormalizeDigits(dose));
@@ -76,7 +78,7 @@ namespace CrossBuy.BL.Hospital
 			if (o.Status != HospitalMedOrderStatus.Active || o.StoppedAt != null || o.Route != HospitalMedRoute.Intravenous) return OrderGone;
 			if (o.AsNeeded) return AsNeeded;
 			if (o.OrderMode != null && o.SignedAt == null) return NotSigned;
-			return RateOf(o.Dose) is not decimal r ? NoRate : r <= 0 || r > 999 ? RateRule : null;
+			return HospitalIvRateRules.PumpRate(o).Rate is not decimal r ? NoRate : r <= 0 || r > 999 ? RateRule : null;
 		}
 
 		/// The gateway a programme may go to: only one of the same company, of an active real pumps-and-ventilators
@@ -195,7 +197,7 @@ namespace CrossBuy.BL.Hospital
 			(await _db.Set<HospitalMedOrder>().AsNoTracking()
 				.Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId && o.Status == HospitalMedOrderStatus.Active && o.Route == HospitalMedRoute.Intravenous)
 				.OrderBy(o => o.Drug).ToListAsync(ct))
-				.Select(o => new HospitalPumpOrderChoice(o.ID, o.Drug, o.Dose, HospitalPumpProgramRules.RateOf(o.Dose), HospitalPumpProgramRules.OrderRefusal(o))).ToList();
+				.Select(o => { var (rate, fromText) = HospitalIvRateRules.PumpRate(o); return new HospitalPumpOrderChoice(o.ID, o.Drug, o.Dose, rate, HospitalPumpProgramRules.OrderRefusal(o), fromText && rate != null, o.VtbiMl); }).ToList();
 
 		public async Task<HospitalPumpProgramPage> ListAsync(BusinessContext ctx, string? q, string? status, int page, int size, CancellationToken ct = default)
 		{
@@ -268,7 +270,6 @@ namespace CrossBuy.BL.Hospital
 			var why = HospitalPumpProgramRules.Refusal(input.Device, input.OrderId);
 			if (why != null) return HospitalResult.Fail(why);
 			string device = input.Device!.Trim();
-			decimal? vtbi = null;   // the order names no volume: the pump runs the rate until the nurse stops it
 			try
 			{
 				var pump = (await PumpsAsync(ctx, nowUtc, ct)).FirstOrDefault(p => p.Device == device);
@@ -276,7 +277,8 @@ namespace CrossBuy.BL.Hospital
 				var order = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstOrDefaultAsync(o => o.ID == input.OrderId && o.CompanyId == ctx.CompanyId && o.AdmissionId == pump.AdmissionId, ct);
 				if (order == null) return HospitalResult.Fail(HospitalPumpProgramRules.OrderGone);
 				if (HospitalPumpProgramRules.OrderRefusal(order) is string notVerified) return HospitalResult.Fail(notVerified);
-				decimal rate = HospitalPumpProgramRules.RateOf(order.Dose)!.Value;   // the doctor's rate, as written
+				decimal rate = HospitalIvRateRules.PumpRate(order).Rate!.Value;   // SQL-148: the order's rate as numbers; the text only for an older order
+				decimal? vtbi = order.VtbiMl;   // none named: the pump runs the rate until the nurse stops it
 				var waitFrom = nowUtc.AddMinutes(-HospitalPumpProgramRules.WaitMinutes);
 				var pending = await Programs(ctx).AsNoTracking().Where(x => x.Device == device && x.Status == HospitalPumpProgramStatus.Accepted && x.SentAt > waitFrom)
 					.OrderByDescending(x => x.SentAt).Select(x => (DateTime?)x.SentAt).FirstOrDefaultAsync(ct);

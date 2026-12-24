@@ -12839,4 +12839,88 @@
   <data name="This picture is already filed on another imaging order" xml:space="preserve">
     <value>هذه الصورة محفوظة من قبل على طلب تصوير آخر</value>
   </data>
+  <data name="Continuous infusion (on a pump)" xml:space="preserve">
+    <value>تسريب مستمر (على مضخة)</value>
+  </data>
+  <data name="Rate unit" xml:space="preserve">
+    <value>وحدة المعدّل</value>
+  </data>
+  <data name="Dosing weight (kg)" xml:space="preserve">
+    <value>وزن حساب الجرعة (كجم)</value>
+  </data>
+  <data name="Strength: amount" xml:space="preserve">
+    <value>التركيز: الكمية</value>
+  </data>
+  <data name="Strength unit" xml:space="preserve">
+    <value>وحدة التركيز</value>
+  </data>
+  <data name="In (mL)" xml:space="preserve">
+    <value>في (مل)</value>
+  </data>
+  <data name="Volume to be infused (mL)" xml:space="preserve">
+    <value>الحجم المطلوب تسريبه (مل)</value>
+  </data>
+  <data name="Duration (minutes)" xml:space="preserve">
+    <value>المدة (بالدقائق)</value>
+  </data>
+  <data name="The pump runs" xml:space="preserve">
+    <value>تعمل المضخة بمعدّل</value>
+  </data>
+  <data name="Worked out again by the system when the order is saved." xml:space="preserve">
+    <value>يحسبه النظام من جديد عند حفظ الأمر.</value>
+  </data>
+  <data name="Latest recorded weight, {0}" xml:space="preserve">
+    <value>آخر وزن مسجّل: {0}</value>
+  </data>
+  <data name="No weight recorded: weigh the patient" xml:space="preserve">
+    <value>لا يوجد وزن مسجّل: يُوزن المريض</value>
+  </data>
+  <data name="The patient's active intravenous orders; one goes to a pump only when the doctor ordered it as a continuous infusion, with its rate." xml:space="preserve">
+    <value>أوامر المريض الوريدية السارية؛ ولا يُرسل الأمر إلى مضخة إلا إذا كتبه الطبيب تسريبًا مستمرًا بمعدّله.</value>
+  </data>
+  <data name="Rate, as the doctor ordered it" xml:space="preserve">
+    <value>المعدّل كما أمر به الطبيب</value>
+  </data>
+  <data name="Volume to be infused" xml:space="preserve">
+    <value>الحجم المطلوب تسريبه</value>
+  </data>
+  <data name="Rate read from the order's text (an older order): check it against the order" xml:space="preserve">
+    <value>قُرئ المعدّل من نص الأمر (أمر قديم): راجعه على الأمر</value>
+  </data>
+  <data name="Only an intravenous order runs on a pump" xml:space="preserve">
+    <value>لا يعمل على المضخة إلا أمر وريدي</value>
+  </data>
+  <data name="A continuous infusion is not an as-needed order" xml:space="preserve">
+    <value>التسريب المستمر لا يكون أمرًا عند الحاجة</value>
+  </data>
+  <data name="Write the rate: a number above 0" xml:space="preserve">
+    <value>اكتب المعدّل: رقمًا أكبر من صفر</value>
+  </data>
+  <data name="Choose the rate's unit" xml:space="preserve">
+    <value>اختر وحدة المعدّل</value>
+  </data>
+  <data name="A rate per kilogram needs the patient's weight (0.3 to 400 kg)" xml:space="preserve">
+    <value>المعدّل لكل كيلوجرام يحتاج إلى وزن المريض (من 0.3 إلى 400 كجم)</value>
+  </data>
+  <data name="A dose rate needs the bag's strength: the amount, and the volume it is in (up to 5000 mL)" xml:space="preserve">
+    <value>معدّل الجرعة يحتاج إلى تركيز الكيس: الكمية، والحجم الذي هي فيه (حتى 5000 مل)</value>
+  </data>
+  <data name="The strength's unit does not match the rate: mcg or mg for mcg/kg/min and mg/h, units for units/h" xml:space="preserve">
+    <value>وحدة التركيز لا تناسب المعدّل: mcg أو mg مع mcg/kg/min و mg/h، و units مع units/h</value>
+  </data>
+  <data name="The rate works out at {0} mL/h: a pump runs 0.1 to 999 mL/h" xml:space="preserve">
+    <value>المعدّل المحسوب {0} مل/ساعة، والمضخة تعمل من 0.1 إلى 999 مل/ساعة</value>
+  </data>
+  <data name="The volume to be infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>الحجم المطلوب تسريبه أكبر من صفر ولا يزيد على 5000 مل</value>
+  </data>
+  <data name="The duration is 1 minute to 7 days" xml:space="preserve">
+    <value>المدة من دقيقة واحدة إلى 7 أيام</value>
+  </data>
+  <data name="Volume, rate and duration do not agree: {0} mL/h for {1} min gives {2} mL" xml:space="preserve">
+    <value>الحجم والمعدّل والمدة غير متوافقة: {0} مل/ساعة لمدة {1} دقيقة تعطي {2} مل</value>
+  </data>
+  <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
+    <value>الأمر بلا معدّل تسريب: يكتبه الطبيب تسريبًا مستمرًا بمعدّله ووحدته</value>
+  </data>
 </root>

@@ -60,6 +60,19 @@ namespace CrossBuy.Models.Context.Hospital
 		/// GAP-2: the dose as numbers, read from the text ("٥٠٠ مجم" → 500 mg); null when it could not be read.
 		public decimal? DoseAmount { get; set; }
 		public string? DoseUnit { get; set; }
+		/// SQL-148: a continuous infusion's rate as numbers. RateValue in RateUnit (mL/h, mcg/kg/min, mg/h, units/h); the dosing
+		/// weight and the bag's strength (ConcAmount ConcUnit in ConcVolumeMl mL) for a dose rate; RateMlH, the pump rate the
+		/// server worked out at order entry; the volume to be infused and the duration. Null on an order that is not one (and on
+		/// every order written before SQL-148, whose rate is still read from its text).
+		public decimal? RateValue { get; set; }
+		public string? RateUnit { get; set; }
+		public decimal? WeightKg { get; set; }
+		public decimal? ConcAmount { get; set; }
+		public string? ConcUnit { get; set; }
+		public decimal? ConcVolumeMl { get; set; }
+		public decimal? RateMlH { get; set; }
+		public decimal? VtbiMl { get; set; }
+		public int? DurationMin { get; set; }
 		public string Route { get; set; } = HospitalMedRoute.Oral;
 		/// The ward-clock hours of the doses, "06,14,22"; empty for an as-needed order.
 		public string? Hours { get; set; }
@@ -170,6 +183,15 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.DoseAmount).HasPrecision(12, 3);   // GAP-2
 				e.Property(x => x.DoseUnit).HasMaxLength(10);
 				e.Property(x => x.OrderMode).HasMaxLength(8).IsUnicode(false);   // SQL-129
+				// SQL-148: the infusion's rate as numbers
+				e.Property(x => x.RateValue).HasPrecision(10, 3);
+				e.Property(x => x.RateUnit).HasMaxLength(16);
+				e.Property(x => x.WeightKg).HasPrecision(6, 2);
+				e.Property(x => x.ConcAmount).HasPrecision(12, 4);
+				e.Property(x => x.ConcUnit).HasMaxLength(8);
+				e.Property(x => x.ConcVolumeMl).HasPrecision(10, 2);
+				e.Property(x => x.RateMlH).HasPrecision(10, 2);
+				e.Property(x => x.VtbiMl).HasPrecision(10, 2);
 			});
 			b.Entity<HospitalMarEntry>(e =>
 			{

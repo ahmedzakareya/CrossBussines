@@ -226,10 +226,13 @@
             </select></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Medication order"]</label>
             <select class="form-select form-select-solid" name="orderId" data-cb-need="@T["Choose the medication order"]"><option value="">@T["Choose the pump first"]</option></select>
-            <div class="text-muted fs-8 mt-1">@T["The patient's active intravenous orders; one goes to a pump only when the doctor wrote its rate in mL/h."]</div></div>
+            <div class="text-muted fs-8 mt-1">@T["The patient's active intravenous orders; one goes to a pump only when the doctor ordered it as a continuous infusion, with its rate."]</div></div>
         <div class="rounded border border-dashed border-gray-300 p-4 d-none" data-pump-rate>
-            <div class="fs-7 text-muted">@T["Rate, as the doctor wrote it"]</div>
+            <div class="fs-7 text-muted">@T["Rate, as the doctor ordered it"]</div>
             <div class="fs-2 fw-bold text-primary hp-num" dir="ltr" data-pump-rate-value></div>
+            <div class="fs-7 text-gray-700 d-none" data-pump-rate-vtbi>@T["Volume to be infused"]: <bdi class="hp-num" dir="ltr" data-pump-rate-vtbi-value></bdi></div>
+            @* SQL-148: an order written before infusions carried their rate as numbers - its rate is read from the dose text, and said so *@
+            <div class="fs-7 text-danger fw-semibold mt-2 d-none" data-pump-rate-old><i class="ki-outline ki-information-5 fs-6 text-danger me-1"></i>@T["Rate read from the order's text (an older order): check it against the order"]</div>
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-pump-send>@T["Send"]</button></div>
     </div>
@@ -247,22 +250,24 @@
             var FIELD = { 'Choose the pump': 'device', 'This pump has not reported from a patient\'s bed in the last 24 hours': 'device', 'Choose the medication order': 'orderId',
                 'The order is not an active intravenous order of this patient': 'orderId', 'The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)': 'orderId',
                 "The order's rate is above 0 and at most 999 mL/h": 'orderId', 'A verbal order goes to a pump only after the doctor signs it': 'orderId', 'An as-needed order does not go to a pump': 'orderId' };
-            var rateBox = f.querySelector('[data-pump-rate]'), rates = {}, asked = 0;
-            function showRate() { var r = rates[ord.value]; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h'; }
+            var rateBox = f.querySelector('[data-pump-rate]'), rates = {}, extra = {}, asked = 0;
+            function showRate() { var r = rates[ord.value], x = extra[ord.value] || {}; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h';
+                f.querySelector('[data-pump-rate-old]').classList.toggle('d-none', !x.fromText);
+                f.querySelector('[data-pump-rate-vtbi]').classList.toggle('d-none', x.vtbi == null); f.querySelector('[data-pump-rate-vtbi-value]').textContent = x.vtbi == null ? '' : x.vtbi + ' mL'; }
             ord.addEventListener('change', showRate);
             function iso(t) { return '\u2068' + t + '\u2069'; }   // each part keeps its own direction inside the other language
             function ltr(t) { return '\u2066' + t + '\u2069'; }
             function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
             dev.addEventListener('change', function () {
-                ord.innerHTML = ''; rates = {}; showRate(); var o = dev.options[dev.selectedIndex], mine = ++asked;
+                ord.innerHTML = ''; rates = {}; extra = {}; showRate(); var o = dev.options[dev.selectedIndex], mine = ++asked;
                 if (!dev.value) { ord.appendChild(opt('', W.first)); return; }
                 fetch(W.orders + '?admission=' + o.getAttribute('data-adm'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) {
                     if (mine !== asked) return;   // only the newest choice of pump fills the list
-                    ord.innerHTML = ''; rates = {};
+                    ord.innerHTML = ''; rates = {}; extra = {};
                     var list = (res && res.orders) || []; ord.appendChild(opt('', list.length ? W.choose : W.none));
                     list.forEach(function (x) {
                         var el = opt(x.id, iso(x.drug) + (x.dose ? ' ' + iso(x.dose) : '') + (x.why ? ' — ' + x.why : ''));
-                        if (x.why) el.disabled = true; else rates[x.id] = x.rateMlH;
+                        if (x.why) el.disabled = true; else { rates[x.id] = x.rateMlH; extra[x.id] = { fromText: x.fromText, vtbi: x.vtbi }; }
                         ord.appendChild(el);
                     });
                 });

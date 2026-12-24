@@ -1388,6 +1388,16 @@
       "gatesCorePath": "No: three nullable columns on the access log and one value added to its action check. No data written. No trigger on the table (none in any slice), so no HasTrigger.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-147: the restricted-file guard on every screen'. EF maps HospitalPatientAccessLogs.RecordKind, RecordId and Screen, so every write to the access log (every opening of a patient's file, every lab/radiology/pharmacy/FHIR read) fails without the columns, and a refusal's line needs 'refused' in the check. Needs the access log's own slice first.",
       "note": "Adds dbo.HospitalPatientAccessLogs.RecordKind varchar(24) NULL, RecordId bigint NULL, Screen nvarchar(200) NULL; drops and re-creates CK_HospitalPatientAccessLogs_Action by name with 'refused' (open/create/update/refused), read back trusted. Earlier lines keep NULL. Guard THROWs 53430 without the table; read-backs THROW 53431 (columns) and 53432 (check)."
+    },
+    {
+      "sliceId": "SQL-148",
+      "slice": "hospital_iv_rate.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (structured IV rate: an infusion order carries its rate, strength, volume and duration as numbers; the pump programme reads them, Primary 2026-12-24)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., -I, run twice: idempotent). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a valid mcg/kg/min row went in; no weight, no strength, no mL/h, an unknown unit, 1200 mL/h and a volume without a rate were each refused (547); no column and no check after the rollback. sha256 3fd77e8ef1ec82587b9bbf7bbb08dd40717ef1b041cc40945caa53e56031c51c, 4743 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: nine nullable columns and one check on the medication orders. No data written. No trigger on the table, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-148: an infusion order carries its rate as numbers'. EF maps the nine HospitalMedOrders columns, so every read of a medication order (the nursing station, the MAR, the pharmacy, the pump programme) fails without them. Needs the medication orders slice and hospital_gap02_drug_safety.sql first.",
+      "note": "Adds dbo.HospitalMedOrders.RateValue decimal(10,3), RateUnit nvarchar(16), WeightKg decimal(6,2), ConcAmount decimal(12,4), ConcUnit nvarchar(8), ConcVolumeMl decimal(10,2), RateMlH decimal(10,2), VtbiMl decimal(10,2), DurationMin int (all NULL) and CK_HospitalMedOrders_IvRate, every comparison NULL-guarded (an UNKNOWN check passes): units mL/h, mcg/kg/min, mg/h, units/h; rate > 0 and 0.1-999 mL/h; mcg/kg/min needs a weight of 0.3-400 kg; a dose rate needs the strength; a volume (up to 5000 mL) or duration (1-10080 min) only with a rate. Earlier orders keep NULL. Guard THROWs 53440; read-back THROWs 53441."
     }
   ]
 }
