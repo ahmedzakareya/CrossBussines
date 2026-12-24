@@ -157,6 +157,16 @@ namespace CrossBuy.Controllers
 			return Result(await NursingSvc.RecordAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// SQL-149: the nurse records a continuous infusion's actual end.
+		[HttpPost("Nursing/EndInfusion"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
+		public async Task<IActionResult> NursingEndInfusion([FromBody] HospitalInfusionEndInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.EndInfusionAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		[HttpPost("Nursing/Task"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
 		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingTask([FromBody] HospitalNursingTaskInput input, CancellationToken ct = default)

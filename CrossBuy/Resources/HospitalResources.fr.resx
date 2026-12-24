@@ -12795,4 +12795,43 @@
   <data name="The infusion is already running" xml:space="preserve">
     <value>La perfusion est déjà en cours</value>
   </data>
+  <data name="End infusion" xml:space="preserve">
+    <value>Terminer la perfusion</value>
+  </data>
+  <data name="Why the infusion ended" xml:space="preserve">
+    <value>Pourquoi la perfusion s'est terminée</value>
+  </data>
+  <data name="infend:Completed" xml:space="preserve">
+    <value>La poche est terminée</value>
+  </data>
+  <data name="infend:LineRemoved" xml:space="preserve">
+    <value>La voie a été retirée</value>
+  </data>
+  <data name="Volume infused (mL)" xml:space="preserve">
+    <value>Volume perfusé (mL)</value>
+  </data>
+  <data name="{0} mL infused" xml:space="preserve">
+    <value>{0} mL perfusés</value>
+  </data>
+  <data name="Record the end" xml:space="preserve">
+    <value>Enregistrer la fin</value>
+  </data>
+  <data name="The infusion is not running" xml:space="preserve">
+    <value>La perfusion n'est pas en cours</value>
+  </data>
+  <data name="Choose why the infusion ended" xml:space="preserve">
+    <value>Choisissez pourquoi la perfusion s'est terminée</value>
+  </data>
+  <data name="The end is between the start and now" xml:space="preserve">
+    <value>La fin se situe entre le début et maintenant</value>
+  </data>
+  <data name="The volume infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>Le volume perfusé est supérieur à 0 et au plus 5000 mL</value>
+  </data>
+  <data name="Scan the patient's wristband, or write why it cannot be scanned" xml:space="preserve">
+    <value>Scannez le bracelet du patient, ou écrivez pourquoi il ne peut pas l'être</value>
+  </data>
+  <data name="mar:Ended" xml:space="preserve">
+    <value>Perfusion terminée</value>
+  </data>
 </root>

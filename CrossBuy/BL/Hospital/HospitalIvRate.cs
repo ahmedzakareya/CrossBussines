@@ -41,15 +41,32 @@ namespace CrossBuy.BL.Hospital
 		public const string NotStarted = "NotStarted", Running = "Running", Ended = "Ended", Stopped = "Stopped";
 	}
 
-	public sealed record HospitalInfusionNow(string State, DateTime? Since, DateTime? EndsAt);
+	/// EndReason and VolumeMl are set when the nurse recorded the end (SQL-149); a worked-out end has neither.
+	public sealed record HospitalInfusionNow(string State, DateTime? Since, DateTime? EndsAt, string? EndReason = null, decimal? VolumeMl = null);
+
+	/// SQL-149: the last end a nurse recorded on an infusion: when, why (the reason's code) and the volume infused.
+	public sealed record HospitalInfusionEnd(DateTime EndAt, string Reason, decimal? VolumeMl);
 
 	/// A continuous infusion has no dose times: the nurse STARTS it (a MAR entry with no due time, status Given - the
 	/// bedside scan and a controlled drug's two signatures go with it), and it runs at its rate until its duration, or its
-	/// volume at that rate, is through. The nurse's actual end of a bag is not recorded yet: the end is worked out.
+	/// volume at that rate, is through. SQL-149: the nurse records the actual end (the bag finished, the line removed),
+	/// which wins over the worked-out one; a new bag is then started again. The doctor's Stop stays the order's own.
 	public static class HospitalInfusionRules
 	{
 		public const string NoDoseTimes = "A continuous infusion has no dose times: start it";
 		public const string AlreadyRunning = "The infusion is already running";
+		public const string NotRunning = "The infusion is not running";
+		public const string EndReasonRule = "Choose why the infusion ended";
+		public const string EndTimeRule = "The end is between the start and now";
+		public const string EndVolumeRule = "The volume infused is above 0 and at most 5000 mL";
+		public const string WristOrReason = "Scan the patient's wristband, or write why it cannot be scanned";
+		// the fields of the end window
+		public const string FEndReason = "endReason", FEndAt = "endAt", FEndVolume = "volumeMl";
+		/// A clock a little ahead of the server's is not a future end.
+		public const int EndAheadMinutes = 5;
+
+		/// The reason's code: an end recorded without the wristband scan keeps why after a tab.
+		public static string ReasonCode(string? reason) => reason == null ? "" : reason.Split('\t')[0];
 
 		public static bool IsContinuous(HospitalMedOrder o) => o.RateMlH != null;
 
@@ -58,21 +75,38 @@ namespace CrossBuy.BL.Hospital
 			: o.VtbiMl is decimal v && o.RateMlH is decimal r && r > 0 ? startUtc.AddMinutes((double)Math.Round(v / r * 60m, 0, MidpointRounding.AwayFromZero))
 			: null;
 
-		public static HospitalInfusionNow Now(HospitalMedOrder o, DateTime? lastStartUtc, DateTime nowUtc)
+		public static HospitalInfusionNow Now(HospitalMedOrder o, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null)
 		{
 			if (o.Status == HospitalMedOrderStatus.Stopped) return new(HospitalInfusionState.Stopped, lastStartUtc, o.StoppedAt);
 			if (lastStartUtc is not DateTime s) return new(HospitalInfusionState.NotStarted, null, null);
+			// SQL-149: an end the nurse recorded for this bag wins over the worked-out one
+			if (lastEnd is { } r && r.EndAt >= s) return new(HospitalInfusionState.Ended, s, r.EndAt, ReasonCode(r.Reason), r.VolumeMl);
 			var end = EndOf(o, s);
 			return end is DateTime e && e <= nowUtc ? new(HospitalInfusionState.Ended, s, e) : new(HospitalInfusionState.Running, s, end);
 		}
 
 		/// Why this entry cannot be recorded on a continuous infusion (null = it can): it has no due time, and it is not
 		/// started again while it runs; a new bag starts once the last has run through.
-		public static string? RecordRefusal(HospitalMedOrder o, DateTime? dueUtc, string status, DateTime? lastStartUtc, DateTime nowUtc)
+		public static string? RecordRefusal(HospitalMedOrder o, DateTime? dueUtc, string status, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null)
 		{
 			if (!IsContinuous(o)) return null;
 			if (dueUtc != null) return NoDoseTimes;
-			if (status == HospitalMarStatus.Given && Now(o, lastStartUtc, nowUtc).State == HospitalInfusionState.Running) return AlreadyRunning;
+			if (status == HospitalMarStatus.Given && Now(o, lastStartUtc, nowUtc, lastEnd).State == HospitalInfusionState.Running) return AlreadyRunning;
+			return null;
+		}
+
+		/// SQL-149: whether the nurse can record this bag's end - it runs, or its worked-out end has passed with no end
+		/// recorded (the volume infused is still worth writing). Not after the doctor's Stop, and not twice.
+		public static bool CanEnd(HospitalInfusionNow now) =>
+			now.State == HospitalInfusionState.Running || (now.State == HospitalInfusionState.Ended && now.EndReason == null);
+
+		/// Why this end cannot be recorded (null = it can), naming the field it is about.
+		public static HospitalIvRateRefusal? EndRefusal(HospitalInfusionNow now, string? reason, DateTime endUtc, decimal? volumeMl, DateTime nowUtc)
+		{
+			if (!CanEnd(now)) return new("", NotRunning, Array.Empty<object>());
+			if (reason == null || !HospitalInfusionEndReason.All.Contains(reason)) return new(FEndReason, EndReasonRule, Array.Empty<object>());
+			if ((now.Since is DateTime s && endUtc < s) || endUtc > nowUtc.AddMinutes(EndAheadMinutes)) return new(FEndAt, EndTimeRule, Array.Empty<object>());
+			if (volumeMl is decimal v && (v <= 0 || v > HospitalIvRateRules.MaxVtbi)) return new(FEndVolume, EndVolumeRule, Array.Empty<object>());
 			return null;
 		}
 	}

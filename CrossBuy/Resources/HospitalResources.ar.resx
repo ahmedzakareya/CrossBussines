@@ -12968,4 +12968,43 @@
   <data name="The infusion is already running" xml:space="preserve">
     <value>التسريب يجري الآن بالفعل</value>
   </data>
+  <data name="End infusion" xml:space="preserve">
+    <value>إنهاء التسريب</value>
+  </data>
+  <data name="Why the infusion ended" xml:space="preserve">
+    <value>سبب انتهاء التسريب</value>
+  </data>
+  <data name="infend:Completed" xml:space="preserve">
+    <value>انتهى الكيس</value>
+  </data>
+  <data name="infend:LineRemoved" xml:space="preserve">
+    <value>نُزع الخط الوريدي</value>
+  </data>
+  <data name="Volume infused (mL)" xml:space="preserve">
+    <value>الحجم المُسرَّب (مل)</value>
+  </data>
+  <data name="{0} mL infused" xml:space="preserve">
+    <value>سُرِّب {0} مل</value>
+  </data>
+  <data name="Record the end" xml:space="preserve">
+    <value>سجّل الانتهاء</value>
+  </data>
+  <data name="The infusion is not running" xml:space="preserve">
+    <value>التسريب لا يجري الآن</value>
+  </data>
+  <data name="Choose why the infusion ended" xml:space="preserve">
+    <value>اختر سبب انتهاء التسريب</value>
+  </data>
+  <data name="The end is between the start and now" xml:space="preserve">
+    <value>يقع وقت الانتهاء بين وقت البدء والآن</value>
+  </data>
+  <data name="The volume infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>الحجم المُسرَّب أكبر من صفر ولا يزيد على 5000 مل</value>
+  </data>
+  <data name="Scan the patient's wristband, or write why it cannot be scanned" xml:space="preserve">
+    <value>امسح سوار المريض، أو اكتب سبب تعذّر مسحه</value>
+  </data>
+  <data name="mar:Ended" xml:space="preserve">
+    <value>انتهى التسريب</value>
+  </data>
 </root>

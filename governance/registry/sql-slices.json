@@ -1398,6 +1398,16 @@
       "gatesCorePath": "No: nine nullable columns and one check on the medication orders. No data written. No trigger on the table, so no HasTrigger.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-148: an infusion order carries its rate as numbers'. EF maps the nine HospitalMedOrders columns, so every read of a medication order (the nursing station, the MAR, the pharmacy, the pump programme) fails without them. Needs the medication orders slice and hospital_gap02_drug_safety.sql first.",
       "note": "Adds dbo.HospitalMedOrders.RateValue decimal(10,3), RateUnit nvarchar(16), WeightKg decimal(6,2), ConcAmount decimal(12,4), ConcUnit nvarchar(8), ConcVolumeMl decimal(10,2), RateMlH decimal(10,2), VtbiMl decimal(10,2), DurationMin int (all NULL) and CK_HospitalMedOrders_IvRate, every comparison NULL-guarded (an UNKNOWN check passes): units mL/h, mcg/kg/min, mg/h, units/h; rate > 0 and 0.1-999 mL/h; mcg/kg/min needs a weight of 0.3-400 kg; a dose rate needs the strength; a volume (up to 5000 mL) or duration (1-10080 min) only with a rate. Earlier orders keep NULL. Guard THROWs 53440; read-back THROWs 53441."
+    },
+    {
+      "sliceId": "SQL-149",
+      "slice": "hospital_infusion_end.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the nurse records a continuous infusion's actual end: the bag finished or the line removed, when, and the volume infused; Primary 2026-12-24)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., -I, run twice: idempotent). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a valid 'Ended' row went in; no end time, no reason, a due time, an end time on a 'Given' row, volume 0 and 5000.01, and an unknown status were each refused (547); the five checks trusted; no column, no end check and the old status check after the rollback. sha256 0d0f49464be5ee5402511e9f03dcb8fc9bddf2111be332bfcea2660fa29e47ec, 4914 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: two nullable columns on the MAR, one widened check and two new checks. No data written. No trigger on the table (none in any slice), so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-149: the nurse records an infusion's actual end'. EF maps HospitalMarEntries.EndAt and VolumeMl, so every read of a MAR entry (the nursing station, a dose recorded, an infusion started) fails without them, and an end needs 'Ended' in the status check. Needs hospital_h14_nursing.sql first.",
+      "note": "Adds dbo.HospitalMarEntries.EndAt datetime2 NULL and VolumeMl decimal(10,2) NULL; drops and re-creates CK_HospitalMarEntries_Status by name WITH CHECK with 'Ended' (Given/Held/Missed/Ended); adds CK_HospitalMarEntries_End (an 'Ended' row has no DueAt, has EndAt and Reason; EndAt and VolumeMl only on 'Ended') and CK_HospitalMarEntries_EndVolume (0 < VolumeMl <= 5000), both WITH CHECK. Earlier entries keep NULL. Guard THROWs 53450; read-backs THROW 53451 (columns), 53452 (status check trusted) and 53453 (end checks trusted)."
     }
   ]
 }

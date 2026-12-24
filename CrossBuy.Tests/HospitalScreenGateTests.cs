@@ -651,6 +651,7 @@ namespace CrossBuy.Tests
 			["MedRoutingStep.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["MorgueStep.input.PoliceRef"] = "a police report's number",
 			["NursingRecord.input.Pack"] = "a medicine pack scanned at the bedside",
+			["NursingEndInfusion.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["NursingRecord.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["PortalAccountEmail.input.Email"] = "the portal account's sign-in, on a save guarded on that account",
 			["PortalAccountInvite.input.UserName"] = "the portal account's sign-in, on a save guarded on that account",

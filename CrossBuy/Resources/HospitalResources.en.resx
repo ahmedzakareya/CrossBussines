@@ -12819,4 +12819,43 @@
   <data name="The infusion is already running" xml:space="preserve">
     <value>The infusion is already running</value>
   </data>
+  <data name="End infusion" xml:space="preserve">
+    <value>End infusion</value>
+  </data>
+  <data name="Why the infusion ended" xml:space="preserve">
+    <value>Why the infusion ended</value>
+  </data>
+  <data name="infend:Completed" xml:space="preserve">
+    <value>The bag finished</value>
+  </data>
+  <data name="infend:LineRemoved" xml:space="preserve">
+    <value>The line was removed</value>
+  </data>
+  <data name="Volume infused (mL)" xml:space="preserve">
+    <value>Volume infused (mL)</value>
+  </data>
+  <data name="{0} mL infused" xml:space="preserve">
+    <value>{0} mL infused</value>
+  </data>
+  <data name="Record the end" xml:space="preserve">
+    <value>Record the end</value>
+  </data>
+  <data name="The infusion is not running" xml:space="preserve">
+    <value>The infusion is not running</value>
+  </data>
+  <data name="Choose why the infusion ended" xml:space="preserve">
+    <value>Choose why the infusion ended</value>
+  </data>
+  <data name="The end is between the start and now" xml:space="preserve">
+    <value>The end is between the start and now</value>
+  </data>
+  <data name="The volume infused is above 0 and at most 5000 mL" xml:space="preserve">
+    <value>The volume infused is above 0 and at most 5000 mL</value>
+  </data>
+  <data name="Scan the patient's wristband, or write why it cannot be scanned" xml:space="preserve">
+    <value>Scan the patient's wristband, or write why it cannot be scanned</value>
+  </data>
+  <data name="mar:Ended" xml:space="preserve">
+    <value>Infusion ended</value>
+  </data>
 </root>

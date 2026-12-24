@@ -37,6 +37,17 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Held = "Held";
 		public const string Missed = "Missed";
 		public static readonly IReadOnlyList<string> All = new[] { Given, Held, Missed };
+		/// SQL-149: a continuous infusion's actual end (the bag finished, the line removed), recorded by the nurse with
+		/// its time and, if measured, the volume infused. Not an answer to a dose, so not in All.
+		public const string Ended = "Ended";
+	}
+
+	/// SQL-149: why a nurse ended a continuous infusion (kept as the code in the MAR entry's Reason).
+	public static class HospitalInfusionEndReason
+	{
+		public const string Completed = "Completed";
+		public const string LineRemoved = "LineRemoved";
+		public static readonly IReadOnlyList<string> All = new[] { Completed, LineRemoved };
 	}
 
 	public static class HospitalShift
@@ -109,6 +120,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? RecordedByEmployeeId { get; set; }
 		/// A controlled drug's second signature.
 		public int? WitnessEmployeeId { get; set; }
+		/// SQL-149: on an Ended entry, when the infusion actually ended (UTC) and the volume infused, if measured.
+		public DateTime? EndAt { get; set; }
+		public decimal? VolumeMl { get; set; }
 	}
 
 	public class HospitalNursingTask
@@ -200,6 +214,7 @@ namespace CrossBuy.Models.Context.Hospital
 				// one answer per scheduled dose: two nurses recording the same dose at once cannot both land
 				e.HasIndex(x => new { x.OrderId, x.DueAt }, "UX_HospitalMarEntries_Dose").IsUnique().HasFilter("[DueAt] IS NOT NULL");
 				e.HasIndex(x => new { x.CompanyId, x.PatientId, x.RecordedAt });
+				e.Property(x => x.VolumeMl).HasPrecision(10, 2);   // SQL-149
 			});
 			b.Entity<HospitalNursingTask>(e =>
 			{

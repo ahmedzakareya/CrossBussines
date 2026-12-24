@@ -231,7 +231,7 @@
                                                                 string rateTxt = "\u2066" + (o.RateMlH ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " mL/h\u2069";
                                                                 if (inf.State == HospitalInfusionState.NotStarted) {<span class="fs-8 fw-bold text-danger mt-1" data-infusion="@inf.State"><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["The infusion has not started"]</span>}
                                                                 else if (inf.State == HospitalInfusionState.Running) {<span class="fs-8 fw-semibold text-primary mt-1" data-infusion="@inf.State"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Running at {0} since {1}", rateTxt, Lt(inf.Since)] · @(inf.EndsAt == null ? T["no end set"] : T["ends {0}", Lt(inf.EndsAt)])</span>}
-                                                                else if (inf.State == HospitalInfusionState.Ended) {<span class="fs-8 fw-semibold text-gray-600 mt-1" data-infusion="@inf.State"><i class="ki-outline ki-check-circle fs-8 text-gray-600 me-1"></i>@T["Ended {0}", Lt(inf.EndsAt)]</span>}
+                                                                else if (inf.State == HospitalInfusionState.Ended) {<span class="fs-8 fw-semibold text-gray-600 mt-1" data-infusion="@inf.State"><i class="ki-outline ki-check-circle fs-8 text-gray-600 me-1"></i>@T["Ended {0}", Lt(inf.EndsAt)]@if (inf.EndReason != null) {<text> · @T["infend:" + inf.EndReason]</text>}@if (inf.VolumeMl is decimal vol) {<text> · @T["{0} mL infused", "\u2066" + vol.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "\u2069"]</text>}</span>}
                                                             }
                                                             @if (o.OrderMode != null)
                                                             {
@@ -288,6 +288,11 @@
                                                     @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running)
                                                     {
                                                         <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-start="1" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
+                                                    }
+                                                    @* SQL-149: the nurse records the bag's actual end (finished, or the line removed) *@
+                                                    @if (inf != null && !stopped && canAdmit && HospitalInfusionRules.CanEnd(inf))
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-end-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-cross-circle fs-5"></i>@T["End infusion"]</button>
                                                     }
                                                     @if (!o.AsNeeded && !stopped && canAdmit && inf == null)
                                                     {
@@ -432,6 +437,41 @@
     @* a refusal of the dose stays in the window, in red under the fields, until the next try *@
     <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-d-err></div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-d-save><i class="ki-outline ki-check fs-4"></i>@T["Record the dose"]</button></div>
+</div></div></div>
+
+@* SQL-149: the end of a continuous infusion - why, when, the volume infused (if measured), at the bedside *@
+<div class="modal fade" id="infEndModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-drop fs-2 text-primary me-2"></i>@T["End infusion"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900" dir="auto" data-e-what></div>
+        <label class="form-label required fw-bold">@T["Why the infusion ended"]</label>
+        <div class="row g-3">
+            @foreach (var r in HospitalInfusionEndReason.All)
+            {
+                <div class="col-6"><input type="radio" class="btn-check" name="e-reason" id="e-r-@r" value="@r" />
+                    <label class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 d-flex flex-column align-items-center gap-1 py-3" for="e-r-@r"><i class="ki-outline ki-@(r == HospitalInfusionEndReason.Completed ? "check-circle" : "cross-circle") fs-2x"></i><span class="fw-bold fs-7">@T["infend:" + r]</span></label></div>
+            }
+        </div>
+        <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-e-err="endReason"></div>
+        <div class="row g-4 mt-2 mb-5">
+            <div class="col-md-6"><label class="form-label required">@T["Ended at"]</label><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" data-e-at />
+                <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-e-err="endAt"></div></div>
+            <div class="col-md-6"><label class="form-label">@T["Volume infused (mL)"]</label><input type="number" step="any" min="0" max="5000" class="form-control form-control-solid hp-num" dir="ltr" data-e-vol />
+                <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-e-err="volumeMl"></div></div>
+        </div>
+        <div class="border border-dashed border-gray-300 rounded p-5">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="fw-bold fs-6 text-gray-900"><i class="ki-outline ki-scan-barcode fs-3 text-primary me-2"></i>@T["Bedside scan"]</div>
+                <button type="button" class="btn btn-sm btn-light-danger" data-e-noscan><i class="ki-outline ki-information-5 fs-5"></i>@T["The scan cannot be made"]</button>
+            </div>
+            <label class="form-label fw-semibold">@T["Wristband"]</label>
+            <div class="input-group input-group-solid"><span class="input-group-text"><i class="ki-outline ki-user-square fs-3"></i></span><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="60" data-e-wrist placeholder="@T["Scan the wristband"]" /></div>
+            <div class="mt-4 d-none" data-e-override-wrap><label class="form-label required">@T["Why the scan cannot be made"]</label><input class="form-control form-control-solid" maxlength="200" data-e-override placeholder="@T["e.g. the wristband is torn — a new one is being printed"]" /></div>
+            <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-e-err="wrist"></div>
+        </div>
+    </div>
+    <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-e-err=""></div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-e-save><i class="ki-outline ki-check fs-4"></i>@T["Record the end"]</button></div>
 </div></div></div>
 
 @if (canConsult || canVerbal)
@@ -945,6 +985,41 @@
                 cbConfirm(dose.start && status === 'Given' ? W.start.replace('{0}', dose.what) : W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(root + '/Record', body).then(function (res) { if (!res.ok) { btn.disabled = false; dErr.textContent = res.error || W.failed; dErr.classList.remove('d-none'); return; } done(btn, dEl)(res); }); });
             });
+            // SQL-149: the end of a continuous infusion, a refusal in red under the field it is about
+            var eEl = document.getElementById('infEndModal'), endFor = null;
+            var WE = { ask: @Json.Serialize(T["End infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")),
+                reasonRule: @Json.Serialize(T[HospitalInfusionRules.EndReasonRule].Value), timeRule: @Json.Serialize(T[HospitalInfusionRules.EndTimeRule].Value) };
+            var eKey = {}; eKey[@Json.Serialize(HospitalInfusionRules.EndReasonRule)] = 'endReason'; eKey[@Json.Serialize(HospitalInfusionRules.EndTimeRule)] = 'endAt';
+            eKey[@Json.Serialize(HospitalInfusionRules.EndVolumeRule)] = 'volumeMl'; eKey[@Json.Serialize(HospitalInfusionRules.WristOrReason)] = 'wrist'; eKey[@Json.Serialize(HospitalBedsideScanRules.WrongPatient)] = 'wrist';
+            function eErrs() { eEl.querySelectorAll('[data-e-err]').forEach(function (d) { d.textContent = ''; d.classList.add('d-none'); }); }
+            function eRed(field, msg) { var d = eEl.querySelector('[data-e-err="' + field + '"]') || eEl.querySelector('[data-e-err=""]'); d.textContent = msg; d.classList.remove('d-none'); }
+            function p2(n) { return String(n).padStart(2, '0'); }
+            if (eEl) {
+                document.addEventListener('click', function (e) {
+                    var t = e.target.closest('[data-end-inf]'); if (!t) return;
+                    endFor = { orderId: Number(t.getAttribute('data-end-inf')), what: t.getAttribute('data-what') };
+                    eEl.querySelector('[data-e-what]').textContent = endFor.what;
+                    eEl.querySelectorAll('[name=e-reason]').forEach(function (r) { r.checked = false; });
+                    ['[data-e-vol]', '[data-e-wrist]', '[data-e-override]'].forEach(function (k) { eEl.querySelector(k).value = ''; });
+                    eEl.querySelector('[data-e-override-wrap]').classList.add('d-none'); eErrs();
+                    var at = eEl.querySelector('[data-e-at]'), nd = new Date();
+                    if (window.flatpickr) { if (!at._flatpickr) flatpickr(at, { enableTime: true, dateFormat: 'Y-m-d H:i', time_24hr: true, disableMobile: true });
+                        at._flatpickr.set('maxDate', new Date(nd.getTime() + 5 * 60000)); at._flatpickr.setDate(nd, false); }
+                    else at.value = nd.getFullYear() + '-' + p2(nd.getMonth() + 1) + '-' + p2(nd.getDate()) + ' ' + p2(nd.getHours()) + ':' + p2(nd.getMinutes());
+                    bootstrap.Modal.getOrCreateInstance(eEl).show();
+                });
+                eEl.querySelector('[data-e-noscan]').addEventListener('click', function () { eEl.querySelector('[data-e-override-wrap]').classList.remove('d-none'); eEl.querySelector('[data-e-override]').focus(); });
+                eEl.querySelector('[data-e-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget; eErrs();
+                    var r = eEl.querySelector('[name=e-reason]:checked'), at = eEl.querySelector('[data-e-at]').value.trim(), vol = eEl.querySelector('[data-e-vol]').value.trim();
+                    if (!r) { eRed('endReason', WE.reasonRule); return; }
+                    if (!at) { eRed('endAt', WE.timeRule); return; }
+                    var body = { orderId: endFor.orderId, reason: r.value, endAt: at.replace(' ', 'T') + ':00', volumeMl: vol ? Number(vol) : null,
+                        wristband: eEl.querySelector('[data-e-wrist]').value.trim() || null, scanOverride: eEl.querySelector('[data-e-override]').value.trim() || null };
+                    cbConfirm(WE.ask.replace('{0}', endFor.what), { kind: 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
+                        post(root + '/EndInfusion', body).then(function (res) { btn.disabled = false; if (!res.ok) { eRed(eKey[res.key] || '', res.error || W.failed); return; } done(null, eEl)(res); }); });
+                });
+            }
             // H73: an order that meets a stopping alert (a contraindication, a major interaction, a dose above its limit)
             // comes back; the doctor reads the alerts and writes why it is still right, and the order goes again with it.
             // A moderate interaction comes back with the saved order and is shown, never stopping it.
