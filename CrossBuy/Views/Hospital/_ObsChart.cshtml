@@ -16,7 +16,7 @@ else
 {
     @* H128: the theme's table widget (demo39 widgets/tables) *@
     <div class="table-responsive mb-6"><table class="table align-middle gs-0 gy-3 fs-7 mb-0 hp-num">
-        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Time"]</th><th>RR</th><th>SpO₂</th><th>O₂</th><th>BP</th><th>HR</th><th>ACVPU</th><th>°C</th><th>@T["Pain"]</th><th>NEWS2</th><th class="pe-4 rounded-end">@T["By"]</th></tr></thead>
+        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Time"]</th><th>RR</th><th>SpO₂</th><th>O₂</th><th>BP</th><th>HR</th><th>ACVPU</th><th>°C</th><th>@T["Pain"]</th><th>@T["Early warning"]</th><th class="pe-4 rounded-end">@T["By"]</th></tr></thead>
         <tbody>
         @foreach (var o in Model.Observations)
         {
@@ -25,7 +25,9 @@ else
                 <td>@(o.SpO2?.ToString() ?? "—")@(o.SpO2Scale2 ? " (2)" : "")</td><td>@(o.OnOxygen ? "✓" : "")</td>
                 <td class="text-nowrap" dir="ltr">@(o.SystolicBp?.ToString() ?? "—")@(o.DiastolicBp != null ? "/" + o.DiastolicBp : "")</td>
                 <td>@(o.HeartRate?.ToString() ?? "—")</td><td>@(o.Consciousness ?? "—")</td><td>@(o.TempC?.ToString("0.0", inv) ?? "—")</td><td>@(o.PainScore?.ToString() ?? "—")</td>
-                <td>@if (o.News2 is int n) {<span class="badge @(o.News2Risk is HospitalNews2Risk.High ? "badge-danger" : o.News2Risk is HospitalNews2Risk.Medium or HospitalNews2Risk.LowSingle ? "badge-light-danger" : "badge-light") fs-7 fw-bold">@n</span>} else {<span class="text-muted">—</span>}</td>
+                <td>@if (o.Scale is HospitalEwsScale.Pews or HospitalEwsScale.Meows) {<span class="fs-9 fw-bold text-gray-500 d-block">@T["ews:" + o.Scale]</span>}
+                    @if (o.Scale == HospitalEwsScale.Meows && o.MeowsRed is int mr && o.MeowsYellow is int my) {<span class="badge @(o.News2Risk == HospitalNews2Risk.High ? "badge-danger" : "badge-light") fs-8 fw-bold">@T["{0} red · {1} yellow", mr, my]</span>}
+                    else if (o.News2 is int n) {<span class="badge @(o.News2Risk is HospitalNews2Risk.High ? "badge-danger" : o.News2Risk is HospitalNews2Risk.Medium or HospitalNews2Risk.LowSingle ? "badge-light-danger" : "badge-light") fs-7 fw-bold">@n</span>} else {<span class="text-muted">—</span>}</td>
                 <td class="fs-8 text-muted pe-4">@Who(o.RecordedByEmployeeId)</td>
             </tr>
             @if (o.Note != null) { <tr><td colspan="11" class="fs-8 text-muted pt-0 ps-4" dir="auto">@o.Note</td></tr> }

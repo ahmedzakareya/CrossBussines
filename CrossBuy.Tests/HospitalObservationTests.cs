@@ -144,7 +144,7 @@ namespace CrossBuy.Tests
 			var s = HospitalSliceParity.Slice("hospital_h71_observations.sql");
 			var m = HospitalSliceParity.Model(HospitalObservationModel.Configure);
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalObservation), "HospitalObservations");
-			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalObservation), "HospitalObservations");
+			HospitalSliceParity.ColumnsMatch(m, s + Environment.NewLine + HospitalSliceParity.Slice("hospital_early_warning_scales.sql"), typeof(HospitalObservation), "HospitalObservations");   // + the PEWS / MEOWS columns
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalRiskAssessment), "HospitalRiskAssessments");
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalRiskAssessment), "HospitalRiskAssessments");
 			foreach (var x in HospitalConsciousness.All.Concat(HospitalNews2Risk.All).Concat(HospitalRiskKind.All)) Assert.Contains("'" + x + "'", s);

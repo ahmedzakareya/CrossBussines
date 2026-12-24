@@ -12487,4 +12487,103 @@
   <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>Remove {0} from the bill of {1}?</value></data>
   <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>Collect {0} by {1} from {2}?</value></data>
   <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards.</value></data>
+  <data name="Observations and risk — early warning score" xml:space="preserve">
+    <value>Observations and risk — early warning score</value>
+  </data>
+  <data name="Early warning" xml:space="preserve">
+    <value>Early warning</value>
+  </data>
+  <data name="ews:NEWS2" xml:space="preserve">
+    <value>NEWS2 (adults)</value>
+  </data>
+  <data name="ews:PEWS" xml:space="preserve">
+    <value>PEWS (children)</value>
+  </data>
+  <data name="ews:MEOWS" xml:space="preserve">
+    <value>MEOWS (pregnancy and after birth)</value>
+  </data>
+  <data name="{0} red · {1} yellow" xml:space="preserve">
+    <value>{0} red · {1} yellow</value>
+  </data>
+  <data name="meowsrisk:High" xml:space="preserve">
+    <value>Trigger — urgent review</value>
+  </data>
+  <data name="meowsrisk:Low" xml:space="preserve">
+    <value>No trigger</value>
+  </data>
+  <data name="PEWS readings for a child" xml:space="preserve">
+    <value>PEWS readings for a child</value>
+  </data>
+  <data name="Capillary refill" xml:space="preserve">
+    <value>Capillary refill</value>
+  </data>
+  <data name="Under 3 seconds" xml:space="preserve">
+    <value>Under 3 seconds</value>
+  </data>
+  <data name="3 seconds or more" xml:space="preserve">
+    <value>3 seconds or more</value>
+  </data>
+  <data name="Work of breathing" xml:space="preserve">
+    <value>Work of breathing</value>
+  </data>
+  <data name="effort:Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="effort:Mild" xml:space="preserve">
+    <value>Mild increase</value>
+  </data>
+  <data name="effort:Moderate" xml:space="preserve">
+    <value>Moderate increase</value>
+  </data>
+  <data name="effort:Severe" xml:space="preserve">
+    <value>Severe increase or apnoea</value>
+  </data>
+  <data name="Oxygen given" xml:space="preserve">
+    <value>Oxygen given</value>
+  </data>
+  <data name="o2flow:None" xml:space="preserve">
+    <value>Room air</value>
+  </data>
+  <data name="o2flow:Low" xml:space="preserve">
+    <value>Under 4 L/min or under 50%</value>
+  </data>
+  <data name="o2flow:High" xml:space="preserve">
+    <value>4 L/min or 50% and above</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward." xml:space="preserve">
+    <value>This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward." xml:space="preserve">
+    <value>This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward.</value>
+  </data>
+  <data name="PEWS {0} — {1}" xml:space="preserve">
+    <value>PEWS {0} — {1}</value>
+  </data>
+  <data name="MEOWS: {0} red, {1} yellow — {2}" xml:space="preserve">
+    <value>MEOWS: {0} red, {1} yellow — {2}</value>
+  </data>
+  <data name="Saved. PEWS needs all seven of its readings, so this set is not scored." xml:space="preserve">
+    <value>Saved. PEWS needs all seven of its readings, so this set is not scored.</value>
+  </data>
+  <data name="Saved. MEOWS needs all seven of its readings, so this set is not read." xml:space="preserve">
+    <value>Saved. MEOWS needs all seven of its readings, so this set is not read.</value>
+  </data>
+  <data name="pewstask:Low" xml:space="preserve">
+    <value>PEWS {0}</value>
+  </data>
+  <data name="pewstask:Medium" xml:space="preserve">
+    <value>PEWS {0} — urgent: the attending doctor reviews the child now; repeat every hour</value>
+  </data>
+  <data name="pewstask:High" xml:space="preserve">
+    <value>PEWS {0} — emergency: tell the doctor at once and call the rapid response team</value>
+  </data>
+  <data name="meowstask" xml:space="preserve">
+    <value>MEOWS: {0} red, {1} yellow — urgent: tell the obstetrician now; repeat every hour</value>
+  </data>
+  <data name="Choose the work of breathing" xml:space="preserve">
+    <value>Choose the work of breathing</value>
+  </data>
+  <data name="Choose the oxygen given" xml:space="preserve">
+    <value>Choose the oxygen given</value>
+  </data>
 </root>

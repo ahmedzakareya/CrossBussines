@@ -12636,4 +12636,103 @@
   <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>هل تحذف {0} من فاتورة {1}؟</value></data>
   <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>هل تحصّل {0} بطريقة {1} من {2}؟</value></data>
   <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>هل تغلق الفاتورة {0} لـ{1} وتُرحّلها إلى الأستاذ العام؟ لا يمكن تعديلها بعد ذلك.</value></data>
+  <data name="Observations and risk — early warning score" xml:space="preserve">
+    <value>القياسات والمخاطر — درجة الإنذار المبكر</value>
+  </data>
+  <data name="Early warning" xml:space="preserve">
+    <value>الإنذار المبكر</value>
+  </data>
+  <data name="ews:NEWS2" xml:space="preserve">
+    <value>NEWS2 (للبالغين)</value>
+  </data>
+  <data name="ews:PEWS" xml:space="preserve">
+    <value>PEWS (للأطفال)</value>
+  </data>
+  <data name="ews:MEOWS" xml:space="preserve">
+    <value>MEOWS (للحمل والنفاس)</value>
+  </data>
+  <data name="{0} red · {1} yellow" xml:space="preserve">
+    <value>{0} أحمر · {1} أصفر</value>
+  </data>
+  <data name="meowsrisk:High" xml:space="preserve">
+    <value>إنذار — مراجعة عاجلة</value>
+  </data>
+  <data name="meowsrisk:Low" xml:space="preserve">
+    <value>لا إنذار</value>
+  </data>
+  <data name="PEWS readings for a child" xml:space="preserve">
+    <value>قراءات PEWS للطفل</value>
+  </data>
+  <data name="Capillary refill" xml:space="preserve">
+    <value>زمن امتلاء الشعيرات</value>
+  </data>
+  <data name="Under 3 seconds" xml:space="preserve">
+    <value>أقل من 3 ثوانٍ</value>
+  </data>
+  <data name="3 seconds or more" xml:space="preserve">
+    <value>3 ثوانٍ أو أكثر</value>
+  </data>
+  <data name="Work of breathing" xml:space="preserve">
+    <value>جهد التنفس</value>
+  </data>
+  <data name="effort:Normal" xml:space="preserve">
+    <value>طبيعي</value>
+  </data>
+  <data name="effort:Mild" xml:space="preserve">
+    <value>زيادة خفيفة</value>
+  </data>
+  <data name="effort:Moderate" xml:space="preserve">
+    <value>زيادة متوسطة</value>
+  </data>
+  <data name="effort:Severe" xml:space="preserve">
+    <value>زيادة شديدة أو انقطاع في التنفس</value>
+  </data>
+  <data name="Oxygen given" xml:space="preserve">
+    <value>الأكسجين المُعطى</value>
+  </data>
+  <data name="o2flow:None" xml:space="preserve">
+    <value>هواء الغرفة</value>
+  </data>
+  <data name="o2flow:Low" xml:space="preserve">
+    <value>أقل من 4 لترات/دقيقة أو أقل من 50%</value>
+  </data>
+  <data name="o2flow:High" xml:space="preserve">
+    <value>4 لترات/دقيقة أو 50% فأكثر</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward." xml:space="preserve">
+    <value>عمر هذا الطفل أقل من 16 سنة، فيُحسب القياس بمقياس PEWS بحسب العمر، لا بمقياس NEWS2. تلزم قراءات PEWS السبع كاملة، والدرجة 4 فأكثر تفتح مهمة عاجلة للجناح.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward." xml:space="preserve">
+    <value>هذه المريضة حامل أو في الأيام الاثنين والأربعين بعد الولادة، فيُقرأ القياس على مخطط التوليد MEOWS. وقراءة حمراء واحدة أو قراءتان صفراوان تفتح مهمة عاجلة للجناح.</value>
+  </data>
+  <data name="PEWS {0} — {1}" xml:space="preserve">
+    <value>PEWS {0} — {1}</value>
+  </data>
+  <data name="MEOWS: {0} red, {1} yellow — {2}" xml:space="preserve">
+    <value>MEOWS: {0} أحمر، {1} أصفر — {2}</value>
+  </data>
+  <data name="Saved. PEWS needs all seven of its readings, so this set is not scored." xml:space="preserve">
+    <value>حُفظ. يحتاج PEWS قراءاته السبع كاملة، لذلك لم يُحسب لهذا القياس.</value>
+  </data>
+  <data name="Saved. MEOWS needs all seven of its readings, so this set is not read." xml:space="preserve">
+    <value>حُفظ. يحتاج MEOWS قراءاته السبع كاملة، لذلك لم يُقرأ هذا القياس.</value>
+  </data>
+  <data name="pewstask:Low" xml:space="preserve">
+    <value>PEWS {0}</value>
+  </data>
+  <data name="pewstask:Medium" xml:space="preserve">
+    <value>PEWS {0} — عاجل: يراجع الطبيب المعالج الطفل الآن، ويُكرَّر القياس كل ساعة</value>
+  </data>
+  <data name="pewstask:High" xml:space="preserve">
+    <value>PEWS {0} — طوارئ: أبلغ الطبيب فورًا واطلب فريق الاستجابة السريعة</value>
+  </data>
+  <data name="meowstask" xml:space="preserve">
+    <value>MEOWS: {0} أحمر و{1} أصفر — عاجل: أبلغ طبيب التوليد الآن، ويُكرَّر القياس كل ساعة</value>
+  </data>
+  <data name="Choose the work of breathing" xml:space="preserve">
+    <value>اختر جهد التنفس</value>
+  </data>
+  <data name="Choose the oxygen given" xml:space="preserve">
+    <value>اختر الأكسجين المُعطى</value>
+  </data>
 </root>

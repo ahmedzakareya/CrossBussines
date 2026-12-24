@@ -1348,6 +1348,16 @@
       "gatesCorePath": "No: one bit column with a default on the billing settings and two nullable columns on the interaction pairs. No data written.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-143: no cash above the limit, and the pharmacist approves each interaction'. EF reads HospitalBillingSettings.NoCashAboveLimit on every billing settings read (every bill, payment and deposit) and HospitalDrugInteractions.ApprovedAt/ApprovedByEmployeeId on every drug-safety check: without the columns those reads fail. Needs SQL-122 (cash limit) and H73 (drug safety) first.",
       "note": "Adds dbo.HospitalBillingSettings.NoCashAboveLimit bit NOT NULL CONSTRAINT DF_HospitalBillingSettings_NoCashAboveLimit DEFAULT (0), and dbo.HospitalDrugInteractions.ApprovedAt datetime2 NULL and ApprovedByEmployeeId int NULL. No data written: existing pairs read as awaiting approval. Guard THROWs 53420 without SQL-122's CashLimit or H73's table; read-back THROWs 53421 on any difference."
+    },
+    {
+      "sliceId": "SQL-144",
+      "slice": "hospital_early_warning_scales.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the owner's second hospital review, 2026-12-24, first item: the early warning score fits the patient - Bedside PEWS for a child under 16, MEOWS in pregnancy and the 42 days after it, NEWS2 for everyone else)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run three times: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the six columns there inside, the 8 existing sets read Scale NULL, a bad Scale and a MeowsRed of 9 refused (547); no column after the rollback. sha256 eab0539d54464ece9e2a93458cebcc1e182e5d337173574325d881517286c6ce, 3959 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: six nullable columns on the ward observations. No data written.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-144: the early warning score fits the patient (PEWS for children, MEOWS in pregnancy)'. EF reads HospitalObservations.Scale, CapRefillSlow, RespEffort, OxygenFlow, MeowsRed and MeowsYellow on every observation read (the ward board, the chart, the record form): without the columns those reads fail. Needs H71 (observations) first.",
+      "note": "Adds dbo.HospitalObservations.Scale nvarchar(6), CapRefillSlow bit, RespEffort nvarchar(10), OxygenFlow nvarchar(6), MeowsRed int, MeowsYellow int, all NULL, with CHECKs CK_HospitalObservations_Scale (NEWS2/PEWS/MEOWS), _RespEffort (Normal/Mild/Moderate/Severe), _OxygenFlow (None/Low/High) and _Meows (0-7). No data written: earlier sets keep NULL and stay NEWS2. Guard THROWs 53146 without H71's table; read-back THROWs 53147 on any difference."
     }
   ]
 }

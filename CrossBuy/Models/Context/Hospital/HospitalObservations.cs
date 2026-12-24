@@ -33,6 +33,36 @@ namespace CrossBuy.Models.Context.Hospital
 		public static readonly IReadOnlyList<string> All = new[] { Low, LowSingle, Medium, High };
 	}
 
+	/// Which early warning scale a set was read on (SQL-144): NEWS2 for adults, Bedside PEWS for children under 16, MEOWS
+	/// in pregnancy and the 42 days after it. A set kept before the slice has no scale and was read on NEWS2.
+	public static class HospitalEwsScale
+	{
+		public const string News2 = "NEWS2";
+		public const string Pews = "PEWS";
+		public const string Meows = "MEOWS";
+		public static readonly IReadOnlyList<string> All = new[] { News2, Pews, Meows };
+	}
+
+	/// PEWS: the child's work of breathing.
+	public static class HospitalRespEffort
+	{
+		public const string Normal = "Normal";
+		public const string Mild = "Mild";
+		public const string Moderate = "Moderate";
+		/// Severe increase, or any apnoea.
+		public const string Severe = "Severe";
+		public static readonly IReadOnlyList<string> All = new[] { Normal, Mild, Moderate, Severe };
+	}
+
+	/// PEWS: oxygen therapy — room air; any to under 4 L/min or under 50%; 4 L/min or 50% and above.
+	public static class HospitalOxygenFlow
+	{
+		public const string None = "None";
+		public const string Low = "Low";
+		public const string High = "High";
+		public static readonly IReadOnlyList<string> All = new[] { None, Low, High };
+	}
+
 	public static class HospitalRiskKind
 	{
 		public const string Morse = "Morse";
@@ -64,6 +94,14 @@ namespace CrossBuy.Models.Context.Hospital
 		/// The NEWS2 total — null when a parameter was not taken (an incomplete set is not scored).
 		public int? News2 { get; set; }
 		public string? News2Risk { get; set; }
+		/// SQL-144: the scale the set was read on (null: NEWS2, kept before the slice). For PEWS the total is in News2 and its
+		/// risk in News2Risk; for MEOWS News2 stays empty and the red and yellow counts are kept, the trigger in News2Risk.
+		public string? Scale { get; set; }
+		public bool? CapRefillSlow { get; set; }
+		public string? RespEffort { get; set; }
+		public string? OxygenFlow { get; set; }
+		public int? MeowsRed { get; set; }
+		public int? MeowsYellow { get; set; }
 		public string? Note { get; set; }
 		public int? RecordedByEmployeeId { get; set; }
 		public DateTime RecordedAt { get; set; }
@@ -103,6 +141,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Consciousness).HasMaxLength(1);
 				e.Property(x => x.TempC).HasPrecision(4, 1);
 				e.Property(x => x.News2Risk).HasMaxLength(10);
+				e.Property(x => x.Scale).HasMaxLength(6);
+				e.Property(x => x.RespEffort).HasMaxLength(10);
+				e.Property(x => x.OxygenFlow).HasMaxLength(6);
 				e.Property(x => x.Note).HasMaxLength(300);
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.TakenAt });
 			});

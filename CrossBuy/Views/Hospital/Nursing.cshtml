@@ -317,7 +317,7 @@
                         @for (int k = 0; k < tasks.Count; k++)
                         {
                             var (p, t) = tasks[k];
-                            bool late = t.DoneAt == null && t.DueAt < DateTime.UtcNow, urgent = t.Title.StartsWith("NEWS2|");
+                            bool late = t.DoneAt == null && t.DueAt < DateTime.UtcNow, urgent = t.Title.StartsWith("NEWS2|") || t.Title.StartsWith("PEWS|") || t.Title.StartsWith("MEOWS|");
                             string tone = t.DoneAt != null ? "primary" : urgent || late ? "danger" : "primary";
                             <div class="d-flex flex-stack">
                                 <div class="form-check form-check-custom form-check-solid me-4"><input type="checkbox" class="form-check-input" @(t.DoneAt != null ? "checked disabled" : "") @(canAdmit && t.DoneAt == null ? "" : "disabled") data-task-done="@t.ID" data-what="@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)" /></div>
@@ -530,8 +530,17 @@
         <div class="col-12"><label class="form-label fs-7">@T["Consciousness (ACVPU)"]</label><div class="btn-group w-100" data-ob-acvpu>
             @foreach (var c in HospitalConsciousness.All) { <button type="button" class="btn btn-sm btn-light" data-acvpu="@c" title="@T["acvpu:" + c]">@c · @T["acvpu:" + c]</button> }
         </div></div>
+        @* SQL-144: a child under 16 is scored on Bedside PEWS, which reads three more things *@
+        <div class="col-12 d-none" data-pews-only><div class="row g-4 rounded border border-dashed border-gray-300 p-3 mx-0">
+            <div class="col-12 fs-8 fw-bold text-gray-700">@T["PEWS readings for a child"]</div>
+            <div class="col-4"><label class="form-label fs-7">@T["Capillary refill"]</label><select class="form-select form-select-solid" data-ob="capRefill"><option value="">—</option><option value="0">@T["Under 3 seconds"]</option><option value="1">@T["3 seconds or more"]</option></select></div>
+            <div class="col-4"><label class="form-label fs-7">@T["Work of breathing"]</label><select class="form-select form-select-solid" data-ob="respEffort"><option value="">—</option>@foreach (var r in HospitalRespEffort.All) {<option value="@r">@T["effort:" + r]</option>}</select></div>
+            <div class="col-4"><label class="form-label fs-7">@T["Oxygen given"]</label><select class="form-select form-select-solid" data-ob="oxygenFlow"><option value="">—</option>@foreach (var f in HospitalOxygenFlow.All) {<option value="@f">@T["o2flow:" + f]</option>}</select></div>
+        </div></div>
         <div class="col-12"><label class="form-label fs-7">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-ob="note" /></div>
-        <div class="col-12 text-muted fs-8">@T["NEWS2 is worked out when all seven readings are entered; a score that needs a response opens an urgent task for the ward."]</div>
+        <div class="col-12 text-muted fs-8" data-ews-note="NEWS2">@T["NEWS2 is worked out when all seven readings are entered; a score that needs a response opens an urgent task for the ward."]</div>
+        <div class="col-12 text-muted fs-8 d-none" data-ews-note="PEWS">@T["This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward."]</div>
+        <div class="col-12 text-muted fs-8 d-none" data-ews-note="MEOWS">@T["This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward."]</div>
     </div></div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-obs-save>@T["Save"]</button></div>
 </div></div></div>
@@ -922,6 +931,9 @@
                 askObs: @Json.Serialize(T["Record these observations for {0}?"].Value), askRisk: @Json.Serialize(T["Save this assessment for {0}?"].Value),
                 score: @Json.Serialize(T["NEWS2 {0} — {1}"].Value), incomplete: @Json.Serialize(T["Saved. NEWS2 needs all seven readings, so this set is not scored."].Value),
                 escalated: @Json.Serialize(T["An urgent task was opened on the ward board: tell the doctor now."].Value),
+                pews: @Json.Serialize(T["PEWS {0} — {1}"].Value), meows: @Json.Serialize(T["MEOWS: {0} red, {1} yellow — {2}"].Value),
+                mrisk: { Low: @Json.Serialize(T["meowsrisk:Low"].Value), High: @Json.Serialize(T["meowsrisk:High"].Value) },
+                incomplete2: { PEWS: @Json.Serialize(T["Saved. PEWS needs all seven of its readings, so this set is not scored."].Value), MEOWS: @Json.Serialize(T["Saved. MEOWS needs all seven of its readings, so this set is not read."].Value) },
                 titles: { Morse: @Json.Serialize(T["Falls risk (Morse)"].Value), Braden: @Json.Serialize(T["Pressure-injury risk (Braden)"].Value) },
                 risk: { Low: @Json.Serialize(T["news2risk:Low"].Value), LowSingle: @Json.Serialize(T["news2risk:LowSingle"].Value), Medium: @Json.Serialize(T["news2risk:Medium"].Value), High: @Json.Serialize(T["news2risk:High"].Value) } };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -953,8 +965,11 @@
                     oEl.querySelectorAll('[data-acvpu]').forEach(function (b) { var on = b.getAttribute('data-acvpu') === acvpu; b.classList.toggle('btn-primary', on); b.classList.toggle('btn-light', !on); });
                     return;
                 }
-                cur = { id: Number(t.getAttribute('data-obs-new') || t.getAttribute('data-risk-new') || t.getAttribute('data-obs-chart')), who: t.getAttribute('data-who'), kind: t.getAttribute('data-kind') };
+                cur = { id: Number(t.getAttribute('data-obs-new') || t.getAttribute('data-risk-new') || t.getAttribute('data-obs-chart')), who: t.getAttribute('data-who'), kind: t.getAttribute('data-kind'), scale: t.getAttribute('data-scale') || 'NEWS2' };
                 if (t.hasAttribute('data-obs-new')) {
+                    oEl.querySelector('[data-pews-only]').classList.toggle('d-none', cur.scale !== 'PEWS');
+                    oEl.querySelectorAll('[data-ews-note]').forEach(function (n) { n.classList.toggle('d-none', n.getAttribute('data-ews-note') !== cur.scale); });
+                    oEl.querySelectorAll('[data-ob-err]').forEach(function (x) { x.remove(); });
                     oEl.querySelector('[data-obs-who]').textContent = cur.who;
                     oEl.querySelectorAll('[data-ob]').forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
                     acvpu = ''; oEl.querySelectorAll('[data-acvpu]').forEach(function (b) { b.classList.remove('btn-primary'); b.classList.add('btn-light'); });
@@ -983,10 +998,17 @@
                 var body = { admissionId: cur.id, respRate: num(g('respRate').value), spO2: num(g('spO2').value), onOxygen: g('onOxygen').checked, spO2Scale2: g('spO2Scale2').checked,
                     systolicBp: num(g('systolicBp').value), diastolicBp: num(g('diastolicBp').value), heartRate: num(g('heartRate').value), tempC: num(g('tempC').value),
                     painScore: num(g('painScore').value), consciousness: acvpu || null, note: g('note').value.trim() || null };
+                if (cur.scale === 'PEWS') {
+                    body.capRefillSlow = g('capRefill').value === '' ? null : g('capRefill').value === '1';
+                    body.respEffort = g('respEffort').value || null; body.oxygenFlow = g('oxygenFlow').value || null;
+                    body.onOxygen = body.oxygenFlow === 'Low' || body.oxygenFlow === 'High';
+                }
                 cbConfirm(W.askObs.replace('{0}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(base, body).then(function (res) { btn.disabled = false; if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(oEl).hide();
-                        var text = res.news2 == null ? W.incomplete : W.score.replace('{0}', res.news2).replace('{1}', W.risk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '');
+                        var text = res.scale === 'MEOWS' && res.red != null ? W.meows.replace('{0}', res.red).replace('{1}', res.yellow).replace('{2}', W.mrisk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '')
+                            : res.news2 == null ? (W.incomplete2[res.scale] || W.incomplete)
+                            : (res.scale === 'PEWS' ? W.pews : W.score).replace('{0}', res.news2).replace('{1}', W.risk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '');
                         if (res.escalated && window.Swal) Swal.fire({ text: text, icon: 'error', confirmButtonText: 'OK', customClass: { confirmButton: 'btn btn-danger' }, buttonsStyling: false });
                         else toastr.success(text);
                         if (res.escalated) swapPage(); else redraw(); }); });

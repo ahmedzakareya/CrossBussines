@@ -12463,4 +12463,103 @@
   <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>Retirer {0} de la facture de {1} ?</value></data>
   <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>Encaisser {0} par {1} auprès de {2} ?</value></data>
   <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>Clôturer la facture {0} de {1} et la passer au grand livre ? Elle ne pourra plus être modifiée.</value></data>
+  <data name="Observations and risk — early warning score" xml:space="preserve">
+    <value>Observations et risques — score d'alerte précoce</value>
+  </data>
+  <data name="Early warning" xml:space="preserve">
+    <value>Alerte précoce</value>
+  </data>
+  <data name="ews:NEWS2" xml:space="preserve">
+    <value>NEWS2 (adultes)</value>
+  </data>
+  <data name="ews:PEWS" xml:space="preserve">
+    <value>PEWS (enfants)</value>
+  </data>
+  <data name="ews:MEOWS" xml:space="preserve">
+    <value>MEOWS (grossesse et post-partum)</value>
+  </data>
+  <data name="{0} red · {1} yellow" xml:space="preserve">
+    <value>{0} rouge · {1} jaune</value>
+  </data>
+  <data name="meowsrisk:High" xml:space="preserve">
+    <value>Alerte — revue urgente</value>
+  </data>
+  <data name="meowsrisk:Low" xml:space="preserve">
+    <value>Pas d'alerte</value>
+  </data>
+  <data name="PEWS readings for a child" xml:space="preserve">
+    <value>Mesures PEWS de l'enfant</value>
+  </data>
+  <data name="Capillary refill" xml:space="preserve">
+    <value>Temps de recoloration capillaire</value>
+  </data>
+  <data name="Under 3 seconds" xml:space="preserve">
+    <value>Moins de 3 secondes</value>
+  </data>
+  <data name="3 seconds or more" xml:space="preserve">
+    <value>3 secondes ou plus</value>
+  </data>
+  <data name="Work of breathing" xml:space="preserve">
+    <value>Travail respiratoire</value>
+  </data>
+  <data name="effort:Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="effort:Mild" xml:space="preserve">
+    <value>Légère augmentation</value>
+  </data>
+  <data name="effort:Moderate" xml:space="preserve">
+    <value>Augmentation modérée</value>
+  </data>
+  <data name="effort:Severe" xml:space="preserve">
+    <value>Augmentation sévère ou apnée</value>
+  </data>
+  <data name="Oxygen given" xml:space="preserve">
+    <value>Oxygène administré</value>
+  </data>
+  <data name="o2flow:None" xml:space="preserve">
+    <value>Air ambiant</value>
+  </data>
+  <data name="o2flow:Low" xml:space="preserve">
+    <value>Moins de 4 L/min ou moins de 50 %</value>
+  </data>
+  <data name="o2flow:High" xml:space="preserve">
+    <value>4 L/min ou 50 % et plus</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward." xml:space="preserve">
+    <value>Cet enfant a moins de 16 ans : la série est cotée en PEWS (selon l'âge), pas en NEWS2. Les sept mesures PEWS sont nécessaires ; 4 ou plus ouvre une tâche urgente pour le service.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward." xml:space="preserve">
+    <value>Cette patiente est enceinte ou à moins de 42 jours d'un accouchement : la série est lue sur la feuille obstétricale (MEOWS). Une valeur rouge ou deux jaunes ouvrent une tâche urgente pour le service.</value>
+  </data>
+  <data name="PEWS {0} — {1}" xml:space="preserve">
+    <value>PEWS {0} — {1}</value>
+  </data>
+  <data name="MEOWS: {0} red, {1} yellow — {2}" xml:space="preserve">
+    <value>MEOWS : {0} rouge, {1} jaune — {2}</value>
+  </data>
+  <data name="Saved. PEWS needs all seven of its readings, so this set is not scored." xml:space="preserve">
+    <value>Enregistré. Le PEWS demande ses sept mesures : cette série n'est pas cotée.</value>
+  </data>
+  <data name="Saved. MEOWS needs all seven of its readings, so this set is not read." xml:space="preserve">
+    <value>Enregistré. Le MEOWS demande ses sept mesures : cette série n'est pas lue.</value>
+  </data>
+  <data name="pewstask:Low" xml:space="preserve">
+    <value>PEWS {0}</value>
+  </data>
+  <data name="pewstask:Medium" xml:space="preserve">
+    <value>PEWS {0} — urgent : le médecin traitant revoit l'enfant maintenant ; mesures toutes les heures</value>
+  </data>
+  <data name="pewstask:High" xml:space="preserve">
+    <value>PEWS {0} — urgence : prévenez le médecin immédiatement et appelez l'équipe d'intervention rapide</value>
+  </data>
+  <data name="meowstask" xml:space="preserve">
+    <value>MEOWS : {0} rouge, {1} jaune — urgent : prévenez l'obstétricien maintenant ; mesures toutes les heures</value>
+  </data>
+  <data name="Choose the work of breathing" xml:space="preserve">
+    <value>Choisissez le travail respiratoire</value>
+  </data>
+  <data name="Choose the oxygen given" xml:space="preserve">
+    <value>Choisissez l'oxygène administré</value>
+  </data>
 </root>

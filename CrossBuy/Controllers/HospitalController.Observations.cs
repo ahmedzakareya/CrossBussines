@@ -43,7 +43,8 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			var (r, news2, risk, escalated) = await ObsSvc.RecordAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct);
-			return r.Ok ? Json(new { ok = true, id = r.Id, news2, risk, escalated }) : Result(r);
+			var (scale, red, yellow) = ObsSvc.LastScale;
+			return r.Ok ? Json(new { ok = true, id = r.Id, news2, risk, escalated, scale, red, yellow }) : Result(r);
 		}
 
 		[HttpPost("Observations/Assess"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]

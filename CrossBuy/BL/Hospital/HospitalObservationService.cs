@@ -24,6 +24,10 @@ namespace CrossBuy.BL.Hospital
 		public decimal? TempC { get; set; }
 		public int? PainScore { get; set; }
 		public string? Note { get; set; }
+		/// PEWS only (a child under 16): capillary refill of 3 seconds or more, the work of breathing, the oxygen given.
+		public bool? CapRefillSlow { get; set; }
+		public string? RespEffort { get; set; }
+		public string? OxygenFlow { get; set; }
 	}
 
 	public sealed class HospitalRiskInput
@@ -39,7 +43,7 @@ namespace CrossBuy.BL.Hospital
 		HospitalObservation? Last, DateTime? NextDueAt, bool ObsOverdue, HospitalRiskAssessment? Morse, bool MorseDue, HospitalRiskAssessment? Braden, bool BradenDue,
 		// MedRecReady false = the reconciliation module is not installed, so neither the green nor
 		// the red badge is a claim this board is entitled to make about this patient.
-		DateTime? PainReassessAt, bool MedRecSigned, bool MedRecOverdue, bool MedRecReady = true);
+		DateTime? PainReassessAt, bool MedRecSigned, bool MedRecOverdue, bool MedRecReady = true, string Scale = HospitalEwsScale.News2);
 
 	public sealed record HospitalObsChart(int AdmissionId, string Name, string NameEn, string Mrn, IReadOnlyList<HospitalObservation> Observations,
 		IReadOnlyList<HospitalRiskAssessment> Assessments, IReadOnlyDictionary<int, string> People);
@@ -88,6 +92,8 @@ namespace CrossBuy.BL.Hospital
 			if (i.TempC is < 30m or > 45m) return "Temperature must be 30 to 45 °C";
 			if (i.PainScore is < 0 or > 10) return "Pain is scored 0 to 10";
 			if (!string.IsNullOrEmpty(i.Consciousness) && !HospitalConsciousness.All.Contains(i.Consciousness)) return "Choose the level of consciousness";
+			if (!string.IsNullOrEmpty(i.RespEffort) && !HospitalRespEffort.All.Contains(i.RespEffort)) return "Choose the work of breathing";
+			if (!string.IsNullOrEmpty(i.OxygenFlow) && !HospitalOxygenFlow.All.Contains(i.OxygenFlow)) return "Choose the oxygen given";
 			return null;
 		}
 
@@ -106,6 +112,8 @@ namespace CrossBuy.BL.Hospital
 		public static DateTime? NextDueAt(HospitalObservation? last)
 		{
 			if (last == null) return null;                                     // nothing yet: overdue
+			if (last.Scale is HospitalEwsScale.Pews or HospitalEwsScale.Meows)   // SQL-144: a child's or an obstetric set
+				return last.News2Risk != null ? last.TakenAt.AddHours(HospitalEarlyWarningRules.HoursToNext(last.Scale, last.News2Risk)) : last.TakenAt;
 			if (last.News2 is int n && last.News2Risk != null)
 				return last.TakenAt.AddHours(HoursToNext(n, last.News2Risk));
 			return last.TakenAt;                                               // incomplete: due when it was taken
@@ -124,6 +132,11 @@ namespace CrossBuy.BL.Hospital
 			var p = (title ?? "").Split('|');
 			if (p.Length == 3 && p[0] == "NEWS2" && HospitalNews2Risk.All.Contains(p[1]) && int.TryParse(p[2], out var n))
 				return string.Format(localize("news2task:" + p[1]), n);
+			// SQL-144: a child's PEWS ("PEWS|High|8") and an obstetric MEOWS trigger ("MEOWS|High|1-2": reds, yellows)
+			if (p.Length == 3 && p[0] == "PEWS" && HospitalNews2Risk.All.Contains(p[1]) && int.TryParse(p[2], out var pw))
+				return string.Format(localize("pewstask:" + p[1]), pw);
+			if (p.Length == 3 && p[0] == "MEOWS" && p[2].Split('-') is { Length: 2 } ry && int.TryParse(ry[0], out var red) && int.TryParse(ry[1], out var yellow))
+				return string.Format(localize("meowstask"), red, yellow);
 			// H74: a task an order set put on the board carries both its languages ("OS|عربي|English")
 			if (p.Length == 3 && p[0] == "OS")
 			{
@@ -185,6 +198,9 @@ namespace CrossBuy.BL.Hospital
 			await _db.HospitalAdmissions.AsNoTracking().Where(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active)
 				.Select(a => (int?)a.PatientId).FirstOrDefaultAsync(ct);
 
+		/// The scale the last RecordAsync read the set on, and its MEOWS red and yellow counts (for the nurse's message).
+		public (string Scale, int? Red, int? Yellow) LastScale { get; private set; } = (HospitalEwsScale.News2, null, null);
+
 		/// Records a set of observations; when NEWS2 calls for a response, an urgent task goes on the ward board. The
 		/// result's id is the observation; the score and risk travel back for the nurse to see at once.
 		public async Task<(HospitalResult Result, int? News2, string? Risk, bool Escalated)> RecordAsync(BusinessContext ctx, HospitalObservationInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default, DateTime? takenAt = null)
@@ -193,8 +209,27 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalNews2Rules.Refusal(input) is string why) return (HospitalResult.Fail(why), null, null, false);
 			var stay = await ActivePatientAsync(ctx, input.AdmissionId, ct);
 			if (stay == null) return (HospitalResult.Fail("This admission is not active"), null, null, false);
-			var score = HospitalNews2Rules.Score(input);
-			string? risk = score is var (t, three) ? HospitalNews2Rules.Risk(t, three) : null;
+			// SQL-144: the scale fits the patient — MEOWS in pregnancy and 42 days after, PEWS under 16, NEWS2 otherwise
+			var birth = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == stay.Value && p.CompanyId == ctx.CompanyId).Select(p => p.BirthDate).FirstOrDefaultAsync(ct);
+			var today = HospitalNursingService.UtcToWard(nowUtc);
+			string scale = HospitalEarlyWarningRules.ScaleFor(birth, await HospitalEarlyWarningRules.ObstetricAsync(_db, ctx.CompanyId, stay.Value, nowUtc, ct), today);
+			int? total = null; string? risk = null; string title = "";
+			(int Red, int Yellow)? meows = null;
+			if (scale == HospitalEwsScale.Pews)
+			{
+				total = HospitalEarlyWarningRules.Pews(input, HospitalEarlyWarningRules.Band(birth!.Value, today));
+				if (total is int pt) { risk = HospitalEarlyWarningRules.PewsRisk(pt); title = $"PEWS|{risk}|{pt}"; }
+			}
+			else if (scale == HospitalEwsScale.Meows)
+			{
+				meows = HospitalEarlyWarningRules.Meows(input);
+				if (meows is var (mr, my)) { risk = HospitalEarlyWarningRules.MeowsRisk(mr, my); title = $"MEOWS|{risk}|{mr}-{my}"; }
+			}
+			else
+			{
+				var score = HospitalNews2Rules.Score(input);
+				if (score is var (t, three)) { total = t; risk = HospitalNews2Rules.Risk(t, three); title = EscalationTitle(t, risk); }
+			}
 			try
 			{
 				var row = new HospitalObservation
@@ -202,23 +237,27 @@ namespace CrossBuy.BL.Hospital
 					CompanyId = ctx.CompanyId, AdmissionId = input.AdmissionId, PatientId = stay.Value, TakenAt = takenAt ?? nowUtc,   // H201: a monitor's set keeps the time it was measured
 					RespRate = input.RespRate, SpO2 = input.SpO2, SpO2Scale2 = input.SpO2Scale2, OnOxygen = input.OnOxygen, SystolicBp = input.SystolicBp, DiastolicBp = input.DiastolicBp,
 					HeartRate = input.HeartRate, Consciousness = string.IsNullOrEmpty(input.Consciousness) ? null : input.Consciousness, TempC = input.TempC, PainScore = input.PainScore,
-					News2 = score?.Total, News2Risk = risk, Note = Clip(input.Note, 300), RecordedByEmployeeId = employeeId, RecordedAt = nowUtc,
+					News2 = total, News2Risk = risk, Note = Clip(input.Note, 300), RecordedByEmployeeId = employeeId, RecordedAt = nowUtc,
+					Scale = scale, CapRefillSlow = scale == HospitalEwsScale.Pews ? input.CapRefillSlow : null,
+					RespEffort = scale == HospitalEwsScale.Pews ? input.RespEffort : null, OxygenFlow = scale == HospitalEwsScale.Pews ? input.OxygenFlow : null,
+					MeowsRed = meows?.Red, MeowsYellow = meows?.Yellow,
 				};
 				_db.Add(row);
 				bool escalated = false;
-				if (risk != null && HospitalNews2Rules.Escalates(risk))
+				if (risk != null && HospitalEarlyWarningRules.Escalates(scale, risk))
 				{
 					// the board's task list is the nurse's own: an urgent line that stays until someone ticks it done
 					_db.Add(new HospitalNursingTask
 					{
 						CompanyId = ctx.CompanyId, AdmissionId = input.AdmissionId, PatientId = stay.Value,
-						Title = Clip(EscalationTitle(score!.Value.Total, risk), 200)!, DueAt = nowUtc, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
+						Title = Clip(title, 200)!, DueAt = nowUtc, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
 					});
 					escalated = true;
 				}
 				await _db.SaveChangesAsync(ct);
 				await HospitalSurveillanceService.EvaluateAsync(_db, ctx.CompanyId, input.AdmissionId, nowUtc, ct);   // H212: the reading checked for possible sepsis
-				return (HospitalResult.Success(row.ID), score?.Total, risk, escalated);
+				LastScale = (scale, meows?.Red, meows?.Yellow);
+				return (HospitalResult.Success(row.ID), total, risk, escalated);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (HospitalResult.Fail(NoTables), null, null, false); }
 		}
@@ -257,8 +296,11 @@ namespace CrossBuy.BL.Hospital
 							  join p in _db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
 							  where s.CompanyId == ctx.CompanyId && s.EndedAt == null && r.WardId == wardId && a.Status == HospitalAdmissionStatus.Active
 							  orderby b.Code
-							  select new { s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Bed = b.Code, a.AdmittedAt }).ToListAsync(ct);
+							  select new { s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Bed = b.Code, a.AdmittedAt, p.BirthDate }).ToListAsync(ct);
 			var ids = here.Select(h => h.AdmissionId).ToList();
+			// SQL-144: each patient's early warning scale (the record form asks a child's three extra PEWS readings)
+			var obstetric = await HospitalEarlyWarningRules.ObstetricSetAsync(_db, ctx.CompanyId, here.Select(h => h.ID).ToList(), nowUtc, ct);
+			var wardToday = HospitalNursingService.UtcToWard(nowUtc);
 			// H72: whose home medicines are reconciled (the panel flags the rest, red after a day)
 			var (reconciled, medRecReady) = await HospitalMedReconService.AdmissionSignedAsync(_db, ctx.CompanyId, ids, ct);
 			List<HospitalObservation> obs; List<HospitalRiskAssessment> risks;
@@ -283,7 +325,7 @@ namespace CrossBuy.BL.Hospital
 					morse, HospitalRiskRules.Due(morse, nowUtc), braden, HospitalRiskRules.Due(braden, nowUtc), pain,
 					HospitalMedReconRules.Badge(medRecReady, reconciled.Contains(h.AdmissionId), h.AdmittedAt, nowUtc).Signed,
 					HospitalMedReconRules.Badge(medRecReady, reconciled.Contains(h.AdmissionId), h.AdmittedAt, nowUtc).Overdue,
-					medRecReady);
+					medRecReady, HospitalEarlyWarningRules.ScaleFor(h.BirthDate, obstetric.Contains(h.ID), wardToday));
 			}).ToList();
 			return (list, true);
 		}
