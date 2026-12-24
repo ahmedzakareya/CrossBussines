@@ -266,19 +266,8 @@ namespace CrossBuy.BL.Hospital
 
 		/// H270: the list the form opens with — the active rows, plus any line of the text the rows do not hold (written
 		/// before H270, by the kiosk or by a merge), read into the list as far as the catalogue knows it.
-		public async Task<List<HospitalAllergyItem>> AllergyItemsAsync(BusinessContext ctx, HospitalPatient? p, CancellationToken ct = default)
-		{
-			if (p == null) return new();
-			var rows = await _db.Set<HospitalPatientAllergy>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == p.ID && a.RemovedAt == null)
-				.OrderBy(a => a.ID).ToListAsync(ct);
-			var items = rows.Select(a => new HospitalAllergyItem { Code = a.AllergenCode, Text = a.Text, Reaction = a.Reaction, Severity = a.Severity })
-				.GroupBy(HospitalAllergenCatalog.Key).Select(g => g.First()).ToList();
-			var printed = items.Select(HospitalAllergenCatalog.Line).ToHashSet();
-			foreach (var extra in HospitalAllergenCatalog.FromText(p.Allergies))
-				if (!printed.Contains(HospitalAllergenCatalog.Line(extra)) && !items.Any(i => HospitalAllergenCatalog.Key(i) == HospitalAllergenCatalog.Key(extra))) items.Add(extra);
-			if (items.Count > 1) items.RemoveAll(i => i.Code == HospitalAllergenCatalog.NoKnownAllergy);   // an allergy written since outranks "none"
-			return items;
-		}
+		public Task<List<HospitalAllergyItem>> AllergyItemsAsync(BusinessContext ctx, HospitalPatient? p, CancellationToken ct = default) =>
+			HospitalAllergenCatalog.ItemsAsync(_db, ctx.CompanyId, p, ct);   // 10a: one list for the file's form and the chart summary
 
 		/// H3: attaches a stored photo to the file. The caller stores the bytes first (HospitalPatientPhotoService, on the
 		/// document platform);

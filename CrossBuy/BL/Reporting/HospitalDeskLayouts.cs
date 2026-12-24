@@ -286,6 +286,52 @@ namespace CrossBuy.BL.Reporting
 			return layout;
 		}
 
+		/// 10a — the CHART SUMMARY on A4: a page head on every page (the facility, the title, the patient with the file no.,
+		/// age, sex and blood group, and when it was printed); one band per section with its title; one row per line — the
+		/// item, its code, its value, the record's own flag in red, and its date. A section with nothing carries a row
+		/// that says so.
+		/// The summary's A4: the letter's margins, with page numbers — a long file runs to a second page.
+		public static readonly ReportPageSetup SummaryPage = new() { PageSize = ReportPageSize.A4, MarginTopMm = 12, MarginBottomMm = 12, MarginLeftMm = 15, MarginRightMm = 15, ShowHeader = false, ShowFooter = false, ShowPageNumbers = true };
+
+		public static ReportVisualLayout ChartSummary()
+		{
+			const double W = 180;
+			var head = new List<ReportElement>(); double y = 0;
+			head.Add(Field("CompanyName", 0, y, 120, Need(12), S(12, true)));
+			head.Add(Text("ملخص الملف الطبي", "Chart summary", 120, y, W - 120, Need(12), S(12, true, Brand, ReportTextAlign.End))); y += Need(12);
+			head.Add(Field("PatientName", 0, y, 80, Need(10), S(10, true)));
+			head.Add(Field("PatientMrn", 80, y, 30, Need(10), S(9, true, Muted)));
+			head.Add(Field("PatientAge", 110, y, 22, Need(10), S(9)));
+			head.Add(Field("PatientSex", 132, y, 18, Need(10), S(9)));
+			head.Add(Field("BloodGroup", 150, y, W - 150, Need(10), S(10, true, Alert, ReportTextAlign.End))); y += Need(10);
+			head.Add(Text("طُبع في", "Printed", 0, y, 20, Need(8), S(8, color: Muted)));
+			head.Add(Field("DocumentDate", 20, y, 60, Need(8), S(8, color: Muted, date: "yyyy-MM-dd HH:mm"))); y += Need(8);
+			head.Add(Line(0, y + 0.5, W));
+			var pageHead = new ReportBand { Kind = ReportBandKind.PageHeader, HeightMm = y + 1.5 };
+			pageHead.Elements.AddRange(head);
+
+			double hs = Need(10);
+			var group = new ReportBand { Kind = ReportBandKind.GroupHeader, GroupFieldKey = "Section", HeightMm = hs + 2 };
+			group.Elements.Add(Box(0, 1, W, hs, Rule, "#F1F4F9"));
+			group.Elements.Add(Field("SectionTitle", 1, 1, W - 2, hs, S(10, true, Brand)));
+
+			double hd = Need(8.5);
+			var detail = new ReportBand { Kind = ReportBandKind.Detail, HeightMm = hd + 0.6 };
+			detail.Elements.AddRange(new[]
+			{
+				Field("Item", 1, 0, 61, hd, S(8.5, true)),
+				Field("Code", 62, 0, 26, hd, S(8, color: Muted)),
+				Field("Value", 88, 0, 54, hd, S(8.5)),
+				Field("FlagText", 142, 0, 18, hd, S(8, true, Alert)),
+				Field("When", 160, 0, W - 160, hd, S(8, color: Muted, date: "yyyy-MM-dd")),
+				Line(0, hd + 0.3, W),
+			});
+
+			var layout = new ReportVisualLayout { Page = SummaryPage, GridMm = 1, SnapToGrid = false };
+			layout.Bands.Add(pageHead); layout.Bands.Add(group); layout.Bands.Add(detail);
+			return layout;
+		}
+
 		/// H204 — the REFERRAL LETTER, ONE A4 page: the facility's letterhead; the letter's number, date, urgency and the
 		/// time the answer is due (two columns); to whom it goes; the patient with the allergies in red; the question, the
 		/// clinical summary and the visit's diagnoses (long texts start at the top of their box); the referring doctor
@@ -709,6 +755,7 @@ namespace CrossBuy.BL.Reporting
 			HospitalDocumentDatasetCodes.CreditNote => CreditNote(),   // H149
 			HospitalDocumentDatasetCodes.CompoundLabel => CompoundLabel(),   // H153
 			HospitalDocumentDatasetCodes.ReferralLetter => ReferralLetter(),   // H204
+			HospitalDocumentDatasetCodes.ChartSummary => ChartSummary(),       // 10a
 			HospitalDocumentDatasetCodes.SpecimenLabel => SpecimenLabel(),   // H206
 			HospitalDocumentDatasetCodes.SickLeave => SickLeave(),   // H208
 			HospitalDocumentDatasetCodes.DiseaseReport => DiseaseReport(),   // H209

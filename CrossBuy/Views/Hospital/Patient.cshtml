@@ -66,6 +66,8 @@
             @if (ViewBag.PrintBillId is int pBill) { @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalBill, ButtonLabel = T["Bill"].Value, DocumentId = pBill.ToString(), DocumentTitle = T["Bill"].Value }) }
             @if (ViewBag.PrintEncounterId is int pVisit) { @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalConsult, ButtonLabel = T["Prescription"].Value, DocumentId = pVisit.ToString(), DocumentTitle = T["Prescription"].Value }) }
             @if (ViewBag.PrintPlanId is int pPlan) { @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalDentalPlan, ButtonLabel = T["Dental claim"].Value, DocumentId = pPlan.ToString(), DocumentTitle = T["Treatment plan"].Value }) }
+            @* 10a — the chart summary: one page of this file, for the care team *@
+            @if (canClinical) {<a href="@Url.Action("ChartSummary", new { id = Model.ID })" class="btn btn-sm btn-light" data-chart-summary-link><i class="ki-outline ki-document fs-4"></i>@T["Chart summary"]</a>}
             @if (canAdmit && current == null && Model.DeceasedAt == null)
             {
                 <button type="button" class="btn btn-sm btn-primary" data-admit-me><i class="ki-outline ki-entrance-left fs-4"></i>@T["Accommodate a patient"]</button>

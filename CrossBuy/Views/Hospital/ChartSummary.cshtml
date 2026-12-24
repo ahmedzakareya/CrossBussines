@@ -1,0 +1,95 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.BL.Reporting
+@using CrossBuy.Models.Context.Hospital
+@model HospitalChartSummary
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    10a — the chart summary: one page of the file, read from the record as it stands. The page and the Report Studio paper
+    (Hospital.ChartSummary) both read HospitalChartSummaryService and word each line through HospitalChartSummaryText, so
+    what the screen says and what prints are the same words. Codes and values keep their own direction; the record's own
+    flags (a lab flag, a stored early-warning risk, a critical report) are in red; an empty section says so.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    var p = Model.Patient;
+    var name = DisplayName.Of(p.Name, p.NameEn);
+    ViewData["Title"] = T["Chart summary"].Value + " — " + name;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.HospitalPage.PageKey;
+    bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string When(DateTime? d) => d is DateTime x ? (x.TimeOfDay == TimeSpan.Zero ? x.ToString("yyyy-MM-dd", inv) : x.ToString("yyyy-MM-dd HH:mm", inv)) : "";
+    string Icon(string s) => s switch
+    {
+        HospitalChartSection.Problems => "ki-clipboard", HospitalChartSection.Allergies => "ki-shield-cross", HospitalChartSection.Medications => "ki-capsule",
+        HospitalChartSection.Vitals => "ki-heart-circle", HospitalChartSection.Lab => "ki-flask", HospitalChartSection.Radiology => "ki-scan-barcode",
+        HospitalChartSection.OpenOrders => "ki-time", HospitalChartSection.Appointments => "ki-calendar", HospitalChartSection.Stay => "ki-home-2", _ => "ki-pulse",
+    };
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Chart summary"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Patient", new { id = p.ID })" class="text-muted text-hover-primary">@name</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Chart summary"]</li>
+            </ul>
+        </div>
+        <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
+            @* the paper is a Report Studio layout of this summary — see _ReportPrintMenu *@
+            @await Html.PartialAsync("_ReportPrintMenu", new ReportPrintMenuModel { ScreenKey = ReportScreenKeys.HospitalChartSummary, DocumentId = p.ID.ToString(), DocumentTitle = name })
+            <a href="@Url.Action("Patient", new { id = p.ID })" class="btn btn-sm btn-light"><i class="ki-outline ki-profile-circle fs-4"></i>@T["Open the file"]</a>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card mb-6"><div class="card-body py-5 d-flex flex-wrap align-items-center gap-5">
+            @HospitalUi.Avatar(p.PhotoPath, name, 50)
+            <div class="d-flex flex-column">
+                <a href="@Url.Action("Patient", new { id = p.ID })" class="fs-3 text-gray-900 text-hover-primary fw-bold">@name</a>
+                <div class="text-muted fw-semibold fs-7"><bdi class="hp-num" dir="ltr">@p.Mrn</bdi>
+                    @if (p.BirthDate is DateTime b) {<text> · </text><span>@T["{0} years", (int)((DateTime.Today - b.Date).TotalDays / 365.25)]</span>}</div>
+            </div>
+            @if (!string.IsNullOrEmpty(p.BloodGroup)) {<div class="d-flex flex-column ms-auto text-end"><span class="text-muted fs-8 fw-semibold">@T["Blood group"]</span><bdi class="fs-3 fw-bold text-danger" dir="ltr">@p.BloodGroup</bdi></div>}
+            <div class="d-flex flex-column text-end @(string.IsNullOrEmpty(p.BloodGroup) ? "ms-auto" : "")"><span class="text-muted fs-8 fw-semibold">@T["As of"]</span><bdi class="fs-7 fw-bold text-gray-700 hp-num" dir="ltr">@Model.BuiltAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", inv)</bdi></div>
+        </div></div>
+
+        <div class="row g-6" data-chart-summary>
+            @foreach (var sec in HospitalChartSection.All)
+            {
+                var lines = Model.Of(sec).ToList();
+                bool wide = sec is HospitalChartSection.Lab or HospitalChartSection.Radiology or HospitalChartSection.Medications;
+                <div class="@(wide ? "col-12" : "col-xl-6")" data-section="@sec">
+                    <div class="card h-100">
+                        <div class="card-header min-h-50px"><h3 class="card-title fs-5 fw-bold text-gray-800"><i class="ki-outline @Icon(sec) fs-3 text-primary me-2"></i>@HospitalChartSummaryText.Section(sec, ar)</h3></div>
+                        <div class="card-body py-3">
+                            @if (lines.Count == 0)
+                            {
+                                <div class="text-muted fs-7 py-3" data-empty>@HospitalChartSummaryText.Empty(sec, ar)</div>
+                            }
+                            else
+                            {
+                                <table class="table table-row-dashed align-middle gs-0 gy-2 mb-0"><tbody>
+                                    @foreach (var l in lines)
+                                    {
+                                        var (item, value, flag, abnormal) = HospitalChartSummaryText.Line(l, ar);
+                                        <tr @(abnormal ? "data-abnormal" : "")>
+                                            <td class="fw-bold text-gray-800 fs-7">@item</td>
+                                            <td class="text-muted fs-8 text-nowrap">@if (l.Code != null) {<bdi class="hp-num" dir="ltr">@l.Code</bdi>}</td>
+                                            <td class="fs-7 @(abnormal ? "text-danger fw-bold" : "text-gray-700")" dir="auto">@value</td>
+                                            <td class="text-nowrap">@if (flag != null) {<span class="badge @(abnormal ? "badge-light-danger" : "badge-light") fs-8 fw-bold">@flag</span>}</td>
+                                            <td class="text-muted fs-8 text-nowrap text-end"><bdi class="hp-num" dir="ltr">@When(l.When)@(l.Until is DateTime u ? " → " + When(u) : "")</bdi></td>
+                                        </tr>
+                                    }
+                                </tbody></table>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div></div>
+</div>

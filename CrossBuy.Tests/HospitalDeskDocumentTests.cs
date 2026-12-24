@@ -80,6 +80,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.CreditNote)]   // H149
 		[InlineData(HospitalDocumentDatasetCodes.CompoundLabel)]   // H153
 		[InlineData(HospitalDocumentDatasetCodes.ReferralLetter)]   // H204
+		[InlineData(HospitalDocumentDatasetCodes.ChartSummary)]   // 10a
 		[InlineData(HospitalDocumentDatasetCodes.SpecimenLabel)]   // H206
 		[InlineData(HospitalDocumentDatasetCodes.SickLeave)]   // H208
 		[InlineData(HospitalDocumentDatasetCodes.DiseaseReport)]   // H209
@@ -111,6 +112,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.CreditNote)]   // H149
 		[InlineData(HospitalDocumentDatasetCodes.CompoundLabel)]   // H153
 		[InlineData(HospitalDocumentDatasetCodes.ReferralLetter)]   // H204
+		[InlineData(HospitalDocumentDatasetCodes.ChartSummary)]   // 10a
 		[InlineData(HospitalDocumentDatasetCodes.SpecimenLabel)]   // H206
 		[InlineData(HospitalDocumentDatasetCodes.SickLeave)]   // H208
 		[InlineData(HospitalDocumentDatasetCodes.DiseaseReport)]   // H209

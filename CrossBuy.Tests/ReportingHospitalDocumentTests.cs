@@ -81,6 +81,7 @@ namespace CrossBuy.Tests
             HospitalDocumentDatasetCodes.CreditNote,         // H149
             HospitalDocumentDatasetCodes.CompoundLabel,      // H153
             HospitalDocumentDatasetCodes.ReferralLetter,     // H204
+            HospitalDocumentDatasetCodes.ChartSummary,       // 10a
             HospitalDocumentDatasetCodes.SpecimenLabel,      // H206
             HospitalDocumentDatasetCodes.DiseaseReport,      // H209
             HospitalDocumentDatasetCodes.WardDowntime,       // H211

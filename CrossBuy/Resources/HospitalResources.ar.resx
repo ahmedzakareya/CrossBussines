@@ -12834,4 +12834,6 @@
   </data>
   <data name="Add the implant on tooth {0} of {1} to the register?" xml:space="preserve"><value>هل تضيف زرعة السن {0} لـ{1} إلى السجل؟</value></data>
   <data name="Return the implant {0} to {1}?" xml:space="preserve"><value>هل تعيد الزرعة {0} إلى {1}؟</value></data>
+  <data name="Chart summary" xml:space="preserve"><value>ملخص الملف</value></data>
+  <data name="As of" xml:space="preserve"><value>حتى</value></data>
 </root>

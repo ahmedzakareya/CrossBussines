@@ -265,6 +265,7 @@ namespace CrossBuy.BL.Reporting
             services.AddScoped<IReportDataSource, HospitalRxLabelSource>();            // H147
             services.AddScoped<IReportDataSource, HospitalCreditNoteDocumentSource>(); // H149
             services.AddScoped<IReportDataSource, HospitalReferralLetterSource>(); // H204
+            services.AddScoped<IReportDataSource, HospitalChartSummarySource>();   // 10a
             services.AddScoped<IReportDataSource, HospitalSpecimenLabelSource>(); // H206
             services.AddScoped<IReportDataSource, HospitalDiseaseReportSource>(); // H209
             services.AddScoped<IReportDataSource, HospitalWardDowntimeSource>(); // H211

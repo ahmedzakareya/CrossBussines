@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using CrossBuy.Models.Context.Hospital;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -122,6 +124,23 @@ namespace CrossBuy.BL.Hospital
 			if (lines.Count == 0) return null;
 			var text = string.Join("\n", lines);
 			return text.Length <= 1000 ? text : text[..1000];
+		}
+
+		/// H270 / 10a: a patient's allergy list — the active rows, plus any line of the old free text the rows do not hold
+		/// (written before H270, by the kiosk or by a merge), read into the list as far as the catalogue knows it. The file's
+		/// form and the chart summary both read it here.
+		public static async Task<List<HospitalAllergyItem>> ItemsAsync(CrossBuy.Models.Context.CrossDbContext db, int companyId, CrossBuy.Models.Context.Hospital.HospitalPatient? p, CancellationToken ct = default)
+		{
+			if (p == null) return new();
+			var rows = await db.Set<HospitalPatientAllergy>().AsNoTracking().Where(a => a.CompanyId == companyId && a.PatientId == p.ID && a.RemovedAt == null)
+				.OrderBy(a => a.ID).ToListAsync(ct);
+			var items = rows.Select(a => new HospitalAllergyItem { Code = a.AllergenCode, Text = a.Text, Reaction = a.Reaction, Severity = a.Severity })
+				.GroupBy(HospitalAllergenCatalog.Key).Select(g => g.First()).ToList();
+			var printed = items.Select(HospitalAllergenCatalog.Line).ToHashSet();
+			foreach (var extra in HospitalAllergenCatalog.FromText(p.Allergies))
+				if (!printed.Contains(HospitalAllergenCatalog.Line(extra)) && !items.Any(i => HospitalAllergenCatalog.Key(i) == HospitalAllergenCatalog.Key(extra))) items.Add(extra);
+			if (items.Count > 1) items.RemoveAll(i => i.Code == HospitalAllergenCatalog.NoKnownAllergy);   // an allergy written since outranks "none"
+			return items;
 		}
 
 		public static string Line(HospitalAllergyItem i)

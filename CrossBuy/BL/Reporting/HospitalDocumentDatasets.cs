@@ -47,6 +47,8 @@ namespace CrossBuy.BL.Reporting
         public const string CompoundLabel = "Hospital.CompoundLabel";
         /// H204: a referral's letter (to another department or another facility), as ONE row.
         public const string ReferralLetter = "Hospital.ReferralLetter";
+        /// 10a: a patient's chart summary — one row per line, grouped by section.
+        public const string ChartSummary = "Hospital.ChartSummary";
         /// H206: a specimen tube's label — the accession number as text and as the QR the bedside scan reads, as ONE row.
         public const string SpecimenLabel = "Hospital.SpecimenLabel";
         /// H209: a notifiable disease case — the form the Ministry of Health is told with, as ONE row.
@@ -128,6 +130,7 @@ namespace CrossBuy.BL.Reporting
             HospitalDocumentDatasetCodes.GlassesRx, HospitalDocumentDatasetCodes.EyeLetter, HospitalDocumentDatasetCodes.AllergyPlan,
             HospitalDocumentDatasetCodes.CanvasDrawing, HospitalDocumentDatasetCodes.RxLabel, HospitalDocumentDatasetCodes.CompoundLabel,
             HospitalDocumentDatasetCodes.ReferralLetter,   // H204
+            HospitalDocumentDatasetCodes.ChartSummary,     // 10a
             HospitalDocumentDatasetCodes.SpecimenLabel,    // H206
             HospitalDocumentDatasetCodes.DiseaseReport,    // H209
             HospitalDocumentDatasetCodes.WardDowntime,     // H211
@@ -575,6 +578,32 @@ namespace CrossBuy.BL.Reporting
             },
             Params("ReferralId", "رقم التحويل الداخلي", "Referral id")), "DocumentNo", "DocumentDate", "PatientName", "PatientMrn", "DoctorName");
 
+        /// 10a: the chart summary — the patient's active problems, allergies, medications, last observations with the
+        /// early-warning score, recent lab results flagged as the lab flagged them, signed imaging reports, open orders,
+        /// coming appointments, the stay and the operation. One row per line; the layout groups the rows by section.
+        public static ReportDatasetDefinition ChartSummary() => Show(Doc(HospitalDocumentDatasetCodes.ChartSummary,
+            "ملخص الملف الطبي", "Chart summary",
+            "ملخص صفحة واحدة لملف المريض: المشكلات النشطة والحساسية والأدوية وآخر العلامات الحيوية مع درجة الإنذار المبكر وآخر التحاليل بعلاماتها وتقارير الأشعة الموقّعة والطلبات المفتوحة والمواعيد القادمة والإقامة والعملية.",
+            "A one-page summary of the patient's file: active problems, allergies, medications, the last vital signs with the early-warning score, recent results with their flags, signed imaging reports, open orders, coming appointments, the stay and the operation.",
+            new[]
+            {
+                F("LineNo", "م", "#", ReportFieldType.Integer, 10, false, ReportAlign.Center),
+                F("Section", "القسم", "Section code", width: 20),
+                F("SectionTitle", "القسم", "Section", width: 40, visible: true),
+                F("Item", "البند", "Item", width: 70, visible: true),
+                F("Code", "الرمز", "Code", width: 26, visible: true),
+                F("Value", "القيمة", "Value", width: 70, visible: true),
+                F("FlagText", "العلامة", "Flag", width: 22, visible: true),
+                F("Abnormal", "غير طبيعي", "Abnormal", width: 12),
+                F("When", "التاريخ", "When", ReportFieldType.DateTime, visible: true),
+                F("Until", "حتى", "Until", ReportFieldType.DateTime),
+            },
+            new[]
+            {
+                F("BloodGroup", "الفصيلة", "Blood group", width: 14),
+            },
+            Params("PatientId", "رقم المريض الداخلي", "Patient id")), "DocumentDate", "PatientName", "PatientMrn");
+
         /// H206: the specimen tube's label — the accession number (its QR is what the bedside scan reads), the patient, the
         /// test, the specimen and its section, the priority, and when it was ordered and collected.
         public static ReportDatasetDefinition SpecimenLabel() => Show(Doc(HospitalDocumentDatasetCodes.SpecimenLabel,
@@ -798,6 +827,7 @@ namespace CrossBuy.BL.Reporting
             yield return RxLabel();          // H147
             yield return CreditNote();       // H149
             yield return ReferralLetter();   // H204
+            yield return ChartSummary();     // 10a
             yield return SpecimenLabel();    // H206
             yield return DiseaseReport();    // H209
             yield return WardDowntime();     // H211

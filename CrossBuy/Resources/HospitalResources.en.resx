@@ -12685,4 +12685,6 @@
   </data>
   <data name="Add the implant on tooth {0} of {1} to the register?" xml:space="preserve"><value>Add the implant on tooth {0} of {1} to the register?</value></data>
   <data name="Return the implant {0} to {1}?" xml:space="preserve"><value>Return the implant {0} to {1}?</value></data>
+  <data name="Chart summary" xml:space="preserve"><value>Chart summary</value></data>
+  <data name="As of" xml:space="preserve"><value>As of</value></data>
 </root>

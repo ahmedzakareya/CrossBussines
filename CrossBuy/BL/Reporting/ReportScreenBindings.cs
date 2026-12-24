@@ -86,6 +86,7 @@ namespace CrossBuy.BL.Reporting
         public const string HospitalPharmacyLabels = "Hospital.PharmacyLabels"; // H147: the dispensing labels
         public const string HospitalCreditNote = "Hospital.CreditNote";         // H149: a credit note on a closed bill
         public const string HospitalReferral = "Hospital.Referral";             // H204: a referral's letter
+        public const string HospitalChartSummary = "Hospital.ChartSummary";     // 10a: the patient's chart summary
         public const string HospitalLabOrder = "Hospital.LabOrder";             // H206: a specimen tube's label
         public const string HospitalDiseaseReport = "Hospital.DiseaseReport";   // H209: a notifiable disease case form
         public const string HospitalWardDowntime = "Hospital.WardDowntime";     // H211: a ward's downtime summary
@@ -220,6 +221,7 @@ namespace CrossBuy.BL.Reporting
             new() { ScreenKey = ReportScreenKeys.HospitalPharmacyLabels, ReportCode = HospitalDocumentDatasetCodes.RxLabel, IdParameter = "DispenseId", SortOrder = 10 },   // H147
             new() { ScreenKey = ReportScreenKeys.HospitalCreditNote, ReportCode = HospitalDocumentDatasetCodes.CreditNote, IdParameter = "CreditNoteId", SortOrder = 10 },   // H149
             new() { ScreenKey = ReportScreenKeys.HospitalReferral, ReportCode = HospitalDocumentDatasetCodes.ReferralLetter, IdParameter = "ReferralId", SortOrder = 10 },   // H204
+            new() { ScreenKey = ReportScreenKeys.HospitalChartSummary, ReportCode = HospitalDocumentDatasetCodes.ChartSummary, IdParameter = "PatientId", SortOrder = 10 },   // 10a
             new() { ScreenKey = ReportScreenKeys.HospitalLabOrder, ReportCode = HospitalDocumentDatasetCodes.SpecimenLabel, IdParameter = "LabOrderId", SortOrder = 10 },   // H206
             new() { ScreenKey = ReportScreenKeys.HospitalDiseaseReport, ReportCode = HospitalDocumentDatasetCodes.DiseaseReport, IdParameter = "DiseaseReportId", SortOrder = 10 },   // H209
             new() { ScreenKey = ReportScreenKeys.HospitalWardDowntime, ReportCode = HospitalDocumentDatasetCodes.WardDowntime, IdParameter = "WardId", SortOrder = 10 },   // H211
