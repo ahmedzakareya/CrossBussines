@@ -12832,4 +12832,22 @@
   <data name="mar:Ended" xml:space="preserve">
     <value>Infusion ended</value>
   </data>
+  <data name="ivunit:mL" xml:space="preserve">
+    <value>mL</value>
+  </data>
+  <data name="ivunit:mL/h" xml:space="preserve">
+    <value>mL/h</value>
+  </data>
+  <data name="ivunit:mcg/kg/min" xml:space="preserve">
+    <value>mcg/kg/min</value>
+  </data>
+  <data name="ivunit:mg/h" xml:space="preserve">
+    <value>mg/h</value>
+  </data>
+  <data name="ivunit:units/h" xml:space="preserve">
+    <value>units/h</value>
+  </data>
+  <data name="infdur:{0}" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
 </root>

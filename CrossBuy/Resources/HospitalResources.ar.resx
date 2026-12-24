@@ -13007,4 +13007,22 @@
   <data name="mar:Ended" xml:space="preserve">
     <value>انتهى التسريب</value>
   </data>
+  <data name="ivunit:mL" xml:space="preserve">
+    <value>مل</value>
+  </data>
+  <data name="ivunit:mL/h" xml:space="preserve">
+    <value>مل/ساعة</value>
+  </data>
+  <data name="ivunit:mcg/kg/min" xml:space="preserve">
+    <value>مكغ/كغ/دقيقة</value>
+  </data>
+  <data name="ivunit:mg/h" xml:space="preserve">
+    <value>ملغ/ساعة</value>
+  </data>
+  <data name="ivunit:units/h" xml:space="preserve">
+    <value>وحدة/ساعة</value>
+  </data>
+  <data name="infdur:{0}" xml:space="preserve">
+    <value>المدة بالدقائق: {0}</value>
+  </data>
 </root>
