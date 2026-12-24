@@ -238,14 +238,23 @@ namespace CrossBuy.BL.Reporting
 
             bool headCharged = false;
 
-            foreach (var unit in units)
+            for (int ui = 0; ui < units.Count; ui++)
             {
+                var unit = units[ui];
                 var h = UnitHeight(unit.Kind);
 
                 // The header row is charged once per page, the first time a detail row lands on it.
                 if (detailIsTable && unit.Kind == "d" && !headCharged) { h += tableHeadH; headCharged = true; }
 
-                if (used + h > contentH - repeatH && current.Count > 0)
+                // A GROUP'S HEADING KEEPS WITH ITS FIRST ROW. Charged alone, a heading that just fitted closed a
+                // page and its rows began the next one — a section title printed at the foot of a page with
+                // nothing under it (the chart summary's "Operation"). So a heading asks for room for itself AND
+                // the row after it; it is the heading that moves. On an empty page it stays whatever it costs.
+                var fit = h;
+                if (unit.Kind == "gh" && ui + 1 < units.Count && units[ui + 1].Kind == "d")
+                    fit += detailH + (detailIsTable && !headCharged ? tableHeadH : 0);
+
+                if (used + fit > contentH - repeatH && current.Count > 0)
                 {
                     pages.Add(current.Select(x => (x.Item1, x.Item2, x.Item3, x.Item4)).ToList());
                     current = new List<(string, ReportRow?, string?, List<ReportRow>?)>();

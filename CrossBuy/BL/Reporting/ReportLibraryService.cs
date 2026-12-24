@@ -102,6 +102,10 @@ namespace CrossBuy.BL.Reporting
         // see the implementation for why the rule exists and what it makes editable.
         Task<int> SyncPlatformTemplatesAsync(CancellationToken cancellationToken = default);
 
+        // Publishes a corrected shipped design as a new version of a platform template only the product has
+        // written; keeps every old version; never touches a company's own. One entry per refreshed template.
+        Task<IReadOnlyList<ReportTemplateRefresh>> RefreshPlatformTemplatesAsync(CancellationToken cancellationToken = default);
+
         // Writes the resolved document face into any LIVE template whose stored layout does not name one, so
         // no report falls back to a font constant in code. Never overwrites a stated face; idempotent.
         Task<int> BackfillTemplateTypographyAsync(CancellationToken cancellationToken = default);
@@ -150,6 +154,9 @@ namespace CrossBuy.BL.Reporting
         Task<bool> RevokeShareAsync(int shareId, BusinessContext context,
             CancellationToken cancellationToken = default);
     }
+
+    /// One platform template given its corrected shipped design: the report, and the version it moved from and to.
+    public sealed record ReportTemplateRefresh(int TemplateId, string ReportCode, int FromVersion, int ToVersion);
 
     public class ReportLibraryService : IReportLibraryService
     {
@@ -360,42 +367,7 @@ namespace CrossBuy.BL.Reporting
 
             foreach (var definition in missing)
             {
-                // THE TEMPLATE CARRIES THE TYPEFACE, which is the whole point of seeding one. A stored null
-                // would mean "whatever the code says", leaving the document's font a constant no author can
-                // see -- so the row names a real face that Studio's picker shows and can change.
-                var page = (definition.ShippedVisual?.Page ?? ReportPageSetup.Default).WithTypography(ReportTypography.DefaultDocumentFace, null);
-                var shipped = definition.ShippedVisual;
-                if (shipped != null) shipped.Page = page;
-                // a shipped design must FETCH what it draws: its bound fields join the visible columns
-                var drawn = shipped == null ? new List<string>() : shipped.Bands.SelectMany(b => b.Elements)
-                    .Select(x => x.FieldKey).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k!).ToList();
-
-                var layout = new ReportLayout
-                {
-                    VisibleColumns = definition.Columns
-                        .Where(c => c.VisibleByDefault && !c.Internal)
-                        .Select(c => c.Key).Union(drawn).ToList(),
-                    Sorts = definition.DefaultSorts,
-                    ShowGrandTotals = true,
-
-                    // The page setup and the visual design come from ONE object, so the table renderer and the
-                    // visual renderer cannot disagree about the paper — the drift that left a designed A5
-                    // exporting as A4.
-                    // THE SAME page object into both, because they are read by different renderers:
-                    // HtmlReportRenderer takes ReportLayout.PageSetup and ReportVisualRenderer takes
-                    // Visual.Page. Leaving StarterFor to build its own default is how a designed page kept
-                    // its paper and lost its font -- the visual renderer never saw the setup beside it.
-                    PageSetup = page,
-                    Visual = shipped ?? ReportVisualLayout.StarterFor(
-                        definition.TitleAr ?? definition.TitleEn ?? definition.Code, definition.Columns, page),
-
-                    // The document's heading follows the template's name from here on, which is why renaming
-                    // a report in Studio retitles what prints.
-                    TitleOverride = definition.TitleAr,
-                    TitleOverrideEn = definition.TitleEn,
-                };
-
-                var json = ReportLayoutJson.Serialize(layout);
+                var json = ShippedLayoutJson(definition);
 
                 var template = new ReportTemplate
                 {
@@ -421,7 +393,7 @@ namespace CrossBuy.BL.Reporting
                     ContentHash = Convert.ToHexString(
                         System.Security.Cryptography.SHA256.HashData(
                             System.Text.Encoding.UTF8.GetBytes(json))).ToLowerInvariant(),
-                    ChangeNote = "Shipped with the report",
+                    ChangeNote = ShippedNote,
 
                     // PUBLISHED. A version an author can still edit in place would let the shipped default
                     // change without a new version, and an archived artifact records (TemplateId, VersionNo).
@@ -435,6 +407,159 @@ namespace CrossBuy.BL.Reporting
             return missing.Count;
         }
 
+
+        /// The note on a version the product itself wrote; an author's version carries their own note and name.
+        public const string ShippedNote = "Shipped with the report";
+        public const string ShippedUpdateNote = "Shipped with the report (updated)";
+
+        /// The layout a report ships with, as stored: what SyncPlatformTemplatesAsync seeds and what
+        /// RefreshPlatformTemplatesAsync compares a stored shipped version against. One builder, so the two cannot drift.
+        public static string ShippedLayoutJson(ReportDefinition definition)
+        {
+            // THE TEMPLATE CARRIES THE TYPEFACE, which is the whole point of seeding one. A stored null
+            // would mean "whatever the code says", leaving the document's font a constant no author can
+            // see -- so the row names a real face that Studio's picker shows and can change.
+            var page = (definition.ShippedVisual?.Page ?? ReportPageSetup.Default).WithTypography(ReportTypography.DefaultDocumentFace, null);
+            var shipped = definition.ShippedVisual;
+            if (shipped != null) shipped.Page = page;
+            // a shipped design must FETCH what it draws: its bound fields join the visible columns
+            var drawn = shipped == null ? new List<string>() : shipped.Bands.SelectMany(b => b.Elements)
+                .Select(x => x.FieldKey).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k!).ToList();
+
+            var layout = new ReportLayout
+            {
+                VisibleColumns = definition.Columns
+                    .Where(c => c.VisibleByDefault && !c.Internal)
+                    .Select(c => c.Key).Union(drawn).ToList(),
+                Sorts = definition.DefaultSorts,
+                ShowGrandTotals = true,
+
+                // The page setup and the visual design come from ONE object, so the table renderer and the
+                // visual renderer cannot disagree about the paper — the drift that left a designed A5
+                // exporting as A4.
+                // THE SAME page object into both, because they are read by different renderers:
+                // HtmlReportRenderer takes ReportLayout.PageSetup and ReportVisualRenderer takes
+                // Visual.Page. Leaving StarterFor to build its own default is how a designed page kept
+                // its paper and lost its font -- the visual renderer never saw the setup beside it.
+                PageSetup = page,
+                Visual = shipped ?? ReportVisualLayout.StarterFor(
+                    definition.TitleAr ?? definition.TitleEn ?? definition.Code, definition.Columns, page),
+
+                // The document's heading follows the template's name from here on, which is why renaming
+                // a report in Studio retitles what prints.
+                TitleOverride = definition.TitleAr,
+                TitleOverrideEn = definition.TitleEn,
+            };
+
+            return ReportLayoutJson.Serialize(layout);
+        }
+
+        // ================================================================================================
+        // REFRESH: A SHIPPED LAYOUT THAT CHANGED REACHES THE TEMPLATE THE PRODUCT ITSELF SHIPPED.
+        //
+        // The seed above is additive: it writes a platform template once and never again. So a report whose
+        // shipped design was corrected after its first start kept printing the design it was seeded with —
+        // the chart summary's flag stayed red in a template stored an hour before the fix. This publishes the
+        // corrected design as a NEW VERSION, and only where nobody but the product has had a hand in it:
+        //
+        //   * a platform template (company 0, platform scope) — a company's fork is never read or written;
+        //   * its current version is one the product wrote (ShippedNote / ShippedUpdateNote, no author) and
+        //     nobody changed since (no update stamp; the stored hash is still the hash of the stored bytes);
+        //   * and the shipped design really differs (compared as JSON, element ids aside: the hospital layouts
+        //     number their elements from a counter, so an id alone is not a change).
+        //
+        // EVERY OLD VERSION IS KEPT — an archived document names (TemplateId, VersionNo), and a rollback must
+        // give back what printed. Idempotent: a second start finds the new version equal and does nothing.
+        // Returns one entry per refreshed template, for the start-up log (one line each).
+        public async Task<IReadOnlyList<ReportTemplateRefresh>> RefreshPlatformTemplatesAsync(CancellationToken cancellationToken = default)
+        {
+            var refreshed = new List<ReportTemplateRefresh>();
+            var definitions = _catalog.GetDefinitions().ToDictionary(d => d.Code, StringComparer.Ordinal);
+            var templates = await _db.ReportTemplates
+                .Where(t => t.CompanyID == 0 && t.Scope == ReportTemplateScope.Platform && t.DeletedAt == null && t.updatedBy == null && t.UpdatedAt == null)
+                .ToListAsync(cancellationToken);
+            var now = _clock.LocalNow;
+
+            foreach (var template in templates)
+            {
+                if (!definitions.TryGetValue(template.ReportCode, out var definition)) continue;
+                var current = await _db.ReportTemplateVersions
+                    .FirstOrDefaultAsync(v => v.TemplateId == template.Id && v.VersionNo == template.CurrentVersionNo, cancellationToken);
+                var update = PlanShippedRefresh(definition, template, current, now);
+                if (update == null) continue;
+
+                var next = update.VersionNo;
+                _db.ReportTemplateVersions.Add(update);
+                template.CurrentVersionNo = next;
+                await _db.SaveChangesAsync(cancellationToken);
+                refreshed.Add(new ReportTemplateRefresh(template.Id, template.ReportCode, next - 1, next));
+            }
+            return refreshed;
+        }
+
+        /// THE WHOLE DECISION, with no database: the new version to publish for this platform template, or null.
+        /// Null for a company's template, a template anyone changed or rolled back (a rollback is how an install
+        /// keeps a version: it stamps the template), a current version not the product's own, or a design that has
+        /// not moved — which is also why a second run right after the first publishes nothing.
+        public static ReportTemplateVersion? PlanShippedRefresh(ReportDefinition definition, ReportTemplate template, ReportTemplateVersion? current, DateTime now)
+        {
+            if (template.CompanyID != 0 || template.Scope != ReportTemplateScope.Platform || template.DeletedAt != null
+                || template.updatedBy != null || template.UpdatedAt != null) return null;
+            if (current == null || current.TemplateId != template.Id || current.VersionNo != template.CurrentVersionNo) return null;
+            if (!IsUntouchedShipped(current.ChangeNote, current.CreatedBy, current.updatedBy, current.UpdatedAt, current.LayoutJson, current.ContentHash)) return null;
+
+            var json = ShippedLayoutJson(definition);
+            if (SameShippedLayout(current.LayoutJson, json)) return null;
+            return new ReportTemplateVersion
+            {
+                CompanyID = 0,
+                TemplateId = template.Id,
+                VersionNo = template.CurrentVersionNo + 1,
+                LayoutJson = json,
+                ContentHash = Sha256(json),
+                ChangeNote = ShippedUpdateNote,
+                IsPublished = true,
+                PublishedAt = now,
+                CreatedAt = now,
+            };
+        }
+
+        /// A version only the product has written: its own note, no author, no later edit, and the stored hash
+        /// still the hash of the stored bytes (anything that changed them without re-hashing fails here).
+        public static bool IsUntouchedShipped(string? changeNote, int? createdBy, int? updatedBy, DateTime? updatedAt, string? layoutJson, string? contentHash) =>
+            changeNote is ShippedNote or ShippedUpdateNote
+            && createdBy == null && updatedBy == null && updatedAt == null
+            && !string.IsNullOrEmpty(layoutJson)
+            && string.Equals(contentHash, Sha256(layoutJson), StringComparison.Ordinal);
+
+        /// The same design, whatever the property order and whatever the element ids. Unreadable = not the same
+        /// is never assumed: an unreadable stored layout is left alone (true), as the face repair leaves it.
+        public static bool SameShippedLayout(string? storedJson, string shippedJson)
+        {
+            System.Text.Json.Nodes.JsonNode? a, b;
+            try { a = System.Text.Json.Nodes.JsonNode.Parse(storedJson ?? ""); b = System.Text.Json.Nodes.JsonNode.Parse(shippedJson); }
+            catch (System.Text.Json.JsonException) { return true; }
+            return Canon(a) == Canon(b);
+        }
+
+        private static string Canon(System.Text.Json.Nodes.JsonNode? node)
+        {
+            switch (node)
+            {
+                case null: return "null";
+                case System.Text.Json.Nodes.JsonObject o:
+                    return "{" + string.Join(",", o.Where(p => !(p.Key == "Id" && o.ContainsKey("Kind")))   // an element's id
+                        .OrderBy(p => p.Key, StringComparer.Ordinal)
+                        .Select(p => System.Text.Json.JsonSerializer.Serialize(p.Key) + ":" + Canon(p.Value))) + "}";
+                case System.Text.Json.Nodes.JsonArray arr:
+                    return "[" + string.Join(",", arr.Select(Canon)) + "]";
+                default:
+                    return node.ToJsonString();
+            }
+        }
+
+        private static string Sha256(string json) => Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
 
         // ================================================================================================
         // BACKFILL: A LIVE TEMPLATE MUST NAME ITS TYPEFACE.

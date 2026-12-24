@@ -1940,6 +1940,14 @@ using (var reportingScope = app.Services.CreateScope())
         var categories = await library.SyncPlatformCategoriesAsync();
         var templates = await library.SyncPlatformTemplatesAsync();
 
+        // A SHIPPED DESIGN CORRECTED AFTER ITS FIRST START reaches the platform template the product wrote, as a
+        // new version (every old one kept; a company's own template never touched). One line per template.
+        // Reporting:RefreshShippedTemplates (default true), read once here, turns it off for an install without a deploy.
+        if (app.Configuration.GetValue("Reporting:RefreshShippedTemplates", true))
+        foreach (var r in await library.RefreshPlatformTemplatesAsync())
+            app.Logger.LogInformation("[REPORTING] platform template {TemplateId} ({ReportCode}) given its corrected shipped design: version {From} -> {To}.",
+                r.TemplateId, r.ReportCode, r.FromVersion, r.ToVersion);
+
         // AFTER the seed, because the rule is about what RUNS: a report resolves Personal before Company
         // before Platform, so a saved template of the user's own wins and the freshly seeded platform
         // default is never read. Seeding alone therefore left every template that actually runs falling
