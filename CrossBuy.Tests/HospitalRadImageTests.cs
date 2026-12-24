@@ -216,7 +216,7 @@ namespace CrossBuy.Tests
 		public void The_model_names_the_table_its_slice_creates() => HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalRadImage), "HospitalRadImages");
 
 		[Fact]
-		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h35_rad_images_on_documents.sql") + HospitalSliceParity.Slice("hospital_gap01b_rad_images_series.sql"), typeof(HospitalRadImage), "HospitalRadImages");   // H35 adds DocumentId, GAP-1b the series
+		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h35_rad_images_on_documents.sql") + HospitalSliceParity.Slice("hospital_gap01b_rad_images_series.sql") + HospitalSliceParity.Slice("hospital_dicom_store.sql"), typeof(HospitalRadImage), "HospitalRadImages");   // H35 adds DocumentId, GAP-1b the series, SQL-146 the SOP Instance UID
 
 		[Fact]
 		public void The_slice_checks_its_prerequisite_allows_every_type_and_alters_nothing()
