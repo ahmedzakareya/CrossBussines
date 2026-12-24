@@ -1328,6 +1328,16 @@
       "gatesCorePath": "No: two new tables. No earlier table changes.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-141: pump programmes both ways'. EF maps HospitalPumpPrograms and HospitalPumpGateways; the services catch a missing table (207/208): Pumps and ventilators shows no programmes card, a programme is refused with the slice's name, Interfaces shows no gateway, and a pump's reading is kept and acknowledged as before. Needs SQL-137 first.",
       "note": "Creates dbo.HospitalPumpPrograms (21 columns; CK on RateMlH > 0 and Status Accepted/Rejected/Failed/Verified/Mismatch; indexes on CompanyId+Device+Status, CompanyId+SentAt) and dbo.HospitalPumpGateways (6 columns, PK InterfaceId, CK Port 1-65535). No data written. Guard THROWs 53142 without SQL-137; read-back THROWs 53143 on any difference."
+    },
+    {
+      "sliceId": "SQL-142",
+      "slice": "hospital_device_alarm_settings.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (device alarms sent up the line from the background as well as on reads; a company setting turns the background sending off, default on)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: 4 columns, a row inserted takes BackgroundEscalation 1 by default; no table after the rollback. sha256 66599540f25d0bec2e75d19f7208dbe203613b09c8a883824d8df0b22c247c55, 1876 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one new table. No earlier table changes.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-142: device alarms go up the line from the background'. EF maps HospitalDeviceAlarmSettings; every read catches the missing table (SqlException 207/208) and falls back to ON, so without the slice the background escalator runs for every company and the alarms screen shows the switch's missing-table notice instead of the switch. The escalator queries HospitalDeviceAlarms (and, for a due alarm, admissions, patients, practitioners, on-call) every 30 seconds per company. Needs SQL-140 first.",
+      "note": "Creates dbo.HospitalDeviceAlarmSettings (4 columns: CompanyId PK, BackgroundEscalation bit NOT NULL DEFAULT 1, UpdatedAt, UpdatedByEmployeeId). No data written. Guard THROWs 53144 without SQL-140; read-back THROWs 53145 on any difference."
     }
   ]
 }

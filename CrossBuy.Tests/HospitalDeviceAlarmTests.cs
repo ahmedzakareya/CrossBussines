@@ -158,5 +158,39 @@ namespace CrossBuy.Tests
 			Assert.Equal(HospitalActions.Admit, Perm(nameof(HospitalController.DeviceAlarmAcknowledge)));
 			Assert.NotNull(typeof(HospitalController).GetMethod(nameof(HospitalController.DeviceAlarmAcknowledge))!.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
 		}
+
+		[Fact]
+		public void Turning_the_background_sending_on_or_off_is_for_managers_and_needs_the_token()
+		{
+			var m = typeof(HospitalController).GetMethod(nameof(HospitalController.DeviceAlarmSettings))!;
+			Assert.Equal(HospitalActions.Manage, m.GetCustomAttribute<HospitalPermAttribute>()!.PermissionAction);
+			Assert.NotNull(m.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+		}
+
+		[Fact]
+		public void The_background_escalator_is_a_singleton_that_holds_no_scoped_service()
+		{
+			// a hosted service lives for the whole application: a DbContext or a request service taken in its constructor would
+			// outlive its scope (Stage1 rule). It takes the scope factory and makes one scope per company instead.
+			var t = typeof(HospitalDeviceAlarmEscalatorService);
+			Assert.True(typeof(Microsoft.Extensions.Hosting.BackgroundService).IsAssignableFrom(t));
+			var allowed = new[] { typeof(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory), typeof(CrossBuy.BL.Platform.IWorkerGate),
+				typeof(CrossBuy.BL.Platform.CertificationRuntimeState), typeof(Microsoft.Extensions.Logging.ILogger<HospitalDeviceAlarmEscalatorService>),
+				typeof(Microsoft.Extensions.Configuration.IConfiguration) };
+			foreach (var c in t.GetConstructors())
+				foreach (var prm in c.GetParameters()) Assert.Contains(prm.ParameterType, allowed);
+		}
+
+		[Fact]
+		public void The_background_escalator_is_registered_and_its_slice_is_written()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			var root = d?.FullName ?? throw new InvalidOperationException("repo root not found");
+			Assert.Contains("AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>()", File.ReadAllText(Path.Combine(root, "CrossBuy", "Program.cs")));
+			Assert.Contains("AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>()", File.ReadAllText(Path.Combine(root, "CrossBuy.Tests", "Stage1DiWiringTests.cs")));
+			var sql = File.ReadAllText(Path.Combine(root, "CrossBuy", "deploy", "sql", "hospital_device_alarm_settings.sql"));
+			Assert.Contains("BackgroundEscalation   bit NOT NULL CONSTRAINT DF_HospitalDeviceAlarmSettings_Background DEFAULT (1)", sql);
+		}
 	}
 }

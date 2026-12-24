@@ -63,6 +63,7 @@ namespace CrossBuy.Tests
             // already claimed to cover it, and the only one that proves what the project rule asks:
             // every hosted service constructs in the real graph.
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomWorklistService>();
+            services.AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>();   // SQL-142
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalOutboundSenderService>();   // H257
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalMllpTestReceiverService>();   // H257
             services.AddOptions<CrossBuy.Models.Communication.CommunicationPlatformOptions>();
@@ -79,7 +80,7 @@ namespace CrossBuy.Tests
             });
             var first = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
             var second = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
-            Assert.Equal(16, first.Length);   // H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
+            Assert.Equal(17, first.Length);   // SQL-142: + HospitalDeviceAlarmEscalatorService; H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
             for (var i = 0; i < first.Length; i++) Assert.Same(first[i], second[i]);
             // Constructing the production workers proves DI lifetime safety without
             // starting timers, sending messages or resolving a live database.

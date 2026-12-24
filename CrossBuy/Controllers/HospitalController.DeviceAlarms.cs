@@ -11,6 +11,7 @@ namespace CrossBuy.Controllers
 	// nobody acknowledged in time), the nurse's acknowledgement, and every alarm the devices sent. Reading is `read`;
 	// acknowledging is `admit` (the ward's nursing work).
 	public sealed class HospitalAlarmAckInput { public string? Note { get; set; } }
+	public sealed class HospitalAlarmSettingsInput { public bool On { get; set; } }
 
 	public partial class HospitalController
 	{
@@ -31,6 +32,8 @@ namespace CrossBuy.Controllers
 			var (rows, total, ready) = await svc.ListAsync(ctx, q, status, priority, page, size, ct);
 			ViewBag.Q = q; ViewBag.Status = status; ViewBag.Priority = priority; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size);
 			ViewBag.Total = total; ViewBag.Ready = ready;
+			var (escOn, escReady) = await svc.SettingsAsync(ctx, ct);
+			ViewBag.EscOn = escOn; ViewBag.EscReady = escReady; ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			return View(rows);
 		}
 
@@ -46,6 +49,15 @@ namespace CrossBuy.Controllers
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
 			ViewBag.WardId = wardId;
 			return PartialView("_HospitalDeviceAlarmPanel", await svc.WardAsync(ctx, wardId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-142: whether the background service sends the company's unacknowledged alarms up the line (managers).
+		[HttpPost("Wards/Alarms/Settings"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> DeviceAlarmSettings([FromBody] HospitalAlarmSettingsInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await AlarmSvc.SaveSettingsAsync(ctx, input?.On ?? true, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("Wards/Alarms/{id:int}/Acknowledge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]

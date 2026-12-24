@@ -78,6 +78,16 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? OnCallEmployeeId { get; set; }
 	}
 
+	/// The company's alarm settings (SQL-142): whether alarms nobody acknowledged are sent up the line by the background
+	/// service as well as by the screens that read them. No row means the default: on.
+	public class HospitalDeviceAlarmSettings
+	{
+		public int CompanyId { get; set; }
+		public bool BackgroundEscalation { get; set; } = true;
+		public DateTime UpdatedAt { get; set; }
+		public int? UpdatedByEmployeeId { get; set; }
+	}
+
 	public static class HospitalDeviceAlarmModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -103,6 +113,12 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.Device, x.AlertId });
 				e.HasIndex(x => new { x.CompanyId, x.Status, x.WardId });
 				e.HasIndex(x => new { x.CompanyId, x.ReceivedAt });
+			});
+			b.Entity<HospitalDeviceAlarmSettings>(e =>
+			{
+				e.ToTable("HospitalDeviceAlarmSettings");
+				e.HasKey(x => x.CompanyId);
+				e.Property(x => x.CompanyId).ValueGeneratedNever();
 			});
 		}
 	}

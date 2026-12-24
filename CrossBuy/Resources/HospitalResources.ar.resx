@@ -12604,4 +12604,19 @@
   <data name="Programmes that differ from what their pump runs: {0}. Check the pump at the bed" xml:space="preserve">
     <value>عدد البرامج المخالفة لما تعمل به المضخة: {0}. راجع المضخة عند السرير</value>
   </data>
+  <data name="Send unacknowledged alarms to the doctors from the background" xml:space="preserve">
+    <value>إرسال الإنذارات غير المُقَرّ بها إلى الأطباء من الخلفية</value>
+  </data>
+  <data name="Every 30 seconds, even when nobody is signed in. Off: they are sent only while the nursing station or the doctor's alerts are open." xml:space="preserve">
+    <value>كل ثلاثين ثانية، ولو لم يكن أحد داخل النظام. وإذا أُوقف لم تُرسل إلا ما دامت محطة التمريض أو تنبيهات الطبيب مفتوحة.</value>
+  </data>
+  <data name="Send unacknowledged alarms to the doctors from the background, even when nobody is signed in?" xml:space="preserve">
+    <value>هل تُرسَل الإنذارات غير المُقَرّ بها إلى الأطباء من الخلفية، ولو لم يكن أحد داخل النظام؟</value>
+  </data>
+  <data name="Stop sending them from the background? They will go only while the nursing station or the doctor's alerts are open." xml:space="preserve">
+    <value>هل يُوقَف الإرسال من الخلفية؟ لن تُرسل الإنذارات إلا ما دامت محطة التمريض أو تنبيهات الطبيب مفتوحة.</value>
+  </data>
+  <data name="The alarm settings table is not created yet (hospital_device_alarm_settings.sql)." xml:space="preserve">
+    <value>جدول إعدادات الإنذارات لم يُنشأ بعد (hospital_device_alarm_settings.sql).</value>
+  </data>
 </root>

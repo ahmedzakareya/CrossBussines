@@ -12431,4 +12431,19 @@
   <data name="Programmes that differ from what their pump runs: {0}. Check the pump at the bed" xml:space="preserve">
     <value>Programmes différents de ce que fait leur pompe : {0}. Vérifiez la pompe au lit</value>
   </data>
+  <data name="Send unacknowledged alarms to the doctors from the background" xml:space="preserve">
+    <value>Envoyer en arrière-plan aux médecins les alarmes non acquittées</value>
+  </data>
+  <data name="Every 30 seconds, even when nobody is signed in. Off: they are sent only while the nursing station or the doctor's alerts are open." xml:space="preserve">
+    <value>Toutes les 30 secondes, même si personne n'est connecté. Désactivé : elles ne partent que lorsque le poste de soins ou les alertes du médecin sont ouverts.</value>
+  </data>
+  <data name="Send unacknowledged alarms to the doctors from the background, even when nobody is signed in?" xml:space="preserve">
+    <value>Envoyer en arrière-plan aux médecins les alarmes non acquittées, même si personne n'est connecté ?</value>
+  </data>
+  <data name="Stop sending them from the background? They will go only while the nursing station or the doctor's alerts are open." xml:space="preserve">
+    <value>Arrêter l'envoi en arrière-plan ? Elles ne partiront que lorsque le poste de soins ou les alertes du médecin sont ouverts.</value>
+  </data>
+  <data name="The alarm settings table is not created yet (hospital_device_alarm_settings.sql)." xml:space="preserve">
+    <value>La table des réglages d'alarmes n'est pas encore créée (hospital_device_alarm_settings.sql).</value>
+  </data>
 </root>

@@ -1,4 +1,9 @@
 using System.Globalization;
+using CrossBuy.BL.Platform;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
@@ -19,7 +24,9 @@ namespace CrossBuy.BL.Hospital
 	//     off, a battery) stays with the nurses. Each step is stamped only when someone was actually told: with nobody
 	//     to tell it stays due and is tried again (the lab's lesson: the alarm most in need of chasing must not go quiet);
 	//   · the same alarm again (device and alert id) changes nothing: devices repeat their messages.
-	// Escalation runs on every read: the ward's alarm panel, and the alert poll every screen of the system makes.
+	// Escalation runs on every read (the ward's alarm panel, and the alert poll every screen of the system makes) and, unless
+	// the company turns it off (SQL-142), every 30 seconds from the background service, so an alarm is sent up the line even
+	// when nobody is signed in. All of them claim each step in the database first, so a step is told once.
 	// Nothing is ever sent back to the device: the acknowledgement on the screen is the hospital's, not the monitor's.
 	// ==========================================================================================
 	public sealed record HospitalAlarmMessage(string Device, string MessageId, string AlertId, string? BedCode, string? Mrn, DateTime? At,
@@ -189,6 +196,7 @@ namespace CrossBuy.BL.Hospital
 	{
 		public const string NoTable = "The device alarms table is not created yet (hospital_device_alarms.sql).";
 		public const string NotificationType = "hospital_device_alarm";
+		public const string NoSettingsTable = "The alarm settings table is not created yet (hospital_device_alarm_settings.sql).";
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalDeviceVitalService _vitals;
@@ -322,11 +330,42 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(a.ID);
 		}
 
+		/// Whether the background service sends this company's alarms up the line: no row (or no table yet) is the default, on.
+		public static async Task<bool> BackgroundOnAsync(CrossDbContext db, int companyId, CancellationToken ct)
+		{
+			try { return await db.Set<HospitalDeviceAlarmSettings>().AsNoTracking().Where(s => s.CompanyId == companyId).Select(s => (bool?)s.BackgroundEscalation).FirstOrDefaultAsync(ct) ?? true; }
+			catch (Exception e) when (Missing(e)) { return true; }
+		}
+
+		/// The setting as the alarms screen shows it: on or off, and whether it can be saved here (the table exists).
+		public async Task<(bool On, bool Ready)> SettingsAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return (await _db.Set<HospitalDeviceAlarmSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => (bool?)s.BackgroundEscalation).FirstOrDefaultAsync(ct) ?? true, true); }
+			catch (Exception e) when (Missing(e)) { return (true, false); }
+		}
+
+		/// Turns the background escalation on or off for the company (the hospital's managers).
+		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, bool on, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			try
+			{
+				var row = await _db.Set<HospitalDeviceAlarmSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
+				if (row == null) _db.Add(row = new HospitalDeviceAlarmSettings { CompanyId = ctx.CompanyId });
+				row.BackgroundEscalation = on; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
+				await _db.SaveChangesAsync(ct);
+				return HospitalResult.Success();
+			}
+			catch (Exception e) when (Missing(e)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoSettingsTable); }
+		}
+
 		/// Sends the alarms nobody acknowledged in time up the line: the attending doctor, then the on-call doctor. Idempotent;
 		/// run on every read. A step is stamped only when there is someone to tell (with nobody it is tried again), and the
 		/// stamp is claimed atomically before the notification goes, so two reads at the same moment tell once.
-		public async Task MaintainAsync(BusinessContext ctx, DateTime nowUtc, DateTime wardTime, CancellationToken ct = default)
+		/// Returns how many steps this call told (the background service logs them; the screens ignore it).
+		public async Task<int> MaintainAsync(BusinessContext ctx, DateTime nowUtc, DateTime wardTime, CancellationToken ct = default)
 		{
+			int told = 0;
 			List<HospitalDeviceAlarm> open;
 			try
 			{
@@ -334,7 +373,7 @@ namespace CrossBuy.BL.Hospital
 				open = await Alarms(ctx).AsNoTracking().Where(a => a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt == null && a.Priority != HospitalAlarmPriority.Low
 					&& (a.EscalatedAt == null || a.OnCallAt == null) && a.ReceivedAt <= oldest).Take(50).ToListAsync(ct);
 			}
-			catch (Exception e) when (Missing(e)) { return; }
+			catch (Exception e) when (Missing(e)) { return 0; }
 			foreach (var a in open)
 			{
 				var due = HospitalDeviceAlarmRules.Due(a, nowUtc);
@@ -346,6 +385,7 @@ namespace CrossBuy.BL.Hospital
 				// called only after this read's claim landed (one row updated): the claim is the one gate, so a step is told once
 				async Task Tell(int to, string level)
 				{
+					told++;
 					var key = $"hosp-device-alarm:{a.ID}:{level}";
 					string pAr = a.Priority == HospitalAlarmPriority.High ? "عالية" : "متوسطة";
 					string what = a.EventText ?? a.Event;
@@ -377,6 +417,60 @@ namespace CrossBuy.BL.Hospital
 						}
 				}
 			}
+			return told;
+		}
+	}
+	/// SQL-142 — sends unacknowledged device alarms up the line every 30 seconds, for each company that has not turned it
+	/// off, so an alarm reaches the doctor even when nobody is signed in to read the nursing station. It is a singleton:
+	/// it takes only the scope factory and makes one scope per company, bound to that company as a worker (a device path
+	/// must bind a context). It shares MaintainAsync with the screens, whose atomic claim keeps a step from being told twice.
+	public sealed class HospitalDeviceAlarmEscalatorService : BackgroundService
+	{
+		private readonly IServiceScopeFactory _scopes;
+		private readonly IWorkerGate _gate;
+		private readonly CertificationRuntimeState _certification;
+		private readonly IConfiguration? _config;
+		private readonly ILogger<HospitalDeviceAlarmEscalatorService> _log;
+
+		public HospitalDeviceAlarmEscalatorService(IServiceScopeFactory scopes, IWorkerGate gate, CertificationRuntimeState certification, ILogger<HospitalDeviceAlarmEscalatorService> log, IConfiguration? config = null)
+		{ _scopes = scopes; _gate = gate; _certification = certification; _log = log; _config = config; }
+
+		protected override async Task ExecuteAsync(CancellationToken stop)
+		{
+			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital alarm escalator is suppressed: this host is a certification runtime."); return; }
+			int seconds = Math.Max(15, _config?.GetValue<int?>("Hospital:Alarms:EscalateSeconds") ?? 30);
+			try { await Task.Delay(TimeSpan.FromSeconds(25), stop); } catch (TaskCanceledException) { return; }
+			if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDeviceAlarmEscalatorService), stop)) return;
+			using var timer = new PeriodicTimer(TimeSpan.FromSeconds(seconds));
+			do
+			{
+				if (!await _gate.IsStillAllowedAsync(nameof(HospitalDeviceAlarmEscalatorService), stop))
+				{
+					if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDeviceAlarmEscalatorService), stop)) return;
+				}
+				try
+				{
+					using var root = _scopes.CreateScope();
+					await WorkerCompanyRunner.ForEachCompanyAsync(root.ServiceProvider.GetRequiredService<IWorkerCompanyScope>(), _log, nameof(HospitalDeviceAlarmEscalatorService),
+						async companyId => await RunCompanyAsync(companyId, stop), stop);
+				}
+				catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+				catch (Exception ex) { _log.LogError(ex, "Hospital alarm escalator: the run failed."); }
+			}
+			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false));
+		}
+
+		private async Task RunCompanyAsync(int companyId, CancellationToken stop)
+		{
+			using var scope = WorkerScope.ForCompany(_scopes, companyId);
+			var sp = scope.ServiceProvider;
+			if (!await HospitalDeviceAlarmService.BackgroundOnAsync(sp.GetRequiredService<CrossDbContext>(), companyId, stop)) return;
+			var ctx = sp.GetRequiredService<IBusinessContextFactory>().ForWorker(companyId);
+			var obs = ActivatorUtilities.CreateInstance<HospitalObservationService>(sp);
+			var vitals = ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp, obs);
+			var svc = ActivatorUtilities.CreateInstance<HospitalDeviceAlarmService>(sp, vitals);
+			int told = await svc.MaintainAsync(ctx, DateTime.UtcNow, DateTime.Now, stop);
+			if (told > 0) _log.LogInformation("Hospital alarm escalator: company {CompanyId} - {Count} unacknowledged alarm step(s) sent to the doctors.", companyId, told);
 		}
 	}
 }

@@ -1321,6 +1321,7 @@ builder.Services.AddHostedService<CrmReminderHostedService>();
 builder.Services.AddHostedService<CrossBuy.BL.Reporting.ReportScheduleHostedService>();
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalMllpListenerService>();   // H227 (owner-approved 2026-11-22): opens no port unless Hospital:Mllp:Listeners is configured
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomWorklistService>();   // H228 (owner-approved 2026-11-22): opens no port unless Hospital:Dicom:Worklist is configured
+builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>();   // SQL-142 (owner-approved 2026-12-24): unacknowledged device alarms go up the line with nobody signed in; per-company setting, default on
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalOutboundSenderService>();   // H257 (owner-approved 2026-11-23): sends the enabled outbound HL7 feeds every minute
 builder.Services.AddHostedService<CrossBuy.BL.Hospital.HospitalMllpTestReceiverService>();   // H257: the test exchange's MLLP receiver - Development only, loopback, files nothing
 builder.Services.AddSingleton<CrossBuy.BL.Reporting.IReportMailSender, CrossBuy.BL.Reporting.SmtpReportMailSender>();   // H228 (owner-approved 2026-11-22, explicitly incl. patient data): real mail only when Smtp:Enabled AND Reporting:Delivery:Email:Enabled
