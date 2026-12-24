@@ -177,6 +177,9 @@ namespace CrossBuy.Tests
 			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 990m, sent: Bag0.AddHours(-9)), 7, Bag0));          // the old bag's programme
 			Assert.True(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m, sent: Bag0.AddMinutes(-20)), 7, Bag0));        // set at the pump just before the start
 			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m, next: T0.AddMinutes(-30)), 7, Bag0));        // the pump took another programme since
+			var sent = T0.AddMinutes(-10).AddMilliseconds(540);   // the pump's answer, stamped in whole seconds, reads a moment before the programme
+			Assert.True(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-10), 0m, sent: sent), 7, Bag0));
+			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-12), 0m, sent: sent), 7, Bag0));
 			// an older bag's reading never reaches the card: the clock is shown
 			var old = Left(Running8h, Read(T0.AddMinutes(-5), 990m, sent: Bag0.AddHours(-9)));
 			Assert.Equal((HospitalBagLeftRules.Clock, 800m, false), (old.Source, old.Ml, old.StalePump));

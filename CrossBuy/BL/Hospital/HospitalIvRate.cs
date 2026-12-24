@@ -270,12 +270,15 @@ namespace CrossBuy.BL.Hospital
 		/// A programme sent up to this long before the nurse started the bag on the board is the bag's own (the nurse may
 		/// set the pump first); one sent earlier belongs to an older bag.
 		public static readonly TimeSpan ProgramGrace = TimeSpan.FromMinutes(30);
+		/// A pump stamps its reading in whole seconds, by its own clock: the reading the pump sends as it takes a programme may
+		/// read a moment before the programme's own time here.
+		public static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(1);
 
 		/// Rule 1: a reading belongs to the running bag only when it is of this order's programme, the programme was sent for
 		/// this bag (not before ProgramGrace ahead of its start), and the reading was taken after the bag's start and after the
 		/// programme, before the pump took another programme.
 		public static bool SameBag(HospitalPumpBagReading r, int orderId, DateTime bagStartUtc) =>
-			r.OrderId == orderId && r.ProgramSentAt >= bagStartUtc - ProgramGrace && r.ReadAt >= bagStartUtc && r.ReadAt >= r.ProgramSentAt
+			r.OrderId == orderId && r.ProgramSentAt >= bagStartUtc - ProgramGrace && r.ReadAt >= bagStartUtc && r.ReadAt >= r.ProgramSentAt - ClockSkew
 			&& (r.NextProgramAt is not DateTime n || r.ReadAt < n);
 
 		/// The pump's volume left at its reading: what it was set to infuse less what it has infused (null: it did not say).
