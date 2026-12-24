@@ -29,7 +29,12 @@ namespace CrossBuy.Models
 		public string Kind { get; }
 		public string Parameter { get; }
 		/// With Kind = FromParameter: the parameter that names the kind (an entity code, a survey kind).
+		/// Either name may be "input.Property": a property of the bound body.
 		public string? KindParameter { get; init; }
+		/// With Kind = FromParameter: the action saves only on a kind it knows, so a name the guard does not know is
+		/// refused rather than passed (an addendum's subject, a result's kind, a session's kind). Without it, an unknown
+		/// name is not a patient's record (a room's conversation) and passes.
+		public bool KnownKind { get; init; }
 		/// The action asks the gate itself (the file and its summary: they also record the open), so the filter steps aside.
 		public bool Inline { get; init; }
 	}
@@ -55,6 +60,8 @@ namespace CrossBuy.Models
 				? HospitalRecordPatients.KindOf(Arg(context, record.KindParameter) as string)
 				: record.Kind;
 			long id = Arg(context, record.Parameter) switch { int i => i, long l => l, _ => 0 };
+			// a kind the guard cannot check is refused, and answered as the action answers a kind it does not know
+			if (kind == null && record.KnownKind) { context.Result = new NotFoundObjectResult(new { ok = false, code = "not_found" }); return; }
 			if (kind == null || id <= 0) { await next(); return; }
 
 			var http = context.HttpContext; var ct = http.RequestAborted;
@@ -77,6 +84,13 @@ namespace CrossBuy.Models
 		private static object? Arg(ActionExecutingContext context, string? name)
 		{
 			if (string.IsNullOrEmpty(name)) return null;
+			// "input.AdmissionId": a property of the bound body, for a save whose record is named there (an order set
+			// applied to a stay, a result reviewed as a lab or an imaging result)
+			int dot = name.IndexOf('.');
+			if (dot > 0)
+				return context.ActionArguments.TryGetValue(name[..dot], out var body) && body != null
+					? body.GetType().GetProperty(name[(dot + 1)..], System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)?.GetValue(body)
+					: null;
 			if (context.ActionArguments.TryGetValue(name, out var v)) return v;
 			return context.RouteData.Values.TryGetValue(name, out var r) && long.TryParse(r?.ToString(), out var n) ? n : r;
 		}

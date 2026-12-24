@@ -64,6 +64,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/Compounding/{id:int}/Check"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.Compounding, "id")]
 		public async Task<IActionResult> CompoundingCheck(int id, [FromBody] HospitalCompoundCheckInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

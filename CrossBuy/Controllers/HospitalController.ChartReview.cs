@@ -45,6 +45,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Records/{id:int}/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> SignChart(int id, [FromBody] HospitalChartSignInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -51,6 +51,7 @@ namespace CrossBuy.Controllers
 
 		/// `read` at the door; the service asks `manage` (the medical director) or `bill` (finance) for the next step.
 		[HttpPost("Fees/{id:int}/Approve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("A practitioner's monthly fee statement, over many patients")]
 		public async Task<IActionResult> FeesApprove(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

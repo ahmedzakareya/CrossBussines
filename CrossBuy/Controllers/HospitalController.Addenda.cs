@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		private HospitalAddendumService AddendaSvc => _addendaSvc ??= ActivatorUtilities.CreateInstance<HospitalAddendumService>(HttpContext.RequestServices);
 
 		[HttpPost("Addenda/{subject}/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), HospitalIdempotent]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "subject", KnownKind = true)]
 		public async Task<IActionResult> AddAddendum(string subject, int id, [FromBody] HospitalAddendumInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

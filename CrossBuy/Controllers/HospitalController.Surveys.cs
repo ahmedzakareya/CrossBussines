@@ -92,6 +92,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Surveys/{id:int}/FollowUp"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.SurveyResponse, "id")]
 		public async Task<IActionResult> CloseSurveyFollowUp(int id, [FromBody] HospitalNoteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

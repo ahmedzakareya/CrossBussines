@@ -112,6 +112,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Visit/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> DentalVisitMove(int id, [FromBody] HospitalVisitMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

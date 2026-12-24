@@ -80,6 +80,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Infection/Device/{id:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.InvasiveDevice, "id")]
 		public async Task<IActionResult> RemoveDevice(int id, [FromBody] HospitalRemoveDeviceInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

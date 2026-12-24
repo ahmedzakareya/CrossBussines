@@ -62,6 +62,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Alarms/{id:int}/Acknowledge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.DeviceAlarm, "id")]
 		public async Task<IActionResult> DeviceAlarmAcknowledge(int id, [FromBody] HospitalAlarmAckInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

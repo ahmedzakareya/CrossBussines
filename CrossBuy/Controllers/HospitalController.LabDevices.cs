@@ -39,6 +39,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/Devices/{id:int}/Again"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.DeviceMessage, "id")]
 		public async Task<IActionResult> LabDeviceAgain(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

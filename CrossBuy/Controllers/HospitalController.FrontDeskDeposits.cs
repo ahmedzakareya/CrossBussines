@@ -61,6 +61,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("FrontDesk/Deposits/{id:int}/Refund"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
 		[HospitalIdempotent]   // H166: sent twice, done once
+		[HospitalRecord(HospitalRecordKind.Deposit, "id")]
 		public async Task<IActionResult> FrontDeskRefundDeposit(int id, [FromBody] HospitalDepositRefundInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

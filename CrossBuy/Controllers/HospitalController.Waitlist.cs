@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalWaitlist/{id:int}/Offer"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.PortalBooking, "id")]
 		public async Task<IActionResult> PortalWaitlistOffer(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -45,6 +46,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalWaitlist/Offers/{id:int}/Pass"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.PortalOffer, "id")]
 		public async Task<IActionResult> PortalWaitlistPass(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -103,6 +103,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-129: the doctor who gave a verbal order signs it.
 		[HttpPost("Nursing/Order/{id:int}/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "id")]
 		public async Task<IActionResult> NursingSignOrder(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -134,6 +135,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nursing/Order/{id:int}/Stop"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "id")]
 		public async Task<IActionResult> NursingStopOrder(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -159,6 +161,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nursing/Task/{id:int}/Done"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.NursingTask, "id")]
 		public async Task<IActionResult> NursingTaskDone(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

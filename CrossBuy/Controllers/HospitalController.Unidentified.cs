@@ -58,6 +58,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Unidentified/{id:int}/Identify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Unidentified, "id")]
 		public async Task<IActionResult> IdentifyUnidentified(int id, [FromBody] HospitalIdentifyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

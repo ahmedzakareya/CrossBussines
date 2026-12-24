@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Surveillance/{id:int}/Answer"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.SurveillanceAlert, "id")]
 		public async Task<IActionResult> SurveillanceAnswer(int id, [FromBody] HospitalSurveillanceAnswerInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

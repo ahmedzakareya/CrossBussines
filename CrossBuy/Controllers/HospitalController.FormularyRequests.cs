@@ -53,6 +53,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pharmacy/FormularyRequests/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.FormularyRequest, "id")]
 		public async Task<IActionResult> FormularyRequestDecide(int id, [FromBody] HospitalFormularyDecideInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

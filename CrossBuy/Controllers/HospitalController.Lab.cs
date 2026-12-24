@@ -188,6 +188,7 @@ namespace CrossBuy.Controllers
 		};
 
 		[HttpPost("Alerts/{id:int}/Seen"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.LabAlert, "id")]
 		public async Task<IActionResult> LabAlertSeen(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -196,6 +197,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Alerts/{id:int}/Acknowledge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.LabAlert, "id")]
 		public async Task<IActionResult> LabAlertAcknowledge(int id, [FromBody] HospitalLabReadBackInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

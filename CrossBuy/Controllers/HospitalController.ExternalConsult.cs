@@ -87,6 +87,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("ExternalConsult/Opinion/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultOpinion, "id")]
 		public async Task<IActionResult> ExternalConsultDecide(int id, [FromBody] HospitalConsultDecideInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

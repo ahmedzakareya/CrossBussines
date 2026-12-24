@@ -41,6 +41,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Monitors/{id:int}/Accept"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.DeviceVital, "id")]
 		public async Task<IActionResult> DeviceVitalAccept(int id, [FromBody] HospitalVitalAcceptInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -51,6 +52,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Monitors/{id:int}/Discard"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.DeviceVital, "id")]
 		public async Task<IActionResult> DeviceVitalDiscard(int id, [FromBody] HospitalVitalDiscardInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

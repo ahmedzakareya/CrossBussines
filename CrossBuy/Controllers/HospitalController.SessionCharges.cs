@@ -12,6 +12,7 @@ namespace CrossBuy.Controllers
 		private HospitalSessionChargeService SessionChargeSvc => _sessionChargeSvc ??= ActivatorUtilities.CreateInstance<HospitalSessionChargeService>(HttpContext.RequestServices);
 
 		[HttpPost("Sessions/{kind}/{id:int}/Charge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "kind", KnownKind = true)]
 		public async Task<IActionResult> SessionCharge(string kind, int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

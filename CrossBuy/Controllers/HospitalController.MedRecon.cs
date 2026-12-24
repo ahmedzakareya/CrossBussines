@@ -43,6 +43,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Admissions/MedRec/Line/{lineId:int}/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MedReconLine, "lineId")]
 		public async Task<IActionResult> RemoveMedRecLine(int lineId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -48,6 +48,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/RootCanal/{id:int}/Canal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.RootCanal, "id")]
 		public async Task<IActionResult> DentalRootCanalLine(int id, [FromBody] HospitalRootCanalLineInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -56,6 +57,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/RootCanal/{id:int}/Canal/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.RootCanal, "id")]
 		public async Task<IActionResult> DentalRootCanalLineRemove(int id, [FromBody] HospitalRootCanalRemoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -64,6 +66,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/RootCanal/{id:int}/Fill"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.RootCanal, "id")]
 		public async Task<IActionResult> DentalRootCanalFill(int id, [FromBody] HospitalRootCanalCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -72,6 +75,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/RootCanal/{id:int}/Stop"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.RootCanal, "id")]
 		public async Task<IActionResult> DentalRootCanalStop(int id, [FromBody] HospitalRootCanalCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

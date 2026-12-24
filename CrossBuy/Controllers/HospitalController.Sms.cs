@@ -66,6 +66,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Sms/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.SmsMessage, "id")]
 		public async Task<IActionResult> CancelSms(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

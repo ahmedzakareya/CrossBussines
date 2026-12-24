@@ -39,80 +39,22 @@ namespace CrossBuy.Tests
 			return File.ReadAllText(Path.Combine(d!.FullName, rel));
 		}
 
-		// STEP 2b: the saves whose record kind has no resolver arm yet. This list may only SHRINK — each batch of 2b adds
-		// the arms and takes its actions off it; the test fails both on a new untagged action and on a name left here
-		// after its action was tagged.
-		private static readonly string[] PendingSaves =
-		{
-			"AddAddendum",
-			"ApplyOrderSet",
-			"CancelSms",
-			"ClinicDisruptionCall",
-			"ClinicDisruptionPlan",
-			"CloseSurveyFollowUp",
-			"CompoundingCheck",
-			"DentalDiscountDecide",
-			"DentalDiscountWithdraw",
-			"DentalImageTeeth",
-			"DentalRootCanalFill",
-			"DentalRootCanalLine",
-			"DentalRootCanalLineRemove",
-			"DentalRootCanalStop",
-			"DentalVisitMove",
-			"DeviceAlarmAcknowledge",
-			"DeviceVitalAccept",
-			"DeviceVitalDiscard",
-			"ErPathwayClose",
-			"ErPathwayStep",
-			"ErPreCancel",
-			"ErPreReceive",
-			"ExternalConsultDecide",
-			"FeesApprove",
-			"FormularyRequestDecide",
-			"FrontDeskRefundDeposit",
-			"HandResult",
-			"IdentifyUnidentified",
-			"LabAlertAcknowledge",
-			"LabAlertSeen",
-			"LabDeviceAgain",
-			"MedRoutingCancel",
-			"MedRoutingStep",
-			"NerveFunctionReport",
-			"NotifiableClose",
-			"NotifiableMohSend",
-			"NursingSignOrder",
-			"NursingStopOrder",
-			"NursingTaskDone",
-			"PortalWaitlistOffer",
-			"PortalWaitlistPass",
-			"RemoveDevice",
-			"RemoveMedRecLine",
-			"ReviewResult",
-			"SessionCharge",
-			"SessionKitIssue",
-			"SignChart",
-			"StewardshipReview",
-			"SurveillanceAnswer",
-			"VoidFluid",
-		};
-
 		[Fact]
 		public void Every_action_that_takes_an_id_names_what_the_id_is()
 		{
-			var missing = new List<string>(); var both = new List<string>(); var pending = new SortedSet<string>(StringComparer.Ordinal); int guarded = 0;
+			// step 2b is complete: every save that takes an id is tagged, so nothing is pending any more
+			var missing = new List<string>(); var both = new List<string>(); int guarded = 0;
 			foreach (var (m, templates) in GetActions())
 			{
 				if (!TakesId(m, templates)) continue;
 				bool rec = m.GetCustomAttribute<HospitalRecordAttribute>() != null, not = m.GetCustomAttribute<NotAPatientRecordAttribute>() != null;
-				if (!rec && !not && PendingSaves.Contains(m.Name) && m.GetCustomAttribute<HttpGetAttribute>() == null) { pending.Add(m.Name); continue; }
 				if (!rec && !not) missing.Add(m.Name + " " + string.Join(",", templates));
 				if (rec && not) both.Add(m.Name);
 				if (rec) guarded++;
 			}
 			Assert.True(missing.Count == 0, "no [HospitalRecord] or [NotAPatientRecord] on: " + string.Join(" | ", missing));
 			Assert.Empty(both);
-			Assert.True(guarded >= 230, $"only {guarded} actions guarded");
-			Assert.Equal(PendingSaves.Distinct().OrderBy(x => x, StringComparer.Ordinal), pending);   // the list matches what is still untagged, exactly
+			Assert.True(guarded >= 340, $"only {guarded} actions guarded");
 		}
 
 		[Fact]
@@ -123,8 +65,17 @@ namespace CrossBuy.Tests
 				var a = m.GetCustomAttribute<HospitalRecordAttribute>();
 				if (a == null) continue;
 				var names = m.GetParameters().Select(p => p.Name!).Concat(templates.SelectMany(t => IdInRoute.Matches(t).Select(x => x.Groups[1].Value))).ToHashSet();
-				Assert.True(names.Contains(a.Parameter), $"{m.Name}: no parameter '{a.Parameter}'");
-				if (a.Kind == HospitalRecordKind.FromParameter) Assert.True(a.KindParameter != null && names.Contains(a.KindParameter), $"{m.Name}: no kind parameter");
+				// "input.AdmissionId" names a public property of the bound body
+				bool Named(string? n)
+				{
+					if (n == null) return false;
+					int dot = n.IndexOf('.');
+					if (dot < 0) return names.Contains(n);
+					var body = m.GetParameters().FirstOrDefault(p => p.Name == n[..dot]);
+					return body != null && body.ParameterType.GetProperty(n[(dot + 1)..], BindingFlags.Public | BindingFlags.Instance) != null;
+				}
+				Assert.True(Named(a.Parameter), $"{m.Name}: no parameter '{a.Parameter}'");
+				if (a.Kind == HospitalRecordKind.FromParameter) Assert.True(Named(a.KindParameter), $"{m.Name}: no kind parameter");
 				else Assert.Contains(a.Kind, HospitalRecordPatients.Kinds);
 			}
 		}
@@ -136,7 +87,10 @@ namespace CrossBuy.Tests
 				.Select(f => (string)f.GetRawConstantValue()!).Where(k => k != HospitalRecordKind.FromParameter).OrderBy(k => k).ToList();
 			Assert.Equal(kinds, HospitalRecordPatients.Kinds.OrderBy(k => k).ToList());
 			foreach (var v in new[] { CrossBuy.BL.Platform.EntityRegistry.HospitalPatient, CrossBuy.BL.Platform.EntityRegistry.HospitalEncounter, CrossBuy.BL.Platform.EntityRegistry.HospitalLabOrder,
-				CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder, CrossBuy.BL.Platform.EntityRegistry.HospitalBill, HospitalSurveyKind.Visit, HospitalSurveyKind.Stay, HospitalSurveyKind.Emergency, HospitalSurveyKind.Dental })
+				CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder, CrossBuy.BL.Platform.EntityRegistry.HospitalBill, HospitalSurveyKind.Visit, HospitalSurveyKind.Stay, HospitalSurveyKind.Emergency, HospitalSurveyKind.Dental,
+				HospitalAddendumSubject.Encounter, HospitalAddendumSubject.Canvas, HospitalAddendumSubject.Labour, HospitalAddendumSubject.DentalSession,
+				HospitalResultKind.Lab, HospitalResultKind.Rad, HospitalSessionKinds.Dialysis, HospitalSessionKinds.Chemo, HospitalSessionKinds.Physio,
+				HospitalKitUnits.Dialysis, HospitalKitUnits.Chemo, HospitalKitUnits.Physio })
 				Assert.Contains(HospitalRecordPatients.KindOf(v)!, HospitalRecordPatients.Kinds);
 			Assert.Null(HospitalRecordPatients.KindOf(CrossBuy.BL.Platform.EntityRegistry.HospitalRoom));   // a room's conversation is not a patient's
 		}
@@ -188,6 +142,63 @@ namespace CrossBuy.Tests
 				if (n == null) continue;
 				Assert.False(string.IsNullOrWhiteSpace(n.Reason), m.Name);
 				Assert.DoesNotContain(m.GetParameters(), p => p.Name is "patientId" or "admissionId" or "encounterId");
+			}
+		}
+
+		// ---- the saves that pick their record's kind from a parameter --------------------------------------------
+
+		private static readonly string[] KindDriven = { "AddAddendum", "HandResult", "ReviewResult", "SessionCharge", "SessionKitIssue" };
+
+		[Fact]
+		public void A_kind_driven_save_is_guarded_on_the_value_the_action_itself_receives()
+		{
+			var marked = GetActions().Where(x => x.Method.GetCustomAttribute<HospitalRecordAttribute>()?.KnownKind == true).Select(x => x.Method.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
+			Assert.Equal(KindDriven.OrderBy(n => n, StringComparer.Ordinal), marked);
+			var src = string.Join("\n", new[] { "Addenda", "Results", "SessionCharges", "UnitSettings" }.Select(f => Src($"CrossBuy/Controllers/HospitalController.{f}.cs")));
+			foreach (var name in KindDriven)
+			{
+				var (m, _) = GetActions().Single(x => x.Method.Name == name);
+				var a = m.GetCustomAttribute<HospitalRecordAttribute>()!;
+				// the kind is one of the action's own parameters (or a property of its bound body), so the guard reads it
+				// from the action's arguments AFTER binding: whatever the route, a form field or the query string says,
+				// the guard and the action see one value
+				var root = a.KindParameter!.Split('.')[0];
+				Assert.Contains(m.GetParameters(), p => p.Name == root);
+				// and the action does not read the request again for another one
+				var body = Regex.Match(src, @"public async Task<IActionResult> " + name + @"\((.*?)\n\t\t}", RegexOptions.Singleline);
+				Assert.True(body.Success, name);
+				foreach (var other in new[] { "Request.", "RouteData", "HttpContext", "Form[", "Query[" })
+					Assert.DoesNotContain(other, body.Groups[1].Value);
+			}
+			var g = Src("CrossBuy/Models/HospitalRecordGuard.cs");
+			int args = g.IndexOf("context.ActionArguments.TryGetValue(name, out var v)", StringComparison.Ordinal), route = g.IndexOf("context.RouteData.Values.TryGetValue(name", StringComparison.Ordinal);
+			Assert.True(args > 0 && route > args, "the bound argument first; the route only for a name that is not a parameter");
+		}
+
+		[Fact]
+		public void A_kind_is_known_whatever_its_case_and_an_unknown_kind_is_refused()
+		{
+			// the addendum matches its subject ignoring case: the guard must know every spelling the action accepts
+			Assert.Equal(HospitalRecordKind.Encounter, HospitalRecordPatients.KindOf("encounter"));
+			Assert.Equal(HospitalRecordKind.CanvasSheet, HospitalRecordPatients.KindOf("CANVAS"));
+			Assert.Equal(HospitalRecordKind.RadOrder, HospitalRecordPatients.KindOf("rad"));
+			Assert.Null(HospitalRecordPatients.KindOf("EyeOct"));   // a unit with settings but no session
+
+			foreach (var (action, kindArg) in new (string, object?)[] { ("SessionCharge", "Unknown"), ("SessionKitIssue", "EyeOct"), ("AddAddendum", null) })
+			{
+				var (m, _) = GetActions().Single(x => x.Method.Name == action);
+				var a = m.GetCustomAttribute<HospitalRecordAttribute>()!;
+				var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+				http.Request.Method = "POST";
+				var descriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor { EndpointMetadata = new List<object> { a } };
+				var actionContext = new Microsoft.AspNetCore.Mvc.ActionContext(http, new Microsoft.AspNetCore.Routing.RouteData(), descriptor);
+				var args = new Dictionary<string, object?> { [a.KindParameter!] = kindArg, ["id"] = 7 };
+				var exec = new Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext(actionContext, new List<Microsoft.AspNetCore.Mvc.Filters.IFilterMetadata>(), args, null!);
+				bool ran = false;
+				new HospitalRecordGuardAttribute().OnActionExecutionAsync(exec, () => { ran = true; return Task.FromResult<Microsoft.AspNetCore.Mvc.Filters.ActionExecutedContext>(null!); }).GetAwaiter().GetResult();
+				Assert.False(ran, $"{action}: an unknown kind reached the action");
+				var nf = Assert.IsType<NotFoundObjectResult>(exec.Result);
+				Assert.Contains("not_found", System.Text.Json.JsonSerializer.Serialize(nf.Value));
 			}
 		}
 	}

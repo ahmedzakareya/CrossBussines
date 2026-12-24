@@ -87,6 +87,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H161
 		[HttpPost("ClinicDisruptions/Rows/{id:int}/Plan"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.DisruptionPatient, "id")]
 		public async Task<IActionResult> ClinicDisruptionPlan(int id, [FromBody] HospitalDisruptionPlanInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -110,6 +111,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H161
 		[HttpPost("ClinicDisruptions/Rows/{id:int}/Call"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.DisruptionPatient, "id")]
 		public async Task<IActionResult> ClinicDisruptionCall(int id, [FromBody] HospitalDisruptionCallInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

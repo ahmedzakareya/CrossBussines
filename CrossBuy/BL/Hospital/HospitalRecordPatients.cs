@@ -99,6 +99,34 @@ namespace CrossBuy.BL.Hospital
 		public const string BloodUnit = "BloodUnit";
 
 		/// Not a kind of its own: the kind is read from another parameter of the action (an entity code, a survey kind).
+		// step 2b, batch 2
+		public const string CanvasSheet = "CanvasSheet";
+		public const string RootCanal = "RootCanal";
+		public const string SmsMessage = "SmsMessage";
+		public const string DisruptionPatient = "DisruptionPatient";
+		public const string SurveyResponse = "SurveyResponse";
+		public const string Compounding = "Compounding";
+		public const string DeviceAlarm = "DeviceAlarm";
+		public const string DeviceVital = "DeviceVital";
+		public const string FormularyRequest = "FormularyRequest";
+		public const string Deposit = "Deposit";
+		public const string Unidentified = "Unidentified";
+		public const string MedDelivery = "MedDelivery";
+		public const string NerveStudy = "NerveStudy";
+		public const string DiseaseReport = "DiseaseReport";
+		public const string NursingTask = "NursingTask";
+		public const string PortalBooking = "PortalBooking";
+		public const string PortalOffer = "PortalOffer";
+		public const string InvasiveDevice = "InvasiveDevice";
+		public const string MedReconLine = "MedReconLine";
+		public const string RehabSession = "RehabSession";
+		public const string SurveillanceAlert = "SurveillanceAlert";
+		public const string FluidEntry = "FluidEntry";
+		public const string DentalDiscount = "DentalDiscount";
+		public const string ErPathway = "ErPathway";
+		public const string ConsultOpinion = "ConsultOpinion";
+		public const string LabAlert = "LabAlert";
+		public const string DeviceMessage = "DeviceMessage";
 		public const string FromParameter = "FromParameter";
 	}
 
@@ -199,31 +227,85 @@ namespace CrossBuy.BL.Hospital
 				where ce.ID == id && ce.CompanyId == co && c.CompanyId == co select (int?)c.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.BloodUnit] = async (db, co, id, ct) => await (from u in db.Set<HospitalBloodUnit>().AsNoTracking() join r in db.Set<HospitalTransfusionRequest>().AsNoTracking() on u.RequestId equals (int?)r.ID
 				where u.ID == id && u.CompanyId == co && r.CompanyId == co select (int?)r.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.CanvasSheet] = async (db, co, id, ct) => await db.Set<HospitalCanvasSheet>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.RootCanal] = async (db, co, id, ct) => await db.Set<HospitalRootCanalRecord>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.SmsMessage] = async (db, co, id, ct) => await db.Set<HospitalSmsMessage>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.DisruptionPatient] = async (db, co, id, ct) => await db.Set<HospitalDisruptionPatient>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.SurveyResponse] = async (db, co, id, ct) => await db.Set<HospitalSurveyResponse>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.Compounding] = async (db, co, id, ct) => await db.Set<HospitalCompounding>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.DeviceAlarm] = async (db, co, id, ct) => await db.Set<HospitalDeviceAlarm>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.DeviceVital] = async (db, co, id, ct) => await db.Set<HospitalDeviceVital>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.FormularyRequest] = async (db, co, id, ct) => await db.Set<HospitalFormularyRequest>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.Deposit] = async (db, co, id, ct) => await db.Set<HospitalPatientDeposit>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.Unidentified] = async (db, co, id, ct) => await db.Set<HospitalUnidentified>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.MedDelivery] = async (db, co, id, ct) => await db.Set<HospitalMedDelivery>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.NerveStudy] = async (db, co, id, ct) => await db.Set<HospitalNerveStudy>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.DiseaseReport] = async (db, co, id, ct) => await db.Set<HospitalDiseaseReport>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.NursingTask] = async (db, co, id, ct) => await db.Set<HospitalNursingTask>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.PortalBooking] = async (db, co, id, ct) => await db.Set<HospitalPortalBooking>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.PortalOffer] = async (db, co, id, ct) => await db.Set<HospitalPortalOffer>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.InvasiveDevice] = async (db, co, id, ct) => await db.Set<HospitalInvasiveDevice>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.MedReconLine] = async (db, co, id, ct) => await db.Set<HospitalMedReconLine>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.RehabSession] = async (db, co, id, ct) => await db.Set<HospitalRehabSession>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.SurveillanceAlert] = async (db, co, id, ct) => await db.Set<HospitalSurveillanceAlert>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.FluidEntry] = async (db, co, id, ct) => await db.Set<HospitalFluidEntry>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.DentalDiscount] = async (db, co, id, ct) => await (from d in db.Set<HospitalDentalDiscount>().AsNoTracking() join pl in db.Set<HospitalDentalPlan>().AsNoTracking() on d.PlanId equals pl.ID
+				where d.ID == id && d.CompanyId == co && pl.CompanyId == co select (int?)pl.PatientId).FirstOrDefaultAsync(ct),
+			// a pathway names its patient once known; before that, the emergency visit it runs on does
+			[HospitalRecordKind.ErPathway] = async (db, co, id, ct) => await (from pw in db.Set<HospitalErPathway>().AsNoTracking() join v in db.Set<HospitalErVisit>().AsNoTracking() on pw.ErVisitId equals v.ID
+				where pw.ID == id && pw.CompanyId == co && v.CompanyId == co select pw.PatientId ?? v.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.ConsultOpinion] = async (db, co, id, ct) => await (from o in db.Set<HospitalConsultOpinion>().AsNoTracking() join g in db.Set<HospitalConsultGrant>().AsNoTracking() on o.GrantId equals g.ID
+				where o.ID == id && o.CompanyId == co && g.CompanyId == co select (int?)g.PatientId).FirstOrDefaultAsync(ct),
+			// a critical-result alert belongs to the lab or the imaging order it was raised on
+			[HospitalRecordKind.LabAlert] = async (db, co, id, ct) => await db.Set<HospitalLabCriticalAlert>().AsNoTracking().Where(a => a.ID == id && a.CompanyId == co)
+				.Select(a => a.LabOrderId != null
+					? db.Set<HospitalLabOrder>().Where(o => o.ID == a.LabOrderId && o.CompanyId == co).Select(o => (int?)o.PatientId).FirstOrDefault()
+					: db.Set<HospitalRadOrder>().Where(o => o.ID == a.RadOrderId && o.CompanyId == co).Select(o => (int?)o.PatientId).FirstOrDefault()).FirstOrDefaultAsync(ct),
+			// an analyser message is a patient's once it is matched to an order; unmatched, it has no patient
+			[HospitalRecordKind.DeviceMessage] = async (db, co, id, ct) => await (from m in db.Set<HospitalDeviceMessage>().AsNoTracking() join o in db.Set<HospitalLabOrder>().AsNoTracking() on m.LabOrderId equals (int?)o.ID
+				where m.ID == id && m.CompanyId == co && o.CompanyId == co select (int?)o.PatientId).FirstOrDefaultAsync(ct),
 		};
 
 		/// The kinds this table resolves (HospitalScreenGateTests: one per HospitalRecordKind except FromParameter).
 		public static IReadOnlyCollection<string> Kinds => Arms.Keys.ToList();
 
-		/// The kind named by another parameter: a conversation's entity code, or a survey's episode kind. Null = not a
-		/// patient's record (a room's conversation), so nothing to guard.
-		public static string? KindOf(string? value) => value switch
+		/// The kind named by another parameter: a conversation's entity code, a survey's episode kind, an addendum's
+		/// subject, a result's kind, a session's kind. Null = not a patient's record (a room's conversation), so nothing
+		/// to guard - except on an action marked KnownKind, where the guard refuses it. CASE IS IGNORED: an action that matches its kind ignoring case (an addendum's
+		/// subject) would otherwise save on a spelling the guard did not know; one that matches exactly only refuses
+		/// what the guard checked. A duplicate name fails the type's start, not quietly.
+		private static readonly IReadOnlyDictionary<string, string> KindNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 		{
-			EntityRegistry.HospitalPatient => HospitalRecordKind.Patient,
-			EntityRegistry.HospitalEncounter => HospitalRecordKind.Encounter,
-			EntityRegistry.HospitalLabOrder => HospitalRecordKind.LabOrder,
-			EntityRegistry.HospitalRadOrder => HospitalRecordKind.RadOrder,
-			EntityRegistry.HospitalBill => HospitalRecordKind.Bill,
-			EntityRegistry.HospitalEstimate => HospitalRecordKind.Estimate,
-			EntityRegistry.HospitalLabour => HospitalRecordKind.Labour,
-			EntityRegistry.HospitalPregnancy => HospitalRecordKind.Pregnancy,
-			EntityRegistry.HospitalRehabEpisode => HospitalRecordKind.RehabEpisode,
-			EntityRegistry.HospitalMorgueCase => HospitalRecordKind.MorgueCase,
-			HospitalSurveyKind.Visit => HospitalRecordKind.Encounter,
-			HospitalSurveyKind.Stay => HospitalRecordKind.Admission,
-			HospitalSurveyKind.Emergency => HospitalRecordKind.ErVisit,
-			HospitalSurveyKind.Dental => HospitalRecordKind.DentalSession,
-			_ => null,
+			{ EntityRegistry.HospitalPatient, HospitalRecordKind.Patient },
+			{ EntityRegistry.HospitalEncounter, HospitalRecordKind.Encounter },
+			{ EntityRegistry.HospitalLabOrder, HospitalRecordKind.LabOrder },
+			{ EntityRegistry.HospitalRadOrder, HospitalRecordKind.RadOrder },
+			{ EntityRegistry.HospitalBill, HospitalRecordKind.Bill },
+			{ EntityRegistry.HospitalEstimate, HospitalRecordKind.Estimate },
+			{ EntityRegistry.HospitalLabour, HospitalRecordKind.Labour },
+			{ EntityRegistry.HospitalPregnancy, HospitalRecordKind.Pregnancy },
+			{ EntityRegistry.HospitalRehabEpisode, HospitalRecordKind.RehabEpisode },
+			{ EntityRegistry.HospitalMorgueCase, HospitalRecordKind.MorgueCase },
+			{ HospitalSurveyKind.Visit, HospitalRecordKind.Encounter },
+			{ HospitalSurveyKind.Stay, HospitalRecordKind.Admission },
+			{ HospitalSurveyKind.Emergency, HospitalRecordKind.ErVisit },
+			{ HospitalSurveyKind.Dental, HospitalRecordKind.DentalSession },
+			// an addendum's subject (Encounter, Labour and DentalSession are the kinds' own names)
+			{ HospitalAddendumSubject.Encounter, HospitalRecordKind.Encounter },
+			{ HospitalAddendumSubject.Canvas, HospitalRecordKind.CanvasSheet },
+			{ HospitalAddendumSubject.Labour, HospitalRecordKind.Labour },
+			{ HospitalAddendumSubject.DentalSession, HospitalRecordKind.DentalSession },
+			// a result reviewed or handed on
+			{ HospitalResultKind.Lab, HospitalRecordKind.LabOrder },
+			{ HospitalResultKind.Rad, HospitalRecordKind.RadOrder },
+			// a session charged or given its kit (the charge kinds and the kit units share these names)
+			{ HospitalSessionKinds.Dialysis, HospitalRecordKind.DialysisSession },
+			{ HospitalSessionKinds.Chemo, HospitalRecordKind.ChemoCycle },
+			{ HospitalSessionKinds.Physio, HospitalRecordKind.RehabSession },
 		};
+
+		/// <summary>See KindNames.</summary>
+		public static string? KindOf(string? value) => value != null && KindNames.TryGetValue(value, out var k) ? k : null;
 
 		/// The patient a record belongs to, within the company; null when the record is not there (or has no patient).
 		public static async Task<int?> OfAsync(CrossDbContext db, int companyId, string kind, long id, CancellationToken ct = default)

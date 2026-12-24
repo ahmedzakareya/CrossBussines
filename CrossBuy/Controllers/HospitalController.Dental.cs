@@ -199,6 +199,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Discount/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.DentalDiscount, "id")]
 		public async Task<IActionResult> DentalDiscountDecide(int id, [FromBody] HospitalDentalDiscountDecideInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -207,6 +208,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Discount/{id:int}/Withdraw"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.DentalDiscount, "id")]
 		public async Task<IActionResult> DentalDiscountWithdraw(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -227,6 +229,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalImageTeethInput { public string? Teeth { get; set; } }
 
 		[HttpPost("Dental/Images/{id:int}/Teeth"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public async Task<IActionResult> DentalImageTeeth(int id, [FromBody] HospitalImageTeethInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -19,6 +19,7 @@ namespace CrossBuy.Controllers
 
 		/// H130: a completed session's kit issued from its page or its row, for any treatment unit.
 		[HttpPost("Units/{unit}/Sessions/{id:int}/Kit/Issue"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "unit", KnownKind = true)]
 		public async Task<IActionResult> SessionKitIssue(string unit, int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

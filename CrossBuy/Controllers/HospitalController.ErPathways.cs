@@ -25,6 +25,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/Pathways/{id:int}/Step"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErPathway, "id")]
 		public async Task<IActionResult> ErPathwayStep(int id, [FromBody] HospitalErStepInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -33,6 +34,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/Pathways/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErPathway, "id")]
 		public async Task<IActionResult> ErPathwayClose(int id, [FromBody] HospitalErPathwayCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -49,6 +51,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/PreArrivals/{id:int}/Receive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> ErPreReceive(int id, [FromBody] HospitalErReceiveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -57,6 +60,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/PreArrivals/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[NotAPatientRecord("An ambulance pre-alert: no patient is known until it is received")]
 		public async Task<IActionResult> ErPreCancel(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

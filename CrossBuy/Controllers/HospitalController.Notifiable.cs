@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 
 		/// H225: the case sent to the Ministry's system; the reference it returns closes it.
 		[HttpPost("Notifiable/{id:int}/MohSend"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.DiseaseReport, "id")]
 		public async Task<IActionResult> NotifiableMohSend(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -45,6 +46,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Notifiable/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.DiseaseReport, "id")]
 		public async Task<IActionResult> NotifiableClose(int id, [FromBody] HospitalDiseaseCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

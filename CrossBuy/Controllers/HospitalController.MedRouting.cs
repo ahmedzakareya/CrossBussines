@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("MedRouting/{id:int}/Step"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MedDelivery, "id")]
 		public async Task<IActionResult> MedRoutingStep(int id, [FromBody] HospitalMedStepInput input, CancellationToken ct = default)
 		{
 			// the service decides: the pharmacy's steps need `pharmacy`, the ward's need `admit`
@@ -45,6 +46,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("MedRouting/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.MedDelivery, "id")]
 		public async Task<IActionResult> MedRoutingCancel(int id, [FromBody] HospitalMedCancelInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
