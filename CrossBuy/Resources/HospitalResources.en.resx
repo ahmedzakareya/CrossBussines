@@ -12141,4 +12141,6 @@
   <data name="The slowest rate cannot be above the mean, nor the mean above the fastest" xml:space="preserve"><value>The slowest rate cannot be above the mean, nor the mean above the fastest</value></data>
   <data name="A measurement is outside what a Holter recording can show" xml:space="preserve"><value>A measurement is outside what a Holter recording can show</value></data>
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64).</value></data>
+  <data name="Your consultant portal sign-in code" xml:space="preserve"><value>Your consultant portal sign-in code</value></data>
+  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
 </root>

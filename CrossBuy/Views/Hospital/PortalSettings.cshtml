@@ -22,7 +22,7 @@
         ("selfRegistration", T["New patients register online"].Value, T["The account stays unverified until the front desk matches it to a file; until then it books only a new visit"].Value, s.SelfRegistration),
         ("showFees", T["Show the cost before confirming"].Value, T["The visit fee, the insurer's share and the patient's"].Value, s.ShowFees),
         ("insuranceCheck", T["Check insurance at booking"].Value, T["An expired policy books as self-pay"].Value, s.InsuranceCheck),
-        ("signInCode", T["A code by email at sign-in"].Value, T["After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone"].Value, s.SignInCode) };
+        ("signInCode", T["A code by email at sign-in"].Value, T["After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone"].Value, s.SignInCode) };
     string ModeLabel(string m) => T["pm:" + m].Value;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />

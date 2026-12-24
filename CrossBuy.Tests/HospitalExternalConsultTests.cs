@@ -127,7 +127,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("/consultportal", PortalAuthenticationDefaults.SurfacePathPrefixes);
 			var open = typeof(ConsultPortalController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
 				.Where(m => m.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>() != null).Select(m => m.Name).Distinct().ToList();
-			Assert.Equal(new[] { nameof(ConsultPortalController.Login) }, open);
+			Assert.Equal(new[] { nameof(ConsultPortalController.Login), nameof(ConsultPortalController.LoginCode) }, open);   // the sign-in and its emailed-code step
 			foreach (var m in typeof(ConsultPortalController).GetMethods().Where(m => m.GetCustomAttribute<HttpPostAttribute>() != null))
 				Assert.NotNull(m.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
 		}

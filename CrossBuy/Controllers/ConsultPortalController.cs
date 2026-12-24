@@ -64,7 +64,39 @@ namespace CrossBuy.Controllers
 		{
 			var hit = await Svc.CheckAsync(userName, password, ct);
 			if (hit == null) return Json(new { success = false, message = _t["The user name or the password is not right"].Value });
-			var identity = new ClaimsIdentity(new[] { new Claim(PortalAuthenticationDefaults.RequiredClaim, hit.Value.User.Id) }, PortalAuthenticationDefaults.AuthenticationScheme);
+			// where the hospital asks for it (the portal setting «A code by email at sign-in»), the right password sends a code instead
+			var step = await Codes.StartAsync(hit.Value.User, hit.Value.Consultant.CompanyId, code => HospitalPortalMails.ConsultSignInCode(_t, code), DateTime.UtcNow, ct);
+			if (step is (_, _, string notSent)) return Json(new { success = false, message = _t[notSent].Value });
+			if (step is (string ticket, string to, null)) return Json(new { success = true, then = "cpCode", ticket, to });
+			return await SignInAsync(hit.Value.User.Id);
+		}
+
+		private HospitalConsultSignInCodeService? _codes;
+		private HospitalConsultSignInCodeService Codes => _codes ??= ActivatorUtilities.CreateInstance<HospitalConsultSignInCodeService>(HttpContext.RequestServices,
+			(IHospitalPortalMailer)ActivatorUtilities.CreateInstance<SmtpHospitalPortalMailer>(HttpContext.RequestServices));
+
+		/// The second step: the code emailed after the right password.
+		[HttpPost("Login/Code")]
+		[AllowAnonymous]
+		[ValidateAntiForgeryToken]
+		[AnonymousByDesign("The second step of the consultant portal sign-in, so it cannot require the credential it completes. It takes only the " +
+			"ticket the first step gave this browser (protected, 10 minutes, once) and the code emailed to the user; five wrong codes end the ticket. " +
+			"It is anti-forgery protected, takes no company, patient or consultant id from the request, and checks the consultant again before signing in. " +
+			"The class's portal authorization does NOT apply here ([AllowAnonymous] lifts it): the gate is the protected ticket plus the emailed code alone.")]
+		public async Task<IActionResult> LoginCode(string? ticket, string? code, CancellationToken ct = default)
+		{
+			var (user, why) = await Codes.FinishAsync(ticket, code, DateTime.UtcNow, ct);
+			if (user == null) return Json(new { success = false, message = _t[why!].Value });
+			// the consultant must still be allowed in: a user stopped, locked or no longer a consultant between the two steps is refused
+			var users = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
+			if (!user.IsActive || !user.IsEndUser || await users.IsLockedOutAsync(user) || await Svc.ConsultantOfAsync(user.Id, ct) == null)
+				return Json(new { success = false, message = _t["The user name or the password is not right"].Value });
+			return await SignInAsync(user.Id);
+		}
+
+		private async Task<IActionResult> SignInAsync(string userId)
+		{
+			var identity = new ClaimsIdentity(new[] { new Claim(PortalAuthenticationDefaults.RequiredClaim, userId) }, PortalAuthenticationDefaults.AuthenticationScheme);
 			await HttpContext.SignInAsync(PortalAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
 				new AuthenticationProperties { IsPersistent = false, IssuedUtc = DateTimeOffset.UtcNow });
 			return Json(new { success = true, redirectUrl = Url.Action(nameof(Index)) });

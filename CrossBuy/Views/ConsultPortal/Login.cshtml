@@ -50,6 +50,20 @@
                             <div class="d-grid mb-10"><button type="submit" class="btn btn-primary" data-cp-submit><span class="indicator-label">@T["Sign in"]</span></button></div>
                             <div class="text-gray-500 text-center fw-semibold fs-7">@T["Your sign-in is given by the hospital that asks for your opinion. Every record you open is recorded."]</div>
                         </form>
+                        @* the second step, where the hospital asks for it: the code emailed after the right password *@
+                        <form id="cpCode" class="d-none" method="post" action="@Url.Action("LoginCode")">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ticket" value="" />
+                            <div class="text-center mb-11">
+                                <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
+                                <h1 class="text-gray-900 fw-bolder mb-3">@T["Enter the code we emailed you"]</h1>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" data-cp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, CrossBuy.BL.Hospital.HospitalPortalCodeRules.Minutes)</div>
+                            </div>
+                            <div class="fv-row mb-8"><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" class="form-control bg-transparent text-center fs-2 fw-bold" placeholder="••••••" />
+                                <div class="text-danger fs-7 mt-2 d-none" role="alert" data-cp-error data-cp-field></div></div>
+                            <div class="d-grid mb-6"><button type="submit" class="btn btn-primary" data-cp-submit><span class="indicator-label">@T["Sign in"]</span></button></div>
+                            <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["No code? Sign in again for a new one"]</a></div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -68,16 +82,26 @@
     <script src="/portal-assets/js/scripts.bundle.js"></script>
     <script>
         (function () {
-            var form = document.getElementById('cpLoginForm'), box = form.querySelector('[data-cp-error]'), btn = form.querySelector('[data-cp-submit]');
-            form.addEventListener('submit', function (e) {
-                e.preventDefault(); box.classList.add('d-none'); btn.disabled = true;
-                fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) })
-                    .then(function (r) { return r.json(); })
-                    .then(function (res) {
-                        if (res && res.success && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
-                        box.textContent = (res && res.message) || ''; box.classList.remove('d-none'); btn.disabled = false;
-                    })
-                    .catch(function () { box.classList.remove('d-none'); btn.disabled = false; });
+            ['cpLoginForm', 'cpCode'].forEach(function (id) {
+                var form = document.getElementById(id), box = form.querySelector('[data-cp-error]'), btn = form.querySelector('[data-cp-submit]');
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault(); box.classList.add('d-none'); btn.disabled = true;
+                    var field = box.hasAttribute('data-cp-field') ? form.querySelector('[name=code]') : null; if (field) field.classList.remove('is-invalid');
+                    fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (res && res.success && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
+                            // the hospital asks for the code: the second step carries this sign-in's ticket and says where the code went
+                            if (res && res.success && res.then === 'cpCode') {
+                                var cf = document.getElementById('cpCode'); cf.querySelector('[name=ticket]').value = res.ticket || '';
+                                cf.querySelector('[data-cp-code-to]').textContent = res.to || '';
+                                form.classList.add('d-none'); cf.classList.remove('d-none'); setTimeout(function () { cf.querySelector('[name=code]').focus(); }, 50); return;
+                            }
+                            box.textContent = (res && res.message) || ''; box.classList.remove('d-none'); btn.disabled = false;
+                            if (field) { field.classList.add('is-invalid'); field.select(); }   // the code's refusal in red under the field
+                        })
+                        .catch(function () { box.classList.remove('d-none'); btn.disabled = false; });
+                });
             });
         })();
     </script>

@@ -12290,4 +12290,6 @@
   <data name="The slowest rate cannot be above the mean, nor the mean above the fastest" xml:space="preserve"><value>لا يكون أدنى النبض أعلى من متوسطه، ولا المتوسط أعلى من أعلاه</value></data>
   <data name="A measurement is outside what a Holter recording can show" xml:space="preserve"><value>أحد القياسات خارج ما يمكن أن يُظهره تسجيل الهولتر</value></data>
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>محطات تحليل الهولتر ترسل ملخصها على واجهة تخطيط القلب نفسها (رقم فحص الهولتر في OBR-2)، ومعه التقرير الكامل بصيغة PDF داخل الرسالة (حقل OBX من نوع ED بترميز Base64).</value></data>
+  <data name="Your consultant portal sign-in code" xml:space="preserve"><value>رمز الدخول إلى بوابة الاستشاري</value></data>
+  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض، والاستشاري الخارجي، رمزًا من 6 أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
 </root>
