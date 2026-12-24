@@ -71,9 +71,12 @@ namespace CrossBuy.Controllers
 			var w = (wristband ?? "").Trim();
 			if (w.Length > 0)
 			{
+				// a wristband of another restricted file answers by its number only (step 3): the scan says "not this
+				// order's patient" without saying who it is
+				var mask = await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.Mrn == w.ToUpper()).Select(x => new { x.ID, x.Mrn, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
 				wrist = p == null ? new { ok = false, text = _t["No patient file has this wristband code"].Value }
-					: new { ok = p.ID == order.PatientId, text = string.Format(_t[p.ID == order.PatientId ? "{0} · {1} — this order's patient" : "{0} · {1} — NOT this order's patient"].Value, HospitalUi.LatinDigits(DisplayName.Of(p.Name, p.NameEn)), p.Mrn) };
+					: new { ok = p.ID == order.PatientId, text = string.Format(_t[p.ID == order.PatientId ? "{0} · {1} — this order's patient" : "{0} · {1} — NOT this order's patient"].Value, HospitalUi.LatinDigits(DisplayName.Of(mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn))), p.Mrn) };
 			}
 			var k = (pack ?? "").Trim();
 			if (k.Length > 0)

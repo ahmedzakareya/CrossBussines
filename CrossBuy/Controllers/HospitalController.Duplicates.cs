@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Duplicates/Compare")]
 		[HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "a", AndParameter = "b")]
 		public async Task<IActionResult> DuplicatesCompare(int a, int b, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

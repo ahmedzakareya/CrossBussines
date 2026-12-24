@@ -20,10 +20,110 @@ namespace CrossBuy.Tests
 	{
 		private static readonly Regex IdInRoute = new(@"\{(\w+):(?:int|long)\}");
 
+		// DENY BY DEFAULT. Every whole-number parameter is a record's id unless its name is here, with what it is. The
+		// first rule (id, or a name ending in Id) missed `patient`, `admission`, `rx`, `dispense`, `a`/`b`: screens that
+		// opened a file with no gate. A new name now fails until someone says what it is.
+		private static readonly Dictionary<string, string> NotARecordNumber = new(StringComparer.Ordinal)
+		{
+			["branch"] = "a branch of the clinic",
+			["days"] = "a time window",
+			["department"] = "a department",
+			["dept"] = "a department",
+			["doctor"] = "a doctor, not a patient",
+			["exclude"] = "the file being edited, left out of its own duplicate check (the check itself masks)",
+			["f"] = "a template's field",
+			["floor"] = "a floor of the map",
+			["gpage"] = "a page of a list",
+			["item"] = "a drug or a check-in item",
+			["month"] = "a time window",
+			["page"] = "a page of a list",
+			["pageSize"] = "a page of a list",
+			["pp"] = "a page of a list",
+			["practitioner"] = "a doctor, not a patient",
+			["shift"] = "a duty shift",
+			["store"] = "a store of the controlled-drug register",
+			["t"] = "a template",
+			["unit"] = "a supply unit",
+			["v"] = "a template's version",
+			["ward"] = "a ward",
+			["weeks"] = "a time window",
+			["year"] = "a time window",
+		};
+
+		private static bool IsWhole(Type t) => t == typeof(int) || t == typeof(long) || t == typeof(int?) || t == typeof(long?);
+
 		private static bool TakesId(MethodInfo m, IEnumerable<string> templates) =>
 			templates.Any(t => IdInRoute.IsMatch(t))
-			|| m.GetParameters().Any(p => (p.ParameterType == typeof(int) || p.ParameterType == typeof(long) || p.ParameterType == typeof(int?) || p.ParameterType == typeof(long?))
-				&& (p.Name == "id" || p.Name!.EndsWith("Id", StringComparison.Ordinal)));
+			|| m.GetParameters().Any(p => IsWhole(p.ParameterType) && !NotARecordNumber.ContainsKey(p.Name!));
+
+		// every text parameter of every action is either the kind its record names, or here with what it is: a
+		// patient's number, a national id or a wristband never reaches a file through a text without a decision
+		private static readonly Dictionary<string, string> NotARecordText = new(StringComparer.Ordinal)
+		{
+			["action"] = "the audit log: an action",
+			["add"] = "a role to add",
+			["after"] = "a photo stage",
+			["approval"] = "a filter",
+			["area"] = "the audit log: an area",
+			["band"] = "a risk band",
+			["batchNo"] = "a batch of a drug",
+			["before"] = "a photo stage",
+			["body"] = "the text of a message",
+			["caption"] = "the caption of a picture",
+			["category"] = "a filter",
+			["cause"] = "a filter",
+			["cell"] = "a cell of an indicator table",
+			["code"] = "a specialty clinic",
+			["cq"] = "a search of supplies",
+			["destination"] = "a filter",
+			["done"] = "a step of a journey",
+			["drug"] = "a drug name checked against the allergies",
+			["entity"] = "a conversation's entity code (its kind)",
+			["filter"] = "a filter",
+			["format"] = "an export format",
+			["gap"] = "a registry gap",
+			["gq"] = "a search of DRG codes",
+			["grade"] = "a filter",
+			["item"] = "a check-in item",
+			["key"] = "a reaction, or a desk queue item's key (taking it shows no patient)",
+			["kind"] = "a filter or a kind",
+			["month"] = "a month",
+			["name"] = "the duplicate check at registration: it masks and does not match a hidden file by name (step 3)",
+			["nameEn"] = "the duplicate check at registration (step 3)",
+			["nationalId"] = "the duplicate check at registration: a hidden file only by this exact id (step 3)",
+			["open"] = "a filter",
+			["outcome"] = "a filter",
+			["pack"] = "a medicine pack scanned at the bedside",
+			["page"] = "the page assistant: which screen it reads (the AI readers are step 4)",
+			["patient"] = "the audit log: a patient, for the privileged (Manage)",
+			["period"] = "a fee period",
+			["phone"] = "the duplicate check at registration: does not match a hidden file (step 3)",
+			["pq"] = "a search of pumps",
+			["priority"] = "a filter",
+			["ps"] = "a filter of pumps",
+			["c"] = "the page assistant: the conversation so far, the user's own words",
+			["q"] = "a search: a register masks and does not match a hidden file by name (step 3)",
+			["recipe"] = "a kitchen recipe",
+			["registry"] = "a registry",
+			["round"] = "a meal round",
+			["scope"] = "a filter",
+			["severity"] = "a filter",
+			["shift"] = "a duty shift",
+			["source"] = "where a snapshot came from",
+			["stage"] = "a stage of a board",
+			["state"] = "a filter",
+			["status"] = "a filter",
+			["step"] = "a step of a workflow",
+			["subject"] = "an addendum's subject (its kind)",
+			["tab"] = "a tab of a screen",
+			["unit"] = "a unit of the hospital",
+			["view"] = "a view of a screen",
+			["week"] = "a week of the rota",
+			["who"] = "the audit log: a person, for the privileged (Manage)",
+			["whose"] = "a filter (mine / everyone)",
+			["window"] = "a time window",
+			["wristband"] = "a wristband scanned against the order's own patient: another file answers by its number only (step 3)",
+		};
 
 		private static IEnumerable<(MethodInfo Method, string[] Templates)> GetActions() => typeof(HospitalController)
 			.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
@@ -75,6 +175,7 @@ namespace CrossBuy.Tests
 					return body != null && body.ParameterType.GetProperty(n[(dot + 1)..], BindingFlags.Public | BindingFlags.Instance) != null;
 				}
 				Assert.True(Named(a.Parameter), $"{m.Name}: no parameter '{a.Parameter}'");
+				if (a.AndParameter != null) Assert.True(Named(a.AndParameter), $"{m.Name}: no parameter '{a.AndParameter}'");
 				if (a.Kind == HospitalRecordKind.FromParameter) Assert.True(Named(a.KindParameter), $"{m.Name}: no kind parameter");
 				else Assert.Contains(a.Kind, HospitalRecordPatients.Kinds);
 			}
@@ -260,7 +361,6 @@ namespace CrossBuy.Tests
 			"HospitalController.Journey",
 			"HospitalController.Labour",
 			"HospitalController.Map",
-			"HospitalController.Nursing",
 			"HospitalController.Patients",
 			"HospitalController.Pricing",
 			"HospitalAccessAuditService",
@@ -446,6 +546,36 @@ namespace CrossBuy.Tests
 			similar = similar[..similar.IndexOf("\n\t\t}", StringComparison.Ordinal)];
 			Assert.Contains("(nid != null && p.NationalId == nid)\n", similar.Replace("\r", ""));
 			Assert.Contains("|| (!hidden.Contains(p.ID) && ((tel != null && p.Phone == tel) || (ar != null && p.Name == ar) || (en != null && p.NameEn == en))", similar);
+		}
+
+		[Fact]
+		public void Every_text_parameter_is_a_kind_or_says_what_it_is()
+		{
+			var unknown = new List<string>();
+			foreach (var (m, _) in GetActions())
+			{
+				var a = m.GetCustomAttribute<HospitalRecordAttribute>();
+				foreach (var p in m.GetParameters().Where(p => p.ParameterType == typeof(string)))
+				{
+					if (p.GetCustomAttribute<FromBodyAttribute>() != null) continue;
+					if (a?.KindParameter == p.Name) continue;
+					if (!NotARecordText.ContainsKey(p.Name!)) unknown.Add(m.Name + "(" + p.Name + ")");
+				}
+			}
+			Assert.True(unknown.Count == 0, "a text parameter nobody has named: " + string.Join(", ", unknown));
+			Assert.All(NotARecordText.Values.Concat(NotARecordNumber.Values), r => Assert.False(string.IsNullOrWhiteSpace(r)));
+		}
+
+		[Fact]
+		public void The_gate_names_the_file_by_its_number_only()
+		{
+			var v = Src("CrossBuy/Views/Hospital/BreakGlassGate.cshtml");
+			Assert.DoesNotContain("Model.Name", v);   // Model.NameEn included
+			Assert.Contains("HospitalNameMask.Ar, CrossBuy.BL.Hospital.HospitalNameMask.En", v);
+			Assert.Contains("@Model.Mrn", v);
+			// and the wristband scan answers another restricted file by its number
+			var n = Src("CrossBuy/Controllers/HospitalController.Nursing.cs");
+			Assert.Contains("DisplayName.Of(mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn))", n);
 		}
 	}
 }

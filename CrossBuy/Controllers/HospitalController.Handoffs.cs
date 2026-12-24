@@ -21,6 +21,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H158: the desk's arrival window
 		[HttpGet("FrontDesk/Arrival")]
 		[HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patient")]
 		public async Task<IActionResult> FrontDeskArrival(int? patient, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

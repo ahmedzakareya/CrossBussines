@@ -21,6 +21,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H159
 		[HttpGet("FrontDesk/Gap")]
 		[HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patient")]
 		public async Task<IActionResult> FrontDeskGap(int patient, string? item, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

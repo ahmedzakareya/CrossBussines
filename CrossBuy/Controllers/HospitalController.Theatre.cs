@@ -24,6 +24,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalImplantUseInput { public int ConsignmentId { get; set; } }
 
 		[HttpGet("Theatre")]
+		[HospitalRecord(HospitalRecordKind.Surgery, "case")]
 		[HospitalPerm(HospitalActions.Read)]
 		public async Task<IActionResult> Theatre(DateTime? day, int? @case, CancellationToken ct = default)
 		{

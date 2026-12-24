@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Notifiable")]
 		[HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patient")]
 		public async Task<IActionResult> Notifiable(string? q, string? status, bool overdue = false, int? patient = null, int page = 1, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

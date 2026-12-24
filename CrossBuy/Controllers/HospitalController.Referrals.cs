@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Referrals")]
 		[HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patient")]
 		public async Task<IActionResult> Referrals(string? q, string? status, string? kind, int? dept, bool overdue = false, int? patient = null, int page = 1, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

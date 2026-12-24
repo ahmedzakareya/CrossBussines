@@ -39,6 +39,7 @@ namespace CrossBuy.Controllers
 		// SQL-141: the admission's active intravenous orders, for the programme window
 		[HttpGet("Wards/Pumps/Orders")]
 		[HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "admission")]
 		public async Task<IActionResult> PumpOrders(int admission, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

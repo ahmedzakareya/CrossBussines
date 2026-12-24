@@ -35,6 +35,9 @@ namespace CrossBuy.Models
 		/// refused rather than passed (an addendum's subject, a result's kind, a session's kind). Without it, an unknown
 		/// name is not a patient's record (a room's conversation) and passes.
 		public bool KnownKind { get; init; }
+		/// A second record of the same kind the action opens with the first (two files compared side by side): the
+		/// screen opens only when both may be opened.
+		public string? AndParameter { get; init; }
 		/// The action asks the gate itself (the file and its summary: they also record the open), so the filter steps aside.
 		public bool Inline { get; init; }
 	}
@@ -59,10 +62,12 @@ namespace CrossBuy.Models
 			var kind = record.Kind == HospitalRecordKind.FromParameter
 				? HospitalRecordPatients.KindOf(Arg(context, record.KindParameter) as string)
 				: record.Kind;
-			long id = Arg(context, record.Parameter) switch { int i => i, long l => l, _ => 0 };
+			long Id(string? name) => Arg(context, name) switch { int i => i, long l => l, _ => 0 };
+			// one record, or two of one kind (two files compared side by side): each must open
+			var ids = new[] { Id(record.Parameter), Id(record.AndParameter) }.Where(x => x > 0).Distinct().ToList();
 			// a kind the guard cannot check is refused, and answered as the action answers a kind it does not know
 			if (kind == null && record.KnownKind) { context.Result = new NotFoundObjectResult(new { ok = false, code = "not_found" }); return; }
-			if (kind == null || id <= 0) { await next(); return; }
+			if (kind == null || ids.Count == 0) { await next(); return; }
 
 			var http = context.HttpContext; var ct = http.RequestAborted;
 			var services = http.RequestServices;
@@ -71,14 +76,19 @@ namespace CrossBuy.Models
 			if (ctx == null || ctx.CompanyId <= 0) { await next(); return; }   // no signed-in caller: the session and permission gates refuse it
 			if (services.GetService(typeof(CrossDbContext)) is not CrossDbContext db) { await DenyAsync(context, null); return; }
 
-			var patientId = await HospitalRecordPatients.OfAsync(db, ctx.CompanyId, kind, id, ct);
-			if (patientId is not int pid) { await next(); return; }   // not there: the action answers its own "not found"
+			foreach (var id in ids)
+			{
+				var patientId = await HospitalRecordPatients.OfAsync(db, ctx.CompanyId, kind, id, ct);
+				if (patientId is not int pid) continue;   // not there: the action answers its own "not found"
 
-			// the same decision as the file and its papers (one gate, failing closed)
-			if (await BL.Reporting.HospitalDocumentGate.OpensAsync(services, db, ctx, pid, ct)) { await next(); return; }
+				// the same decision as the file and its papers (one gate, failing closed)
+				if (await BL.Reporting.HospitalDocumentGate.OpensAsync(services, db, ctx, pid, ct)) continue;
 
-			await HospitalAccessTrail.RefusedAsync(db, ctx.CompanyId, ctx.EmployeeId, pid, kind, id, http.Request.Path.Value, DateTime.UtcNow, ct);
-			await DenyAsync(context, pid);
+				await HospitalAccessTrail.RefusedAsync(db, ctx.CompanyId, ctx.EmployeeId, pid, kind, id, http.Request.Path.Value, DateTime.UtcNow, ct);
+				await DenyAsync(context, pid);
+				return;
+			}
+			await next();
 		}
 
 		private static object? Arg(ActionExecutingContext context, string? name)

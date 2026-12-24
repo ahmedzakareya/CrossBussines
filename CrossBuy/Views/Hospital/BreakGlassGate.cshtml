@@ -10,7 +10,9 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Restricted file"].Value;
-    var name = DisplayName.Of(Model.Name, Model.NameEn);
+    // the gate meets someone who may NOT open this file: it names the file by its number only (step 3) - the glass is
+    // broken on the MRN, as on the wristband; the name would tell them who is restricted here
+    var name = DisplayName.Of(CrossBuy.BL.Hospital.HospitalNameMask.Ar, CrossBuy.BL.Hospital.HospitalNameMask.En);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

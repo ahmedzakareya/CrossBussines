@@ -177,6 +177,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("FrontDesk/WalkInSlots")]
 		[HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patient")]
 		public async Task<IActionResult> FrontDeskWalkInSlots(int patient, int? doctor, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
