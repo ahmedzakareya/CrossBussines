@@ -6,7 +6,8 @@ using FellowOakDicom.IO.Buffer;
 namespace CrossBuy.BL.Hospital
 {
 	/// The order a simulated imaging device works on: what a scanner reads from the worklist before it scans.
-	public sealed record HospitalSimImagingOrder(int CompanyId, string Accession, string Modality, string Mrn, string? PatientName, string? Exam);
+	/// DentalKind: the dental kind of the order (HospitalDentalImageKind), when its service carries a dental imaging code.
+	public sealed record HospitalSimImagingOrder(int CompanyId, string Accession, string Modality, string Mrn, string? PatientName, string? Exam, string? DentalKind = null);
 
 	// ==========================================================================================
 	// HOSPITAL — THE DEMONSTRATION IMAGING ARCHIVE (the study's phase 3: "a demo PACS"). A simulated imaging device does
@@ -43,6 +44,8 @@ namespace CrossBuy.BL.Hospital
 		/// The study's files, each a DICOM Part 10 file and its name, in their instance order.
 		public static IReadOnlyList<(string Name, byte[] Bytes)> Study(HospitalSimImagingOrder o, DateTime nowUtc, Random rng)
 		{
+			// a dental order: the sensor's intraoral pictures, the panoramic unit's picture, or the intraoral scanner's model
+			if (HospitalSimulatedDentalRules.Study(o, nowUtc, rng) is { } dental) return dental;
 			string m = Norm(o.Modality), study = HospitalDicomWorklistRules.StudyUid(o.CompanyId, o.Accession);
 			var series = DicomUIDGenerator.GenerateDerivedFromUUID();
 			int n = Count(m);
@@ -55,52 +58,59 @@ namespace CrossBuy.BL.Hospital
 					"US" => Sector(rng),
 					_ => Chest(rng),
 				};
-				var ds = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian).NotValidated();
-				ds.Add(DicomTag.SpecificCharacterSet, "ISO_IR 192");   // UTF-8: a patient's Arabic name and the exam's survive
-				ds.Add(DicomTag.SOPClassUID, SopClass(m));
-				ds.Add(DicomTag.SOPInstanceUID, DicomUIDGenerator.GenerateDerivedFromUUID());
-				ds.Add(DicomTag.StudyInstanceUID, study);
-				ds.Add(DicomTag.SeriesInstanceUID, series);
-				ds.Add(DicomTag.Modality, m == "XR" ? "DX" : m);
-				ds.Add(DicomTag.AccessionNumber, Clip(o.Accession, 16));
-				ds.Add(DicomTag.PatientID, Clip(o.Mrn, 64));
-				ds.Add(DicomTag.PatientName, Clip(o.PatientName ?? "", 64));
-				ds.Add(DicomTag.StudyDescription, Clip(o.Exam ?? m, 64));
-				ds.Add(DicomTag.SeriesDescription, Maker + " " + m + " - demonstration");
-				ds.Add(DicomTag.Manufacturer, Maker);
-				ds.Add(DicomTag.StationName, Station);
-				ds.Add(DicomTag.ImageComments, Comment);
-				ds.Add(DicomTag.StudyDate, nowUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-				ds.Add(DicomTag.StudyTime, nowUtc.ToString("HHmmss", CultureInfo.InvariantCulture));
-				ds.Add(DicomTag.SeriesNumber, "1");
-				ds.Add(DicomTag.InstanceNumber, i.ToString(CultureInfo.InvariantCulture));
-				if (m is "CT" or "MR")
-				{
-					ds.Add(DicomTag.SliceThickness, "5");
-					ds.Add(DicomTag.ImagePositionPatient, "-192", "-192", ((i - 1) * 5).ToString(CultureInfo.InvariantCulture));
-					ds.Add(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
-					ds.Add(DicomTag.PixelSpacing, "0.75", "0.75");
-				}
-				if (m == "CT")
-				{
-					ds.Add(DicomTag.RescaleIntercept, "-1024"); ds.Add(DicomTag.RescaleSlope, "1");
-					ds.Add(DicomTag.WindowCenter, "-400"); ds.Add(DicomTag.WindowWidth, "1600");   // lungs and bone both readable
-				}
-				ds.Add(DicomTag.BitsAllocated, (ushort)bits);
-				var px = DicomPixelData.Create(ds, true);
-				px.Width = (ushort)w; px.Height = (ushort)h; px.SamplesPerPixel = 1;
-				px.BitsStored = (ushort)(bits == 16 ? 12 : 8); px.HighBit = (ushort)(px.BitsStored - 1);
-				px.PixelRepresentation = PixelRepresentation.Unsigned; px.PhotometricInterpretation = PhotometricInterpretation.Monochrome2;
-				px.AddFrame(new MemoryByteBuffer(pixels));
-				var ms = new MemoryStream();
-				new DicomFile(ds).Save(ms);
-				files.Add(($"{FilePrefix}{Safe(o.Accession)}-{i:000}.dcm", ms.ToArray()));
+				files.Add(($"{FilePrefix}{Safe(o.Accession)}-{i:000}.dcm", Dicom(o, study, series, i, m == "XR" ? "DX" : m, SopClass(m), w, h, bits, pixels, nowUtc)));
 			}
 			return files;
 		}
 
+		/// One picture as a DICOM Part 10 file: the order's patient and accession, the device marked SIMULATED. m is the
+		/// DICOM modality written (DX, CT, MR, US; IO and PX for the dental pictures).
+		internal static byte[] Dicom(HospitalSimImagingOrder o, string study, DicomUID series, int i, string m, DicomUID sop, int w, int h, int bits, byte[] pixels, DateTime nowUtc)
+		{
+			var ds = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian).NotValidated();
+			ds.Add(DicomTag.SpecificCharacterSet, "ISO_IR 192");   // UTF-8: a patient's Arabic name and the exam's survive
+			ds.Add(DicomTag.SOPClassUID, sop);
+			ds.Add(DicomTag.SOPInstanceUID, DicomUIDGenerator.GenerateDerivedFromUUID());
+			ds.Add(DicomTag.StudyInstanceUID, study);
+			ds.Add(DicomTag.SeriesInstanceUID, series);
+			ds.Add(DicomTag.Modality, m);
+			ds.Add(DicomTag.AccessionNumber, Clip(o.Accession, 16));
+			ds.Add(DicomTag.PatientID, Clip(o.Mrn, 64));
+			ds.Add(DicomTag.PatientName, Clip(o.PatientName ?? "", 64));
+			ds.Add(DicomTag.StudyDescription, Clip(o.Exam ?? m, 64));
+			ds.Add(DicomTag.SeriesDescription, Maker + " " + (m == "DX" ? "XR" : m) + " - demonstration");
+			ds.Add(DicomTag.Manufacturer, Maker);
+			ds.Add(DicomTag.StationName, Station);
+			ds.Add(DicomTag.ImageComments, Comment);
+			ds.Add(DicomTag.StudyDate, nowUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			ds.Add(DicomTag.StudyTime, nowUtc.ToString("HHmmss", CultureInfo.InvariantCulture));
+			ds.Add(DicomTag.SeriesNumber, "1");
+			ds.Add(DicomTag.InstanceNumber, i.ToString(CultureInfo.InvariantCulture));
+			if (m is "CT" or "MR")
+			{
+				ds.Add(DicomTag.SliceThickness, "5");
+				ds.Add(DicomTag.ImagePositionPatient, "-192", "-192", ((i - 1) * 5).ToString(CultureInfo.InvariantCulture));
+				ds.Add(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
+				ds.Add(DicomTag.PixelSpacing, "0.75", "0.75");
+			}
+			if (m == "CT")
+			{
+				ds.Add(DicomTag.RescaleIntercept, "-1024"); ds.Add(DicomTag.RescaleSlope, "1");
+				ds.Add(DicomTag.WindowCenter, "-400"); ds.Add(DicomTag.WindowWidth, "1600");   // lungs and bone both readable
+			}
+			ds.Add(DicomTag.BitsAllocated, (ushort)bits);
+			var px = DicomPixelData.Create(ds, true);
+			px.Width = (ushort)w; px.Height = (ushort)h; px.SamplesPerPixel = 1;
+			px.BitsStored = (ushort)(bits == 16 ? 12 : 8); px.HighBit = (ushort)(px.BitsStored - 1);
+			px.PixelRepresentation = PixelRepresentation.Unsigned; px.PhotometricInterpretation = PhotometricInterpretation.Monochrome2;
+			px.AddFrame(new MemoryByteBuffer(pixels));
+			var ms = new MemoryStream();
+			new DicomFile(ds).Save(ms);
+			return ms.ToArray();
+		}
+
 		static string Clip(string s, int n) => s.Length <= n ? s : s[..n];
-		static string Safe(string s) => new string(s.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
+		internal static string Safe(string s) => new string(s.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
 		static bool In(double x, double y, double cx, double cy, double a, double b) => (x - cx) * (x - cx) / (a * a) + (y - cy) * (y - cy) / (b * b) <= 1;
 
 		/// One axial slice of a chest phantom at height z (0 the lung bases, 1 the apices), 512 × 512, 12 bits: CT in

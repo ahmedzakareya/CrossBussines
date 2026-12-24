@@ -12088,4 +12088,5 @@
   <data name="Attach the tracing file" xml:space="preserve"><value>Attach the tracing file</value></data>
   <data name="Attach this tracing (DICOM) to {0}? It is kept on the patient's record." xml:space="preserve"><value>Attach this tracing (DICOM) to {0}? It is kept on the patient's record.</value></data>
   <data name="The tracing is on the patient's record" xml:space="preserve"><value>The tracing is on the patient's record</value></data>
+  <data name="Dental devices and other imaging stations without a DICOM network (an intraoral sensor, a panoramic unit, an intraoral scanner) send each picture or scan (DICOM, STL, JPEG or PNG) to the open imaging order its accession number names; a DICOM file of another patient is refused." xml:space="preserve"><value>Dental devices and other imaging stations without a DICOM network (an intraoral sensor, a panoramic unit, an intraoral scanner) send each picture or scan (DICOM, STL, JPEG or PNG) to the open imaging order its accession number names; a DICOM file of another patient is refused.</value></data>
 </root>

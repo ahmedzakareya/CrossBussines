@@ -281,8 +281,10 @@ namespace CrossBuy.BL.Hospital
 			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == companyId && x.ID == patientId).Select(x => new { x.Mrn, x.Name, x.NameEn }).FirstAsync(ct);
 			var ictx = await _sp.GetRequiredService<IBusinessContextFactory>().ForEmployeeAsync(i.ActsAsEmployeeId, null, ct);
 			if (ictx == null || ictx.CompanyId != companyId) return HospitalResult.Fail("forbidden");
+			// a dental order (its service's CDT code) is taken by the dental device: the sensor, the panoramic unit or the scanner
+			var dental = (await HospitalDentalImageKind.OfOrdersAsync(_db, companyId, new[] { o.ID }, ct)).GetValueOrDefault(o.ID);
 			var files = HospitalSimulatedImagingRules.Study(new HospitalSimImagingOrder(companyId, o.AccessionNo, o.Modality,
-				p.Mrn, HospitalPacsRules.PersonName(string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn), string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn), nowUtc, rng);
+				p.Mrn, HospitalPacsRules.PersonName(string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn), string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn, dental), nowUtc, rng);
 			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(_sp);
 			foreach (var (name, bytes) in files)
 			{

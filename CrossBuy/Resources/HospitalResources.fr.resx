@@ -12090,4 +12090,5 @@
   <data name="Attach the tracing file" xml:space="preserve"><value>Joindre le fichier du tracé</value></data>
   <data name="Attach this tracing (DICOM) to {0}? It is kept on the patient's record." xml:space="preserve"><value>Joindre ce tracé (DICOM) à {0} ? Il est conservé au dossier du patient.</value></data>
   <data name="The tracing is on the patient's record" xml:space="preserve"><value>Le tracé est au dossier du patient</value></data>
+  <data name="Dental devices and other imaging stations without a DICOM network (an intraoral sensor, a panoramic unit, an intraoral scanner) send each picture or scan (DICOM, STL, JPEG or PNG) to the open imaging order its accession number names; a DICOM file of another patient is refused." xml:space="preserve"><value>Les appareils dentaires et les postes d'imagerie sans réseau DICOM (capteur intra-oral, panoramique, scanner intra-oral) envoient chaque image ou empreinte (DICOM, STL, JPEG ou PNG) à la demande d'imagerie ouverte que désigne son numéro ; un fichier DICOM d'un autre patient est refusé.</value></data>
 </root>

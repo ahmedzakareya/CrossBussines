@@ -116,6 +116,23 @@ namespace CrossBuy.Controllers
 
 		[AllowAnonymous]
 		[AnonymousByDesign(
+			"A dental sensor's station, a panoramic unit or an intraoral scanner has no login: it presents its interface key (X-Interface-Key; " +
+			"hashed, shown once). The key opens one ImagingWorklist interface of one company; the file (JPEG, PNG, WebP, DICOM or STL, sniffed " +
+			"from its bytes) is filed on the OPEN imaging order its accession number names, through the radiographer's own upload AS the employee " +
+			"the interface acts for (imaging rights checked each time); a DICOM file of another patient or another order is refused. A wrong, " +
+			"inactive or other-kind key gets a bare 401 and nothing is read.")]
+		[HttpPost("{code}/images")]
+		[RequestSizeLimit(61 * 1024 * 1024)]
+		public async Task<IActionResult> Images(string code, string? accession, string? name, CancellationToken ct = default)
+		{
+			var open = await OpenAsync(code, HospitalInterfaceKind.ImagingWorklist, ct);
+			if (open == null) return Unauthorized();
+			var (ok, acc, image, error) = await HospitalImagingInbound.FileAsync(HttpContext.RequestServices, open.Value.Ctx, accession, name, Request.Body, DateTime.UtcNow, ct);
+			return ok ? Json(new { ok, accession = acc, image }) : StatusCode(422, new { ok, accession = acc, error });
+		}
+
+		[AllowAnonymous]
+		[AnonymousByDesign(
 			"A modality worklist broker has no login: it presents its interface key (X-Interface-Key; hashed, shown once). The key opens " +
 			"one ImagingWorklist interface of one company, and the scheduled imaging orders are read AS the employee the interface acts " +
 			"for (radiology rights checked each time). It reads; it writes nothing but the interface's last-used time.")]
