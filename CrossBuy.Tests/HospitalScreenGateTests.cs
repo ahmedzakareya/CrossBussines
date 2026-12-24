@@ -861,6 +861,8 @@ namespace CrossBuy.Tests
 			["HospitalTeleVisitService"] = "one remote visit's room, behind the visit's tag",
 			["HospitalVisitCoverageService"] = "one appointment's coverage sheet, behind the appointment's tag",
 			["HospitalRestrictedAccessService"] = "the break-glass review, for those who manage the hospital (privileged: nothing hidden)",
+			["HospitalClaimSheets"] = "the claim sent to the payer names the insured patient, as the payer requires (outbound)",
+			["HospitalController.Compounding"] = "opens one dispense's compounding record, behind the dispense's tag",
 		};
 
 		[Fact]
@@ -875,7 +877,7 @@ namespace CrossBuy.Tests
 			foreach (var f in files)
 			{
 				var s = File.ReadAllText(f);
-				if (!Regex.IsMatch(s, @"HospitalPatients\b|Set<HospitalPatient>") || !Regex.IsMatch(s, @"\.Name\b|\.NameEn\b")) continue;
+				if (!PatientRead.IsMatch(s) || !Regex.IsMatch(s, @"\.Name\b|\.NameEn\b|\.FullName\b")) continue;
 				var name = Path.GetFileNameWithoutExtension(f);
 				reads.Add(name);
 				// a register masks the row; a population list (H267) leaves the file out - both by the one rule
@@ -891,6 +893,53 @@ namespace CrossBuy.Tests
 			Assert.True(masked.Count >= 12, $"only {masked.Count} registers masked");
 			// one rule: the population lists' helper is the mask, not a second decision
 			Assert.Contains("=> (await HospitalNameMask.ForAsync(db, access, ctx, ct)).Hidden.ToHashSet();", Src("CrossBuy/BL/Hospital/HospitalRestrictedLists.cs"));
+		}
+
+		// Step 4: what the assistant reads, and the shared record picker, outside the hospital's own folder.
+		private static readonly Dictionary<string, string> AiNotARegister = new()
+		{
+			["PatientRegisterAction"] = "registers a patient: reads only the next file number; its duplicate check is the masked SimilarAsync",
+		};
+
+		/// A read of a patient's row, however it is written: the DbSet, Set<>, a navigation that reaches the name, an Include,
+		/// a projection carrying the patient, or SQL naming the table. A table name quoted alone (a page's Sources) is not a read.
+		internal static readonly Regex PatientRead = new(
+			@"\.HospitalPatients\b|Set<(?:[\w.]+\.)?HospitalPatient>|\.Patient\.(?:Name|NameEn|FullName)\b|Include\(\w+ => \w+\.Patient\)|new \{[^}]*\.Patient\b[^}]*\}|(?i:\b(?:from|join)\s+\[?(?:dbo\]?\.\[?)?HospitalPatients\b)");
+
+		[Fact]
+		public void Every_ai_reader_and_the_record_picker_mask_a_patients_name_or_say_why()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			var plat = Path.Combine(d!.FullName, "CrossBuy", "BL", "Platform");
+			var files = Directory.GetFiles(Path.Combine(plat, "Ai"), "*.cs", SearchOption.AllDirectories)
+				.Append(Path.Combine(plat, "EntityRegistry.cs")).Append(Path.Combine(plat, "GlobalSearchService.cs"));
+			var reads = new SortedSet<string>(StringComparer.Ordinal); var masked = new SortedSet<string>(StringComparer.Ordinal);
+			foreach (var f in files)
+			{
+				var s = File.ReadAllText(f);
+				if (!PatientRead.IsMatch(s) || !Regex.IsMatch(s, @"\.Name\b|\.NameEn\b|\.FullName\b")) continue;
+				var name = Path.GetFileNameWithoutExtension(f);
+				reads.Add(name);
+				if (s.Contains("HospitalNameMask.ForAsync(", StringComparison.Ordinal) || s.Contains("HospitalRestrictedLists.HiddenAsync(", StringComparison.Ordinal)) masked.Add(name);
+			}
+			Assert.True(reads.Count >= 10, $"only {reads.Count} files found: the scan is broken");
+			Assert.Contains("EntityRegistry", reads);
+			foreach (var n in AiNotARegister) Assert.False(string.IsNullOrWhiteSpace(n.Value), n.Key);
+			Assert.Empty(reads.Except(masked).Except(AiNotARegister.Keys));
+			Assert.Empty(masked.Intersect(AiNotARegister.Keys));
+			// the global search box still leaves the hospital's patients out
+			Assert.Contains("NotInTheGlobalBox(string code) => code == EntityRegistry.HospitalPatient;", Src("CrossBuy/BL/Platform/GlobalSearchService.cs"));
+		}
+
+		[Fact]
+		public void The_read_pattern_catches_every_way_of_reaching_a_patient()
+		{
+			foreach (var s in new[] { "db.HospitalPatients.AsNoTracking()", "_db.Set<HospitalPatient>()", "db.Set<CrossBuy.Models.Context.Hospital.HospitalPatient>()",
+				"d.Patient.Name", "x.Patient.NameEn", "q.Include(x => x.Patient)", "select new { a.ID, a.Patient }", "FROM dbo.HospitalPatients p", "JOIN [dbo].[HospitalPatients] p" })
+				Assert.True(PatientRead.IsMatch(s), s);
+			foreach (var s in new[] { "Sources = new[] { \"HospitalLabOrders\", \"HospitalPatients\" }", "EntityRegistry.HospitalPatient", "HospitalPatientService" })
+				Assert.False(PatientRead.IsMatch(s), s);
 		}
 
 		[Fact]

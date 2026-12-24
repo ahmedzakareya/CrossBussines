@@ -132,9 +132,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 								  join pt in db.HospitalPatients.AsNoTracking() on p.PatientId equals pt.ID
 								  join s in db.HospitalServices.AsNoTracking() on l.ServiceId equals s.ID
 								  orderby l.CompletedAt
-								  select new { l.ID, l.PlanId, p.PlanNo, l.Tooth, l.ServiceId, s.Code, s.Name, s.NameEn, P = pt.Name, PEn = pt.NameEn, pt.Mrn, pt.PhotoPath, l.CompletedAt })
+								  select new { l.ID, l.PlanId, p.PlanNo, l.Tooth, l.ServiceId, s.Code, s.Name, s.NameEn, PatientId = pt.ID, P = pt.Name, PEn = pt.NameEn, pt.Mrn, pt.PhotoPath, l.CompletedAt })
 								  .Take(500).ToListAsync(ct);
-				waiting = rows.Select(r => new KitLine(r.ID, r.PlanId, r.PlanNo, r.Tooth, r.ServiceId, r.Code, r.Name, r.NameEn, r.P, r.PEn, r.Mrn, r.PhotoPath, r.CompletedAt,
+				var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);   // step 4: the kits waiting - a restricted file by its number only
+				waiting = rows.Select(r => new KitLine(r.ID, r.PlanId, r.PlanNo, r.Tooth, r.ServiceId, r.Code, r.Name, r.NameEn, mask.Name(r.PatientId, r.P), r.PEn == null ? null! : mask.NameEn(r.PatientId, r.PEn), r.Mrn, mask.Detail(r.PatientId, r.PhotoPath), r.CompletedAt,
 					kitOf.GetValueOrDefault(r.ServiceId))).ToList();
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208)

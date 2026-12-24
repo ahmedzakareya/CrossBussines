@@ -50,6 +50,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 								  orderby s.SessionAt descending
 								  select new { s.ID, s.SessionNo, s.PatientId, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Phone, s.SessionAt }).Take(200).ToListAsync(ct);
 				if (rows.Count == 0) return Array.Empty<Session>();
+				// step 4: the after-care list the assistant reads - a restricted file by its number only (its phone still decides whether a text can go)
+				var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);
 				var sent = await Svc(sp).SentAsync(ctx, rows.Select(r => r.ID).ToList(), ct);
 				var ids = rows.Select(r => r.PatientId).Distinct().ToList();
 				var opted = (await db.Set<HospitalSmsOptOut>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && ids.Contains(o.PatientId)).Select(o => o.PatientId).ToListAsync(ct)).ToHashSet();
@@ -57,7 +59,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				// The patient's plans, so a sentence may name the plan instead of the session.
 				var plans = await db.Set<HospitalDentalPlan>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && ids.Contains(x.PatientId))
 					.Select(x => new { x.PatientId, x.PlanNo }).ToListAsync(ct);
-				return rows.Select(r => new Session(r.ID, r.SessionNo, r.PatientId, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.SessionAt,
+				return rows.Select(r => new Session(r.ID, r.SessionNo, r.PatientId, mask.Name(r.PatientId, r.Name), r.NameEn == null ? null! : mask.NameEn(r.PatientId, r.NameEn), r.Mrn, mask.Detail(r.PatientId, r.PhotoPath), r.SessionAt,
 					DentalRecallPage.OutcomeOf(sent.Contains(r.ID), off, opted.Contains(r.PatientId), r.Phone),
 					plans.Where(x => x.PatientId == r.PatientId).Select(x => x.PlanNo).ToList())).ToList();
 			}

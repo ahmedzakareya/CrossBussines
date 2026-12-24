@@ -65,7 +65,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			string name = string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn;
 			var attAr = groups.Count == 0 ? "لا ملف مرفق بعد" : string.Join(" و", new[]
 			{
-				// Plain digits, never an isolate, right after the joining «و»: «و⁦3⁩» glued in the panel (live 2026-12-16).
+				// Plain digits, never an isolate, right after the joining «و»: «و» then «3» in an isolate (U+2066…U+2069) glued in the panel (live 2026-12-16).
 				pictures > 0 ? (pictures == 1 ? "صورة واحدة" : pictures == 2 ? "صورتان" : $"{pictures.ToString(CultureInfo.InvariantCulture)} صور") : null,
 				series > 0 ? (series == 1 ? "سلسلة ⁦DICOM⁩ واحدة" : series == 2 ? "سلسلتا ⁦DICOM⁩" : $"{series.ToString(CultureInfo.InvariantCulture)} سلاسل ⁦DICOM⁩") : null,
 				scans > 0 ? (scans == 1 ? "مسح ثلاثي الأبعاد واحد" : scans == 2 ? "مسحان ثلاثيا الأبعاد" : $"{scans.ToString(CultureInfo.InvariantCulture)} مسوح ثلاثية الأبعاد") : null,
@@ -103,8 +103,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// The patients who have a tagged imaging order: the ones a tooth's images can be asked of.
 			var pids = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == co && o.Teeth != null && o.Teeth != "")
 				.Select(o => o.PatientId).Distinct().Take(5000).ToListAsync(ct);
-			var people = await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && pids.Contains(p.ID))
-				.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
+			// step 4: a restricted file is found by its number only, and answered under the mask's words
+			var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);
+			var people = (await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && pids.Contains(p.ID))
+				.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
+				.Select(p => new { p.ID, Name = (string?)mask.Name(p.ID, p.Name ?? ""), NameEn = p.NameEn == null ? null : (string?)mask.NameEn(p.ID, p.NameEn), p.Mrn }).ToList();
 			string rest = string.Join(" ", (question ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !ArabicText.Words(w).Any(Mine.Contains)));
 			var named = DentalPerioStage.Named(rest, people, p => p.Name ?? "", p => p.NameEn ?? "", p => p.Mrn ?? "");
 			if (named.Count == 0)

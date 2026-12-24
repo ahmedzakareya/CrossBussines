@@ -183,13 +183,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				var planIds = phases.Select(p => p.PlanId).Distinct().ToList();
 				var plans = await (from p in db.Set<HospitalDentalPlan>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && planIds.Contains(p.ID))
 								   join pt in db.HospitalPatients.AsNoTracking() on p.PatientId equals pt.ID
-								   select new { p.ID, p.PlanNo, pt.Name, pt.NameEn }).ToListAsync(ct);
+								   select new { p.ID, p.PlanNo, p.PatientId, pt.Name, pt.NameEn }).ToListAsync(ct);
+				var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);   // step 4: a restricted file by its plan number only
 				var phaseIds = phases.Select(p => p.ID).ToList();
 				var teeth = await db.Set<HospitalDentalPlanLine>().AsNoTracking()
 					.Where(l => l.CompanyId == ctx.CompanyId && phaseIds.Contains(l.PhaseId) && l.Tooth != null)
 					.Select(l => new { l.PhaseId, Tooth = l.Tooth!.Value }).ToListAsync(ct);
 				var byPhase = teeth.GroupBy(x => x.PhaseId).ToDictionary(g => g.Key, g => (IReadOnlyList<int>)g.Select(x => x.Tooth).Distinct().ToList());
-				var planMap = plans.ToDictionary(p => p.ID, p => (p.PlanNo, p.Name ?? "", p.NameEn ?? ""));
+				var planMap = plans.ToDictionary(p => p.ID, p => (p.PlanNo, mask.Name(p.PatientId, p.Name ?? ""), mask.NameEn(p.PatientId, p.NameEn ?? "")));
 				return new Loaded(Build(phases, planMap, byPhase), notation, false);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208)

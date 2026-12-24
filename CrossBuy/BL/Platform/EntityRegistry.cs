@@ -16,7 +16,29 @@ namespace CrossBuy.BL.Platform
         public const int SearchTake = 20;
 
         private readonly CrossDbContext _db;
-        public EntityRegistry(CrossDbContext db) { _db = db; }
+        /// Step 4 (restricted files): the hospital's access service, so a patient the caller may not open is picked and
+        /// labelled by its MRN only. Optional so the registry still builds where no hospital is wired; then every hospital
+        /// patient is treated as hidden (fails closed). Only the HospitalPatient and HospitalOrthoCase branches read it.
+        private readonly CrossBuy.BL.IHospitalAccessService? _hospitalAccess;
+        public EntityRegistry(CrossDbContext db, CrossBuy.BL.IHospitalAccessService? hospitalAccess = null) { _db = db; _hospitalAccess = hospitalAccess; }
+
+        /// The files hidden from this caller; null when they cannot be told apart (no access service): treat all as hidden.
+        private async Task<int[]?> HiddenPatientsAsync(BusinessContext context, CancellationToken ct)
+            => _hospitalAccess == null ? null : (await CrossBuy.BL.Hospital.HospitalNameMask.ForAsync(_db, _hospitalAccess, context, ct)).Hidden;
+
+        /// The record picker over hospital patients: a hidden file is found by its exact MRN only and shown by the mask's words.
+        private async Task<List<(int Id, string Label)>> HospitalPatientRowsAsync(BusinessContext context, string term, bool any, CancellationToken ct)
+        {
+            var hidden = await HiddenPatientsAsync(context, ct);
+            bool all = hidden == null;
+            var h = hidden ?? Array.Empty<int>();
+            int companyId = context.CompanyId;
+            var rows = await _db.HospitalPatients.AsNoTracking()
+                .Where(p => p.CompanyId == companyId && p.IsActive && (any || ((all || h.Contains(p.ID)) ? p.Mrn == term : (p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term)))))
+                .OrderByDescending(p => p.ID).Take(SearchTake)
+                .Select(p => new { p.ID, p.Mrn, p.Name }).ToListAsync(ct);
+            return rows.Select(p => (p.ID, p.Mrn + " — " + (all || h.Contains(p.ID) ? CrossBuy.BL.Hospital.HospitalNameMask.Ar : p.Name))).ToList();
+        }
 
         // ---- canonical entity codes (frozen vocabulary) ----
         public const string SalesInvoice = "SalesInvoice";
@@ -1364,10 +1386,7 @@ namespace CrossBuy.BL.Platform
                     .OrderBy(r => r.Number).Take(SearchTake)
                     .Select(r => new ValueTuple<int, string>(r.ID, r.Name == null ? r.Number : r.Number + " — " + r.Name)).ToListAsync(cancellationToken),
 
-                HospitalPatient => await _db.HospitalPatients.AsNoTracking()
-                    .Where(p => p.CompanyId == companyId && p.IsActive && (any || p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term)))
-                    .OrderByDescending(p => p.ID).Take(SearchTake)
-                    .Select(p => new ValueTuple<int, string>(p.ID, p.Mrn + " — " + p.Name)).ToListAsync(cancellationToken),
+                HospitalPatient => await HospitalPatientRowsAsync(context, term, any, cancellationToken),
 
                 CalendarEvent => await _db.CalendarEvents.AsNoTracking()
                     .Where(e => e.CompanyID == companyId && e.DeletedAt == null && (any || e.Title.Contains(term)))
@@ -1699,9 +1718,13 @@ namespace CrossBuy.BL.Platform
                     break;
 
                 case HospitalPatient:
-                    label = await _db.HospitalPatients.AsNoTracking()
-                        .Where(p => p.ID == entityId && p.CompanyId == companyId)
-                        .Select(p => p.Mrn + " — " + p.Name).FirstOrDefaultAsync(cancellationToken);
+                    {
+                        var pt = await _db.HospitalPatients.AsNoTracking()
+                            .Where(p => p.ID == entityId && p.CompanyId == companyId)
+                            .Select(p => new { p.Mrn, p.Name }).FirstOrDefaultAsync(cancellationToken);
+                        var hidden = pt == null ? null : await HiddenPatientsAsync(context, cancellationToken);
+                        label = pt == null ? null : pt.Mrn + " — " + (hidden == null || hidden.Contains(entityId) ? CrossBuy.BL.Hospital.HospitalNameMask.Ar : pt.Name);
+                    }
                     break;
 
                 case HospitalRadOrder:
@@ -1713,7 +1736,9 @@ namespace CrossBuy.BL.Platform
                     label = await (from c in _db.Set<CrossBuy.Models.Context.Hospital.HospitalOrthoCase>().AsNoTracking()
                                    join p in _db.HospitalPatients.AsNoTracking() on c.PatientId equals p.ID
                                    where c.ID == entityId && c.CompanyId == companyId && p.CompanyId == companyId
-                                   select c.CaseNo + " — " + p.Name).FirstOrDefaultAsync(cancellationToken);
+                                   select new { c.CaseNo, PatientId = p.ID, p.Name }).FirstOrDefaultAsync(cancellationToken) is { } oc
+                        ? oc.CaseNo + " — " + ((await HiddenPatientsAsync(context, cancellationToken)) is int[] hid && !hid.Contains(oc.PatientId) ? oc.Name : CrossBuy.BL.Hospital.HospitalNameMask.Ar)
+                        : null;
                     break;
                 // Hospital record conversations (owner 2026-11-24): the record's own number with the patient's file number
                 case HospitalEncounter:

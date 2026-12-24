@@ -112,7 +112,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 								select new { PatientId = g.Key, ExamId = g.OrderByDescending(x => x.ExamDate).ThenByDescending(x => x.ID).Select(x => x.ID).First() }).Take(2000).ToListAsync(ct);
 			if (latest.Count == 0) return AccSay.Say(AskText.Of("لا فحص لثة مسجّل لأي مريض بعد.", "No perio exam is recorded for any patient yet."));
 			var ids = latest.Select(l => l.PatientId).ToList();
-			var people = await db.HospitalPatients.AsNoTracking().Where(p => ids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
+			// step 4: a restricted file is found by its number only, and answered under the mask's words
+			var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);
+			var people = (await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && ids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
+				.Select(p => new { p.ID, Name = (string?)mask.Name(p.ID, p.Name ?? ""), NameEn = p.NameEn == null ? null : (string?)mask.NameEn(p.ID, p.NameEn), p.Mrn }).ToList();
 			var named = Named(question, people, p => p.Name ?? "", p => p.NameEn ?? "", p => p.Mrn ?? "");
 			if (named.Count == 0)
 				return AccSay.Say(AskText.Of("لمن؟ اذكر اسم المريض أو رقم ملفه، مثل «ما المرحلة المقترحة لالتهاب اللثة لـ MRN-100023؟».",

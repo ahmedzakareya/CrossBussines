@@ -46,8 +46,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var rows = await (from p in db.Set<HospitalDentalPlan>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId)
 							  join pt in db.HospitalPatients.AsNoTracking() on p.PatientId equals pt.ID
 							  orderby p.ID descending
-							  select new { p.ID, p.PlanNo, pt.Name, pt.NameEn, pt.Mrn, pt.PhotoPath, p.CurrencyId, p.DiscountPct }).Take(2000).ToListAsync(ct);
-			return rows.Select(r => new PlanRef(r.ID, r.PlanNo, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.CurrencyId, r.DiscountPct)).ToList();
+							  select new { p.ID, p.PlanNo, p.PatientId, pt.Name, pt.NameEn, pt.Mrn, pt.PhotoPath, p.CurrencyId, p.DiscountPct }).Take(2000).ToListAsync(ct);
+			// step 4: a restricted file's plan is named by its number only, and no typed name reaches it
+			var mask = await HospitalNameMask.ForAsync(db, sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);
+			return rows.Select(r => new PlanRef(r.ID, r.PlanNo, mask.Name(r.PatientId, r.Name), r.NameEn == null ? null! : mask.NameEn(r.PatientId, r.NameEn), r.Mrn, mask.Detail(r.PatientId, r.PhotoPath), r.CurrencyId, r.DiscountPct)).ToList();
 		}
 
 		internal static async Task<IReadOnlyList<Waiting>> WaitingAsync(IServiceProvider sp, CrossBuy.Models.Platform.BusinessContext ctx, IReadOnlyList<PlanRef> plans, CancellationToken ct)

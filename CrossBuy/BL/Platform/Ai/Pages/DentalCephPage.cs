@@ -285,8 +285,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				var cephs = await db.Set<HospitalOrthoCeph>().AsNoTracking().Where(x => x.CompanyId == co && x.VoidedAt == null && ids.Contains(x.CaseId))
 					.OrderBy(x => x.TakenOn).ThenBy(x => x.ID).Select(x => new { x.CaseId, x.TakenOn, x.Stage, x.Points }).ToListAsync(ct);
 				var pids = cases.Select(c => c.PatientId).Distinct().ToList();
-				var people = await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && pids.Contains(p.ID))
-					.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToDictionaryAsync(p => p.ID, ct);
+				// step 4: every case the assistant reads - a restricted file by its number only
+				var mask = await HospitalNameMask.ForAsync(db, _sp.GetRequiredService<IHospitalAccessService>(), ctx, ct);
+				var people = (await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && pids.Contains(p.ID))
+					.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
+					.ToDictionary(p => p.ID, p => new { p.ID, Name = (string?)mask.Name(p.ID, p.Name ?? ""), NameEn = p.NameEn == null ? null : (string?)mask.NameEn(p.ID, p.NameEn), p.Mrn });
 				var byCase = cephs.ToLookup(x => x.CaseId);
 				return cases.Where(c => people.ContainsKey(c.PatientId)).Select(c =>
 				{
