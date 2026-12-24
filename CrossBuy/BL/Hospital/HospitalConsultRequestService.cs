@@ -222,16 +222,19 @@ namespace CrossBuy.BL.Hospital
 							join d in _db.HospitalDepartments.AsNoTracking() on r.DepartmentId equals d.ID
 							join pr in _db.HospitalPractitioners.AsNoTracking() on r.PractitionerId equals pr.ID into prj
 							from pr in prj.DefaultIfEmpty()
-							select new { r, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Dep = d.Name, DepEn = d.NameEn, Pr = pr == null ? null : pr.Name, PrEn = pr == null ? null : pr.NameEn, PrEmp = pr == null ? null : pr.EmployeeId };
+							select new { r, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Dep = d.Name, DepEn = d.NameEn, Pr = pr == null ? null : pr.Name, PrEn = pr == null ? null : pr.NameEn, PrEmp = pr == null ? null : pr.EmployeeId };
 				if (scope == "mine") query = query.Where(x => x.r.PractitionerId != null ? myIds.Contains(x.r.PractitionerId.Value) : myDeps.Contains(x.r.DepartmentId));
 				else if (scope == "asked") query = query.Where(x => x.r.RequestedByEmployeeId == ctx.EmployeeId);
 				if (admissionId is int aid) query = query.Where(x => x.r.AdmissionId == aid);
 				if (status == "open") query = query.Where(x => x.r.Status == HospitalConsultRequestStatus.Requested || x.r.Status == HospitalConsultRequestStatus.Accepted);
 				else if (HospitalConsultRequestStatus.All.Contains(status ?? "")) query = query.Where(x => x.r.Status == status);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number, and a name does not find it
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					query = query.Where(x => x.r.RequestNo.Contains(s) || x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s));
+					query = query.Where(x => x.r.RequestNo.Contains(s) || x.Mrn == s
+						|| (!hidden.Contains(x.PatientId) && (x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s))));
 				}
 				int total = await query.CountAsync(ct);
 				pageSize = Math.Clamp(pageSize, 5, 100); page = Math.Max(1, page);
@@ -251,7 +254,7 @@ namespace CrossBuy.BL.Hospital
 				string? Who(int? id) => id is int i && people.TryGetValue(i, out var n) ? n : null;
 				var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, ids.Concat(rows.Where(x => x.PrEmp != null).Select(x => x.PrEmp!.Value)), ct);
 				string? Face(int? id) => id is int i ? photos.GetValueOrDefault(i) : null;
-				return (rows.Select(x => new HospitalConsultRow(x.r, x.Name, x.NameEn ?? "", x.Mrn, x.PhotoPath, x.Dep, x.DepEn ?? x.Dep, x.Pr, x.PrEn,
+				return (rows.Select(x => new HospitalConsultRow(x.r, mask.Name(x.PatientId, x.Name), mask.NameEn(x.PatientId, x.NameEn ?? ""), x.Mrn, mask.Detail(x.PatientId, x.PhotoPath), x.Dep, x.DepEn ?? x.Dep, x.Pr, x.PrEn,
 					beds.FirstOrDefault(b => b.AdmissionId == x.r.AdmissionId)?.Code, Who(x.r.RequestedByEmployeeId), Who(x.r.AnsweredByEmployeeId),
 					HospitalConsultRequestRules.Overdue(x.r, nowUtc),
 					HospitalConsultRequestStatus.Open(x.r.Status) && HospitalConsultRequestRules.MayAnswer(x.r, admin, mine),

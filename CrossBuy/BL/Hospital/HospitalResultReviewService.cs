@@ -101,6 +101,7 @@ namespace CrossBuy.BL.Hospital
 							  where o.CompanyId == ctx.CompanyId && o.Status == HospitalRadStatus.Signed && o.SignedAt >= since
 							  select new { o.ID, o.PatientId, p.Name, p.NameEn, p.Mrn, Test = o.Name, TestEn = o.NameEn, At = o.SignedAt!.Value, o.ImpressionCategory, o.Impression, o.ImpressionEn, o.OrderedByEmployeeId }).ToListAsync(ct);
 
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number only
 			var items = new List<HospitalResultItem>();
 			foreach (var l in labs.Where(l => !reviewed.Contains((HospitalResultKind.Lab, l.ID))))
 			{
@@ -108,13 +109,13 @@ namespace CrossBuy.BL.Hospital
 				var sev = HospitalResultReviewRules.LabSeverity(l.IsCritical, mine.Select(f => f.Flag));
 				var off = mine.Where(f => f.Flag != HospitalLabFlag.Normal).Select(f => DisplayName.Of(f.Name, f.NameEn) + " " + f.Value?.ToString("0.##") + (f.Unit == null ? "" : " " + f.Unit) + " (" + f.Flag + ")").ToList();
 				handed.TryGetValue((HospitalResultKind.Lab, l.ID), out var h);
-				items.Add(Item(HospitalResultKind.Lab, l.ID, l.PatientId, l.Name, l.NameEn ?? l.Name, l.Mrn, l.Test, l.TestEn, l.At, sev, h?.OwnerEmployeeId ?? l.OrderedByEmployeeId, off.Count == 0 ? null : string.Join(" · ", off), h?.HandReason, nowUtc));
+				items.Add(Item(HospitalResultKind.Lab, l.ID, l.PatientId, mask.Name(l.PatientId, l.Name), mask.NameEn(l.PatientId, l.NameEn ?? l.Name), l.Mrn, l.Test, l.TestEn, l.At, sev, h?.OwnerEmployeeId ?? l.OrderedByEmployeeId, off.Count == 0 ? null : string.Join(" · ", off), h?.HandReason, nowUtc));
 			}
 			foreach (var r in rads.Where(r => !reviewed.Contains((HospitalResultKind.Rad, r.ID))))
 			{
 				handed.TryGetValue((HospitalResultKind.Rad, r.ID), out var h);
 				var imp = DisplayName.Of(r.Impression ?? "", r.ImpressionEn);
-				items.Add(Item(HospitalResultKind.Rad, r.ID, r.PatientId, r.Name, r.NameEn ?? r.Name, r.Mrn, r.Test, r.TestEn, r.At, HospitalResultReviewRules.RadSeverity(r.ImpressionCategory),
+				items.Add(Item(HospitalResultKind.Rad, r.ID, r.PatientId, mask.Name(r.PatientId, r.Name), mask.NameEn(r.PatientId, r.NameEn ?? r.Name), r.Mrn, r.Test, r.TestEn, r.At, HospitalResultReviewRules.RadSeverity(r.ImpressionCategory),
 					h?.OwnerEmployeeId ?? r.OrderedByEmployeeId, string.IsNullOrWhiteSpace(imp) ? null : imp[..Math.Min(200, imp.Length)], h?.HandReason, nowUtc));
 			}
 			var filtered = ownerEmployeeId == null ? items : items.Where(i => i.OwnerEmployeeId == ownerEmployeeId).ToList();
@@ -142,8 +143,9 @@ namespace CrossBuy.BL.Hospital
 							  join p in _db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
 							  where o.CompanyId == ctx.CompanyId && o.OrderedByEmployeeId == ownerEmployeeId && o.OrderedAt >= since && o.Status != HospitalRadStatus.Signed
 							  select new { o.ID, o.PatientId, p.Name, p.NameEn, p.Mrn, Test = o.Name, TestEn = o.NameEn, o.OrderedAt, o.Priority, o.Status }).ToListAsync(ct);
-			var all = labs.Select(l => new HospitalAwaitingItem(HospitalResultKind.Lab, l.ID, l.PatientId, l.Name, l.NameEn ?? l.Name, l.Mrn, l.Test, l.TestEn, l.OrderedAt, l.Priority, l.Status, l.OrderedAt + HospitalResultReviewRules.Turnaround(HospitalResultKind.Lab, l.Priority)))
-				.Concat(rads.Select(r => new HospitalAwaitingItem(HospitalResultKind.Rad, r.ID, r.PatientId, r.Name, r.NameEn ?? r.Name, r.Mrn, r.Test, r.TestEn, r.OrderedAt, r.Priority, r.Status, r.OrderedAt + HospitalResultReviewRules.Turnaround(HospitalResultKind.Rad, r.Priority))));
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number only
+			var all = labs.Select(l => new HospitalAwaitingItem(HospitalResultKind.Lab, l.ID, l.PatientId, mask.Name(l.PatientId, l.Name), mask.NameEn(l.PatientId, l.NameEn ?? l.Name), l.Mrn, l.Test, l.TestEn, l.OrderedAt, l.Priority, l.Status, l.OrderedAt + HospitalResultReviewRules.Turnaround(HospitalResultKind.Lab, l.Priority)))
+				.Concat(rads.Select(r => new HospitalAwaitingItem(HospitalResultKind.Rad, r.ID, r.PatientId, mask.Name(r.PatientId, r.Name), mask.NameEn(r.PatientId, r.NameEn ?? r.Name), r.Mrn, r.Test, r.TestEn, r.OrderedAt, r.Priority, r.Status, r.OrderedAt + HospitalResultReviewRules.Turnaround(HospitalResultKind.Rad, r.Priority))));
 			return all.Where(a => nowUtc > a.ExpectedBy).OrderBy(a => a.ExpectedBy).ToList();
 		}
 

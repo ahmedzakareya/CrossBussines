@@ -196,10 +196,13 @@ namespace CrossBuy.BL.Hospital
 				if (toDepartment is int dep) query = query.Where(x => x.r.ToDepartmentId == dep);
 				if (patientId is int pid) query = query.Where(x => x.r.PatientId == pid);
 				if (overdueOnly) query = query.Where(x => (x.r.Status == HospitalReferralStatus.Sent || x.r.Status == HospitalReferralStatus.Accepted) && x.r.DueAt < nowUtc);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number, and a name does not find it
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					query = query.Where(x => x.r.ReferralNo.Contains(s) || x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s) || (x.r.ToFacility != null && x.r.ToFacility.Contains(s)));
+					query = query.Where(x => x.r.ReferralNo.Contains(s) || (x.r.ToFacility != null && x.r.ToFacility.Contains(s)) || x.p.Mrn == s
+						|| (!hidden.Contains(x.p.ID) && (x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s))));
 				}
 				int total = await query.CountAsync(ct);
 				var open = Referrals(ctx).Where(r => r.Status == HospitalReferralStatus.Sent || r.Status == HospitalReferralStatus.Accepted);
@@ -207,7 +210,7 @@ namespace CrossBuy.BL.Hospital
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.r.Status == HospitalReferralStatus.Sent || x.r.Status == HospitalReferralStatus.Accepted).ThenBy(x => x.r.DueAt).ThenByDescending(x => x.r.ID)
 					.Skip((page - 1) * size).Take(size).ToListAsync(ct);
-				return (rows.Select(x => new HospitalReferralRow(x.r, x.p.Name, x.p.NameEn, x.p.Mrn, x.f?.Name, x.f?.NameEn, x.d?.Name, x.d?.NameEn, x.t?.Name, x.t?.NameEn,
+				return (rows.Select(x => new HospitalReferralRow(x.r, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, x.f?.Name, x.f?.NameEn, x.d?.Name, x.d?.NameEn, x.t?.Name, x.t?.NameEn,
 					HospitalReferralRules.Overdue(x.r, nowUtc))).ToList(), total, openN, overdueN, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return (Array.Empty<HospitalReferralRow>(), 0, 0, 0, false); }

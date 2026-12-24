@@ -283,7 +283,6 @@ namespace CrossBuy.Tests
 			"HospitalCompoundingService",
 			"HospitalConsentService",
 			"HospitalConsignmentService",
-			"HospitalConsultRequestService",
 			"HospitalConsultSessionService",
 			"HospitalControlledService",
 			"HospitalCssdService",
@@ -339,7 +338,6 @@ namespace CrossBuy.Tests
 			"HospitalNursingService",
 			"HospitalObservationService",
 			"HospitalOncologyService",
-			"HospitalOperativeNoteService",
 			"HospitalOutboundService",
 			"HospitalPacsService",
 			"HospitalPathologyService",
@@ -357,12 +355,8 @@ namespace CrossBuy.Tests
 			"HospitalPumpPrograms",
 			"HospitalQuestionnaireService",
 			"HospitalRadQualityService",
-			"HospitalRadReportingService",
-			"HospitalReferralService",
-			"HospitalRegistryService",
 			"HospitalRehabService",
 			"HospitalRestraintService",
-			"HospitalResultReviewService",
 			"HospitalRiskService",
 			"HospitalSelfIntakeService",
 			"HospitalSickLeaveService",
@@ -371,14 +365,12 @@ namespace CrossBuy.Tests
 			"HospitalStewardshipService",
 			"HospitalSupportDeskService",
 			"HospitalSurveillanceService",
-			"HospitalSurveyService",
 			"HospitalTeleVisitService",
 			"HospitalTheatreService",
 			"HospitalTherapyDevices",
 			"HospitalTransfusionMonitor",
 			"HospitalUnidentifiedService",
 			"HospitalVisitCoverageService",
-			"HospitalWhereaboutsService",
 		};
 
 		// services that read a patient's name and are not a register of other people's files
@@ -405,7 +397,8 @@ namespace CrossBuy.Tests
 				if (!Regex.IsMatch(s, @"HospitalPatients\b|Set<HospitalPatient>") || !Regex.IsMatch(s, @"\.Name\b|\.NameEn\b")) continue;
 				var name = Path.GetFileNameWithoutExtension(f);
 				reads.Add(name);
-				if (s.Contains("HospitalNameMask.ForAsync(", StringComparison.Ordinal)) masked.Add(name);
+				// a register masks the row; a population list (H267) leaves the file out - both by the one rule
+				if (s.Contains("HospitalNameMask.ForAsync(", StringComparison.Ordinal) || s.Contains("HospitalRestrictedLists.HiddenAsync(", StringComparison.Ordinal)) masked.Add(name);
 			}
 			Assert.True(reads.Count >= 130, $"only {reads.Count} files found: the scan is broken");
 			foreach (var n in NotARegister) Assert.False(string.IsNullOrWhiteSpace(n.Value), n.Key);
@@ -414,7 +407,9 @@ namespace CrossBuy.Tests
 			// on the list after its service was masked
 			Assert.Equal(PendingRegisters.OrderBy(x => x, StringComparer.Ordinal), unmasked);
 			Assert.Empty(masked.Intersect(NotARegister.Keys));
-			Assert.True(masked.Count >= 8, $"only {masked.Count} registers masked");
+			Assert.True(masked.Count >= 12, $"only {masked.Count} registers masked");
+			// one rule: the population lists' helper is the mask, not a second decision
+			Assert.Contains("=> (await HospitalNameMask.ForAsync(db, access, ctx, ct)).Hidden.ToHashSet();", Src("CrossBuy/BL/Hospital/HospitalRestrictedLists.cs"));
 		}
 
 		[Fact]

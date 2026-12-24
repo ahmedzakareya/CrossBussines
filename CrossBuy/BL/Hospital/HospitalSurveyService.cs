@@ -165,10 +165,11 @@ namespace CrossBuy.BL.Hospital
 			var sessions = await (from d in _db.Set<HospitalDentalSession>().AsNoTracking() join p in _db.HospitalPatients.AsNoTracking() on d.PatientId equals p.ID
 								  where d.CompanyId == c && d.SignedAt >= since
 								  select new { d.ID, d.PatientId, p.Name, p.NameEn, p.Mrn, At = d.SignedAt, d.SessionNo }).ToListAsync(ct);
-			return visits.Where(v => !enc.Contains(v.ID)).Select(v => new HospitalSurveyEpisode(HospitalSurveyKind.Visit, v.ID, v.PatientId, v.Name, v.NameEn, v.Mrn, v.At, ""))
-				.Concat(stays.Where(s => !adm.Contains(s.ID)).Select(s => new HospitalSurveyEpisode(HospitalSurveyKind.Stay, s.ID, s.PatientId, s.Name, s.NameEn, s.Mrn, s.At, "")))
-				.Concat(ers.Where(e => !er.Contains(e.ID)).Select(e => new HospitalSurveyEpisode(HospitalSurveyKind.Emergency, e.ID, e.PatientId, e.Name, e.NameEn, e.Mrn, e.At, e.VisitNo)))
-				.Concat(sessions.Where(d => !dent.Contains(d.ID)).Select(d => new HospitalSurveyEpisode(HospitalSurveyKind.Dental, d.ID, d.PatientId, d.Name, d.NameEn, d.Mrn, d.At, d.SessionNo)))
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number only
+			return visits.Where(v => !enc.Contains(v.ID)).Select(v => new HospitalSurveyEpisode(HospitalSurveyKind.Visit, v.ID, v.PatientId, mask.Name(v.PatientId, v.Name), mask.NameEn(v.PatientId, v.NameEn), v.Mrn, v.At, ""))
+				.Concat(stays.Where(s => !adm.Contains(s.ID)).Select(s => new HospitalSurveyEpisode(HospitalSurveyKind.Stay, s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), mask.NameEn(s.PatientId, s.NameEn), s.Mrn, s.At, "")))
+				.Concat(ers.Where(e => !er.Contains(e.ID)).Select(e => new HospitalSurveyEpisode(HospitalSurveyKind.Emergency, e.ID, e.PatientId, mask.Name(e.PatientId, e.Name), mask.NameEn(e.PatientId, e.NameEn), e.Mrn, e.At, e.VisitNo)))
+				.Concat(sessions.Where(d => !dent.Contains(d.ID)).Select(d => new HospitalSurveyEpisode(HospitalSurveyKind.Dental, d.ID, d.PatientId, mask.Name(d.PatientId, d.Name), mask.NameEn(d.PatientId, d.NameEn), d.Mrn, d.At, d.SessionNo)))
 				.OrderByDescending(e => e.EndedAt).ToList();
 		}
 
@@ -274,15 +275,17 @@ namespace CrossBuy.BL.Hospital
 							 where (kind == null || r.Kind == kind) && (state == null || (state == "followup" ? r.FollowUp == HospitalSurveyFollowUp.Open : r.FollowUp != HospitalSurveyFollowUp.Open))
 							 orderby r.FollowUp == HospitalSurveyFollowUp.Open descending, r.At descending
 							 select new { r, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open shows by its number only
 			var terms = (q ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
 			// an anonymous survey is found by its number or comment only — never by the patient's name
 			var hit = raw.Where(x => terms.All(t => x.r.ResponseNo.Contains(t, StringComparison.OrdinalIgnoreCase) || (x.r.Comment ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
-				|| (!x.r.Anonymous && (x.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || x.NameEn.Contains(t, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase))))).ToList();
+				|| (!x.r.Anonymous && ((!mask.Hides(x.r.PatientId) && (x.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || x.NameEn.Contains(t, StringComparison.OrdinalIgnoreCase) || x.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase)))
+					|| x.Mrn == t)))).ToList();   // a restricted file the caller may not open: its exact number only
 			var pageRows = hit.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 			var eids = pageRows.SelectMany(x => new int?[] { x.r.CollectedByEmployeeId, x.r.FollowedUpByEmployeeId }).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, ct);
 			string? N(int? id, bool en) => id is int i && people.TryGetValue(i, out var e) ? (en ? e.FullNameEn ?? e.FullName : e.FullName) : null;
-			return (pageRows.Select(x => new HospitalSurveyRow(x.r, x.Name, x.NameEn, x.Mrn, N(x.r.CollectedByEmployeeId, false), N(x.r.CollectedByEmployeeId, true), N(x.r.FollowedUpByEmployeeId, false), N(x.r.FollowedUpByEmployeeId, true))).ToList(), hit.Count);
+			return (pageRows.Select(x => new HospitalSurveyRow(x.r, mask.Name(x.r.PatientId, x.Name), mask.NameEn(x.r.PatientId, x.NameEn), x.Mrn, N(x.r.CollectedByEmployeeId, false), N(x.r.CollectedByEmployeeId, true), N(x.r.FollowedUpByEmployeeId, false), N(x.r.FollowedUpByEmployeeId, true))).ToList(), hit.Count);
 		}
 	}
 }

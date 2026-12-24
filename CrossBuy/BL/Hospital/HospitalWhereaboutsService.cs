@@ -62,9 +62,12 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Read, null, ct)) return Array.Empty<HospitalWhereRow>();
 			var term = (query ?? "").Trim();
 			if (term.Length < HospitalWhereRules.MinQuery) return Array.Empty<HospitalWhereRow>();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a file the caller may not open is found by its exact number or national id only
+			var hidden = mask.Hidden;
 			var patients = await _db.HospitalPatients.AsNoTracking()
 				.Where(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.MergedIntoPatientId == null
-					&& (p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term) || (p.NationalId != null && p.NationalId == term) || (p.Phone != null && p.Phone.Contains(term))))
+					&& ((!hidden.Contains(p.ID) && (p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term) || (p.NationalId != null && p.NationalId == term) || (p.Phone != null && p.Phone.Contains(term))))
+						|| (hidden.Contains(p.ID) && (p.Mrn == term || p.NationalId == term))))
 				.OrderByDescending(p => p.ID).Take(Math.Clamp(take, 1, 20))
 				.Select(p => new { p.ID, p.Mrn, p.Name, p.NameEn, p.PhotoPath }).ToListAsync(ct);
 			var ids = patients.Select(p => p.ID).ToList();
@@ -73,7 +76,7 @@ namespace CrossBuy.BL.Hospital
 				.Select(r => r.PatientId).ToListAsync(ct)).ToHashSet();
 			var where = await WhereAsync(ctx, ids.Where(i => !restricted.Contains(i)).ToList(), nowLocal, ct);
 			return patients.Select(p => restricted.Contains(p.ID)
-					? new HospitalWhereRow(p.ID, p.Mrn, p.Name, p.NameEn, null, Array.Empty<HospitalWhere>(), true)
+					? new HospitalWhereRow(p.ID, p.Mrn, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn), null, Array.Empty<HospitalWhere>(), true)
 					: new HospitalWhereRow(p.ID, p.Mrn, p.Name, p.NameEn, p.PhotoPath, where.GetValueOrDefault(p.ID) ?? Array.Empty<HospitalWhere>()))
 				// someone in the building first: the desk is asked about people who are here
 				.OrderByDescending(r => r.Now.Count > 0).ToList();
