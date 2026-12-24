@@ -12592,4 +12592,10 @@
   <data name="Send to the pump {3} at bed {4}, for {0}: {1} at {2} mL/h?" xml:space="preserve">
     <value>هل تُرسل إلى المضخة {3} على السرير {4}، للمريض {0}: {1} بمعدّل {2} مل/ساعة؟</value>
   </data>
+  <data name="Sent by: {0}" xml:space="preserve">
+    <value>أرسله: {0}</value>
+  </data>
+  <data name="Infusion rate" xml:space="preserve">
+    <value>معدّل التسريب</value>
+  </data>
 </root>

@@ -107,14 +107,14 @@
                                     <tr data-pump-row="@g.ID">
                                         <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@HospitalNursingService.UtcToWard(g.SentAt).ToString("MM-dd HH:mm", inv)</span>
                                             <span class="text-muted fs-8 d-block hp-num" dir="ltr">@g.MessageId</span>
-                                            @if (row.SentBy != null) {<span class="text-muted fs-8 d-block">@T["Sent by {0}", row.SentBy]</span>}</td>
+                                            @if (row.SentBy != null) {<span class="text-muted fs-8 d-block">@T["Sent by: {0}", row.SentBy]</span>}</td>
                                         <td><span class="text-gray-700 fs-8 d-block" dir="ltr">@g.Device</span>
                                             @if (HospitalDeviceSimulatorRules.IsSimulated(g.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
                                         <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
                                             <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
                                         <td class="fs-7"><div class="d-flex flex-wrap gap-1">
                                             <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi dir="ltr">@g.Drug@(string.IsNullOrEmpty(g.Dose) ? "" : " " + g.Dose)</bdi></span>
-                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
                                             @if (g.VtbiMl is decimal gv) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@gv.ToString("0.##", inv) mL</bdi></span>}
                                         </div></td>
                                         <td><span class="badge badge-light-@PTone(g.Status) fs-7 fw-bold">@T["pps:" + g.Status]</span></td>
@@ -179,7 +179,7 @@
                                             @if (r.DeviceKind == HospitalTherapyDeviceKind.Pump)
                                             {
                                                 if (r.Drug != null) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi dir="ltr">@r.Drug</bdi></span>}
-                                                if (r.RateMlH is decimal rate) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Rate"]</span><bdi class="hp-num" dir="ltr">@rate.ToString("0.##", inv) mL/h</bdi></span>}
+                                                if (r.RateMlH is decimal rate) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infusion rate"]</span><bdi class="hp-num" dir="ltr">@rate.ToString("0.##", inv) mL/h</bdi></span>}
                                                 if (r.VolumeInfusedMl is decimal vol) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Infused"]</span><bdi class="hp-num" dir="ltr">@vol.ToString("0.0", inv) mL</bdi></span>}
                                                 if (r.VtbiMl is decimal vtbi) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@vtbi.ToString("0.0", inv) mL</bdi></span>}
                                                 if (r.PumpState != null) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["State"]</span><bdi dir="ltr">@r.PumpState</bdi></span>}
@@ -247,14 +247,16 @@
             var FIELD = { 'Choose the pump': 'device', 'This pump has not reported from a patient\'s bed in the last 24 hours': 'device', 'Choose the medication order': 'orderId',
                 'The order is not an active intravenous order of this patient': 'orderId', 'The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)': 'orderId',
                 "The order's rate is above 0 and at most 999 mL/h": 'orderId', 'A verbal order goes to a pump only after the doctor signs it': 'orderId', 'An as-needed order does not go to a pump': 'orderId' };
-            var rateBox = f.querySelector('[data-pump-rate]'), rates = {};
+            var rateBox = f.querySelector('[data-pump-rate]'), rates = {}, asked = 0;
             function showRate() { var r = rates[ord.value]; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h'; }
             ord.addEventListener('change', showRate);
             function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
             dev.addEventListener('change', function () {
-                ord.innerHTML = ''; rates = {}; showRate(); var o = dev.options[dev.selectedIndex];
+                ord.innerHTML = ''; rates = {}; showRate(); var o = dev.options[dev.selectedIndex], mine = ++asked;
                 if (!dev.value) { ord.appendChild(opt('', W.first)); return; }
                 fetch(W.orders + '?admission=' + o.getAttribute('data-adm'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) {
+                    if (mine !== asked) return;   // only the newest choice of pump fills the list
+                    ord.innerHTML = ''; rates = {};
                     var list = (res && res.orders) || []; ord.appendChild(opt('', list.length ? W.choose : W.none));
                     list.forEach(function (x) {
                         var el = opt(x.id, x.drug + (x.dose ? ' ' + x.dose : '') + (x.why ? ' — ' + x.why : ''));

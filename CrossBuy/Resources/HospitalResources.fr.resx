@@ -12419,4 +12419,10 @@
   <data name="Send to the pump {3} at bed {4}, for {0}: {1} at {2} mL/h?" xml:space="preserve">
     <value>Envoyer à la pompe {3} au lit {4}, pour {0} : {1} à {2} mL/h ?</value>
   </data>
+  <data name="Sent by: {0}" xml:space="preserve">
+    <value>Envoyé par : {0}</value>
+  </data>
+  <data name="Infusion rate" xml:space="preserve">
+    <value>Débit de perfusion</value>
+  </data>
 </root>
