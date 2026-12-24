@@ -5,8 +5,25 @@ using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+
+	/// A device posts its message or file as the raw body (HL7, ASTM text, DICOM, a picture). A body sent as a form
+	/// (application/x-www-form-urlencoded, multipart/form-data) is not one of those, and MVC's form value providers would
+	/// try to parse it before the action runs - a picture's bytes as form keys threw, a 500. Refused here, before model
+	/// binding, as 415 Unsupported Media Type, with nothing read and no interface opened.
+	[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+	public sealed class DeviceRawBodyAttribute : Attribute, Microsoft.AspNetCore.Mvc.Filters.IResourceFilter
+	{
+		public const string Refusal = "Send the message or file as the raw body (for example application/octet-stream), not as a form";
+		public void OnResourceExecuting(Microsoft.AspNetCore.Mvc.Filters.ResourceExecutingContext context)
+		{
+			if (context.HttpContext.Request.HasFormContentType)
+				context.Result = new ObjectResult(new { ok = false, error = Refusal }) { StatusCode = StatusCodes.Status415UnsupportedMediaType };
+		}
+		public void OnResourceExecuted(Microsoft.AspNetCore.Mvc.Filters.ResourceExecutedContext context) { }
+	}
 
 namespace CrossBuy.Controllers
 {
@@ -15,6 +32,7 @@ namespace CrossBuy.Controllers
 	// the work is done as the employee that interface acts for, with that person's rights at that moment.
 	[Route("api/hospital/interfaces")]
 	[IgnoreAntiforgeryToken]
+	[DeviceRawBody]
 	public class HospitalInterfaceApiController : Controller
 	{
 		private readonly CrossDbContext _db;
