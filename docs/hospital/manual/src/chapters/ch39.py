@@ -1,0 +1,81 @@
+ID = 'restricted'
+AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل التاسع والثلاثون', 'CHAPTER THIRTY-NINE', 'Chapter 39'
+AR_TITLE, EN_TITLE = 'الملفات المقيّدة: من يراها، وما يراه غيره', 'Restricted files: who sees them, and what everyone else sees'
+AR_TOC, EN_TOC = AR_TITLE, EN_TITLE
+AR_RUN, EN_RUN = 'الفصل التاسع والثلاثون · الملفات المقيّدة', 'Chapter 39 · Restricted files'
+AR_PATH = 'الطريق: <b>المرضى والاستقبال ← سجل المرضى</b> ثم ملف المريض؛ و<b>الإمداد والجودة ← الوصول الطارئ للملفات</b> و<b>مراقبة الخصوصية</b>'
+EN_PATH = 'The way: <b>Patients &amp; front desk › Patient registry</b>, then the patient\'s file; and <b>Supply &amp; quality › Emergency file access</b> and <b>Privacy monitoring</b>'
+F = lambda n, name, cap, w='': f'  <figure><img src="img/{n}-{name}.png" alt=""{w}><figcaption><span class="fn">الشكل 0</span>{cap}</figcaption></figure>'
+G = lambda n, name, cap, w='': f'  <figure><img src="img/en/{n}-{name}.png" alt=""{w}><figcaption><span class="fn">Figure 0.</span>{cap}</figcaption></figure>'
+MD = ' style="width:55%;margin:0 auto"'
+SM = ' style="width:40%;margin:0 auto"'
+AR = '\n'.join([
+'  <p class="open"><span class="w">بعض الملفات</span> يجب ألا يطّلع عليها كل العاملين في المستشفى، كملف موظف في المستشفى نفسه، أو شخصية عامة، أو مريض طلب السرية. يُقيَّد هذا الملف، فلا يفتحه إلا من يعالج المريض ومن لهم صلاحية الملفات السرية. وكل محاولة من غيرهم تُسجَّل.</p>',
+'  <h3>تقييد الملف</h3>',
+'  <p>يفتح مدير المستشفى ملف المريض من <b>المرضى والاستقبال ← سجل المرضى</b>، ثم يضغط <b>تقييد الملف</b> أعلى الصفحة. يسأله النظام عن سبب التقييد، ولا يُقيَّد الملف دون سبب. وبعد التقييد يظهر على الملف شريط <b>ملف مقيّد</b>، ويصبح الزر <b>رفع التقييد</b>.</p>',
+F(285, 'rf-restrict-ask', 'سؤال التقييد على ملف تجريبي: «لماذا يُقيَّد هذا الملف؟». أُغلق السؤال دون حفظ.', MD),
+'  <h3>من يفتح الملف المقيّد</h3>',
+'  <ul>',
+'    <li><b>الفريق المعالج:</b> الطبيب المعالج في تنويم مفتوح للمريض، والطبيب الذي كشف عليه في آخر 30 يومًا.</li>',
+'    <li><b>أصحاب الصلاحية:</b> مدير المستشفى، ومن لهم صلاحية الملفات السرية.</li>',
+'    <li><b>الفتح الطارئ:</b> غير هؤلاء يرى صفحة «هذا الملف مقيّد». فإن كانت الحالة طارئة كتب السبب (10 أحرف على الأقل) وضغط <b>فتح طارئ للملف</b>، فيُفتح له الملف 60 دقيقة.</li>',
+'  </ul>',
+'  <h3>ما يراه من لا يحق له فتح الملف</h3>',
+'  <p>في كل القوائم يظهر الملف المقيّد باسم «ملف مقيّد» ومعه رقم الملف فقط، دون الاسم أو الصورة أو الهاتف أو رقم الهوية. ولا يصل إليه البحث بالاسم؛ يصل إليه البحث برقم الملف أو رقم الهوية كاملًا فقط. والقاعدة نفسها في:</p>',
+'  <ul>',
+'    <li><b>القوائم المطبوعة</b> في استوديو التقارير وتقارير الإدارة ولوحة المستشفى.</li>',
+'    <li><b>ورقة الجناح عند تعطّل النظام:</b> يظهر المريض بسريره ورقم ملفه، وتبقى معلومات العلاج كما هي (العمر والجنس والحساسية والعزل والأدوية)، لأن رقم الملف مكتوب على سوار المريض.</li>',
+'    <li><b>المساعد الذكي ومنتقي السجلات</b> الذي تربط به المهام والمحادثات سجلًا: لا يرى المساعد ولا المنتقي إلا «ملف مقيّد» ورقم الملف.</li>',
+'  </ul>',
+'  <aside class="values"><h4>ما تثبته اختبارات النظام</h4><dl>',
+'    <dt>في القائمة</dt><dd>ملف مقيّد · MRN-100023</dd>',
+'    <dt>البحث بالاسم</dt><dd>لا يجد الملف المقيّد</dd>',
+'    <dt>البحث برقم الملف أو الهوية كاملًا</dt><dd>يجده</dd>',
+'    <dt>ورقة الجناح</dt><dd>السرير ورقم الملف، ومعلومات العلاج كاملة</dd>',
+'  </dl></aside>',
+'  <p class="note">في هذه النسخة لكل المستخدمين صلاحية كاملة، فلا يمكن تصوير ما يراه من لا يحق له فتح الملف. الجدول أعلاه منقول من اختبارات النظام، وليس صورة من الشاشة.</p>',
+'  <h3>الفتح الطارئ ومراجعته</h3>',
+'  <p>من <b>الإمداد والجودة ← الوصول الطارئ للملفات</b> يرى المدير عدد الملفات المقيّدة، وكل فتح طارئ: من فتح الملف، ومتى، ولأي مريض، وبأي سبب. ويراجع كل فتح فيحكم عليه: <b>مبرَّر</b> أو <b>غير مبرَّر</b>. والحكم بعدم التبرير يحتاج ملاحظة، ولا يراجع أحد فتحًا قام به هو.</p>',
+F(286, 'rf-emergency-log', 'الوصول الطارئ للملفات: فتحتان، الأولى بانتظار المراجعة والثانية حُكم عليها بأنها غير مبرَّرة.'),
+'  <h3>الرفض وسجل الوصول</h3>',
+'  <p>كل مرة يُمنع فيها موظف من ملف مقيّد يُسجَّل المنع: من حاول، وأي ملف، وأي سجل وشاشة، ومتى. ويظهر المنع في <b>سجل الوصول</b> بعلامة «رُفض»، ويمكن تصفية السجل عليه. ويُسجَّل في السجل نفسه كل فتح للملف وكل إنشاء وتعديل.</p>',
+'  <p>ومن <b>الإمداد والجودة ← مراقبة الخصوصية</b> يرى المدير تنبيهات مستخرجة من هذا السجل لآخر 14 يومًا، مثل الاطلاع على ملف يحمل اسم العائلة نفسه، أو فتح طبيب ملفًا دون علاقة علاجية. ومنها يفتح <b>سجل الوصول</b>.</p>',
+F(287, 'rf-privacy', 'مراقبة الخصوصية: تنبيهات الأيام الأربعة عشر الأخيرة.'),
+F(288, 'rf-access-log', 'سجل الوصول لملف MRN-100023.'),
+'  <p class="note">الورقة المطبوعة لملف لا يحق للقارئ فتحه تخرج فارغة، ولا يُسجَّل هذا الرفض بعد.</p>',
+])
+EN = '\n'.join([
+'  <p class="open"><span class="w">Some files</span> should not be open to everyone in the hospital: a member of the hospital\'s own staff, a public figure, or a patient who asked for confidentiality. Such a file is restricted. Only the people treating the patient and those allowed confidential files open it, and every attempt by anyone else is recorded.</p>',
+'  <h3>Restricting a file</h3>',
+'  <p>The hospital administrator opens the patient\'s file from <b>Patients &amp; front desk › Patient registry</b> and presses <b>Restrict the file</b> at the top of the page. The system asks why; a file is not restricted without a reason. Once restricted, the file carries a <b>Restricted file</b> banner, and the button becomes <b>Lift the restriction</b>.</p>',
+G(285, 'rf-restrict-ask', 'The restrict question on a test file: «Why is this file restricted?». Closed without saving.', MD),
+'  <h3>Who opens a restricted file</h3>',
+'  <ul>',
+'    <li><b>The care team:</b> the attending doctor of an open admission, and a doctor who saw the patient in the last 30 days.</li>',
+'    <li><b>Those allowed:</b> the hospital administrator, and those allowed confidential files.</li>',
+'    <li><b>An emergency opening:</b> anyone else sees the page «This file is restricted». In an emergency they write why (at least 10 characters) and press <b>Break the glass and open</b>; the file then opens to them for 60 minutes.</li>',
+'  </ul>',
+'  <h3>What someone who may not open it sees</h3>',
+'  <p>In every list the restricted file shows as «Restricted file» with its file number only: no name, photo, phone or national id. A search by name does not reach it; only the full file number or the full national id does. The same rule holds in:</p>',
+'  <ul>',
+'    <li><b>Printed lists</b> in Report Studio, the management reports and the hospital dashboard.</li>',
+'    <li><b>The ward\'s downtime sheet:</b> the patient shows by bed and file number, and what care needs stays (age, sex, allergies, isolation, medicines), because the file number is on the patient\'s wristband.</li>',
+'    <li><b>The assistant and the record picker</b> that tasks and conversations link a record with: both see only «Restricted file» and the file number.</li>',
+'  </ul>',
+'  <aside class="values"><h4>What the system\'s tests prove</h4><dl>',
+'    <dt>In a list</dt><dd>Restricted file · MRN-100023</dd>',
+'    <dt>A search by name</dt><dd>does not find the restricted file</dd>',
+'    <dt>The full file number or national id</dt><dd>finds it</dd>',
+'    <dt>The downtime sheet</dt><dd>bed and file number, all care details</dd>',
+'  </dl></aside>',
+'  <p class="note">On this installation every user is privileged, so what someone without access sees cannot be pictured. The table above is taken from the system\'s tests, not from a screen.</p>',
+'  <h3>Emergency openings and their review</h3>',
+'  <p>From <b>Supply &amp; quality › Emergency file access</b> the administrator sees how many files are restricted, and every emergency opening: who opened which file, when, and why. Each opening is reviewed as <b>Justified</b> or <b>Not justified</b>; not justified needs a note, and no one reviews their own opening.</p>',
+G(286, 'rf-emergency-log', 'Emergency file access: two openings, one awaiting review and one judged not justified.'),
+'  <h3>Refusals and the access log</h3>',
+'  <p>Every time a member of staff is kept out of a restricted file, the refusal is recorded: who tried, which file, which record and screen, and when. It shows on the <b>Access log</b> as «Refused», and the log can be filtered on it. The same log records every opening, creation and change of a file.</p>',
+'  <p>From <b>Supply &amp; quality › Privacy monitoring</b> the administrator sees alerts drawn from this log for the last 14 days, such as a look at a file with the same family name, or a doctor opening a file with no treating relationship. The <b>Access log</b> opens from there.</p>',
+G(287, 'rf-privacy', 'Privacy monitoring: the alerts of the last fourteen days.'),
+G(288, 'rf-access-log', 'The access log for MRN-100023.'),
+'  <p class="note">A printed paper for a file the reader may not open comes out empty, and that refusal is not recorded yet.</p>',
+])
