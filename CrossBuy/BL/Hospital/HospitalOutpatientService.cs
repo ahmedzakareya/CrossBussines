@@ -215,14 +215,21 @@ namespace CrossBuy.BL.Hospital
 			var source = _db.HospitalAppointments.AsNoTracking()
 				.Where(a => a.CompanyId == ctx.CompanyId && a.AppointmentDate == d && a.Status != HospitalAppointmentStatus.Cancelled)
 				.OrderBy(a => a.StartMinute);
-			return (await Views(ctx, source).ToListAsync(ct)).OrderBy(a => a.StartMinute).ToList();
+			return await MaskedAsync(ctx, (await Views(ctx, source).ToListAsync(ct)).OrderBy(a => a.StartMinute).ToList(), ct);
 		}
 
 		public async Task<IReadOnlyList<HospitalAppointmentView>> PatientAppointmentsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
-			=> (await Views(ctx, _db.HospitalAppointments.AsNoTracking()
+			=> await MaskedAsync(ctx, (await Views(ctx, _db.HospitalAppointments.AsNoTracking()
 					.Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == patientId)
 					.OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartMinute).Take(100)).ToListAsync(ct))
-				.OrderByDescending(a => a.Date).ThenByDescending(a => a.StartMinute).ToList();
+				.OrderByDescending(a => a.Date).ThenByDescending(a => a.StartMinute).ToList(), ct);
+
+		/// Step 3: the appointments as a register shows them - a restricted file the caller may not open by its number only.
+		private async Task<IReadOnlyList<HospitalAppointmentView>> MaskedAsync(BusinessContext ctx, List<HospitalAppointmentView> rows, CancellationToken ct)
+		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			return mask.Any ? rows.Select(a => mask.Hides(a.PatientId) ? a with { PatientName = HospitalNameMask.Ar, PatientNameEn = HospitalNameMask.En, PatientPhoto = null } : a).ToList() : rows;
+		}
 
 		public async Task<HospitalResult> BookAsync(BusinessContext ctx, HospitalBookingInput input, int? employeeId, DateTime today, CancellationToken ct = default)
 		{

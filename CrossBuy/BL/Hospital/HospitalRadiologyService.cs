@@ -183,7 +183,8 @@ namespace CrossBuy.BL.Hospital
 			var rows = await q.OrderByDescending(x => x.r.Priority == HospitalLabPriority.Stat).ThenByDescending(x => x.r.Priority == HospitalLabPriority.Urgent).ThenByDescending(x => x.r.OrderedAt).Take(300).ToListAsync(ct);
 			var docEmps = rows.Where(x => x.d?.EmployeeId != null).Select(x => x.d!.EmployeeId!.Value).Distinct().ToList();
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, docEmps, ct);
-			return rows.Select(x => new HospitalRadRow(x.r.ID, x.r.AccessionNo, x.p.ID, x.p.Name, x.p.NameEn, x.p.Mrn, x.p.PhotoPath, x.r.Code, x.r.Name, x.r.NameEn, x.r.Modality, x.m?.Code,
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			return rows.Select(x => new HospitalRadRow(x.r.ID, x.r.AccessionNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.r.Code, x.r.Name, x.r.NameEn, x.r.Modality, x.m?.Code,
 				x.r.Priority, x.r.Status, x.r.OrderedAt, x.d?.Name, x.d?.NameEn, x.d?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null,
 				ContrastAlert(x.r.Contrast, x.p.Allergies), x.r.IsCritical && x.r.CriticalAcknowledgedAt == null)).ToList();
 		}

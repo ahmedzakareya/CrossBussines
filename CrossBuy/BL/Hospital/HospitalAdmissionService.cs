@@ -68,7 +68,9 @@ namespace CrossBuy.BL.Hospital
 							  where s.CompanyId == ctx.CompanyId && s.EndedAt == null && a.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId
 							  select new { s.BedId, View = new HospitalOccupantView(p.ID, a.ID, p.Mrn, p.Name, p.NameEn, p.Sex, p.BirthDate, p.PhotoPath, a.AdmittedAt, a.Diagnosis, p.Allergies != null && p.Allergies != "") })
 							 .ToListAsync(ct);
-			return rows.ToDictionary(r => r.BedId, r => r.View);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			return rows.ToDictionary(r => r.BedId, r => mask.Hides(r.View.PatientId)
+				? r.View with { Name = HospitalNameMask.Ar, NameEn = HospitalNameMask.En, PhotoPath = null } : r.View);
 		}
 
 		/// The patient's open admission and the bed it is in, or null.

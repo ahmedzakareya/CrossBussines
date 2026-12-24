@@ -128,7 +128,8 @@ namespace CrossBuy.BL.Hospital
 			var rows = await q.Take(300).ToListAsync(ct);
 			var emps = rows.Where(x => x.d?.EmployeeId != null).Select(x => x.d!.EmployeeId!.Value).Distinct().ToList();
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, emps, ct);
-			var list = rows.Select(x => new HospitalErRow(x.v, x.p?.Name, x.p?.NameEn, x.p?.Mrn, x.p?.PhotoPath, x.p?.Sex, x.p?.BirthDate, x.p?.Allergies, x.Bay,
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			var list = rows.Select(x => new HospitalErRow(x.v, x.p == null ? null : mask.Name(x.p.ID, x.p.Name), x.p == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.p?.Mrn, mask.Detail(x.p?.ID, x.p?.PhotoPath), x.p?.Sex, x.p?.BirthDate, x.p?.Allergies, x.Bay,
 				x.d?.Name, x.d?.NameEn, x.d?.EmployeeId is int e ? photos.GetValueOrDefault(e) : null,
 				HospitalEmergencyRules.WaitMinutes(x.v.ArrivedAt, x.v.SeenAt, x.v.ClosedAt ?? nowUtc),
 				HospitalEmergencyRules.DangerZone(new HospitalErVitals(x.v.BpSystolic, x.v.HeartRate, x.v.RespRate, x.v.SpO2, x.v.TemperatureC)), x.EncounterId, x.Signed));

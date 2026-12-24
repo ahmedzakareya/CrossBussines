@@ -202,11 +202,12 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			var dids = rows.Select(x => x.d.ID).ToList();
 			var lines = await _db.HospitalDispenseLines.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && dids.Contains(l.DispenseId)).ToListAsync(ct);
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, rows.Where(x => x.r?.EmployeeId != null).Select(x => x.r!.EmployeeId!.Value).Distinct(), ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
 			return rows.Select(x =>
 			{
 				var ls = lines.Where(l => l.DispenseId == x.d.ID).ToList();
 				bool warn = ls.Any(l => AllergiesIn(l.Drug, x.p.Allergies).Count > 0) || ls.Where(l => l.ItemId != null).GroupBy(l => l.ItemId).Any(g => g.Count() > 1);
-				return new HospitalRxRow(x.d.ID, x.d.RxNo, x.p.ID, x.p.Name, x.p.NameEn, x.p.Mrn, x.p.PhotoPath, x.d.Source, ls.Count, x.r?.Name, x.r?.NameEn,
+				return new HospitalRxRow(x.d.ID, x.d.RxNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.d.Source, ls.Count, x.r?.Name, x.r?.NameEn,
 					x.r?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null, x.d.Status, x.d.PrescribedAt, warn,
 					HospitalRxPriority.Effective(x.d.Priority, x.d.Source), x.d.VerifiedAt ?? x.d.RejectedAt);
 			}).ToList();

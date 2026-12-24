@@ -560,11 +560,12 @@ namespace CrossBuy.BL.Hospital
 			if (status != null) q = q.Where(x => x.b.Status == status);
 			if (patientId != null) q = q.Where(x => x.b.PatientId == patientId);
 			var rows = await q.OrderByDescending(x => x.b.ID).Take(300).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
 			var result = new List<HospitalBillRow>();
 			foreach (var x in rows)
 			{
 				var v = await BillAsync(ctx, x.b.ID, nowUtc, ct);
-				result.Add(new HospitalBillRow(x.b.ID, x.b.BillNo, x.p.ID, x.p.Name, x.p.NameEn, x.p.Mrn, x.p.PhotoPath, x.b.AdmissionId != null, x.b.Status, x.b.OpenedAt,
+				result.Add(new HospitalBillRow(x.b.ID, x.b.BillNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.b.AdmissionId != null, x.b.Status, x.b.OpenedAt,
 					v!.Totals.Patient + v.Totals.Vat - v.Totals.Waived - v.Totals.Credited, v.Totals.Paid, v.Currency));   // H63: net of charity (H148: and of credit notes)
 			}
 			return result;

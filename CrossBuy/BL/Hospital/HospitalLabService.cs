@@ -165,7 +165,8 @@ namespace CrossBuy.BL.Hospital
 			else q = q.Where(x => x.l.Status != HospitalLabStatus.Verified || x.l.VerifiedAt >= DateTime.UtcNow.AddDays(-2));
 			if (patientId != null) q = q.Where(x => x.l.PatientId == patientId);
 			var rows = await q.OrderByDescending(x => x.l.Priority == HospitalLabPriority.Stat).ThenByDescending(x => x.l.Priority == HospitalLabPriority.Urgent).ThenByDescending(x => x.l.OrderedAt).Take(300).ToListAsync(ct);
-			return rows.Select(x => new HospitalLabRow(x.l.ID, x.l.AccessionNo, x.p.ID, x.p.Name, x.p.NameEn, x.p.Mrn, x.p.PhotoPath, x.l.Code, x.l.Name, x.l.NameEn, x.l.Priority, x.l.Status, x.l.OrderedAt,
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			return rows.Select(x => new HospitalLabRow(x.l.ID, x.l.AccessionNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.l.Code, x.l.Name, x.l.NameEn, x.l.Priority, x.l.Status, x.l.OrderedAt,
 				x.d?.Name, x.d?.NameEn, x.l.IsCritical, x.l.IsCritical && x.l.CriticalAcknowledgedAt == null)).ToList();
 		}
 

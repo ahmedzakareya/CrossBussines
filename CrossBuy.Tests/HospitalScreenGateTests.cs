@@ -242,5 +242,215 @@ namespace CrossBuy.Tests
 			Assert.Equal(new[] { "Metadata", "Patient", "PatientSearch", "Search" }, doors);
 			Assert.DoesNotContain("HospitalPatients", c);
 		}
+
+		// ---- STEP 3: a register names a restricted file only to those who may open it ---------------------------------
+		// A list or a worklist showed a restricted patient's name to anyone with the screen. Every service that reads a
+		// patient's name now asks HospitalNameMask.ForAsync and shows a file its caller may not open by its MRN only (name,
+		// national id, phone and photo masked); a name search does not find it, its exact MRN or national id does.
+
+		// the services still to mask, batch by batch. This list may only SHRINK.
+		private static readonly string[] PendingRegisters =
+		{
+			"HospitalController",
+			"HospitalController.AllergyCheck",
+			"HospitalController.Consents",
+			"HospitalController.Dashboard",
+			"HospitalController.Dental",
+			"HospitalController.FrontDesk",
+			"HospitalController.Journey",
+			"HospitalController.Labour",
+			"HospitalController.Map",
+			"HospitalController.Nursing",
+			"HospitalController.Patients",
+			"HospitalController.Pricing",
+			"HospitalAccessAuditService",
+			"HospitalAcuityService",
+			"HospitalAnaesthesiaService",
+			"HospitalAntenatalService",
+			"HospitalBedsideScanService",
+			"HospitalBirthService",
+			"HospitalBloodBankService",
+			"HospitalCallService",
+			"HospitalCapacityService",
+			"HospitalCardiologyService",
+			"HospitalCarePlanService",
+			"HospitalCartFillService",
+			"HospitalCharityService",
+			"HospitalChartReviewService",
+			"HospitalCheckinGapService",
+			"HospitalClinicDisruptionService",
+			"HospitalClinicalFormService",
+			"HospitalCompoundingService",
+			"HospitalConsentService",
+			"HospitalConsignmentService",
+			"HospitalConsultRequestService",
+			"HospitalConsultSessionService",
+			"HospitalControlledService",
+			"HospitalCssdService",
+			"HospitalDeathService",
+			"HospitalDenialService",
+			"HospitalDentalCasesService",
+			"HospitalDentalCasesService.Ceph",
+			"HospitalDentalPracticeService",
+			"HospitalDentalService",
+			"HospitalDeskCheckoutService",
+			"HospitalDeskHandoffService",
+			"HospitalDeskIdentityService",
+			"HospitalDeviceAlarms",
+			"HospitalDeviceSimulator",
+			"HospitalDeviceVitalService",
+			"HospitalDialysisService",
+			"HospitalDietaryService",
+			"HospitalDischargeService",
+			"HospitalDrgService",
+			"HospitalDrugSafetyService",
+			"HospitalEClaimService",
+			"HospitalEcgWaveform",
+			"HospitalEndoscopyService",
+			"HospitalErPathwayService",
+			"HospitalEstimateService",
+			"HospitalExternalConsultService",
+			"HospitalFeeService",
+			"HospitalFhirExchangeService",
+			"HospitalFluidService",
+			"HospitalFormularyGovernanceService",
+			"HospitalFrontDeskService",
+			"HospitalFrontDeskWork",
+			"HospitalHl7Tester",
+			"HospitalIcuService",
+			"HospitalImmunizationService",
+			"HospitalIncidentService",
+			"HospitalInfectionService",
+			"HospitalInpatientOrderService",
+			"HospitalInsuranceService",
+			"HospitalInterfaceService",
+			"HospitalLabAlertService",
+			"HospitalLabDeviceService",
+			"HospitalLabourService",
+			"HospitalLotRecallService",
+			"HospitalMedReconService",
+			"HospitalMedRoutingService",
+			"HospitalMohGatewayService",
+			"HospitalMorgueService",
+			"HospitalNerveService",
+			"HospitalNicuService",
+			"HospitalNoShowService",
+			"HospitalNotifiableService",
+			"HospitalNursingService",
+			"HospitalObservationService",
+			"HospitalOncologyService",
+			"HospitalOperativeNoteService",
+			"HospitalOutboundService",
+			"HospitalPacsService",
+			"HospitalPathologyService",
+			"HospitalPatientContactService",
+			"HospitalPatientMergeService",
+			"HospitalPoct",
+			"HospitalPortalAccountsAdminService",
+			"HospitalPortalBookingService",
+			"HospitalPortalMessageService",
+			"HospitalPortalRecordsService",
+			"HospitalPortalWaitlistService",
+			"HospitalPreauthReview",
+			"HospitalPricingService",
+			"HospitalPrivacyService",
+			"HospitalPumpPrograms",
+			"HospitalQuestionnaireService",
+			"HospitalRadQualityService",
+			"HospitalRadReportingService",
+			"HospitalReferralService",
+			"HospitalRegistryService",
+			"HospitalRehabService",
+			"HospitalRestraintService",
+			"HospitalResultReviewService",
+			"HospitalRiskService",
+			"HospitalSelfIntakeService",
+			"HospitalSickLeaveService",
+			"HospitalSmsService",
+			"HospitalStaffRolesService",
+			"HospitalStewardshipService",
+			"HospitalSupportDeskService",
+			"HospitalSurveillanceService",
+			"HospitalSurveyService",
+			"HospitalTeleVisitService",
+			"HospitalTheatreService",
+			"HospitalTherapyDevices",
+			"HospitalTransfusionMonitor",
+			"HospitalUnidentifiedService",
+			"HospitalVisitCoverageService",
+			"HospitalWhereaboutsService",
+		};
+
+		// services that read a patient's name and are not a register of other people's files
+		private static readonly Dictionary<string, string> NotARegister = new()
+		{
+			["HospitalFhirApi"] = "FHIR closes a restricted file itself (PatientAsync): a partner never sees it",
+			["HospitalChartSummary"] = "the file's own summary, behind the file's gate",
+			["HospitalQueueService"] = "names the doctors; the kiosk names the patient to the patient",
+			["HospitalRestrictedAccessService"] = "the break-glass review, for those who manage the hospital (privileged: nothing hidden)",
+		};
+
+		[Fact]
+		public void Every_service_that_reads_a_patients_name_masks_it_or_says_why()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			// the services, and the controller partials that read a patient's name themselves
+			var files = Directory.GetFiles(Path.Combine(d!.FullName, "CrossBuy", "BL", "Hospital"), "*.cs")
+				.Concat(Directory.GetFiles(Path.Combine(d.FullName, "CrossBuy", "Controllers"), "HospitalController*.cs"));
+			var reads = new SortedSet<string>(StringComparer.Ordinal); var masked = new SortedSet<string>(StringComparer.Ordinal);
+			foreach (var f in files)
+			{
+				var s = File.ReadAllText(f);
+				if (!Regex.IsMatch(s, @"HospitalPatients\b|Set<HospitalPatient>") || !Regex.IsMatch(s, @"\.Name\b|\.NameEn\b")) continue;
+				var name = Path.GetFileNameWithoutExtension(f);
+				reads.Add(name);
+				if (s.Contains("HospitalNameMask.ForAsync(", StringComparison.Ordinal)) masked.Add(name);
+			}
+			Assert.True(reads.Count >= 130, $"only {reads.Count} files found: the scan is broken");
+			foreach (var n in NotARegister) Assert.False(string.IsNullOrWhiteSpace(n.Value), n.Key);
+			var unmasked = reads.Except(masked).Except(NotARegister.Keys).ToList();
+			// the pending list matches what is still unmasked, exactly: a new register fails here, and so does a name left
+			// on the list after its service was masked
+			Assert.Equal(PendingRegisters.OrderBy(x => x, StringComparer.Ordinal), unmasked);
+			Assert.Empty(masked.Intersect(NotARegister.Keys));
+			Assert.True(masked.Count >= 8, $"only {masked.Count} registers masked");
+		}
+
+		[Fact]
+		public void A_hidden_file_keeps_its_number_and_loses_what_names_the_person()
+		{
+			var mask = new HospitalNameMask(new[] { 23 });
+			Assert.True(mask.Hides(23)); Assert.False(mask.Hides(24)); Assert.False(mask.Hides(null));
+			Assert.Equal(HospitalNameMask.Ar, mask.Name(23, "محمود"));
+			Assert.Equal(HospitalNameMask.En, mask.NameEn(23, "Mahmoud"));
+			Assert.Equal("محمود", mask.Name(24, "محمود"));
+			Assert.Null(mask.Detail(23, "+965 5555 0000")); Assert.Equal("x", mask.Detail(24, "x"));
+			Assert.False(HospitalNameMask.None.Any); Assert.Empty(HospitalNameMask.None.Hidden);
+			Assert.Equal("ملف مقيد", HospitalNameMask.Ar);   // Fusha, the register's own words
+			// the same rule as the file: who may open it is never hidden
+			var r = Src("CrossBuy/BL/Hospital/HospitalRestrictedAccessService.cs");
+			var body = r[r.IndexOf("public async Task<HospitalNameMask> NameMaskAsync(", StringComparison.Ordinal)..];
+			body = body[..body.IndexOf("\n\t\t}", StringComparison.Ordinal)];
+			Assert.Contains("if (privileged) return HospitalNameMask.None;", body);
+			Assert.Contains("HospitalRestrictedRules.Decide(true, false, care.Contains(id), glass.Contains(id)) == HospitalFileAccess.Denied", body);
+			Assert.DoesNotContain("HospitalAccessTrail", body);   // a register is not an opening
+		}
+
+		[Fact]
+		public void A_name_search_does_not_find_a_hidden_file_its_exact_number_or_national_id_does()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalPatientService.cs");
+			var list = s[s.IndexOf("public async Task<HospitalPatientPage> ListAsync(", StringComparison.Ordinal)..];
+			list = list[..list.IndexOf("\n\t\t}", StringComparison.Ordinal)];
+			Assert.Contains("(!hidden.Contains(p.ID) && (p.Mrn.Contains(term) || p.Name.Contains(term)", list);
+			Assert.Contains("|| (hidden.Contains(p.ID) && (p.Mrn == term || p.NationalId == term))", list);
+			Assert.Contains("NationalId = null, Phone = null, PhotoPath = null", list);
+			// the duplicate check at registration: a hidden file only by the national id the registrar typed
+			var similar = s[s.IndexOf("public async Task<IReadOnlyList<HospitalSimilarPatient>> SimilarAsync(", StringComparison.Ordinal)..];
+			similar = similar[..similar.IndexOf("\n\t\t}", StringComparison.Ordinal)];
+			Assert.Contains("(nid != null && p.NationalId == nid)\n", similar.Replace("\r", ""));
+			Assert.Contains("|| (!hidden.Contains(p.ID) && ((tel != null && p.Phone == tel) || (ar != null && p.Name == ar) || (en != null && p.NameEn == en))", similar);
+		}
 	}
 }

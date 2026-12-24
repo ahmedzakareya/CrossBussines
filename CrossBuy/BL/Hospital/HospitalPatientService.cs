@@ -73,6 +73,10 @@ namespace CrossBuy.BL.Hospital
 		private Task<bool> CanRegisterAsync(BusinessContext ctx, CancellationToken ct)
 			=> _access.CanAsync(ctx, HospitalActions.Register, null, ct);
 
+		/// Step 3: the restricted files this caller may not open (HospitalNameMask).
+		private Task<HospitalNameMask> NameMaskAsync(BusinessContext ctx, CancellationToken ct)
+			=> HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+
 		private IQueryable<HospitalPatient> Mine(BusinessContext ctx) => _db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId && p.IsActive);
 
 		// ====================================================================================
@@ -83,15 +87,21 @@ namespace CrossBuy.BL.Hospital
 		{
 			var q = Mine(ctx).AsNoTracking();
 			var term = (query ?? "").Trim();
+			var mask = await NameMaskAsync(ctx, ct);
+			var hidden = mask.Hidden;
+			// a restricted file the caller may not open is found by its exact number or national id only - never by a
+			// name, a part of a number or a phone, which would tell the searcher that this person is a patient here
 			if (term.Length > 0)
-				q = q.Where(p => p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term)
-					|| (p.NationalId != null && p.NationalId.Contains(term)) || (p.Phone != null && p.Phone.Contains(term)));
+				q = q.Where(p => (!hidden.Contains(p.ID) && (p.Mrn.Contains(term) || p.Name.Contains(term) || p.NameEn.Contains(term)
+					|| (p.NationalId != null && p.NationalId.Contains(term)) || (p.Phone != null && p.Phone.Contains(term))))
+					|| (hidden.Contains(p.ID) && (p.Mrn == term || p.NationalId == term)));
 			int total = await q.CountAsync(ct);
 			page = Math.Max(1, page);
 			var rows = await q.OrderByDescending(p => p.ID).Skip((page - 1) * PageSize).Take(PageSize)
 				.Select(p => new HospitalPatientRow(p.ID, p.Mrn, p.Name, p.NameEn, p.Sex, p.BirthDate, p.NationalId, p.Phone,
 					p.Allergies != null && p.Allergies != "", p.CreatedAt, p.PhotoPath))
 				.ToListAsync(ct);
+			rows = rows.Select(r => mask.Hides(r.Id) ? r with { Name = mask.Name(r.Id, r.Name), NameEn = mask.NameEn(r.Id, r.NameEn), NationalId = null, Phone = null, PhotoPath = null } : r).ToList();
 			return new HospitalPatientPage(rows, total, page, PageSize, await StatsAsync(ctx, now, ct));
 		}
 
@@ -121,12 +131,16 @@ namespace CrossBuy.BL.Hospital
 			var nid = Clean(nationalId); var tel = CleanPhone(phone); var ar = Clean(name); var en = Clean(nameEn);
 			if (nid == null && tel == null && ar == null && en == null) return Array.Empty<HospitalSimilarPatient>();
 			int skip = excludeId ?? 0;
+			var mask = await NameMaskAsync(ctx, ct);
+			var hidden = mask.Hidden;
+			// a hidden file is a possible duplicate only by its national id (the registrar typed it); a name or a phone
+			// would tell them who is a patient here
 			var hits = await Mine(ctx).AsNoTracking()
-				.Where(p => p.ID != skip && ((nid != null && p.NationalId == nid) || (tel != null && p.Phone == tel)
-					|| (ar != null && p.Name == ar) || (en != null && p.NameEn == en)))
+				.Where(p => p.ID != skip && ((nid != null && p.NationalId == nid)
+					|| (!hidden.Contains(p.ID) && ((tel != null && p.Phone == tel) || (ar != null && p.Name == ar) || (en != null && p.NameEn == en)))))
 				.OrderBy(p => p.ID).Take(5)
 				.ToListAsync(ct);
-			return hits.Select(p => new HospitalSimilarPatient(p.ID, p.Mrn, p.Name, p.NameEn, p.NationalId, p.Phone,
+			return hits.Select(p => new HospitalSimilarPatient(p.ID, p.Mrn, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn), p.NationalId, mask.Detail(p.ID, p.Phone),
 				nid != null && p.NationalId == nid ? "national-id" : tel != null && p.Phone == tel ? "phone" : "name")).ToList();
 		}
 

@@ -7,8 +7,10 @@ namespace CrossBuy.BL.Hospital
 {
 	// ==========================================================================================
 	// HOSPITAL H64 — restricted files and break-glass. Who may open a restricted file, the emergency opening, and the
-	// administrator's review of every opening. The gate stands in front of the patient's FILE page; lists and searches
-	// still show the patient's name and number (a restriction keeps the record out of reach, not its existence).
+	// administrator's review of every opening. The gate stands in front of the patient's file and every record of it
+	// (HospitalRecordGuard). A register shows a restricted file by its number only, its name and identity masked, to
+	// anyone who may not open it (HospitalNameMask); a search by name does not find it, its exact number or national id
+	// does - so a person holding the wristband can still reach the gate and break the glass.
 	// ==========================================================================================
 
 	public static class HospitalFileAccess
@@ -23,6 +25,29 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalBreakGlassRow(HospitalBreakGlass Entry, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto,
 		string Employee, string EmployeeEn, string? EmployeePhoto, string? Reviewer, string? ReviewerEn);
+
+	/// STEP 3: a register's view of the restricted files its caller may not open. A hidden file keeps its number (MRN)
+	/// and loses its name and what else names the person (national id, phone, photo); a name search does not match it.
+	public sealed class HospitalNameMask
+	{
+		public const string Ar = "ملف مقيد", En = "Restricted file";
+		public static readonly HospitalNameMask None = new(Array.Empty<int>());
+		private readonly HashSet<int> _hidden;
+		public HospitalNameMask(IEnumerable<int> hidden) { _hidden = hidden.ToHashSet(); Hidden = _hidden.ToArray(); }
+
+		/// For a query: `!mask.Hidden.Contains(p.ID)`. Empty when nothing is hidden, so the predicate costs nothing.
+		public int[] Hidden { get; }
+		public bool Any => Hidden.Length > 0;
+		public bool Hides(int? patientId) => patientId is int id && _hidden.Contains(id);
+		public string Name(int? patientId, string name) => Hides(patientId) ? Ar : name;
+		public string NameEn(int? patientId, string nameEn) => Hides(patientId) ? En : nameEn;
+		/// A national id, a phone, a photo: gone on a hidden row.
+		public string? Detail(int? patientId, string? value) => Hides(patientId) ? null : value;
+
+		/// The one way a register asks: the caller's own mask, now.
+		public static Task<HospitalNameMask> ForAsync(CrossDbContext db, IHospitalAccessService access, BusinessContext ctx, CancellationToken ct = default)
+			=> new HospitalRestrictedAccessService(db, access).NameMaskAsync(ctx, ctx.EmployeeId, DateTime.UtcNow, ct);
+	}
 
 	public static class HospitalRestrictedRules
 	{
@@ -68,6 +93,31 @@ namespace CrossBuy.BL.Hospital
 		{
 			try { return await Live(ctx).AsNoTracking().FirstOrDefaultAsync(r => r.PatientId == patientId, ct); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return null; }
+		}
+
+		/// STEP 3 - who a register may name. Every restricted file of the company this caller may not open now, by the
+		/// same rule as AccessAsync (privileged: none; the care team and an open break-glass window: theirs unmasked).
+		/// Restricted files are few, so the set is read whole once per list and used both to mask rows and to keep a
+		/// name search from matching them. Nothing is logged: a register is not an opening.
+		public async Task<HospitalNameMask> NameMaskAsync(BusinessContext ctx, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			List<int> restricted;
+			try { restricted = await Live(ctx).AsNoTracking().Select(r => r.PatientId).Distinct().ToListAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalNameMask.None; }
+			if (restricted.Count == 0) return HospitalNameMask.None;
+			bool privileged = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct) || await _access.CanAsync(ctx, HospitalActions.ConfidentialView, null, ct);
+			if (privileged) return HospitalNameMask.None;
+			var care = new HashSet<int>(); var glass = new HashSet<int>();
+			if (employeeId is int me)
+			{
+				var since = nowUtc.AddDays(-HospitalRestrictedRules.CareTeamDays);
+				care.UnionWith(await _db.HospitalAdmissions.Where(a => a.CompanyId == ctx.CompanyId && restricted.Contains(a.PatientId) && a.DischargedAt == null && a.AttendingEmployeeId == me)
+					.Select(a => a.PatientId).ToListAsync(ct));
+				care.UnionWith(await (from e in _db.HospitalEncounters join pr in _db.HospitalPractitioners on e.PractitionerId equals pr.ID
+									  where e.CompanyId == ctx.CompanyId && restricted.Contains(e.PatientId) && e.StartedAt >= since && pr.EmployeeId == me select e.PatientId).ToListAsync(ct));
+				glass.UnionWith(await Glass(ctx).Where(g => restricted.Contains(g.PatientId) && g.EmployeeId == me && g.ExpiresAt > nowUtc).Select(g => g.PatientId).ToListAsync(ct));
+			}
+			return new HospitalNameMask(restricted.Where(id => HospitalRestrictedRules.Decide(true, false, care.Contains(id), glass.Contains(id)) == HospitalFileAccess.Denied));
 		}
 
 		/// May this employee open this file now, and on what ground. `until` = the end of an open break-glass window.
