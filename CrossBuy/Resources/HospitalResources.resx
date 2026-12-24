@@ -12964,4 +12964,25 @@
   <data name="Make it the principal diagnosis" xml:space="preserve"><value>Make it the principal diagnosis</value></data>
   <data name="No diagnosis code yet" xml:space="preserve"><value>No diagnosis code yet</value></data>
   <data name="The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)" xml:space="preserve"><value>The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)</value></data>
+  <data name="Left in the bag by the pump: about {0} mL" xml:space="preserve">
+    <value>Left in the bag by the pump: about {0} mL</value>
+  </data>
+  <data name="Minutes left: about {0}" xml:space="preserve">
+    <value>Minutes left: about {0}</value>
+  </data>
+  <data name="read {0}" xml:space="preserve">
+    <value>read {0}</value>
+  </data>
+  <data name="By the clock: about {0} mL. The pump and the clock differ: check the pump" xml:space="preserve">
+    <value>By the clock: about {0} mL. The pump and the clock differ: check the pump</value>
+  </data>
+  <data name="Estimate by the clock: the pump's last reading is old" xml:space="preserve">
+    <value>Estimate by the clock: the pump's last reading is old</value>
+  </data>
+  <data name="Left in the bag: about {0} mL" xml:space="preserve">
+    <value>Left in the bag: about {0} mL</value>
+  </data>
+  <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
+    <value>Next bag not on the ward: about {0} minutes left</value>
+  </data>
 </root>

@@ -158,7 +158,7 @@ namespace CrossBuy.BL.Hospital
 
 		/// SQL-141: the simulated pump, after the nurse started the programme at the bed: one pump-only reading (IHE PCD-01)
 		/// with the drug, the rate and the volume to be infused it was sent, nothing infused yet.
-		public static string PumpRunning(string control, string mrn, string? bed, string drug, decimal rate, decimal? vtbi, DateTime nowUtc)
+		public static string PumpRunning(string control, string mrn, string? bed, string drug, decimal rate, decimal? vtbi, DateTime nowUtc, decimal infused = 0m)
 		{
 			var sb = new StringBuilder(Msh(Device(HospitalSimulatedKind.Therapy), control, nowUtc));
 			sb.Append($"PID|1||{Clean(mrn)}^^^HOSP||SIMULATED^PATIENT\r");
@@ -166,10 +166,18 @@ namespace CrossBuy.BL.Hospital
 			sb.Append($"OBR|1|||PUMP^Infusion pump|||{Ts(nowUtc)}\r");
 			sb.Append($"OBX|1|ST|MDC_DRUG_NAME_TYPE^Drug^MDC||{Clean(drug)}||||||F|||{Ts(nowUtc)}\r");
 			sb.Append($"OBX|2|NM|MDC_FLOW_FLUID_PUMP^Rate^MDC||{N(rate, 2)}|mL/h^mL/h^UCUM|||||F\r");
-			sb.Append("OBX|3|NM|MDC_VOL_FLUID_DELIV^Volume infused^MDC||0.0|mL^mL^UCUM|||||F\r");
+			sb.Append($"OBX|3|NM|MDC_VOL_FLUID_DELIV^Volume infused^MDC||{N(infused, 1)}|mL^mL^UCUM|||||F\r");
 			if (vtbi is decimal v) sb.Append($"OBX|4|NM|MDC_VOL_FLUID_TBI^Volume to be infused^MDC||{N(v, 1)}|mL^mL^UCUM|||||F\r");
 			sb.Append("OBX|5|ST|MDC_PUMP_STAT^Pump state^MDC||Infusing||||||F\r");
 			return sb.ToString();
+		}
+
+		/// Pump bag reading: what a simulated pump has infused since its programme: its rate over the time since, never past the
+		/// volume it was set to infuse.
+		public static decimal Infused(decimal rate, decimal? vtbi, DateTime sentUtc, DateTime nowUtc)
+		{
+			decimal v = Math.Round(Math.Max(0m, rate * (decimal)(nowUtc - sentUtc).TotalHours), 1, MidpointRounding.AwayFromZero);
+			return vtbi is decimal t ? Math.Min(v, t) : v;
 		}
 
 		/// An analyser's answer for one order: each analyte with a value inside its reference range, in its own unit.
@@ -292,13 +300,23 @@ namespace CrossBuy.BL.Hospital
 			string raw; int? ecgStudy = null;
 			if (kind is HospitalSimulatedKind.Monitor or HospitalSimulatedKind.Alarm or HospitalSimulatedKind.Therapy)
 			{
-				var bed = await (from a in _db.HospitalAdmissions.AsNoTracking()
+				var stay = await (from a in _db.HospitalAdmissions.AsNoTracking()
 								 join s in _db.HospitalBedStays.AsNoTracking() on a.ID equals s.AdmissionId
 								 join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
 								 where a.CompanyId == companyId && a.PatientId == patientId && a.Status == HospitalAdmissionStatus.Active && s.EndedAt == null
-								 select b.Code).FirstOrDefaultAsync(ct);
-				if (bed == null) return HospitalResult.Fail(kind == HospitalSimulatedKind.Therapy ? NotAdmittedTherapy : NotAdmitted);
-				raw = kind == HospitalSimulatedKind.Therapy ? HospitalDeviceSimulatorRules.Therapy(control, p.Mrn, bed, nowUtc, rng)
+								 select new { b.Code, AdmissionId = a.ID }).FirstOrDefaultAsync(ct);
+				if (stay == null) return HospitalResult.Fail(kind == HospitalSimulatedKind.Therapy ? NotAdmittedTherapy : NotAdmitted);
+				string bed = stay.Code;
+				// Pump bag reading: a simulated pump programmed for this patient (its newest programme, confirmed) reports that programme
+				// running, the volume infused growing with time - not a random drug
+				var running = kind != HospitalSimulatedKind.Therapy ? null : await _db.Set<HospitalPumpProgram>().AsNoTracking()
+					.Where(x => x.CompanyId == companyId && x.Device == HospitalDeviceSimulatorRules.Device(HospitalSimulatedKind.Therapy)
+						&& x.Status != HospitalPumpProgramStatus.Rejected && x.Status != HospitalPumpProgramStatus.Failed)
+					.OrderByDescending(x => x.SentAt).Select(x => new { x.AdmissionId, x.Status, x.Drug, x.Dose, x.RateMlH, x.VtbiMl, x.SentAt }).FirstOrDefaultAsync(ct);
+				if (running != null && (running.AdmissionId != stay.AdmissionId || running.Status != HospitalPumpProgramStatus.Verified)) running = null;
+				raw = running != null ? HospitalDeviceSimulatorRules.PumpRunning(control, p.Mrn, bed, running.Drug + (string.IsNullOrEmpty(running.Dose) ? "" : " " + running.Dose),
+						running.RateMlH, running.VtbiMl, nowUtc, HospitalDeviceSimulatorRules.Infused(running.RateMlH, running.VtbiMl, running.SentAt, nowUtc))
+					: kind == HospitalSimulatedKind.Therapy ? HospitalDeviceSimulatorRules.Therapy(control, p.Mrn, bed, nowUtc, rng)
 					: kind == HospitalSimulatedKind.Alarm ? HospitalDeviceSimulatorRules.Alarm(control, p.Mrn, bed, nowUtc, rng)
 					: HospitalDeviceSimulatorRules.Vitals(control, p.Mrn, bed, nowUtc, rng);
 			}

@@ -159,5 +159,70 @@ namespace CrossBuy.Tests
 			Assert.Contains("RecordAsync", station);
 			Assert.DoesNotContain("RecordCoreAsync", station); // else a waiting pharmacy bag would be bypassed, uncharged
 		}
+
+		// ---- Pump bag reading: the pump's own reading of the running bag ----
+		static readonly DateTime Bag0 = T0.AddHours(-2);   // the bag started two hours ago: 1000 mL at 100 mL/h, ends at T0+8h
+		static readonly HospitalInfusionNow Running8h = new(HospitalInfusionState.Running, Bag0, T0.AddHours(8));
+		static HospitalPumpBagReading Read(DateTime at, decimal infused, DateTime? sent = null, int order = 7, DateTime? next = null, decimal vtbi = 1000m) =>
+			new(order, sent ?? Bag0.AddMinutes(1), next, at, 100m, infused, vtbi);
+		static HospitalBagLeft Left(HospitalInfusionNow now, HospitalPumpBagReading? r, bool waiting = false) =>
+			HospitalBagLeftRules.Left(now, 100m, 1000m, r, waiting, T0)!;
+
+		[Fact]
+		public void Only_a_reading_of_this_bag_counts()
+		{
+			Assert.True(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m), 7, Bag0));
+			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m, order: 8), 7, Bag0));                          // another order's programme
+			Assert.False(HospitalBagLeftRules.SameBag(Read(Bag0.AddMinutes(-10), 990m, sent: Bag0.AddMinutes(-20)), 7, Bag0));   // read before this bag started
+			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 990m, sent: Bag0.AddHours(-9)), 7, Bag0));          // the old bag's programme
+			Assert.True(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m, sent: Bag0.AddMinutes(-20)), 7, Bag0));        // set at the pump just before the start
+			Assert.False(HospitalBagLeftRules.SameBag(Read(T0.AddMinutes(-5), 200m, next: T0.AddMinutes(-30)), 7, Bag0));        // the pump took another programme since
+			// an older bag's reading never reaches the card: the clock is shown
+			var old = Left(Running8h, Read(T0.AddMinutes(-5), 990m, sent: Bag0.AddHours(-9)));
+			Assert.Equal((HospitalBagLeftRules.Clock, 800m, false), (old.Source, old.Ml, old.StalePump));
+		}
+
+		[Fact]
+		public void A_fresh_pump_reading_wins_and_a_stale_one_falls_back_to_the_clock_and_says_so()
+		{
+			var fresh = Left(Running8h, Read(T0.AddMinutes(-6), 194m));   // 806 mL at its reading, 10 mL run since
+			Assert.Equal((HospitalBagLeftRules.Pump, 796m, 477, false, false), (fresh.Source, fresh.Ml, fresh.Minutes, fresh.StalePump, fresh.Disagree));
+			var stale = Left(Running8h, Read(T0.AddMinutes(-16), 150m));
+			Assert.Equal((HospitalBagLeftRules.Clock, 800m, 480, true), (stale.Source, stale.Ml, stale.Minutes, stale.StalePump));
+			var none = Left(Running8h, null);
+			Assert.Equal((HospitalBagLeftRules.Clock, false), (none.Source, none.StalePump));
+		}
+
+		[Fact]
+		public void Pump_and_clock_more_than_a_fifth_of_the_bag_apart_show_both_and_the_pump_drives_the_alert()
+		{
+			var near = Left(Running8h, Read(T0, 350m));   // pump 650, clock 800: 150 mL apart, under 200
+			Assert.False(near.Disagree);
+			var far = Left(Running8h, Read(T0, 960m));    // pump 40 mL (24 min), clock 800 mL
+			Assert.Equal((true, 40m, 800m, 24, true), (far.Disagree, far.Ml, far.ClockMl, far.Minutes, far.NextBagMissing));
+		}
+
+		[Fact]
+		public void Next_bag_alert_only_when_running_with_no_bag_waiting()
+		{
+			var nearEnd = new HospitalInfusionNow(HospitalInfusionState.Running, Bag0, T0.AddMinutes(40));
+			Assert.True(Left(nearEnd, null).NextBagMissing);                  // the clock alone, no pump
+			Assert.False(Left(nearEnd, null, waiting: true).NextBagMissing);   // a bag from the pharmacy waits on the ward
+			Assert.False(Left(Running8h, null).NextBagMissing);
+			var paused = new HospitalInfusionNow(HospitalInfusionState.Paused, Bag0, null, PausedAt: T0.AddMinutes(-10));
+			var p = Left(paused, Read(T0.AddMinutes(-2), 990m));
+			Assert.Equal((HospitalBagLeftRules.Pump, 10m, false), (p.Source, p.Ml, p.NextBagMissing));   // paused: the pump's figure, never the alert
+			Assert.Null(HospitalBagLeftRules.Left(new HospitalInfusionNow(HospitalInfusionState.Stopped, Bag0, T0.AddMinutes(-5)), 100m, 1000m, Read(T0, 990m), false, T0));   // the doctor's Stop
+			Assert.Null(HospitalBagLeftRules.Left(new HospitalInfusionNow(HospitalInfusionState.Ended, Bag0, T0.AddMinutes(-5)), 100m, 1000m, null, false, T0));
+		}
+
+		[Fact]
+		public void The_simulated_pump_infuses_at_its_rate_up_to_its_volume()
+		{
+			Assert.Equal(31.3m, HospitalDeviceSimulatorRules.Infused(125m, 1000m, T0, T0.AddMinutes(15)));
+			Assert.Equal(48m, HospitalDeviceSimulatorRules.Infused(2m, 48m, T0, T0.AddHours(30)));
+			Assert.Equal(0m, HospitalDeviceSimulatorRules.Infused(80m, null, T0, T0));
+			Assert.Contains("MDC_VOL_FLUID_DELIV^Volume infused^MDC||31.3|", HospitalDeviceSimulatorRules.PumpRunning("C1", "MRN-1", "B1", "Saline", 125m, 1000m, T0, 31.3m));
+		}
 	}
 }

@@ -108,10 +108,10 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalMarDose(DateTime DueAt, int Hour, string State, HospitalMarEntry? Entry);
 
-	/// SQL-151: WaitingBag, the number of the oldest bag of a continuous infusion received on the ward and not yet started
+	/// Pump bag reading: BagLeft, what is left in the running bag (the pump's fresh reading, or the clock). SQL-151: WaitingBag, the number of the oldest bag of a continuous infusion received on the ward and not yet started
 	/// (a Start takes it, and charges it); StartNotCharged, the running bag was started from ward stock, not the pharmacy.
 	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven, HospitalInfusionNow? Infusion = null,
-		string? WaitingBag = null, bool StartNotCharged = false);
+		string? WaitingBag = null, bool StartNotCharged = false, HospitalBagLeft? BagLeft = null);
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
@@ -217,6 +217,8 @@ namespace CrossBuy.BL.Hospital
 					.Select(d => new { d.MedOrderId, d.ReceivedAt, d.ID, d.DeliveryNo }).ToListAsync(ct))
 				.GroupBy(d => d.MedOrderId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.ReceivedAt).ThenBy(d => d.ID).First().DeliveryNo);
 			int hangHours = contIds.Count == 0 ? HospitalInfusionRules.DefaultHangHours : await BagHangHoursAsync(ctx, ct);
+			// Pump bag reading: the pump's own reading of each running bag (its programme sent for this bag, read after its start)
+			var pumpBags = await PumpBagReadingsAsync(ctx, starts.ToDictionary(kv => kv.Key, kv => kv.Value.At), ct);
 
 			// SQL-131: each patient's structured handover - the one this shift writes, and the one it takes over
 			string shift = HospitalNursingRules.ShiftOf(wardNow);
@@ -242,9 +244,10 @@ namespace CrossBuy.BL.Hospital
 						int hour = UtcToWard(t).Hour; hoursUsed.Add(hour);
 						return new HospitalMarDose(t, hour, state, entry);
 					}).ToList();
+					var inf = HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st.At : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null;
 					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && HospitalMarStatus.All.Contains(m.Status)).OrderBy(m => m.RecordedAt).ToList(),
-						HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st.At : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null,
-						waiting.GetValueOrDefault(o.ID), starts.TryGetValue(o.ID, out var st2) && st2.Reason == HospitalInfusionRules.NotFromPharmacy);
+						inf, waiting.GetValueOrDefault(o.ID), starts.TryGetValue(o.ID, out var st2) && st2.Reason == HospitalInfusionRules.NotFromPharmacy,
+						inf == null ? null : HospitalBagLeftRules.Left(inf, HospitalIvRateRules.PumpRate(o).Rate, HospitalCartFillRules.BagMl(o), pumpBags.GetValueOrDefault(o.ID), waiting.ContainsKey(o.ID), nowUtc));
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
@@ -470,6 +473,45 @@ namespace CrossBuy.BL.Hospital
 					.Select(m => new { m.OrderId, m.RecordedAt, m.Status, m.Reason }).ToListAsync(ct))
 				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.Select(m => new HospitalInfusionPause(m.RecordedAt, m.Status == HospitalMarStatus.Paused, m.Reason)).ToList());
 			return (starts, ends, pauses);
+		}
+
+		/// Pump bag reading (no schema; after SQL-151): for each continuous infusion, the newest reading of its running bag from the pump the order was
+		/// programmed on - the order's newest Verified programme sent for this bag, and that pump's newest reading after it
+		/// (HospitalBagLeftRules.SameBag checks the bag). None when the pump tables are not created.
+		private async Task<Dictionary<int, HospitalPumpBagReading>> PumpBagReadingsAsync(BusinessContext ctx, IReadOnlyDictionary<int, DateTime> bagStarts, CancellationToken ct)
+		{
+			var result = new Dictionary<int, HospitalPumpBagReading>();
+			if (bagStarts.Count == 0) return result;
+			try
+			{
+				var ids = bagStarts.Keys.ToList();
+				var from = bagStarts.Values.Min() - HospitalBagLeftRules.ProgramGrace;
+				var programmes = (await _db.Set<HospitalPumpProgram>().AsNoTracking()
+						.Where(p => p.CompanyId == ctx.CompanyId && ids.Contains(p.OrderId) && p.Status == HospitalPumpProgramStatus.Verified && p.SentAt >= from)
+						.Select(p => new { p.OrderId, p.Device, p.AdmissionId, p.SentAt }).ToListAsync(ct))
+					.GroupBy(p => p.OrderId).Select(g => g.OrderByDescending(p => p.SentAt).First())
+					.Where(p => p.SentAt >= bagStarts[p.OrderId] - HospitalBagLeftRules.ProgramGrace).ToList();
+				foreach (var p in programmes)
+				{
+					// the pump's next programme, for any patient, closes this one's readings
+					var next = await _db.Set<HospitalPumpProgram>().AsNoTracking()
+						.Where(x => x.CompanyId == ctx.CompanyId && x.Device == p.Device && x.SentAt > p.SentAt && x.Status != HospitalPumpProgramStatus.Rejected && x.Status != HospitalPumpProgramStatus.Failed)
+						.OrderBy(x => x.SentAt).Select(x => (DateTime?)x.SentAt).FirstOrDefaultAsync(ct);
+					var q = _db.Set<HospitalTherapyReading>().AsNoTracking()
+						.Where(x => x.CompanyId == ctx.CompanyId && x.Device == p.Device && x.DeviceKind == HospitalTherapyDeviceKind.Pump && x.Status == HospitalTherapyReadingStatus.Shown
+							&& x.AdmissionId == p.AdmissionId && x.ReceivedAt >= p.SentAt);
+					if (next is DateTime n) q = q.Where(x => x.ReceivedAt < n);
+					var r = await q.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.ID)
+						.Select(x => new { x.TakenAt, x.ReceivedAt, x.RateMlH, x.VolumeInfusedMl, x.VtbiMl }).FirstOrDefaultAsync(ct);
+					if (r == null) continue;
+					// the pump's own time when it is not ahead of the receiver's (a pump clock running fast must not look fresh)
+					var readAt = r.TakenAt is DateTime t && t <= r.ReceivedAt ? t : r.ReceivedAt;
+					var reading = new HospitalPumpBagReading(p.OrderId, p.SentAt, next, readAt, r.RateMlH, r.VolumeInfusedMl, r.VtbiMl);
+					if (HospitalBagLeftRules.SameBag(reading, p.OrderId, bagStarts[p.OrderId])) result[p.OrderId] = reading;
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number == 208) { _db.ChangeTracker.Clear(); }
+			return result;
 		}
 
 		/// SQL-151: where each continuous infusion among these orders stands now (the cart fill counts its bags from it).

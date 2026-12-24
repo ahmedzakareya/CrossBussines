@@ -248,4 +248,68 @@ namespace CrossBuy.BL.Hospital
 			o.RateMlH is not decimal m || o.RateValue is not decimal r || o.RateUnit is null ? null
 			: o.RateUnit == HospitalIvRateUnit.MlH ? N(m) + " mL/h" : N(r) + " " + o.RateUnit + " = " + N(m) + " mL/h";
 	}
+
+	/// Pump bag reading (no schema; after SQL-151): the pump's own reading of what is left in the bag on the board. One reading of the same bag:
+	/// the order's newest programme that the pump's reading confirmed (Verified), sent for this bag, and a reading of that
+	/// pump taken after the bag's start and before the pump's next programme.
+	public sealed record HospitalPumpBagReading(int OrderId, DateTime ProgramSentAt, DateTime? NextProgramAt, DateTime ReadAt, decimal? RateMlH, decimal? VolumeInfusedMl, decimal? VtbiMl);
+
+	/// What is left in the running bag. Source: Pump (a fresh reading of this bag), Clock (worked out from the start, the
+	/// rate and the pauses) or None. StalePump: the bag's pump reading is older than StaleMinutes, so the clock is shown
+	/// and the card says so. Disagree: a fresh pump figure and the clock differ by more than DisagreeShare of the bag -
+	/// both are shown, with a note to check the pump. NextBagMissing: under NextBagMinutes left (the pump's when fresh)
+	/// and no bag from the pharmacy waiting on the ward - never while paused or after the doctor's Stop.
+	public sealed record HospitalBagLeft(string Source, decimal? Ml, int? Minutes, decimal? ClockMl, int? ClockMinutes, DateTime? ReadAt,
+		bool StalePump, bool Disagree, bool NextBagMissing);
+
+	public static class HospitalBagLeftRules
+	{
+		public const string Pump = "Pump", Clock = "Clock", None = "None";
+		public const int StaleMinutes = 15, NextBagMinutes = 60;
+		public const decimal DisagreeShare = 0.20m;
+		/// A programme sent up to this long before the nurse started the bag on the board is the bag's own (the nurse may
+		/// set the pump first); one sent earlier belongs to an older bag.
+		public static readonly TimeSpan ProgramGrace = TimeSpan.FromMinutes(30);
+
+		/// Rule 1: a reading belongs to the running bag only when it is of this order's programme, the programme was sent for
+		/// this bag (not before ProgramGrace ahead of its start), and the reading was taken after the bag's start and after the
+		/// programme, before the pump took another programme.
+		public static bool SameBag(HospitalPumpBagReading r, int orderId, DateTime bagStartUtc) =>
+			r.OrderId == orderId && r.ProgramSentAt >= bagStartUtc - ProgramGrace && r.ReadAt >= bagStartUtc && r.ReadAt >= r.ProgramSentAt
+			&& (r.NextProgramAt is not DateTime n || r.ReadAt < n);
+
+		/// The pump's volume left at its reading: what it was set to infuse less what it has infused (null: it did not say).
+		public static decimal? PumpMl(HospitalPumpBagReading r) =>
+			r.VtbiMl is decimal v && r.VolumeInfusedMl is decimal i ? Math.Max(0m, v - i) : null;
+
+		public static int? MinutesOf(decimal? ml, decimal? rate) =>
+			ml is decimal m && rate is decimal r && r > 0 ? (int)Math.Floor(m / r * 60m) : null;
+
+		public static HospitalBagLeft? Left(HospitalInfusionNow now, decimal? orderRate, decimal? bagMl, HospitalPumpBagReading? reading, bool bagWaiting, DateTime nowUtc)
+		{
+			bool running = now.State == HospitalInfusionState.Running, paused = now.State == HospitalInfusionState.Paused;
+			if (!running && !paused) return null;   // not started, ended, or stopped by the doctor: no bag to watch
+			decimal? clockMl = running && now.EndsAt is DateTime e && orderRate is decimal cr && cr > 0
+				? Math.Round(Math.Max(0m, (decimal)(e - nowUtc).TotalHours * cr), 1, MidpointRounding.AwayFromZero) : null;
+			if (clockMl is decimal cm && bagMl is decimal bm0 && cm > bm0) clockMl = bm0;
+			int? clockMin = running && now.EndsAt is DateTime e2 ? Math.Max(0, (int)Math.Floor((e2 - nowUtc).TotalMinutes)) : null;
+
+			var r = reading != null && now.Since is DateTime s && SameBag(reading, reading.OrderId, s) ? reading : null;
+			decimal? pumpMl = r == null ? null : PumpMl(r);
+			bool stale = r != null && pumpMl != null && nowUtc - r.ReadAt > TimeSpan.FromMinutes(StaleMinutes);
+			if (stale) pumpMl = null;
+			decimal? rate = r?.RateMlH is decimal rr && rr > 0 ? rr : orderRate;
+			// a fresh reading taken minutes ago: what has run since, at the pump's rate, is taken off (not while paused)
+			if (pumpMl is decimal pm && running && rate is decimal rt)
+				pumpMl = Math.Round(Math.Max(0m, pm - (decimal)(nowUtc - r!.ReadAt).TotalHours * rt), 1, MidpointRounding.AwayFromZero);
+
+			string source = pumpMl != null ? Pump : clockMl != null ? Clock : None;
+			decimal? ml = pumpMl ?? clockMl;
+			int? minutes = pumpMl != null ? (running ? MinutesOf(pumpMl, rate) : null) : clockMin;
+			decimal? bag = bagMl ?? r?.VtbiMl;
+			bool disagree = pumpMl is decimal p && clockMl is decimal c && bag is decimal b && b > 0 && Math.Abs(p - c) > b * DisagreeShare;
+			bool missing = running && !bagWaiting && minutes is int m && m < NextBagMinutes;
+			return new HospitalBagLeft(source, ml, minutes, clockMl, clockMin, r?.ReadAt, stale, disagree, missing);
+		}
+	}
 }

@@ -12966,4 +12966,25 @@
   <data name="Make it the principal diagnosis" xml:space="preserve"><value>En faire le diagnostic principal</value></data>
   <data name="No diagnosis code yet" xml:space="preserve"><value>Aucun code de diagnostic pour l'instant</value></data>
   <data name="The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)" xml:space="preserve"><value>Le diagnostic du séjour n'a pas de code : la demande n'envoie que le diagnostic écrit (codez-le sur le résumé de sortie)</value></data>
+  <data name="Left in the bag by the pump: about {0} mL" xml:space="preserve">
+    <value>Reste dans la poche selon la pompe : environ {0} mL</value>
+  </data>
+  <data name="Minutes left: about {0}" xml:space="preserve">
+    <value>Minutes restantes : environ {0}</value>
+  </data>
+  <data name="read {0}" xml:space="preserve">
+    <value>lue {0}</value>
+  </data>
+  <data name="By the clock: about {0} mL. The pump and the clock differ: check the pump" xml:space="preserve">
+    <value>Selon l'horloge : environ {0} mL. La pompe et l'horloge diffèrent : vérifiez la pompe</value>
+  </data>
+  <data name="Estimate by the clock: the pump's last reading is old" xml:space="preserve">
+    <value>Estimation à l'horloge : la dernière lecture de la pompe est ancienne</value>
+  </data>
+  <data name="Left in the bag: about {0} mL" xml:space="preserve">
+    <value>Reste dans la poche : environ {0} mL</value>
+  </data>
+  <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
+    <value>Poche suivante absente du service : environ {0} minutes restantes</value>
+  </data>
 </root>
