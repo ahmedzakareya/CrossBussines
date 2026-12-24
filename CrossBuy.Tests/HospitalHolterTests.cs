@@ -120,6 +120,21 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_long_line_is_cut_at_a_word_and_stays_on_the_page()
+		{
+			var interp = "Sinus rhythm throughout. Occasional isolated ventricular and supraventricular ectopic beats. No pause of 2 seconds or more. No atrial fibrillation. (simulated device)";
+			var parts = HospitalHolterRules.Wrap(interp, HospitalHolterRules.WrapAt).ToList();
+			Assert.True(parts.Count > 1);
+			Assert.All(parts, x => Assert.True(x.Length <= HospitalHolterRules.WrapAt, x));
+			Assert.Equal(interp, string.Join(" ", parts));   // nothing lost, nothing added
+			Assert.Equal(new[] { "abcd", "efgh", "ij" }, HospitalHolterRules.Wrap("abcdefghij", 4));   // a word wider than the line is split
+			Assert.Equal(new[] { "short" }, HospitalHolterRules.Wrap("short", 84));
+			var pdf = Encoding.ASCII.GetString(HospitalHolterRules.SimulatedPdf("CARD-000099", "MRN-100003", new[] { interp }, Now));
+			Assert.DoesNotContain("(" + interp.Replace("(", "\\(").Replace(")", "\\)") + ")", pdf);
+			Assert.Contains("(Sinus rhythm throughout.", pdf);
+		}
+
+		[Fact]
 		public void The_simulated_station_speaks_as_a_real_one()
 		{
 			var raw = HospitalDeviceSimulatorRules.Holter("SIM-1", "MRN-100003", "CARD-000099", Now, new Random(7));

@@ -151,10 +151,27 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The simulated station's report: a one-page PDF, marked as a demonstration on its first line.
+		public const int WrapAt = 84;   // Helvetica 11 pt across the 483 pt between the margins
+
+		public static IEnumerable<string> Wrap(string line, int width)
+		{
+			if (line.Length <= width) { yield return line; yield break; }
+			var cur = new StringBuilder();
+			foreach (var w in line.Split(' '))
+			{
+				var word = w;
+				while (word.Length > width) { if (cur.Length > 0) { yield return cur.ToString(); cur.Clear(); } yield return word[..width]; word = word[width..]; }
+				if (cur.Length > 0 && cur.Length + 1 + word.Length > width) { yield return cur.ToString(); cur.Clear(); }
+				if (cur.Length > 0) cur.Append(' ');
+				cur.Append(word);
+			}
+			if (cur.Length > 0) yield return cur.ToString();
+		}
+
 		public static byte[] SimulatedPdf(string studyNo, string mrn, IReadOnlyList<string> lines, DateTime nowUtc)
 		{
 			var text = new List<string> { SimulatedTitle, "", "Study " + studyNo + "   File number " + mrn, "Analysed " + nowUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC", "" };
-			text.AddRange(lines);
+			foreach (var l in lines) text.AddRange(Wrap(l, WrapAt));   // the page is 595 pt wide: a long line is cut at a word, never off the page
 			static string Esc(string s)
 			{
 				var a = new string(s.Select(ch => ch < 32 || ch > 126 ? '?' : ch).ToArray());   // the standard font is Latin only
