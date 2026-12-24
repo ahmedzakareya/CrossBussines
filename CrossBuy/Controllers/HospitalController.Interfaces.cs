@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Q = q; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size); ViewBag.Total = total; ViewBag.Ready = ready;
 			ViewBag.Base = $"{Request.Scheme}://{Request.Host}{Url.Content("~/api/hospital/interfaces/")}";
 			ViewBag.Moh = await MohSvc.SettingsAsync(ctx, ct);   // H229
+			ViewBag.PumpGateways = await PumpSvc.GatewaysAsync(ctx, ct);   // SQL-141
 			return View(rows);
 		}
 

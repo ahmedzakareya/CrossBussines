@@ -19,6 +19,7 @@
     string Link(int p) => Url.Action("Interfaces", new { q, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var moh = ViewBag.Moh as HospitalMohSettingsView;   // H229
+    var gateways = ViewBag.PumpGateways as IReadOnlyDictionary<int, string> ?? new Dictionary<int, string>();   // SQL-141
     bool mohOn = moh is { IsEnabled: true } && HospitalMohGatewayRules.UrlRefusal(moh.Url) == null;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -143,7 +144,8 @@
                             {
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
-                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}</td>
+                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}
+                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Pump gateway"]: @if (gateways.TryGetValue(i.ID, out var gw)) {<bdi class="hp-num" dir="ltr">@gw</bdi>} else {<span class="text-danger">@T["not set"]</span>}</span>}</td>
                                     @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
                                     <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
@@ -174,6 +176,7 @@
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
                                     <td class="pe-4"><div class="d-flex justify-content-end align-items-center gap-2"><div class="d-flex flex-column gap-1">
                                         @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
+                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-gw="@i.ID" data-name="@i.Name" data-gw="@(gateways.TryGetValue(i.ID, out var gv) ? gv : "")"><i class="ki-outline ki-send fs-4"></i>@T["Pump gateway"]</button>}
                                         <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button></div>
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button></div>
                                     </td>
@@ -258,6 +261,8 @@
                 kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
                 count: @Json.Serialize(T["{0} lines read · {1} not read"].Value),
                 quietTitle: @Json.Serialize(T["Silence alarm"].Value), quietAsk: @Json.Serialize(T["Flag {0} when no message has come for this many hours (0 switches the alarm off):"].Value),
+                gwTitle: @Json.Serialize(T["Pump gateway"].Value), gwAsk: @Json.Serialize(T["Where the programmes of {0} go (host:port of the pumps' gateway):"].Value),
+                gwRule: @Json.Serialize(T["Write the gateway as host:port, for example 10.0.0.5:2575"].Value), gwSave: @Json.Serialize(T["Send the pump programmes of {0} to {1}?"].Value),
                 quietRule: @Json.Serialize(T["Enter a number of hours from 0 to 720 (0 switches the alarm off)"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var mt = document.getElementById('ifTest'), tf = mt.querySelector('[data-ift-form]'), testId = null;
@@ -295,6 +300,18 @@
                                 if (!res.ok) { if (!res.error || !cbFieldError.show(c, [res.error === W.keyLong ? 'key' : 'url'], res.error)) toastr.error(res.error || W.failed); return; }
                                 toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600);
                             });
+                    });
+                    return;
+                }
+                var tg = e.target.closest('[data-if-gw]');
+                if (tg) {   // SQL-141: where a real pump interface's programmes go
+                    cbPrompt(W.gwAsk.replace('{0}', tg.getAttribute('data-name')), { title: W.gwTitle, value: tg.getAttribute('data-gw'), placeholder: '10.0.0.5:2575',
+                        check: function (v) { return /^[^\s/\\|]+:\d{1,5}$/.test(v) ? null : W.gwRule; } }).then(function (v) {
+                        if (v == null) return;
+                        cbConfirm(W.gwSave.replace('{0}', tg.getAttribute('data-name')).replace('{1}', v)).then(function (ok) {
+                            if (!ok) return;
+                            post(root + '/' + tg.getAttribute('data-if-gw') + '/PumpGateway', { gateway: v }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                        });
                     });
                     return;
                 }

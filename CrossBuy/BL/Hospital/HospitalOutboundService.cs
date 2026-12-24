@@ -220,7 +220,8 @@ namespace CrossBuy.BL.Hospital
 		public async Task<List<int>> SendableFeedsAsync(int companyId, CancellationToken ct = default) =>
 			await _db.Set<HospitalOutboundFeed>().AsNoTracking().Where(f => f.CompanyId == companyId && f.Enabled && f.Host != null && f.Port != null).Select(f => f.ID).ToListAsync(ct);
 
-		private static async Task<string> TcpAsync(string host, int port, byte[] frame, CancellationToken ct)
+		/// One framed message to host:port by MLLP, its answer read to the end block (15 s). SQL-141: the pump programmes too.
+		internal static async Task<string> TcpAsync(string host, int port, byte[] frame, CancellationToken ct)
 		{
 			using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 			cts.CancelAfter(TimeSpan.FromSeconds(15));

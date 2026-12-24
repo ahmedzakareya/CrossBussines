@@ -4,9 +4,10 @@
 @model IReadOnlyList<HospitalTherapyRow>
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
 @*
-    SQL-137 — infusion pumps and ventilators, READ ONLY: every reading a pump or a ventilator (or its maker's gateway) sent,
-    placed on the patient its bed and file number name, shown as it came. Nothing here is charted and nothing is sent to a
-    device: the system does not control a pump or a ventilator.
+    SQL-137 — infusion pumps and ventilators: every reading a pump or a ventilator (or its maker's gateway) sent, placed on
+    the patient its bed and file number name, shown as it came, never charted.
+    SQL-141 — the pump link both ways (IHE PIV): a medication order's infusion sent to the pump at the bed (RGV^O15), what
+    the pump answered, and whether its next reading matches. Never a start or a stop: the nurse starts the pump at the bed.
 *@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
@@ -16,7 +17,19 @@
     bool ready = ViewBag.Ready == true;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Tone(string s) => s switch { HospitalTherapyReadingStatus.Shown => "primary", HospitalTherapyReadingStatus.Refused => "danger", _ => "secondary" };
-    string Link(int p) => Url.Action("TherapyDevices", new { q, kind, status, page = p })!;
+    string Link(int p) => Url.Action("TherapyDevices", new { q, kind, status, page = p, pq = ViewBag.PQ, ps = ViewBag.PS, pp = ViewBag.PP })!;
+    var programs = (HospitalPumpProgramPage)ViewBag.Programs;
+    var pumps = (IReadOnlyList<HospitalPumpChoice>)ViewBag.Pumps;
+    string pq = ViewBag.PQ as string ?? "", ps = ViewBag.PS as string ?? "";
+    int pp = (int)ViewBag.PP, ppages = (int)ViewBag.PPages;
+    string PLink(int n) => Url.Action("TherapyDevices", new { q, kind, status, page, pq, ps, pp = n })!;
+    string PTone(string st) => st switch { HospitalPumpProgramStatus.Verified => "primary", HospitalPumpProgramStatus.Accepted => "secondary", _ => "danger" };
+    string Said(string? detail)
+    {
+        if (string.IsNullOrEmpty(detail)) return "";
+        var (key, args) = HospitalDeviceVitalRules.Unpack(detail);
+        return args.Length == 0 ? T[key].Value : string.Format(T[key].Value, args.Select(a => (object)("\u2066" + a + "\u2069")).ToArray());
+    }
     IEnumerable<string> Why(HospitalTherapyReading r)
     {
         if (string.IsNullOrEmpty(r.Detail)) yield break;
@@ -32,7 +45,7 @@
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1">
-            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-3">@T["Pumps and ventilators"] <span class="badge badge-light-primary fs-7 fw-bold">@T["Read only"]</span></h1>
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-3">@T["Pumps and ventilators"]</h1>
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
                 <li class="breadcrumb-item"><a href="@Url.Action("Nursing")" class="text-muted text-hover-primary">@T["Nursing"]</a></li>
                 <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
@@ -45,16 +58,91 @@
         <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
             <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
             <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@T["What the pumps and ventilators say they are doing, as they sent it"]</h4>
-                <div class="fs-6 text-gray-700">@T["Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused. It is never charted and nothing is sent back to a device: the pump and the ventilator are set at the bedside, as always."]</div></div>
+                <div class="fs-6 text-gray-700">@T["Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused, and it is never charted. A pump can be sent the programme of a medication order (HL7 RGV^O15, IHE PCD-03), and its next reading is compared with it. Nothing is started or stopped from here: the nurse checks the programme on the pump and starts it at the bed."]</div></div>
         </div>
         @if (!ready)
         {
             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5"><div class="fs-6 text-gray-700 fw-semibold">@T["The pumps' and ventilators' table is not created yet (hospital_therapy_devices.sql)."]</div></div>
         }
+        @if (ready && programs.Ready)
+        {
+            <div class="card card-flush mb-5" data-pump-card>
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column">
+                        <span class="card-label fw-bold text-gray-800">@T["Pump programmes"]</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["{0} programmes", programs.Total]</span>
+                    </h3>
+                    <div class="card-toolbar gap-2">
+                        <form class="d-flex flex-wrap gap-2" method="get" action="@Url.Action("TherapyDevices")">
+                            <input type="hidden" name="q" value="@q" /><input type="hidden" name="kind" value="@kind" /><input type="hidden" name="status" value="@status" />
+                            <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="pq" value="@pq" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Pump, bed, patient, drug"]" /></div>
+                            <div class="w-150px"><select name="ps" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var st in HospitalPumpProgramStatus.All) {<option value="@st" selected="@(st == ps)">@T["pps:" + st]</option>}</select></div>
+                            <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-primary" data-pump-open @(pumps.Count == 0 ? "disabled" : "") title="@(pumps.Count == 0 ? T["No pump has reported from a patient's bed in the last 24 hours."].Value : "")"><i class="ki-outline ki-send fs-4"></i>@T["Send a programme"]</button>
+                    </div>
+                </div>
+                <div class="card-body pt-2">
+                    @if (programs.Mismatches > 0)
+                    {
+                        <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mb-4" data-pump-mismatch>
+                            <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                            <div class="fs-6 fw-bold text-gray-900">@T["{0} programmes differ from what their pump runs: check the pump at the bed", programs.Mismatches]</div>
+                        </div>
+                    }
+                    @if (programs.Rows.Count == 0)
+                    {
+                        <div class="text-center py-8"><i class="ki-outline ki-send fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No programme sent to a pump yet."]</div></div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0">
+                            <thead><tr class="fw-bold text-muted bg-light">
+                                <th class="ps-4 min-w-125px rounded-start">@T["Sent"]</th><th class="min-w-100px">@T["Pump"]</th><th class="min-w-125px">@T["Patient"]</th><th class="min-w-200px">@T["Programme"]</th><th class="min-w-90px">@T["Status"]</th><th class="min-w-150px rounded-end">@T["Detail"]</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var row in programs.Rows)
+                                {
+                                    var g = row.Program;
+                                    <tr data-pump-row="@g.ID">
+                                        <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@HospitalNursingService.UtcToWard(g.SentAt).ToString("MM-dd HH:mm", inv)</span>
+                                            <span class="text-muted fs-8 d-block hp-num" dir="ltr">@g.MessageId</span>
+                                            @if (row.SentBy != null) {<span class="text-muted fs-8 d-block">@T["Sent by {0}", row.SentBy]</span>}</td>
+                                        <td><span class="text-gray-700 fs-8 d-block" dir="ltr">@g.Device</span>
+                                            @if (HospitalDeviceSimulatorRules.IsSimulated(g.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
+                                        <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
+                                            <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
+                                        <td class="fs-7"><div class="d-flex flex-wrap gap-1">
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi dir="ltr">@g.Drug@(string.IsNullOrEmpty(g.Dose) ? "" : " " + g.Dose)</bdi></span>
+                                            <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Rate"]</span><bdi class="hp-num" dir="ltr">@g.RateMlH.ToString("0.##", inv) mL/h</bdi></span>
+                                            @if (g.VtbiMl is decimal gv) {<span class="badge badge-light fw-semibold"><span class="text-muted me-1">VTBI</span><bdi class="hp-num" dir="ltr">@gv.ToString("0.##", inv) mL</bdi></span>}
+                                        </div></td>
+                                        <td><span class="badge badge-light-@PTone(g.Status) fs-7 fw-bold">@T["pps:" + g.Status]</span></td>
+                                        <td class="fs-7 @(g.Status is HospitalPumpProgramStatus.Verified or HospitalPumpProgramStatus.Accepted ? "text-gray-700" : "text-danger")">
+                                            @if (!string.IsNullOrEmpty(g.Detail)) {<div>@Said(g.Detail)</div>}
+                                            @if (g.Status == HospitalPumpProgramStatus.Accepted) {<div>@T["Taken by the pump: waiting for its reading"]</div>}
+                                            @if (g.CheckedAt is DateTime ck) {<div class="text-muted fs-8">@T["Compared with the pump's reading at {0}", HospitalNursingService.UtcToWard(ck).ToString("HH:mm", inv)]</div>}
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                        @if (ppages > 1)
+                        {
+                            <ul class="pagination pt-6 justify-content-end">
+                                <li class="page-item previous @(pp <= 1 ? "disabled" : "")"><a class="page-link" href="@PLink(pp - 1)"><i class="previous"></i></a></li>
+                                @for (int n = Math.Max(1, pp - 3); n <= Math.Min(ppages, pp + 3); n++) {<li class="page-item @(n == pp ? "active" : "")"><a class="page-link" href="@PLink(n)">@n</a></li>}
+                                <li class="page-item next @(pp >= ppages ? "disabled" : "")"><a class="page-link" href="@PLink(pp + 1)"><i class="next"></i></a></li>
+                            </ul>
+                        }
+                    }
+                </div>
+            </div>
+        }
         <div class="card card-flush mb-5">
             <div class="card-header pt-5">
                 <h3 class="card-title align-items-start flex-column">
-                    <span class="card-label fw-bold text-gray-800">@T["Readings received"]</span>
+                    <span class="card-label fw-bold text-gray-800">@T["Readings received"] <span class="badge badge-light-primary fs-8 fw-bold ms-1">@T["Read only"]</span></span>
                     <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["{0} readings", total]</span>
                 </h3>
                 <form class="card-toolbar gap-2" method="get" action="@Url.Action("TherapyDevices")">
@@ -126,3 +214,82 @@
         </div>
     </div></div>
 </div>
+
+@Html.AntiForgeryToken()
+<div class="modal fade" id="pumpModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10" data-pump-form>
+        <div class="mb-6 text-center"><h1 class="mb-3">@T["Send a programme to a pump"]</h1><div class="text-muted fw-semibold fs-6">@T["The order goes as the doctor wrote it. The pump takes or refuses it; the nurse checks it on the pump and starts it at the bed."]</div></div>
+        <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Pump"]</label>
+            <select class="form-select form-select-solid" name="device" data-cb-need="@T["Choose the pump"]"><option value="">@T["Choose…"]</option>
+                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @DisplayName.Of(pu.Patient, pu.PatientEn) · @T["Bed"] @pu.Bed</option>}
+            </select></div>
+        <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Medication order"]</label>
+            <select class="form-select form-select-solid" name="orderId" data-cb-need="@T["Choose the medication order"]"><option value="">@T["Choose the pump first"]</option></select>
+            <div class="text-muted fs-8 mt-1">@T["The patient's active intravenous orders; one goes to a pump only when the doctor wrote its rate in mL/h."]</div></div>
+        <div class="rounded border border-dashed border-gray-300 p-4 d-none" data-pump-rate>
+            <div class="fs-7 text-muted">@T["Rate, as the doctor wrote it"]</div>
+            <div class="fs-2 fw-bold text-primary hp-num" dir="ltr" data-pump-rate-value></div>
+        </div>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-pump-send>@T["Send"]</button></div>
+    </div>
+</div></div></div>
+
+@section Scripts {
+    <script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var tk = document.querySelector('input[name="__RequestVerificationToken"]'), m = document.getElementById('pumpModal'); if (!tk || !m) return;
+            var f = m.querySelector('[data-pump-form]'), dev = f.querySelector('[name=device]'), ord = f.querySelector('[name=orderId]');
+            var W = { ask: @Json.Serialize(T["Send to the pump {3} at bed {4}, for {0}: {1} at {2} mL/h?"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
+                sent: @Json.Serialize(T["The pump took the programme"].Value), none: @Json.Serialize(T["This patient has no active intravenous order"].Value), first: @Json.Serialize(T["Choose the pump first"].Value),
+                choose: @Json.Serialize(T["Choose…"].Value), orders: @Json.Serialize(Url.Action("PumpOrders")), send: @Json.Serialize(Url.Action("PumpProgram")) };
+            var FIELD = { 'Choose the pump': 'device', 'This pump has not reported from a patient\'s bed in the last 24 hours': 'device', 'Choose the medication order': 'orderId',
+                'The order is not an active intravenous order of this patient': 'orderId', 'The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)': 'orderId',
+                "The order's rate is above 0 and at most 999 mL/h": 'orderId', 'A verbal order goes to a pump only after the doctor signs it': 'orderId', 'An as-needed order does not go to a pump': 'orderId' };
+            var rateBox = f.querySelector('[data-pump-rate]'), rates = {};
+            function showRate() { var r = rates[ord.value]; rateBox.classList.toggle('d-none', r == null); f.querySelector('[data-pump-rate-value]').textContent = r == null ? '' : r + ' mL/h'; }
+            ord.addEventListener('change', showRate);
+            function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+            dev.addEventListener('change', function () {
+                ord.innerHTML = ''; rates = {}; showRate(); var o = dev.options[dev.selectedIndex];
+                if (!dev.value) { ord.appendChild(opt('', W.first)); return; }
+                fetch(W.orders + '?admission=' + o.getAttribute('data-adm'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) {
+                    var list = (res && res.orders) || []; ord.appendChild(opt('', list.length ? W.choose : W.none));
+                    list.forEach(function (x) {
+                        var el = opt(x.id, x.drug + (x.dose ? ' ' + x.dose : '') + (x.why ? ' — ' + x.why : ''));
+                        if (x.why) el.disabled = true; else rates[x.id] = x.rateMlH;
+                        ord.appendChild(el);
+                    });
+                });
+            });
+            m.addEventListener('show.bs.modal', function () { cbFieldError.clear(f); });
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('[data-pump-open]')) { bootstrap.Modal.getOrCreateInstance(m).show(); return; }
+                var b = e.target.closest('[data-pump-send]'); if (!b) return;
+                cbFieldError.clear(f);
+                if (cbFieldError.firstEmpty(f)) return;
+                var o = dev.options[dev.selectedIndex], rate = rates[ord.value];
+                var msg = W.ask.replace('{0}', o.getAttribute('data-who') || '').replace('{1}', ord.options[ord.selectedIndex].text).replace('{2}', rate == null ? '' : rate)
+                    .replace('{3}', dev.value).replace('{4}', o.getAttribute('data-bed') || '');
+                cbConfirm(msg).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    fetch(W.send, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk.value },
+                        body: JSON.stringify({ device: dev.value, orderId: +ord.value }) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (res) {
+                            b.disabled = false;
+                            if (!res.ok) {
+                                var k = res.key && FIELD[res.key];
+                                if (k) { cbFieldError.show(f, [k], res.error); return; }
+                                var d = document.createElement('div'); d.setAttribute('data-cb-field-error', ''); d.className = 'text-danger fs-7 fw-semibold text-center mt-6'; d.textContent = res.error || W.failed;
+                                f.querySelector('.text-center.pt-8').before(d);
+                                if (res.key && /^The pump (refused|could not)/.test(res.key)) setTimeout(function () { location.reload(); }, 2500);
+                                return;
+                            }
+                            bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.sent); setTimeout(function () { location.reload(); }, 900);
+                        });
+                });
+            });
+        })();
+    </script>
+}

@@ -124,14 +124,17 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void Nothing_is_charted_and_nothing_goes_back_to_a_device()
+		public void Nothing_is_charted_and_only_a_confirmed_programme_goes_back_to_a_pump()
 		{
 			string root = Root();
 			string Src(string p) => File.ReadAllText(Path.Combine(root, p));
-			// the screen only lists: no POST of any kind
+			// the readings are only listed; the screen's two POSTs are SQL-141's: a programme sent from a verified order, and the
+			// gateway of a real pump interface. Nothing else goes back to a device from here.
 			var screen = Src("CrossBuy/Controllers/HospitalController.TherapyDevices.cs");
 			Assert.Contains("[HttpGet(\"Wards/Pumps\")]", screen);
-			Assert.DoesNotContain("HttpPost", screen);
+			Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(screen, "HttpPost").Count);
+			Assert.Contains("[HttpPost(\"Wards/Pumps/Program\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]", screen);
+			Assert.Contains("[HttpPost(\"Interfaces/{id:int}/PumpGateway\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]", screen);
 			// the service writes its own readings only: no observation, no task, no outbound message
 			var svc = Src("CrossBuy/BL/Hospital/HospitalTherapyDevices.cs");
 			foreach (var w in new[] { "HospitalObservation", "RecordAsync", "TcpClient", "HttpClient", "Mllp" }) Assert.DoesNotContain(w, svc);

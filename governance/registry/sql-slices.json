@@ -1318,6 +1318,16 @@
       "gatesCorePath": "No: one new table. No earlier table changes.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-140: device alarms'. EF maps HospitalDeviceAlarms; the services catch a missing table (207/208): the nursing station shows no alarm panel, Device alarms says its table is not created, a monitor's alarm is refused AR. Needs SQL-121 first.",
       "note": "Creates dbo.HospitalDeviceAlarms (31 columns; CK on Priority High/Medium/Low, Kind Patient/Technical, Status Active/Ended/Refused; indexes on CompanyId+Device+AlertId, CompanyId+Status+WardId, CompanyId+ReceivedAt). No data written. Guard THROWs 53140 without SQL-121; read-back THROWs 53141 on any difference."
+    },
+    {
+      "sliceId": "SQL-141",
+      "slice": "hospital_pump_programs.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the pump link both ways, IHE PIV: a medication order's infusion sent to the pump at the bed as RGV^O15 (IHE PCD-03), the pump's acknowledgement kept, its next reading compared with the programme; never a start or a stop; the gateway of a real pumps-and-ventilators interface)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: 21 + 6 columns, a row inserted, a status 'Started' refused 547; no tables after the rollback. sha256 2f3ebad9a50ffe5b872b2d21f0f20d9afb36be1cbf465002c6fdd0d5322f9e47, 4454 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: two new tables. No earlier table changes.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-141: pump programmes both ways'. EF maps HospitalPumpPrograms and HospitalPumpGateways; the services catch a missing table (207/208): Pumps and ventilators shows no programmes card, a programme is refused with the slice's name, Interfaces shows no gateway, and a pump's reading is kept and acknowledged as before. Needs SQL-137 first.",
+      "note": "Creates dbo.HospitalPumpPrograms (21 columns; CK on RateMlH > 0 and Status Accepted/Rejected/Failed/Verified/Mismatch; indexes on CompanyId+Device+Status, CompanyId+SentAt) and dbo.HospitalPumpGateways (6 columns, PK InterfaceId, CK Port 1-65535). No data written. Guard THROWs 53142 without SQL-137; read-back THROWs 53143 on any difference."
     }
   ]
 }

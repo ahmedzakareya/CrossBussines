@@ -230,6 +230,14 @@ namespace CrossBuy.BL.Hospital
 			var (r, status, detail) = await svc.ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
+			if (status == HospitalTherapyReadingStatus.Shown && HospitalTherapyRules.Parse(raw).Message?.Device is string device)
+			{
+				// SQL-141: a programme sent to this pump and still waiting is compared with what the pump now says it runs;
+				// the comparison never changes the device's acknowledgement
+				try { await ActivatorUtilities.CreateInstance<HospitalPumpProgramService>(sp).VerifyAsync(ctx, device.Length > 60 ? device[..60] : device, DateTime.UtcNow, ct); }
+				catch (Exception ex) when (ex is not OperationCanceledException)
+				{ sp.GetService<ILoggerFactory>()?.CreateLogger("HospitalPumpPrograms").LogWarning(ex, "Hospital interface {Interface}: the pump programme could not be compared.", i.Code); }
+			}
 			var (code, text) = HospitalTherapyRules.Ack(status, detail);
 			return await LoggedAsync(sp, i, channel, control, code, text, ct, detail);   // the device reads English; the log keeps the key and its values
 		}

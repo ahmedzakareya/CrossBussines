@@ -12272,4 +12272,151 @@
   <data name="Alarms are not received yet: the hospital has not created their table" xml:space="preserve">
     <value>Les alarmes ne sont pas encore reçues : l'hôpital n'a pas créé leur table</value>
   </data>
+  <data name="The pump programmes table is not created yet (hospital_pump_programs.sql)." xml:space="preserve">
+    <value>La table des programmes de pompe n'est pas encore créée (hospital_pump_programs.sql).</value>
+  </data>
+  <data name="Choose the pump" xml:space="preserve">
+    <value>Choisissez la pompe</value>
+  </data>
+  <data name="This pump has not reported from a patient's bed in the last 24 hours" xml:space="preserve">
+    <value>Cette pompe n'a rien transmis depuis le lit d'un patient au cours des dernières 24 heures</value>
+  </data>
+  <data name="The order is not an active intravenous order of this patient" xml:space="preserve">
+    <value>Cette prescription n'est pas une prescription intraveineuse active de ce patient</value>
+  </data>
+  <data name="A programme sent to this pump is still waiting for its reading: wait {0} minutes or check the pump" xml:space="preserve">
+    <value>Un programme envoyé à cette pompe attend encore sa lecture : attendez {0} minutes ou vérifiez la pompe</value>
+  </data>
+  <data name="No pump gateway is set: set where the programmes go in Interfaces" xml:space="preserve">
+    <value>Aucune passerelle de pompes n'est définie : indiquez dans Interfaces où vont les programmes</value>
+  </data>
+  <data name="The pump did not answer" xml:space="preserve">
+    <value>La pompe n'a pas répondu</value>
+  </data>
+  <data name="Write the gateway as host:port, for example 10.0.0.5:2575" xml:space="preserve">
+    <value>Écrivez la passerelle sous la forme hôte:port, par exemple 10.0.0.5:2575</value>
+  </data>
+  <data name="A gateway is set only for a real pumps and ventilators interface" xml:space="preserve">
+    <value>Une passerelle se définit seulement pour une vraie interface de pompes et respirateurs</value>
+  </data>
+  <data name="The pump refused the programme: {0}" xml:space="preserve">
+    <value>La pompe a refusé le programme : {0}</value>
+  </data>
+  <data name="The pump could not be reached: {0}" xml:space="preserve">
+    <value>La pompe est injoignable : {0}</value>
+  </data>
+  <data name="The pump did not report its rate" xml:space="preserve">
+    <value>La pompe n'a pas transmis son débit</value>
+  </data>
+  <data name="The pump runs at {0} mL/h, the programme says {1} mL/h" xml:space="preserve">
+    <value>La pompe tourne à {0} mL/h, le programme dit {1} mL/h</value>
+  </data>
+  <data name="The pump did not report the drug" xml:space="preserve">
+    <value>La pompe n'a pas transmis le médicament</value>
+  </data>
+  <data name="The pump shows {0}, the programme says {1}" xml:space="preserve">
+    <value>La pompe affiche {0}, le programme dit {1}</value>
+  </data>
+  <data name="Above the drug library limit (500 mL/h)" xml:space="preserve">
+    <value>Au-dessus de la limite de la bibliothèque de médicaments (500 mL/h)</value>
+  </data>
+  <data name="Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused, and it is never charted. A pump can be sent the programme of a medication order (HL7 RGV^O15, IHE PCD-03), and its next reading is compared with it. Nothing is started or stopped from here: the nurse checks the programme on the pump and starts it at the bed." xml:space="preserve">
+    <value>Chaque lecture (HL7 ORU^R01, codes IEEE 11073) est rattachée au patient désigné par son lit et son numéro de dossier ; en cas de désaccord elle est refusée, et elle n'est jamais portée au dossier. On peut envoyer à une pompe le programme d'une prescription (HL7 RGV^O15, IHE PCD-03), et sa lecture suivante est comparée avec lui. Rien n'est démarré ni arrêté d'ici : l'infirmière vérifie le programme sur la pompe et la démarre au lit.</value>
+  </data>
+  <data name="Pump programmes" xml:space="preserve">
+    <value>Programmes des pompes</value>
+  </data>
+  <data name="{0} programmes" xml:space="preserve">
+    <value>{0} programmes</value>
+  </data>
+  <data name="Pump, bed, patient, drug" xml:space="preserve">
+    <value>Pompe, lit, patient, médicament</value>
+  </data>
+  <data name="pps:Accepted" xml:space="preserve">
+    <value>Accepté par la pompe</value>
+  </data>
+  <data name="pps:Rejected" xml:space="preserve">
+    <value>Refusé par la pompe</value>
+  </data>
+  <data name="pps:Failed" xml:space="preserve">
+    <value>Non remis</value>
+  </data>
+  <data name="pps:Verified" xml:space="preserve">
+    <value>Conforme à la pompe</value>
+  </data>
+  <data name="pps:Mismatch" xml:space="preserve">
+    <value>Différent de la pompe</value>
+  </data>
+  <data name="No pump has reported from a patient's bed in the last 24 hours." xml:space="preserve">
+    <value>Aucune pompe n'a rien transmis depuis le lit d'un patient au cours des dernières 24 heures.</value>
+  </data>
+  <data name="Send a programme" xml:space="preserve">
+    <value>Envoyer un programme</value>
+  </data>
+  <data name="No programme sent to a pump yet." xml:space="preserve">
+    <value>Aucun programme envoyé à une pompe pour l'instant.</value>
+  </data>
+  <data name="Pump" xml:space="preserve">
+    <value>Pompe</value>
+  </data>
+  <data name="Programme" xml:space="preserve">
+    <value>Programme</value>
+  </data>
+  <data name="Taken by the pump: waiting for its reading" xml:space="preserve">
+    <value>Accepté par la pompe : en attente de sa lecture</value>
+  </data>
+  <data name="Compared with the pump's reading at {0}" xml:space="preserve">
+    <value>Comparé à la lecture de la pompe de {0}</value>
+  </data>
+  <data name="Send a programme to a pump" xml:space="preserve">
+    <value>Envoyer un programme à une pompe</value>
+  </data>
+  <data name="Choose…" xml:space="preserve">
+    <value>Choisir…</value>
+  </data>
+  <data name="Choose the pump first" xml:space="preserve">
+    <value>Choisissez d'abord la pompe</value>
+  </data>
+  <data name="The pump took the programme" xml:space="preserve">
+    <value>La pompe a accepté le programme</value>
+  </data>
+  <data name="This patient has no active intravenous order" xml:space="preserve">
+    <value>Ce patient n'a aucune prescription intraveineuse active</value>
+  </data>
+  <data name="Pump gateway" xml:space="preserve">
+    <value>Passerelle des pompes</value>
+  </data>
+  <data name="Where the programmes of {0} go (host:port of the pumps' gateway):" xml:space="preserve">
+    <value>Où vont les programmes de {0} (hôte:port de la passerelle des pompes) :</value>
+  </data>
+  <data name="Send the pump programmes of {0} to {1}?" xml:space="preserve">
+    <value>Envoyer les programmes de pompe de {0} à {1} ?</value>
+  </data>
+  <data name="The order does not state a rate in mL/h: the doctor writes it in the dose (for example 80 mL/h)" xml:space="preserve">
+    <value>La prescription n'indique pas de débit en mL/h : le médecin l'écrit dans la dose (par exemple 80 mL/h)</value>
+  </data>
+  <data name="The order's rate is above 0 and at most 999 mL/h" xml:space="preserve">
+    <value>Le débit de la prescription est supérieur à 0 et au plus 999 mL/h</value>
+  </data>
+  <data name="A verbal order goes to a pump only after the doctor signs it" xml:space="preserve">
+    <value>Une prescription orale ne va à une pompe qu'après la signature du médecin</value>
+  </data>
+  <data name="An as-needed order does not go to a pump" xml:space="preserve">
+    <value>Une prescription si besoin ne va pas à une pompe</value>
+  </data>
+  <data name="{0} programmes differ from what their pump runs: check the pump at the bed" xml:space="preserve">
+    <value>{0} programmes diffèrent de ce que leur pompe exécute : vérifiez la pompe au lit</value>
+  </data>
+  <data name="The order goes as the doctor wrote it. The pump takes or refuses it; the nurse checks it on the pump and starts it at the bed." xml:space="preserve">
+    <value>La prescription part telle que le médecin l'a écrite. La pompe l'accepte ou la refuse ; l'infirmière la vérifie sur la pompe et la démarre au lit.</value>
+  </data>
+  <data name="The patient's active intravenous orders; one goes to a pump only when the doctor wrote its rate in mL/h." xml:space="preserve">
+    <value>Les prescriptions intraveineuses actives du patient ; une seule part vers une pompe si le médecin a écrit son débit en mL/h.</value>
+  </data>
+  <data name="Rate, as the doctor wrote it" xml:space="preserve">
+    <value>Débit, tel que le médecin l'a écrit</value>
+  </data>
+  <data name="Send to the pump {3} at bed {4}, for {0}: {1} at {2} mL/h?" xml:space="preserve">
+    <value>Envoyer à la pompe {3} au lit {4}, pour {0} : {1} à {2} mL/h ?</value>
+  </data>
 </root>
