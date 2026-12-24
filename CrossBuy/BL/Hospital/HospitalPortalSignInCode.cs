@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CrossBuy.BL.Comm;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.EntityFrameworkCore;
@@ -15,9 +16,29 @@ namespace CrossBuy.BL.Hospital
 	//   · at most 5 codes an hour per account, so a known password cannot draw fresh tickets without end;
 	//   · an account with no email signs in with its password alone (the desk adds the email to turn the code on);
 	//   · a code that cannot be sent refuses the sign-in: the setting promises a second step, so there is no silent skip.
+	// The owner's second review (2026-12-24): the code goes by TEXT MESSAGE when an SMS provider is connected (an
+	// ISmsSender registered in DI) AND the account has a phone; otherwise by email, as before. With no provider connected
+	// nothing changes. The screen shows the phone masked to its last three digits, as it shows the email masked.
 	// ==========================================================================================
 	public static class HospitalPortalCodeRules
 	{
+		public const string BySms = "sms";
+		public const string ByEmail = "email";
+
+		/// Where the code goes: a text message when a provider is connected and the phone reads as one; else the email
+		/// when there is one; else nowhere (null: the password alone, as before).
+		public static string? Channel(bool smsReady, string? phone, string? email) =>
+			smsReady && HospitalSmsRules.Phone(phone) != null ? BySms
+			: HospitalPortalPasswordRules.LooksLikeEmail(email) ? ByEmail
+			: null;
+
+		/// What the screen shows of the phone the code went to: its last three digits.
+		public static string MaskPhone(string phone)
+		{
+			var d = HospitalSmsRules.Phone(phone) ?? "";
+			return d.Length < 3 ? "***" : new string('*', Math.Max(4, d.Length - 3)) + d[^3..];
+		}
+
 		public const int Minutes = 10;
 		public const int MaxTries = 5;
 		/// codes one account may be sent in an hour: with the password known, fresh tickets cannot be drawn without end
@@ -74,7 +95,9 @@ namespace CrossBuy.BL.Hospital
 	{
 		private readonly CrossDbContext _db;
 		private readonly IHospitalPortalMailer _mail;
-		public HospitalPortalSignInCodeService(CrossDbContext db, IHospitalPortalMailer mail) { _db = db; _mail = mail; }
+		private readonly ISmsSender _sms;
+		/// No SMS provider registered (today): the email path, exactly as before.
+		public HospitalPortalSignInCodeService(CrossDbContext db, IHospitalPortalMailer mail, ISmsSender? sms = null) { _db = db; _mail = mail; _sms = sms ?? new NoSmsSender(); }
 
 		/// The setting, read so that a database without SQL-127 behaves as before (no code).
 		public async Task<bool> OnAsync(int companyId, CancellationToken ct = default)
@@ -85,9 +108,11 @@ namespace CrossBuy.BL.Hospital
 
 		/// After the right password: null = no second step (sign in now); otherwise the ticket and the masked address,
 		/// or a refusal when the code could not be sent.
-		public async Task<(string? Ticket, string? To, string? Refusal)?> StartAsync(HospitalPortalAccount acc, Func<string, (string Subject, string Html)> mail, DateTime nowUtc, CancellationToken ct = default)
+		public async Task<(string? Ticket, string? To, string? Refusal)?> StartAsync(HospitalPortalAccount acc, Func<string, (string Subject, string Html)> mail, DateTime nowUtc, CancellationToken ct = default,
+			Func<string, string>? text = null)
 		{
-			if (!await OnAsync(acc.CompanyId, ct) || !HospitalPortalPasswordRules.LooksLikeEmail(acc.Email)) return null;
+			var channel = HospitalPortalCodeRules.Channel(_sms.Configured && text != null, acc.Phone, acc.Email);
+			if (!await OnAsync(acc.CompanyId, ct) || channel == null) return null;
 			var hourAgo = nowUtc.AddHours(-1);
 			if (!HospitalPortalCodeRules.MaySend(await _db.Set<HospitalPortalSignInCode>().CountAsync(c => c.AccountId == acc.ID && c.CreatedAt > hourAgo, ct)))
 				return (null, null, HospitalPortalCodeRules.TooMany);
@@ -98,13 +123,18 @@ namespace CrossBuy.BL.Hospital
 				CreatedAt = nowUtc, ExpiresAt = nowUtc.AddMinutes(HospitalPortalCodeRules.Minutes) };
 			_db.Add(row);
 			await _db.SaveChangesAsync(ct);
-			var (subject, html) = mail(code);
-			if (!await _mail.SendAsync(acc.Email!.Trim(), subject, html, ct))
+			bool sent;
+			if (channel == HospitalPortalCodeRules.BySms)
+			{
+				try { sent = (await _sms.SendAsync(HospitalSmsRules.Phone(acc.Phone)!, text!(code), ct)).Ok; } catch (Exception) { sent = false; }
+			}
+			else { var (subject, html) = mail(code); sent = await _mail.SendAsync(acc.Email!.Trim(), subject, html, ct); }
+			if (!sent)
 			{
 				row.UsedAt = nowUtc; await _db.SaveChangesAsync(ct);
 				return (null, null, HospitalPortalCodeRules.NotSent);
 			}
-			return (ticket, HospitalPortalCodeRules.Mask(acc.Email!), null);
+			return (ticket, channel == HospitalPortalCodeRules.BySms ? HospitalPortalCodeRules.MaskPhone(acc.Phone!) : HospitalPortalCodeRules.Mask(acc.Email!), null);
 		}
 
 		/// The second step: the account whose code this is, or the refusal (the field is the code).

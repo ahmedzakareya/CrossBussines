@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrossBuy.BL.Comm;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Admin;
 using CrossBuy.Models.Context.Hospital;
@@ -57,7 +58,7 @@ namespace CrossBuy.BL.Hospital
 		/// After the right password: null = sign in now (the setting off, or no email); a ticket and the masked address =
 		/// ask for the code; a refusal = stop.
 		public async Task<(string? Ticket, string? To, string? Refusal)?> StartAsync(bool on, string userId, string? email,
-			Func<Task<string>> makeCode, Func<string, Task<bool>> send, DateTime nowUtc)
+			Func<Task<string>> makeCode, Func<string, Task<bool>> send, DateTime nowUtc, Func<string, string>? mask = null)
 		{
 			if (!on || string.IsNullOrWhiteSpace(email)) return null;
 			var sent = _cache.Get<List<DateTime>>(SentKey(userId)) ?? new List<DateTime>();
@@ -69,7 +70,7 @@ namespace CrossBuy.BL.Hospital
 			sent.Add(nowUtc); _cache.Set(SentKey(userId), sent, TimeSpan.FromHours(1));
 			var nonce = HospitalPortalCodeRules.NewTicket();
 			_cache.Set(TriesKey(nonce), 0, TimeSpan.FromMinutes(HospitalPortalCodeRules.Minutes + 1));
-			return (HospitalConsultCodeRules.Ticket(_p, userId, nowUtc, nonce), HospitalPortalCodeRules.Mask(email), null);
+			return (HospitalConsultCodeRules.Ticket(_p, userId, nowUtc, nonce), (mask ?? HospitalPortalCodeRules.Mask)(email), null);
 		}
 
 		/// The second step: the user the ticket was given to when the code is right, or why not. A ticket works once.
@@ -100,8 +101,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly UserManager<Users> _users;
 		private readonly HospitalConsultCodeFlow _flow;
 		private readonly IHospitalPortalMailer _mailer;
-		public HospitalConsultSignInCodeService(CrossDbContext db, UserManager<Users> users, IDataProtectionProvider dp, IMemoryCache cache, IHospitalPortalMailer mailer)
-		{ _db = db; _users = users; _flow = new HospitalConsultCodeFlow(dp.CreateProtector(HospitalConsultCodeRules.Purpose), cache); _mailer = mailer; }
+		private readonly ISmsSender _sms;
+		/// No SMS provider registered (today): the email path, exactly as before.
+		public HospitalConsultSignInCodeService(CrossDbContext db, UserManager<Users> users, IDataProtectionProvider dp, IMemoryCache cache, IHospitalPortalMailer mailer, ISmsSender? sms = null)
+		{ _db = db; _users = users; _flow = new HospitalConsultCodeFlow(dp.CreateProtector(HospitalConsultCodeRules.Purpose), cache); _mailer = mailer; _sms = sms ?? new NoSmsSender(); }
 
 		/// Whether the consultant's company asks for the code (the patient portal's setting; off when it cannot be read).
 		public async Task<bool> OnAsync(int companyId, CancellationToken ct = default)
@@ -110,10 +113,23 @@ namespace CrossBuy.BL.Hospital
 			catch (Exception) { return false; }
 		}
 
-		public async Task<(string? Ticket, string? To, string? Refusal)?> StartAsync(Users user, int companyId, Func<string, (string Subject, string Html)> mail, DateTime nowUtc, CancellationToken ct = default) =>
-			await _flow.StartAsync(await OnAsync(companyId, ct), user.Id, user.Email,
+		/// The owner's second review: by text message when a provider is connected and the consultant has a phone, else by
+		/// email as before. The code is the same Identity token either way: the channel only carries it.
+		public async Task<(string? Ticket, string? To, string? Refusal)?> StartAsync(Users user, int companyId, Func<string, (string Subject, string Html)> mail, DateTime nowUtc, CancellationToken ct = default,
+			Func<string, string>? text = null)
+		{
+			var channel = HospitalPortalCodeRules.Channel(_sms.Configured && text != null, user.PhoneNumber, user.Email);
+			if (channel == HospitalPortalCodeRules.BySms)
+			{
+				var phone = HospitalSmsRules.Phone(user.PhoneNumber)!;
+				return await _flow.StartAsync(await OnAsync(companyId, ct), user.Id, phone,
+					() => _users.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultEmailProvider),
+					async code => { try { return (await _sms.SendAsync(phone, text!(code), ct)).Ok; } catch (Exception) { return false; } }, nowUtc, HospitalPortalCodeRules.MaskPhone);
+			}
+			return await _flow.StartAsync(await OnAsync(companyId, ct), user.Id, channel == null ? null : user.Email,
 				() => _users.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultEmailProvider),
 				code => { var (subject, html) = mail(code); return _mailer.SendAsync(user.Email!, subject, html, ct); }, nowUtc);
+		}
 
 		public async Task<(Users? User, string? Refusal)> FinishAsync(string? ticket, string? code, DateTime nowUtc, CancellationToken ct = default)
 		{

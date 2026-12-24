@@ -31,6 +31,10 @@ namespace CrossBuy.BL.Hospital
 			 Box + "<p>" + E(t["Your sign-in code is"].Value) + "</p><p style=\"font-size:28px;font-weight:bold;letter-spacing:6px;direction:ltr\">" + E(code) + "</p>" +
 			 "<p style=\"color:#6b7280\">" + E(t["The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it.", HospitalPortalCodeRules.Minutes].Value) + "</p></div>");
 
+		/// The sign-in code by text message (when an SMS provider is connected): short, the code first, no link.
+		public static string SignInCodeText(IStringLocalizer t, string code) =>
+			t.GetString("Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone.", code, HospitalPortalCodeRules.Minutes).Value;
+
 		/// The consultant portal's sign-in code: the same words, the consultant portal's subject.
 		public static (string Subject, string Html) ConsultSignInCode(IStringLocalizer t, string code) =>
 			(t["Your consultant portal sign-in code"].Value,

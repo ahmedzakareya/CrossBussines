@@ -65,7 +65,7 @@ namespace CrossBuy.Controllers
 			var hit = await Svc.CheckAsync(userName, password, ct);
 			if (hit == null) return Json(new { success = false, message = _t["The user name or the password is not right"].Value });
 			// where the hospital asks for it (the portal setting «A code by email at sign-in»), the right password sends a code instead
-			var step = await Codes.StartAsync(hit.Value.User, hit.Value.Consultant.CompanyId, code => HospitalPortalMails.ConsultSignInCode(_t, code), DateTime.UtcNow, ct);
+			var step = await Codes.StartAsync(hit.Value.User, hit.Value.Consultant.CompanyId, code => HospitalPortalMails.ConsultSignInCode(_t, code), DateTime.UtcNow, ct, code => HospitalPortalMails.SignInCodeText(_t, code));
 			if (step is (_, _, string notSent)) return Json(new { success = false, message = _t[notSent].Value });
 			if (step is (string ticket, string to, null)) return Json(new { success = true, then = "cpCode", ticket, to });
 			return await SignInAsync(hit.Value.User.Id);

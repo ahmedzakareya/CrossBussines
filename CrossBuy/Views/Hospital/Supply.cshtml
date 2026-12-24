@@ -383,6 +383,7 @@
                 <select class="form-select form-select-solid" data-c="itemId" data-cons-item data-placeholder="@T["Add an item..."]"></select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Serial numbers or UDI codes (one per line)"]</label>
                 <textarea class="form-control form-control-solid hp-num" rows="3" dir="ltr" data-c="serials"></textarea>
+                <div class="invalid-feedback d-block fw-semibold" data-cons-err></div>
                 <div class="text-muted fs-8 mt-1">@T["Scan the implant's UDI or type its serial. From a UDI the serial, lot and expiry are read and its GTIN is kept, so a supplier's recall finds every patient."]</div></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Lot"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="60" data-c="lot" /></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Expiry"]</label><input type="date" class="form-control form-control-solid hp-num" dir="ltr" data-c="expiry" /></div>
@@ -461,7 +462,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Supply"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), cdAsk: @Json.Serialize(T["Record this entry with the witness's signature?"].Value), why: @Json.Serialize(T["Why is the request cancelled?"].Value),
                 dispatch: @Json.Serialize(T["Dispatch now? The approved quantities move from the store to the ward (an inventory transfer is posted)."].Value),
-                consReturn: @Json.Serialize(T["Return this implant to its supplier?"].Value), cdOff: @Json.Serialize(T["This item will no longer be kept in the register. Continue?"].Value),
+                consReturn: @Json.Serialize(T["Return this implant to its supplier?"].Value), consAsk: @Json.Serialize(T["Receive these implants into the store? They stay the supplier's until one is used."].Value), cdOff: @Json.Serialize(T["This item will no longer be kept in the register. Continue?"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -573,10 +574,15 @@
                 if (ct && ct.hasAttribute('data-cons-new')) { bootstrap.Modal.getOrCreateInstance(cm).show(); return; }
                 if (ct && ct.hasAttribute('data-cons-save')) {
                     var c = function (k) { return cm.querySelector('[data-c=' + k + ']').value; };
+                    // the themed confirm before the save; a refusal is shown in red under the serials box, where the line is
+                    cbConfirm(W.consAsk).then(function (ok) { if (!ok) return;
                     ct.disabled = true;
+                    var box = cm.querySelector('[data-c=serials]'), err = cm.querySelector('[data-cons-err]');
+                    box.classList.remove('is-invalid'); if (err) err.textContent = '';
                     post('/Consignments', { vendorId: +c('vendorId') || 0, itemId: +c('itemId') || 0, serials: c('serials').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean),
                         lot: c('lot') || null, expiry: c('expiry') || null, price: +c('price') || 0 })
-                        .then(function (res) { ct.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(cm).hide(); toast('success', W.saved); swap(); });
+                        .then(function (res) { ct.disabled = false; if (!res.ok) { box.classList.add('is-invalid'); if (err) err.textContent = res.error || W.failed; else toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(cm).hide(); toast('success', W.saved); swap(); });
+                    });
                     return;
                 }
                 if (ct && ct.hasAttribute('data-cons-return')) {

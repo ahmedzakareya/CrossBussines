@@ -12653,4 +12653,10 @@
   <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>Envoyer la prescription de {0} au laboratoire {1} ?</value></data>
   <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>Ouvrir un contrat d'orthodontie pour {0} ?</value></data>
   <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>Enregistrer le kit {0} comme utilisé pour {1} ?</value></data>
+  <data name="Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone." xml:space="preserve">
+    <value>Votre code de connexion est {0}. Il est valable {1} minutes, une seule fois. Ne le communiquez à personne.</value>
+  </data>
+  <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
+    <value>Recevoir ces implants en magasin ? Ils restent au fournisseur jusqu'à leur utilisation.</value>
+  </data>
 </root>

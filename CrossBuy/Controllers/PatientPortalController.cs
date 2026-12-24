@@ -103,7 +103,7 @@ namespace CrossBuy.Controllers
 			var hit = await Identity.CheckAsync(userName, password, ct);
 			if (hit == null) return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value, field = new[] { "userName", "password" } });
 			// SQL-127: where the company asks for it, the right password sends a code instead of signing in
-			var step = await Codes.StartAsync(hit.Value.Account, code => HospitalPortalMails.SignInCode(_t, code), DateTime.UtcNow, ct);
+			var step = await Codes.StartAsync(hit.Value.Account, code => HospitalPortalMails.SignInCode(_t, code), DateTime.UtcNow, ct, code => HospitalPortalMails.SignInCodeText(_t, code));
 			if (step is (_, _, string notSent)) return base.Json(new { success = false, message = _t[notSent].Value });
 			if (step is (string ticket, string to, null)) return base.Json(new { success = true, then = "ppCode", ticket, to, rememberMe });
 			return await SignInAsync(hit.Value.User.Id, hit.Value.Account, rememberMe);

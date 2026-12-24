@@ -12826,4 +12826,10 @@
   <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>هل ترسل وصفة {0} إلى المعمل {1}؟</value></data>
   <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>هل تفتح عقد تقويم لـ{0}؟</value></data>
   <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>هل تسجّل استخدام الطقم {0} لـ{1}؟</value></data>
+  <data name="Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone." xml:space="preserve">
+    <value>رمز الدخول {0}. مدة صلاحيته بالدقائق: {1}، لمرة واحدة. لا تعطه لأحد.</value>
+  </data>
+  <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
+    <value>هل تُستلم هذه الزرعات في المخزن؟ تبقى ملكًا للمورد حتى تُستعمل.</value>
+  </data>
 </root>
