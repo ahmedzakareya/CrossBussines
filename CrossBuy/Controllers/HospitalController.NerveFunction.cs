@@ -31,6 +31,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("NerveFunction"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> NerveFunctionRequest([FromBody] HospitalNerveRequestInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

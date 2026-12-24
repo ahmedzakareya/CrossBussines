@@ -122,6 +122,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Payer"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a payer")]
 		public async Task<IActionResult> SavePayer([FromBody] HospitalPayerInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -131,6 +132,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Policy"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PatientPolicy, "input.Id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> SavePolicy([FromBody] HospitalPolicyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -140,6 +142,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Preauth"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> RequestPreauth([FromBody] HospitalPreauthRequestInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

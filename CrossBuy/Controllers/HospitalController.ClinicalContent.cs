@@ -135,6 +135,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Concepts"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a concept of the terminology catalogue")]
 		public async Task<IActionResult> ConceptSave([FromBody] HospitalConceptInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

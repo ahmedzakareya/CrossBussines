@@ -111,6 +111,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Plan"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.DialysisPlan, "input.Id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> SaveDialysisPlan([FromBody] HospitalDialysisPlanInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -137,6 +138,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Start"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisPlan, "input.PlanId")]
 		public async Task<IActionResult> StartDialysis([FromBody] HospitalDialysisStartInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -145,6 +147,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Observe"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisSession, "input.SessionId")]
 		public async Task<IActionResult> ObserveDialysis([FromBody] HospitalDialysisObservationInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -175,6 +178,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dialysis/Miss"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisPlan, "input.PlanId")]
 		public async Task<IActionResult> MissDialysis([FromBody] HospitalDialysisMissInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

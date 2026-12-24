@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Sets"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an instrument set")]
 		public async Task<IActionResult> CssdSaveSet([FromBody] HospitalSetInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -44,7 +45,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Cssd/Sets/{id:int}/Step"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
-		[NotAPatientRecord("an instrument set")]
+		[HospitalRecord(HospitalRecordKind.Surgery, "input.SurgeryId")]
 		public async Task<IActionResult> CssdStep(int id, [FromBody] HospitalSetStepInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

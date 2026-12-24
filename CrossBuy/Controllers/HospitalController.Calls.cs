@@ -74,7 +74,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]
 		[HttpPost("Calls/{id:int}/Note"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
-		[HospitalRecord(HospitalRecordKind.Call, "id")]
+		[HospitalRecord(HospitalRecordKind.Call, "id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> CallNote(int id, [FromBody] HospitalCallNoteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

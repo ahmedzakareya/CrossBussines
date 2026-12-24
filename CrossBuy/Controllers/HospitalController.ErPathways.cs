@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalErPathwayCloseInput { public string? Note { get; set; } }
 
 		[HttpPost("Emergency/Pathways"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "input.VisitId")]
 		public async Task<IActionResult> ErPathwayActivate([FromBody] HospitalErPathwayActivateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

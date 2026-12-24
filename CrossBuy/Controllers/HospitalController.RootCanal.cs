@@ -40,6 +40,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/RootCanal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.DentalLine + ":input.PlanLineId" })]
 		public async Task<IActionResult> DentalRootCanalOpen([FromBody] HospitalRootCanalOpenInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

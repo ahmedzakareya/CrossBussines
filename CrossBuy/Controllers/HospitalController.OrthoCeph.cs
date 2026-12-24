@@ -32,7 +32,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Ortho/{id:int}/Ceph"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
-		[HospitalRecord(HospitalRecordKind.OrthoCase, "id")]
+		[HospitalRecord(HospitalRecordKind.OrthoCase, "id", Also = new[] { HospitalRecordKind.RadImage + ":input.RadImageId" })]
 		public async Task<IActionResult> DentalCephAdd(int id, [FromBody] HospitalCephInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -74,6 +74,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Queue/Kiosk/CheckIn"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[NotAPatientRecord("the patient at the kiosk: their own MRN and birth year find the file, and the appointment must be theirs")]
 		public async Task<IActionResult> KioskCheckIn([FromBody] HospitalKioskCheckInInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

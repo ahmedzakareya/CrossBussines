@@ -58,6 +58,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pregnancies"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> OpenPregnancy([FromBody] HospitalPregnancyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -66,6 +67,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pregnancies/Visit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Pregnancy, "input.PregnancyId")]
 		public async Task<IActionResult> AddAntenatalVisit([FromBody] HospitalAntenatalVisitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -74,7 +76,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pregnancies/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
-		[HospitalRecord(HospitalRecordKind.Pregnancy, "id")]
+		[HospitalRecord(HospitalRecordKind.Pregnancy, "id", Also = new[] { HospitalRecordKind.Birth + ":input.BirthId" })]
 		public async Task<IActionResult> EndPregnancy(int id, [FromBody] HospitalPregnancyEndInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

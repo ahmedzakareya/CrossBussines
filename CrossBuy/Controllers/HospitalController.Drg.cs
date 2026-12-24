@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Drg/Groups"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a DRG group")]
 		public async Task<IActionResult> DrgGroupSave([FromBody] HospitalDrgInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

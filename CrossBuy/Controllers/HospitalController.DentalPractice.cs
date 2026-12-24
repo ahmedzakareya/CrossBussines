@@ -93,6 +93,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Chair"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a dental chair")]
 		public async Task<IActionResult> DentalSaveChair([FromBody] HospitalChairInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -104,6 +105,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Book"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.DentalLine + ":input.PlanLineId" })]
 		public async Task<IActionResult> DentalBook([FromBody] HospitalChairBookingInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -160,6 +162,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Labs"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a dental laboratory (a supplier)")]
 		public async Task<IActionResult> DentalSaveLab([FromBody] HospitalDentalLabInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -168,6 +171,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/LabCase"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.DentalLine + ":input.PlanLineId" })]
 		public async Task<IActionResult> DentalCreateCase([FromBody] HospitalLabCaseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -274,7 +278,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Steril/{id:int}/Use"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
-		[NotAPatientRecord("a dental sterilisation cycle")]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.Appointment + ":input.AppointmentId" })]
 		public async Task<IActionResult> DentalUseKit(int id, [FromBody] HospitalKitUseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -80,6 +80,7 @@ namespace CrossBuy.BL.Hospital
 		public const string Representative = "Representative";
 		public const string PharmacyIntervention = "PharmacyIntervention";
 		public const string PortalAccount = "PortalAccount";
+		public const string PatientPolicy = "PatientPolicy";
 		public const string PortalRequest = "PortalRequest";
 		public const string PortalRefill = "PortalRefill";
 		public const string Questionnaire = "Questionnaire";
@@ -205,6 +206,7 @@ namespace CrossBuy.BL.Hospital
 			[HospitalRecordKind.Representative] = async (db, co, id, ct) => await db.Set<HospitalPatientRepresentative>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PharmacyIntervention] = async (db, co, id, ct) => await db.Set<HospitalPharmacyIntervention>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PortalAccount] = async (db, co, id, ct) => await db.Set<HospitalPortalAccount>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => x.PatientId).FirstOrDefaultAsync(ct),
+			[HospitalRecordKind.PatientPolicy] = async (db, co, id, ct) => await db.Set<HospitalPatientPolicy>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PortalRequest] = async (db, co, id, ct) => await db.Set<HospitalPortalRequest>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.PortalRefill] = async (db, co, id, ct) => await db.Set<HospitalPortalRefill>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.Questionnaire] = async (db, co, id, ct) => await db.Set<HospitalQuestionnaire>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
@@ -298,6 +300,8 @@ namespace CrossBuy.BL.Hospital
 			// a result reviewed or handed on
 			{ HospitalResultKind.Lab, HospitalRecordKind.LabOrder },
 			{ HospitalResultKind.Rad, HospitalRecordKind.RadOrder },
+			// a result released to the portal (its Lab is the result kind's own name)
+			{ HospitalPortalResultSource.Radiology, HospitalRecordKind.RadOrder },
 			// a session charged or given its kit (the charge kinds and the kit units share these names)
 			{ HospitalSessionKinds.Dialysis, HospitalRecordKind.DialysisSession },
 			{ HospitalSessionKinds.Chemo, HospitalRecordKind.ChemoCycle },

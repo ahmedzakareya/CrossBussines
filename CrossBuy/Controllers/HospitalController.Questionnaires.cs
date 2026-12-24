@@ -37,6 +37,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Questionnaires"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> QuestionnaireSend([FromBody] HospitalQuestionnaireSendInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

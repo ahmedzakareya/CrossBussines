@@ -61,6 +61,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vaccines/Give"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> GiveVaccine([FromBody] HospitalImmunizationInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -86,6 +87,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vaccines/Schedule"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a vaccine of the schedule")]
 		public async Task<IActionResult> SaveVaccineItem([FromBody] HospitalVaccineItemInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

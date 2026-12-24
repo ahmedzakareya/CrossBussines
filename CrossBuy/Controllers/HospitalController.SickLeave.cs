@@ -17,7 +17,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalVoidInput { public string? Reason { get; set; } }
 
 		[HttpPost("Patient/{id:int}/SickLeaves"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
-		[HospitalRecord(HospitalRecordKind.Patient, "id")]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Also = new[] { HospitalRecordKind.Encounter + ":input.EncounterId" })]
 		public async Task<IActionResult> IssueSickLeave(int id, [FromBody] HospitalSickLeaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

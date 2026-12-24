@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 		/// Opens an account for a patient's file: the account, its email, the family it books for, then the invitation.
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/Open"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.Patient + ":input.Family[].PatientId" })]
 		public async Task<IActionResult> PortalAccountOpen([FromBody] HospitalPortalOpenInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

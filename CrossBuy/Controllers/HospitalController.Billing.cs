@@ -46,6 +46,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Services/Save"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a service of the price list")]
 		public async Task<IActionResult> SaveService([FromBody] HospitalServiceInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

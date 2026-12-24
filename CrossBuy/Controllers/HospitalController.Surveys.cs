@@ -84,6 +84,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Surveys"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "input.EpisodeId", KindParameter = "input.Kind")]
 		public async Task<IActionResult> SubmitSurvey([FromBody] HospitalSurveyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

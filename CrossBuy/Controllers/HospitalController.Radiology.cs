@@ -147,6 +147,7 @@ namespace CrossBuy.Controllers
 			=> RadStep(serviceId, ctx => _rad.SaveExamAsync(ctx, serviceId, input ?? new(), ct), ct);
 
 		[HttpPost("RadiologySetup/Room"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a radiology room")]
 		public Task<IActionResult> SaveRadRoom([FromBody] HospitalRadRoomInput input, CancellationToken ct = default)
 			=> RadStep(0, ctx => _rad.SaveRoomAsync(ctx, input ?? new(), ct), ct);
 

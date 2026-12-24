@@ -37,6 +37,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dietary/Diet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> DietarySetDiet([FromBody] HospitalDietInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

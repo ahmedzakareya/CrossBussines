@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Referrals"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId", Also = new[] { HospitalRecordKind.Encounter + ":input.EncounterId" })]
 		public async Task<IActionResult> ReferralCreate([FromBody] HospitalReferralInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

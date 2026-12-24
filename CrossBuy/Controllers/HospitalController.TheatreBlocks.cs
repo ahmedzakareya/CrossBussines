@@ -31,6 +31,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Theatre/Blocks"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a theatre block (a session of the timetable)")]
 		public async Task<IActionResult> TheatreBlockSave([FromBody] HospitalBlockInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

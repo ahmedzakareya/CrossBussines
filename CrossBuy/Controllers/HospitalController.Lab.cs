@@ -228,6 +228,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("LabTests/Analyte"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a laboratory analyte")]
 		public async Task<IActionResult> SaveLabAnalyte([FromBody] HospitalLabAnalyteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

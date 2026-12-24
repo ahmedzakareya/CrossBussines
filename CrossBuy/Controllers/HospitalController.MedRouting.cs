@@ -28,6 +28,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("MedRouting"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.MedOrderId")]
 		public async Task<IActionResult> MedRoutingCreate([FromBody] HospitalMedDeliveryInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

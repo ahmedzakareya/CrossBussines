@@ -47,6 +47,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Duplicates/Merge"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.SurvivorId", AndParameter = "input.MergedId")]
 		public async Task<IActionResult> DuplicatesMerge([FromBody] HospitalMergeInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

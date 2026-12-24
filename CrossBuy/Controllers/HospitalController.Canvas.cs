@@ -63,7 +63,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Consult/{id:int}/Canvas/{kind}/Save"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
-		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id", Also = new[] { HospitalRecordKind.CanvasMark + ":input.Marks[].CarriedFromMarkId" })]
 		public async Task<IActionResult> CanvasSave(int id, string kind, [FromBody] HospitalCanvasSaveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

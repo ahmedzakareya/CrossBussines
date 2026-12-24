@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("DrugSafety/Interactions"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a drug interaction rule")]
 		public async Task<IActionResult> SaveInteraction([FromBody] HospitalInteractionInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -83,6 +84,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("DrugSafety/Limits"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a dose limit of the formulary")]
 		public async Task<IActionResult> SaveDoseLimit([FromBody] HospitalDoseLimitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

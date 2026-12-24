@@ -63,6 +63,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Labour/Observe"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Labour, "input.LabourId")]
 		public async Task<IActionResult> ObserveLabour([FromBody] HospitalLabourObservationInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

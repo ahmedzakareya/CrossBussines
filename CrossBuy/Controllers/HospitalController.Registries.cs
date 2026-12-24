@@ -27,6 +27,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Registries/Outreach"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> RegistryOutreach([FromBody] HospitalRegistryOutreachInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

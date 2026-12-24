@@ -66,6 +66,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Morgue/Receive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Death, "input.DeathId")]
 		public async Task<IActionResult> ReceiveMorgue([FromBody] HospitalMorgueReceiveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

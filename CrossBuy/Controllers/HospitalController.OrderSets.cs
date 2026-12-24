@@ -62,6 +62,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("OrderSets"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an order set")]
 		public async Task<IActionResult> SaveOrderSet([FromBody] HospitalOrderSetInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -70,6 +71,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("OrderSets/Items"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an item of an order set")]
 		public async Task<IActionResult> SaveOrderSetItem([FromBody] HospitalOrderSetItemInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

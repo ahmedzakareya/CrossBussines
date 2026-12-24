@@ -35,6 +35,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Endoscopy"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> EndoscopyStart([FromBody] HospitalEndoStartInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

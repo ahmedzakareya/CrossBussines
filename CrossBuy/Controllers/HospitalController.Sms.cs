@@ -57,6 +57,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Sms"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> ComposeSms([FromBody] HospitalSmsComposeInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -96,6 +97,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Sms/OptOut"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> SmsOptOut([FromBody] HospitalSmsOptOutInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -105,6 +107,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Sms/OptIn"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> SmsOptIn([FromBody] HospitalSmsOptOutInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

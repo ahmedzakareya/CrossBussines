@@ -90,6 +90,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nursing/Order"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingOrder([FromBody] HospitalMedOrderInput input, CancellationToken ct = default)
 		{
 			if (input != null) { input.Mode = null; input.PrescriberEmployeeId = null; input.ReadBack = false; }   // the doctor's own order
@@ -98,6 +99,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-129: a verbal or telephone order, taken by a nurse from the doctor named on it and read back; the doctor signs it later.
 		[HttpPost("Nursing/VerbalOrder"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingVerbalOrder([FromBody] HospitalMedOrderInput input, CancellationToken ct = default)
 		{
 			if (input != null && input.Mode == null) return Result(HospitalResult.Fail(HospitalVerbalOrderRules.ChooseMode));
@@ -147,6 +149,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nursing/Record"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
 		public async Task<IActionResult> NursingRecord([FromBody] HospitalMarInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -155,6 +158,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Nursing/Task"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingTask([FromBody] HospitalNursingTaskInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -182,6 +186,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-131: the outgoing nurse writes one patient's structured handover (I-PASS).
 		[HttpPost("Nursing/PatientHandover"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingPatientHandover([FromBody] HospitalPatientHandoverInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

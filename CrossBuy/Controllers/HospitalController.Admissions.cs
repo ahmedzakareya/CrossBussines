@@ -70,6 +70,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Admissions/Admit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> Admit([FromBody] HospitalAdmitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

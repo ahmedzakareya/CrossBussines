@@ -172,10 +172,16 @@ namespace CrossBuy.Tests
 					int dot = n.IndexOf('.');
 					if (dot < 0) return names.Contains(n);
 					var body = m.GetParameters().FirstOrDefault(p => p.Name == n[..dot]);
-					return body != null && body.ParameterType.GetProperty(n[(dot + 1)..], BindingFlags.Public | BindingFlags.Instance) != null;
+					return body != null && Fields(body.Name!, body.ParameterType, 0).Any(f => f.Path == n);
 				}
 				Assert.True(Named(a.Parameter), $"{m.Name}: no parameter '{a.Parameter}'");
 				if (a.AndParameter != null) Assert.True(Named(a.AndParameter), $"{m.Name}: no parameter '{a.AndParameter}'");
+				foreach (var also in a.Also ?? Array.Empty<string>())
+				{
+					int c = also.IndexOf(':');
+					Assert.True(c > 0 && HospitalRecordPatients.Kinds.Contains(also[..c]), $"{m.Name}: '{also}' names no kind");
+					Assert.True(Named(also[(c + 1)..]), $"{m.Name}: no parameter '{also}'");
+				}
 				if (a.Kind == HospitalRecordKind.FromParameter) Assert.True(Named(a.KindParameter), $"{m.Name}: no kind parameter");
 				else Assert.Contains(a.Kind, HospitalRecordPatients.Kinds);
 			}
@@ -301,6 +307,439 @@ namespace CrossBuy.Tests
 				var nf = Assert.IsType<NotFoundObjectResult>(exec.Result);
 				Assert.Contains("not_found", System.Text.Json.JsonSerializer.Serialize(nf.Value));
 			}
+		}
+
+		// ---- the records a bound model carries ------------------------------------------------------------------
+		// A save that takes its record inside the body (input.AdmissionId) opens that record as surely as one that takes
+		// it in the route. Every whole number of every bound model (one level deep, and the elements of its lists) is
+		// the record its tag names, or a number named here: a catalogue entry, a measure, a time. A record's own number
+		// is never named here by its name; a second record the service matches to the first says so per action, and a
+		// link not yet matched is listed as such, to be closed. Text that identifies a person or a record says what it is.
+
+		private const string F0 = "a catalogue entry (a vendor, a payer, a price list, a package, a currency, a DRG, a nationality)";
+		private const string F1 = "a catalogue entry (an analyte, a template, a form, an instrument set, an asset, a schedule)";
+		private const string F2 = "a measurement, a count or a score";
+		private const string F3 = "a member of staff";
+		private const string F4 = "a place (a ward, a room, a bed, a chair)";
+		private const string F5 = "a practitioner";
+		private const string F6 = "a service of the price list";
+		private const string F7 = "a store";
+		private const string F8 = "a time, a duration or a period";
+		private const string F9 = "a unit of the organisation";
+		private const string F10 = "an account of the chart of accounts";
+		private const string F11 = "an inventory item";
+
+		private static readonly Dictionary<string, string> NotARecordField = new(StringComparer.Ordinal)
+		{
+			["AaGradient"] = F2,
+			["Abortions"] = F2,
+			["AccountId"] = F10,
+			["AfBurdenPct"] = F2,
+			["Age"] = F2,
+			["AgeDays"] = F8,
+			["AgeFrom"] = F2,
+			["AgeTo"] = F2,
+			["AlertTemplateId"] = F1,
+			["AlignerStage"] = F2,
+			["AlternativeItemId"] = F11,
+			["AnaesthetistId"] = F5,
+			["AnalyteId"] = F1,
+			["AntibioticId"] = F1,
+			["Apgar1"] = F2,
+			["Apgar5"] = F2,
+			["Asa"] = F2,
+			["AssetId"] = F1,
+			["AssigneeEmployeeId"] = F3,
+			["Axis"] = F2,
+			["Bags"] = F2,
+			["BankAccountId"] = F10,
+			["BaselinePain"] = F2,
+			["BayId"] = F4,
+			["BeatsTotal"] = F2,
+			["BedCount"] = F2,
+			["BedId"] = F4,
+			["Bilirubin"] = F2,
+			["Biopsies"] = F2,
+			["BirthOrder"] = F2,
+			["BirthYear"] = F8,
+			["Blocks"] = F2,
+			["BloodFlow"] = F2,
+			["BloodLossMl"] = F2,
+			["BowelPrepScore"] = F2,
+			["BpDiastolic"] = F2,
+			["BpSystolic"] = F2,
+			["BranchId"] = F9,
+			["Breakages"] = F2,
+			["BudHours"] = F8,
+			["CafeteriaCogsAccountId"] = F10,
+			["CanRisk"] = F2,
+			["CancelHours"] = F8,
+			["Caput"] = F2,
+			["CareGapDays"] = F8,
+			["CashAccountId"] = F10,
+			["CashOverShortAccountId"] = F10,
+			["CategoryId"] = F1,
+			["ChairId"] = F4,
+			["ClaimAdjustmentAccountId"] = F10,
+			["ClaimRejectionAccountId"] = F10,
+			["ClinicRoomId"] = F4,
+			["Column"] = F2,
+			["ColumnSpan"] = F2,
+			["CompanyId"] = F9,
+			["CompartmentId"] = F1,
+			["ConceptId"] = F1,
+			["ConsignmentId"] = F1,
+			["ConsultantId"] = F5,
+			["ConsultationServiceId"] = F6,
+			["Containers"] = F2,
+			["ContractionSeconds"] = F8,
+			["ContractionsPer10"] = F2,
+			["CostCenterId"] = F9,
+			["CurrencyId"] = F0,
+			["CycleDays"] = F8,
+			["DayOfWeek"] = F8,
+			["Days"] = F8,
+			["DaysMask"] = F8,
+			["Dbp"] = F2,
+			["Decimals"] = F2,
+			["DelayMinutes"] = F8,
+			["DentalLabExpenseAccountId"] = F10,
+			["DepartmentId"] = F9,
+			["DescentFifths"] = F2,
+			["DestinationId"] = F4,
+			["DialysateFlow"] = F2,
+			["DiastolicBp"] = F2,
+			["DoseNo"] = F2,
+			["DoseReductionPct"] = F2,
+			["DrgId"] = F0,
+			["DueInHours"] = F8,
+			["DurationMin"] = F8,
+			["DurationMinutes"] = F8,
+			["EfPercent"] = F2,
+			["EmployeeId"] = F3,
+			["EndMinute"] = F8,
+			["Esi"] = F2,
+			["EsiEstimate"] = F2,
+			["EstimatedAge"] = F2,
+			["EtCo2"] = F2,
+			["EveryHours"] = F8,
+			["ExpectedNights"] = F2,
+			["ExpenseAccountId"] = F10,
+			["ExposureMinutes"] = F8,
+			["Eye"] = F2,
+			["FacilityRoomId"] = F4,
+			["FeedsMl"] = F2,
+			["FetalHeartRate"] = F2,
+			["FieldId"] = F1,
+			["FileSize"] = F2,
+			["FloorId"] = F4,
+			["FollowUpDays"] = F8,
+			["FormId"] = F1,
+			["FrequencyMonths"] = F8,
+			["FromMinute"] = F8,
+			["FundId"] = F9,
+			["Furcation"] = F2,
+			["FxDifferenceAccountId"] = F10,
+			["Gcs"] = F2,
+			["GestationWeeks"] = F8,
+			["Gravida"] = F2,
+			["GroupMax"] = F2,
+			["HeartRate"] = F2,
+			["HolterHours"] = F8,
+			["Hours"] = F8,
+			["HrMax"] = F2,
+			["HrMin"] = F8,
+			["IncludedNights"] = F2,
+			["Instalments"] = F2,
+			["Iotn"] = F2,
+			["Isq"] = F2,
+			["ItemId"] = F11,
+			["ItemIds"] = F11,
+			["Items"] = F2,
+			["KitItemId"] = F11,
+			["KitchenWarehouseId"] = F7,
+			["LabId"] = F1,
+			["LateReasonMinutes"] = F8,
+			["LeadHours"] = F8,
+			["Level"] = F2,
+			["LongestPauseMs"] = F8,
+			["LookbackDays"] = F8,
+			["Mallampati"] = F2,
+			["Map"] = F2,
+			["MaxActive"] = F2,
+			["MaxAge"] = F2,
+			["MaxCycles"] = F2,
+			["MaxDays"] = F8,
+			["MaxVideoHeight"] = F2,
+			["Meals"] = F2,
+			["MinAge"] = F2,
+			["MinIsqConventional"] = F2,
+			["MinIsqEarly"] = F2,
+			["MinIsqImmediate"] = F2,
+			["MinTorqueImmediate"] = F2,
+			["Minutes"] = F8,
+			["Mobility"] = F2,
+			["Motor"] = F2,
+			["Moulding"] = F2,
+			["NationalityId"] = F0,
+			["NearExpiryDays"] = F8,
+			["NodesExamined"] = F2,
+			["NodesPositive"] = F2,
+			["Nurses"] = F2,
+			["OfferMinutes"] = F8,
+			["OrderServiceIds"] = F6,
+			["OrganismId"] = F1,
+			["OwnerEmployeeId"] = F3,
+			["PaO2"] = F2,
+			["PackageId"] = F0,
+			["PainAfter"] = F2,
+			["PainBefore"] = F2,
+			["PainScore"] = F2,
+			["Para"] = F2,
+			["Parity"] = F2,
+			["PatientDepositAccountId"] = F10,
+			["PatientMealsAccountId"] = F10,
+			["PayFromAccountId"] = F10,
+			["PayableAccountId"] = F10,
+			["PayerId"] = F0,
+			["PayerReceivableAccountId"] = F10,
+			["PerWeek"] = F2,
+			["PerYear"] = F8,
+			["PlannedMonths"] = F8,
+			["PlannedSessions"] = F2,
+			["Platelets"] = F2,
+			["PoolAccountId"] = F10,
+			["Port"] = F2,
+			["PosBranchId"] = F9,
+			["PostDbp"] = F2,
+			["PostSbp"] = F2,
+			["PrMs"] = F8,
+			["PractitionerId"] = F5,
+			["PreDbp"] = F2,
+			["PrePulse"] = F2,
+			["PreSbp"] = F2,
+			["PrescriberEmployeeId"] = F3,
+			["PriceListId"] = F0,
+			["ProviderId"] = F5,
+			["Pulse"] = F2,
+			["QrsMs"] = F8,
+			["QtMs"] = F8,
+			["Quantity"] = F2,
+			["QuarantineWarehouseId"] = F7,
+			["ReceivableAccountId"] = F10,
+			["RecipeItemId"] = F11,
+			["Recommend"] = F2,
+			["RecordingDays"] = F8,
+			["RecordingReviewers"] = F3,
+			["ReferToDepartmentId"] = F9,
+			["RegimenId"] = F1,
+			["RespRate"] = F2,
+			["RevenueAccountId"] = F10,
+			["RingSeconds"] = F8,
+			["RoomId"] = F4,
+			["RoomTypeId"] = F4,
+			["Row"] = F2,
+			["RowSpan"] = F2,
+			["Sbp"] = F2,
+			["ScheduleId"] = F1,
+			["ScheduleItemId"] = F1,
+			["ScopeId"] = F1,
+			["Score"] = F2,
+			["Seconds"] = F8,
+			["ServiceId"] = F6,
+			["ServiceIds"] = F6,
+			["SessionEndMinute"] = F8,
+			["SessionStartMinute"] = F8,
+			["SetId"] = F1,
+			["SetIds"] = F1,
+			["ShelfLifeDays"] = F8,
+			["Shift"] = F8,
+			["ShowWhenFieldId"] = F1,
+			["SlotMinutes"] = F8,
+			["Sodium"] = F2,
+			["Sofa"] = F2,
+			["SortOrder"] = F2,
+			["SourceWarehouseId"] = F7,
+			["SpO2"] = F2,
+			["StaffMealsAccountId"] = F10,
+			["Stages"] = F2,
+			["StartMinute"] = F8,
+			["StoreId"] = F7,
+			["StoreWarehouseId"] = F7,
+			["Surfaces"] = F2,
+			["SurgeonId"] = F5,
+			["SveBeats"] = F2,
+			["SystolicBp"] = F2,
+			["Taper"] = F2,
+			["TechnicianEmployeeId"] = F3,
+			["TemplateId"] = F1,
+			["To"] = F3,
+			["ToDepartmentId"] = F9,
+			["ToEmployeeId"] = F3,
+			["ToMinute"] = F8,
+			["ToPractitionerId"] = F5,
+			["Tooth"] = F2,
+			["TorqueNcm"] = F2,
+			["ToxicityGrade"] = F2,
+			["UfGoalMl"] = F2,
+			["UfMl"] = F2,
+			["UnitId"] = F1,
+			["Units"] = F2,
+			["UpdatedByEmployeeId"] = F3,
+			["UrineAcetone"] = F2,
+			["UrineMl"] = F2,
+			["UrineProtein"] = F2,
+			["VatAccountId"] = F10,
+			["VeBeats"] = F2,
+			["VendorId"] = F0,
+			["VenousPressure"] = F2,
+			["Verbal"] = F2,
+			["VerbalSignHours"] = F8,
+			["VolumeMl"] = F2,
+			["WaitingMonthsMajor"] = F2,
+			["WardId"] = F4,
+			["WarehouseId"] = F7,
+			["Weekday"] = F8,
+			["WeightGrams"] = F2,
+			["WhealMm"] = F2,
+			["WindowDays"] = F8,
+			["WithdrawalMinutes"] = F8,
+			["WitnessEmployeeId"] = F3,
+			["WitnessId"] = F3,
+			["WorkDays"] = F8,
+		};
+
+		private static readonly Dictionary<string, string> CheckedByTheService = new(StringComparer.Ordinal)
+		{
+			["DecideMedRec.input.LineId"] = "a line of the routed stay's reconciliation: the service reads it within that stay",
+			["DentalBook.input.LabCaseId"] = "a lab case of the same patient: the practice service refuses another's",
+			["DentalCreateCase.input.FitAppointmentId"] = "an appointment of the same patient: the practice service refuses another's",
+			["DentalSignSession.input.LineIds"] = "lines of this patient's own plan: the session service refuses any other",
+			["FrontDeskSendHandoff.input.LinkId"] = "the request they came for: the handoff service matches it to the same patient",
+			["FrontDeskVerifyCoverage.input.PolicyId"] = "a policy of the appointment's own patient: the cover service refuses another's",
+			["KioskCheckIn.input.AppointmentId"] = "the patient's own appointment: the queue service matches it to the file their MRN and birth year found",
+			["PharmacyIntervention.input.LineId"] = "a line of the routed dispense: the review service refuses a line of another prescription",
+			["SignConsent.input.DentalPhaseId"] = "a phase of one of the consent's own patient's plans: the consent service refuses another's",
+			["SignConsent.input.SurgeryId"] = "a case of the consent's own patient: the consent service refuses another's",
+		};
+
+		// links stored without being matched to the patient: a known gap, each to be closed (and removed from here)
+		private static readonly Dictionary<string, string> NotYetMatched = new(StringComparer.Ordinal)
+		{
+			["PathologyRequest.input.SourceRefId"] = "the request's source record (named by Source) is stored as a link and not yet matched to the patient",
+		};
+
+		private static readonly Regex Identifying = new(@"^(Mrn|NationalId|IdNumber|IdNo|Wristband|AccessionNo|Barcode|Token|Phone|EmergencyPhone|Email|Emails|UserName|PolicyNo|SerialNo|TagNo|PoliceRef|Pack)$");
+
+		private static readonly Dictionary<string, string> IdentifyingText = new(StringComparer.Ordinal)
+		{
+			["BiomedDeviceSave.input.SerialNo"] = "a medical device's serial number",
+			["ComposeSms.input.Phone"] = "the number a message is written to, on a save guarded on the patient",
+			["DentalSaveLab.input.Phone"] = "a dental laboratory's (a supplier's) number",
+			["DowntimeSchedule.input.Emails"] = "the staff the downtime schedule is mailed to",
+			["ExternalConsultant.input.Email"] = "an external consultant's own details",
+			["ExternalConsultant.input.Phone"] = "an external consultant's own details",
+			["ExternalConsultant.input.UserName"] = "an external consultant's own sign-in",
+			["FrontDeskAddRepresentative.input.NationalId"] = "the representative's own details",
+			["FrontDeskAddRepresentative.input.Phone"] = "the representative's own details",
+			["IdentifyUnidentified.input.NationalId"] = "what is learnt about an unidentified patient, on a save guarded on both files",
+			["IdentifyUnidentified.input.Phone"] = "what is learnt about an unidentified patient, on a save guarded on both files",
+			["KioskCheckIn.input.Mrn"] = "the patient at the kiosk: their own MRN with their birth year",
+			["KioskFind.input.Mrn"] = "the patient at the kiosk: their own MRN with their birth year shows them their own visits",
+			["LabCollect.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
+			["MedRoutingStep.input.Pack"] = "a medicine pack scanned at the bedside",
+			["MedRoutingStep.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
+			["MorgueStep.input.PoliceRef"] = "a police report's number",
+			["NursingRecord.input.Pack"] = "a medicine pack scanned at the bedside",
+			["NursingRecord.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
+			["PortalAccountEmail.input.Email"] = "the portal account's sign-in, on a save guarded on that account",
+			["PortalAccountInvite.input.UserName"] = "the portal account's sign-in, on a save guarded on that account",
+			["PortalAccountOpen.input.Email"] = "the portal account's sign-in, on a save guarded on its patient",
+			["PortalAccountOpen.input.UserName"] = "the portal account's sign-in, on a save guarded on its patient",
+			["PortalAccountSignIn.input.UserName"] = "the portal account's sign-in, on a save guarded on that account",
+			["RadFollowUpClose.input.AccessionNo"] = "the follow-up exam's accession, recorded on the routed follow-up",
+			["ReceiveMorgue.input.PoliceRef"] = "a police report's number",
+			["ReceiveMorgue.input.TagNo"] = "the body's tag",
+			["RegisterUnidentified.input.PoliceRef"] = "a police report's number",
+			["ReleaseMorgue.input.IdNo"] = "the person the body is released to",
+			["ReleaseMorgue.input.Phone"] = "the person the body is released to",
+			["SavePatient.input.EmergencyPhone"] = "the file's own details, on a save guarded on that file",
+			["SavePatient.input.NationalId"] = "the file's own details, on a save guarded on that file",
+			["SavePatient.input.Phone"] = "the file's own details, on a save guarded on that file",
+			["SavePolicy.input.PolicyNo"] = "the policy's member number, on a save guarded on the policy and its patient",
+			["SubmitIntake.input.EmergencyPhone"] = "the person's own details on their self-intake form",
+			["SubmitIntake.input.IdNumber"] = "the person's own details on their self-intake form",
+			["SubmitIntake.input.Phone"] = "the person's own details on their self-intake form",
+		};
+
+		private static bool IsSimple(Type t)
+		{
+			t = Nullable.GetUnderlyingType(t) ?? t;
+			return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal) || t == typeof(DateTime) || t == typeof(DateOnly)
+				|| t == typeof(TimeOnly) || t == typeof(Guid) || t == typeof(CancellationToken);
+		}
+
+		private static Type Elem(Type t) => t.IsArray ? t.GetElementType()!
+			: t.IsGenericType && t.GetGenericArguments().Length == 1 && typeof(System.Collections.IEnumerable).IsAssignableFrom(t) ? t.GetGenericArguments()[0] : t;
+
+		private static IEnumerable<(string Path, Type Type)> Fields(string prefix, Type t, int depth)
+		{
+			t = Elem(t);
+			if (IsSimple(t) || t.Namespace?.StartsWith("CrossBuy", StringComparison.Ordinal) != true) yield break;
+			foreach (var q in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+			{
+				var e = Elem(q.PropertyType);
+				if (IsSimple(e)) yield return (prefix + "." + q.Name, Nullable.GetUnderlyingType(e) ?? e);
+				else if (depth < 1) foreach (var x in Fields(prefix + "." + q.Name + (e != q.PropertyType ? "[]" : ""), e, depth + 1)) yield return x;
+			}
+		}
+
+		private static IEnumerable<(MethodInfo Method, string Path, Type Type)> BoundFields() =>
+			from x in GetActions()
+			from p in x.Method.GetParameters()
+			where !IsSimple(p.ParameterType) && p.GetCustomAttribute<FromServicesAttribute>() == null
+			from f in Fields(p.Name!, p.ParameterType, 0)
+			select (x.Method, f.Path, f.Type);
+
+		private static IEnumerable<string> NamedPaths(HospitalRecordAttribute a) =>
+			new[] { a.Parameter, a.AndParameter, a.KindParameter }.Where(x => x != null).Select(x => x!)
+				.Concat((a.Also ?? Array.Empty<string>()).Select(x => x[(x.IndexOf(':') + 1)..]));
+
+		[Fact]
+		public void Every_number_a_bound_model_carries_is_its_record_or_says_what_it_is()
+		{
+			var missing = new List<string>(); int seen = 0;
+			foreach (var (m, path, type) in BoundFields())
+			{
+				if (type != typeof(int) && type != typeof(long)) continue;
+				seen++;
+				var name = path[(path.LastIndexOf('.') + 1)..];
+				var a = m.GetCustomAttribute<HospitalRecordAttribute>();
+				if (a != null && NamedPaths(a).Contains(path)) continue;
+				if (NotARecordField.ContainsKey(name)) continue;
+				if (m.GetCustomAttribute<NotAPatientRecordAttribute>() != null && name is "Id" or "ID" or "Ids") continue;   // the record its reason names
+				if (CheckedByTheService.ContainsKey(m.Name + "." + path) || NotYetMatched.ContainsKey(m.Name + "." + path)) continue;
+				missing.Add(m.Name + "(" + path + ")");
+			}
+			Assert.True(missing.Count == 0, "a number in a bound model nobody has named: " + string.Join(", ", missing));
+			Assert.True(seen >= 600, $"only {seen} numbers seen: the walk lost the bound models");
+			// a record's own number is never waved through by its name
+			var kinds = HospitalRecordPatients.Kinds.ToHashSet();
+			Assert.DoesNotContain(NotARecordField.Keys, k => k is "Id" or "ID" or "Ids" || (k.EndsWith("Id", StringComparison.Ordinal) && kinds.Contains(k[..^2])));
+			Assert.All(NotARecordField.Values.Concat(CheckedByTheService.Values).Concat(NotYetMatched.Values).Concat(IdentifyingText.Values),
+				r => Assert.False(string.IsNullOrWhiteSpace(r)));
+			// every exception names a field that is there, so a renamed field cannot leave a stale pass behind
+			var all = BoundFields().Select(x => x.Method.Name + "." + x.Path).ToHashSet();
+			Assert.All(CheckedByTheService.Keys.Concat(NotYetMatched.Keys).Concat(IdentifyingText.Keys), k => Assert.Contains(k, all));
+		}
+
+		[Fact]
+		public void Every_identifying_text_a_bound_model_carries_says_what_it_is()
+		{
+			var unknown = BoundFields().Where(x => x.Type == typeof(string))
+				.Where(x => Identifying.IsMatch(x.Path[(x.Path.LastIndexOf('.') + 1)..]) && !IdentifyingText.ContainsKey(x.Method.Name + "." + x.Path))
+				.Select(x => x.Method.Name + "(" + x.Path + ")").ToList();
+			Assert.True(unknown.Count == 0, "an identifying text nobody has named: " + string.Join(", ", unknown));
 		}
 
 		// ---- FHIR: another system reading a restricted file ------------------------------------------------------

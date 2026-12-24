@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 		private HospitalPortalRecordsService PortalRecordsSvc => _portalRecordsSvc ??= ActivatorUtilities.CreateInstance<HospitalPortalRecordsService>(HttpContext.RequestServices, _billing);
 
 		[HttpPost("PortalRelease"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "input.OrderId", KindParameter = "input.Source")]
 		public async Task<IActionResult> PortalRelease([FromBody] HospitalPortalReleaseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalImmunoDecideInput { public bool Resume { get; set; } public string? Note { get; set; } }
 
 		[HttpPost("Immuno/Start"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> ImmunoStart([FromBody] HospitalImmunoStartInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

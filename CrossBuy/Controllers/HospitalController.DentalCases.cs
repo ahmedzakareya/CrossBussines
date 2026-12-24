@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Ortho"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> DentalOpenOrtho([FromBody] HospitalOrthoCaseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -87,6 +88,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Implants"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> DentalPlanImplant([FromBody] HospitalImplantInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

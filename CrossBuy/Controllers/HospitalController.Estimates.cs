@@ -67,6 +67,7 @@ namespace CrossBuy.Controllers
 		/// Prices the builder as it is filled in: nothing is stored.
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Estimates/Quote"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Estimate, "input.Id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> QuoteEstimate([FromBody] HospitalEstimateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -85,6 +86,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Estimates/Draft"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Estimate, "input.Id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> SaveEstimateDraft([FromBody] HospitalEstimateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -115,6 +117,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Estimates/Package"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a service package")]
 		public async Task<IActionResult> SavePackage([FromBody] HospitalPackageInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

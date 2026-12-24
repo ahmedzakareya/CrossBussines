@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Settings/Portal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("the portal's settings")]
 		public async Task<IActionResult> SavePortalSettings([FromBody] HospitalPortalSettings input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

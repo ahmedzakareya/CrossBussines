@@ -130,6 +130,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Kitchen/Destinations"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a kitchen delivery point")]
 		public async Task<IActionResult> KitchenSaveDestination([FromBody] HospitalKitchenDestination input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

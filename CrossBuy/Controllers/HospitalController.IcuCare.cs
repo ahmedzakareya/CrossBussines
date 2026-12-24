@@ -21,14 +21,17 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Icu/Gcs"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public Task<IActionResult> IcuGcs([FromBody] HospitalIcuGcsInput input, CancellationToken ct = default)
 			=> IcuCareAsync(ctx => IcuCareSvc.GcsAsync(ctx, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Icu/Apache"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public Task<IActionResult> IcuApache([FromBody] HospitalIcuApacheInput input, CancellationToken ct = default)
 			=> IcuCareAsync(ctx => IcuCareSvc.ApacheAsync(ctx, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Icu/Infusions"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public Task<IActionResult> IcuInfusionStart([FromBody] HospitalIcuInfusionInput input, CancellationToken ct = default)
 			=> IcuCareAsync(ctx => IcuCareSvc.StartInfusionAsync(ctx, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 
@@ -43,6 +46,7 @@ namespace CrossBuy.Controllers
 			=> IcuCareAsync(ctx => IcuCareSvc.StopInfusionAsync(ctx, id, DateTime.UtcNow, ct), ct);
 
 		[HttpPost("Icu/Devices"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public Task<IActionResult> IcuDeviceInsert([FromBody] HospitalIcuDeviceInput input, CancellationToken ct = default)
 			=> IcuCareAsync(ctx => IcuCareSvc.InsertDeviceAsync(ctx, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct), ct);
 

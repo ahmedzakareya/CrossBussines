@@ -47,6 +47,7 @@ namespace CrossBuy.Controllers
 		/// A patient at the door. The arrival window picks a known patient with the accommodation window's
 		/// picker (SearchPatients, on `admit` like the desk itself), or describes an unknown one.
 		[HttpPost("Emergency/Arrive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> ErArrive([FromBody] HospitalErArrivalInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -93,6 +94,7 @@ namespace CrossBuy.Controllers
 
 		/// The department's bays (setup).
 		[HttpPost("Emergency/Bay"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("an emergency bay")]
 		public async Task<IActionResult> SaveErBay([FromBody] HospitalErBayInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -101,7 +103,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Emergency/{id:int}/Identify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
-		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> ErIdentify(int id, [FromBody] HospitalErIdentifyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

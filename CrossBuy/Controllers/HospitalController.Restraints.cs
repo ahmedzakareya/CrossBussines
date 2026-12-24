@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Restraints"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> RestraintStart([FromBody] HospitalRestraintInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

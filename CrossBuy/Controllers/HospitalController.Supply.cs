@@ -167,6 +167,7 @@ namespace CrossBuy.Controllers
 		// ---------------- H39: the controlled-drugs register ----------------
 
 		[HttpPost("Supply/Controlled/Record"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> ControlledRecord([FromBody] HospitalControlledRecordInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -209,6 +210,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Supply/Units"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a supply unit")]
 		public async Task<IActionResult> SupplySaveUnit([FromBody] HospitalSupplyUnitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

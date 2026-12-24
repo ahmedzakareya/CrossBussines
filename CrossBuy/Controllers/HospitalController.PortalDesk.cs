@@ -81,7 +81,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Family"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
-		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> PortalAccountFamily(int id, [FromBody] HospitalFamilyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -119,7 +119,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Verify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
-		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id", Also = new[] { HospitalRecordKind.Patient + ":input.PatientId" })]
 		public async Task<IActionResult> PortalAccountVerify(int id, [FromBody] HospitalVerifyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

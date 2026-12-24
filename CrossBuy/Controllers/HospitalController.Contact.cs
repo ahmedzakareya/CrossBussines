@@ -96,7 +96,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Patient/{id:int}/Message"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[HospitalIdempotent]   // H166: sent twice, done once
-		[HospitalRecord(HospitalRecordKind.Patient, "id")]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Also = new[] { HospitalRecordKind.Appointment + ":input.AppointmentId" })]
 		public async Task<IActionResult> FrontDeskMessage(int id, [FromBody] HospitalDeskMessageInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

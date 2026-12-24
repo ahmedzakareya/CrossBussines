@@ -33,6 +33,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vital/Births"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.MotherPatientId")]
 		public async Task<IActionResult> RegisterBirth([FromBody] HospitalBirthInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -45,6 +46,7 @@ namespace CrossBuy.Controllers
 		private HospitalDeathService DeathSvc => _deathSvc ??= ActivatorUtilities.CreateInstance<HospitalDeathService>(HttpContext.RequestServices, _admissions);
 
 		[HttpPost("Vital/Deaths"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "input.PatientId")]
 		public async Task<IActionResult> CertifyDeath([FromBody] HospitalDeathInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

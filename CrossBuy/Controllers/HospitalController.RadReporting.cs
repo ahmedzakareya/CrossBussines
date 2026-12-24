@@ -27,6 +27,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Radiology/Templates"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a radiology report template")]
 		public async Task<IActionResult> RadTemplateSave([FromBody] HospitalRadTemplateInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
