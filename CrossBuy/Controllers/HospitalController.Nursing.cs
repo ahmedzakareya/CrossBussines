@@ -167,6 +167,25 @@ namespace CrossBuy.Controllers
 			return Result(await NursingSvc.EndInfusionAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// SQL-150: the nurse pauses a running infusion (the same bag stays up), and resumes it at the bedside.
+		[HttpPost("Nursing/PauseInfusion"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
+		public async Task<IActionResult> NursingPauseInfusion([FromBody] HospitalInfusionPauseInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.PauseInfusionAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Nursing/ResumeInfusion"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
+		public async Task<IActionResult> NursingResumeInfusion([FromBody] HospitalInfusionResumeInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.ResumeInfusionAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		[HttpPost("Nursing/Task"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
 		[HospitalRecord(HospitalRecordKind.Admission, "input.AdmissionId")]
 		public async Task<IActionResult> NursingTask([FromBody] HospitalNursingTaskInput input, CancellationToken ct = default)

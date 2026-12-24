@@ -1408,6 +1408,16 @@
       "gatesCorePath": "No: two nullable columns on the MAR, one widened check and two new checks. No data written. No trigger on the table (none in any slice), so no HasTrigger.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-149: the nurse records an infusion's actual end'. EF maps HospitalMarEntries.EndAt and VolumeMl, so every read of a MAR entry (the nursing station, a dose recorded, an infusion started) fails without them, and an end needs 'Ended' in the status check. Needs hospital_h14_nursing.sql first.",
       "note": "Adds dbo.HospitalMarEntries.EndAt datetime2 NULL and VolumeMl decimal(10,2) NULL; drops and re-creates CK_HospitalMarEntries_Status by name WITH CHECK with 'Ended' (Given/Held/Missed/Ended); adds CK_HospitalMarEntries_End (an 'Ended' row has no DueAt, has EndAt and Reason; EndAt and VolumeMl only on 'Ended') and CK_HospitalMarEntries_EndVolume (0 < VolumeMl <= 5000), both WITH CHECK. Earlier entries keep NULL. Guard THROWs 53450; read-backs THROW 53451 (columns), 53452 (status check trusted) and 53453 (end checks trusted)."
+    },
+    {
+      "sliceId": "SQL-150",
+      "slice": "hospital_infusion_pause.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the nurse pauses a continuous infusion and resumes the same bag, with no new charge; the hours a bag may hang before the station warns; Primary 2026-12-24)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., -I, run twice: idempotent). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a 'Paused' row with its reason and a 'Resumed' row went in, BagHangHours 24 was taken; a pause without a reason, a pause with an end time, an unknown status, BagHangHours 11 and 169 were each refused (547); every check trusted; no column and the old status check after the rollback. sha256 b79b0f2e96c1019c5b91ceb4e349d3bcf9563420c75afde5e8edc8fb9d2eeeac, 4197 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one widened check on the MAR, one nullable column and its check on the pharmacy settings. No data written. No trigger on either table (none in any slice), so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-150: pause and resume an infusion'. EF maps HospitalPharmacySettings.BagHangHours, so every read of the pharmacy settings (the pharmacy screen, the nursing station's late-dose and bag-hang limits) fails without it, and a pause or a resume needs its status in the check. Needs hospital_infusion_end.sql (SQL-149) first.",
+      "note": "Drops and re-creates CK_HospitalMarEntries_Status by name WITH CHECK with 'Paused' and 'Resumed' (Given/Held/Missed/Ended/Paused/Resumed); adds dbo.HospitalPharmacySettings.BagHangHours int NULL (NULL = 24) and CK_HospitalPharmacySettings_BagHangHours (NULL or 12-168) WITH CHECK. Existing rows keep their status and NULL. Guards THROW 53460 (MAR or SQL-149 missing) and 53461 (settings); read-backs THROW 53462 (status check trusted, six statuses) and 53463 (column and check)."
     }
   ]
 }

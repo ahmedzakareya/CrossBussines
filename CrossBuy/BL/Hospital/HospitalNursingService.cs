@@ -78,6 +78,21 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	/// SQL-149: the nurse's end of a continuous infusion. EndAt is the ward's clock (null = now); the volume is optional.
+	/// SQL-150: the nurse pauses a running infusion with its reason's code.
+	public sealed class HospitalInfusionPauseInput
+	{
+		public int OrderId { get; set; }
+		public string? Reason { get; set; }
+	}
+
+	/// SQL-150: the nurse resumes it at the bedside - the wristband, or why it could not be scanned.
+	public sealed class HospitalInfusionResumeInput
+	{
+		public int OrderId { get; set; }
+		public string? Wristband { get; set; }
+		public string? ScanOverride { get; set; }
+	}
+
 	public sealed class HospitalInfusionEndInput
 	{
 		public int OrderId { get; set; }
@@ -102,7 +117,8 @@ namespace CrossBuy.BL.Hospital
 	/// VerbalOrders, VerbalSignHours (SQL-129): whether nurses take verbal orders here, and the doctor's signing window.
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
 		int DueNow, int Overdue, int TasksDue, string Shift, DateTime ShiftDate, HospitalShiftHandover? Handover, IReadOnlyDictionary<int, string> People,
-		bool VerbalOrders = false, int VerbalSignHours = 24, int? LateReasonMinutes = null);   // SQL-135: null = no reason asked for a late dose
+		bool VerbalOrders = false, int VerbalSignHours = 24, int? LateReasonMinutes = null,   // SQL-135: null = no reason asked for a late dose
+		int BagHangHours = HospitalInfusionRules.DefaultHangHours);   // SQL-150: the hours a bag may hang before the station warns
 
 	public sealed class HospitalNursingService
 	{
@@ -130,6 +146,13 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// SQL-135: after how many minutes a late dose needs its reason; null (the default, or a database without the slice): never.
+		/// SQL-150: the hours a continuous infusion's bag may hang (the pharmacy settings; 24 when unset or not installed).
+		public async Task<int> BagHangHoursAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return await _db.HospitalPharmacySettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.BagHangHours).FirstOrDefaultAsync(ct) ?? HospitalInfusionRules.DefaultHangHours; }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return HospitalInfusionRules.DefaultHangHours; }
+		}
+
 		public async Task<int?> LateReasonMinutesAsync(BusinessContext ctx, CancellationToken ct = default)
 		{
 			try { return await _db.HospitalPharmacySettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.LateReasonMinutes).FirstOrDefaultAsync(ct); }
@@ -186,6 +209,12 @@ namespace CrossBuy.BL.Hospital
 					.Where(m => contIds.Contains(m.OrderId) && m.Status == HospitalMarStatus.Ended && m.EndAt != null)
 					.Select(m => new { m.OrderId, m.EndAt, m.Reason, m.VolumeMl }).ToListAsync(ct))
 				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.EndAt).Select(m => new HospitalInfusionEnd(m.EndAt!.Value, m.Reason ?? "", m.VolumeMl)).First());
+			// SQL-150: their pauses and resumes (each bag's own are picked by its start), and the hours a bag may hang
+			var pauses = contIds.Count == 0 ? new Dictionary<int, List<HospitalInfusionPause>>() : (await Mar(ctx).AsNoTracking()
+					.Where(m => contIds.Contains(m.OrderId) && (m.Status == HospitalMarStatus.Paused || m.Status == HospitalMarStatus.Resumed))
+					.Select(m => new { m.OrderId, m.RecordedAt, m.Status, m.Reason }).ToListAsync(ct))
+				.GroupBy(m => m.OrderId).ToDictionary(g => g.Key, g => g.Select(m => new HospitalInfusionPause(m.RecordedAt, m.Status == HospitalMarStatus.Paused, m.Reason)).ToList());
+			int hangHours = contIds.Count == 0 ? HospitalInfusionRules.DefaultHangHours : await BagHangHoursAsync(ctx, ct);
 
 			// SQL-131: each patient's structured handover - the one this shift writes, and the one it takes over
 			string shift = HospitalNursingRules.ShiftOf(wardNow);
@@ -211,8 +240,8 @@ namespace CrossBuy.BL.Hospital
 						int hour = UtcToWard(t).Hour; hoursUsed.Add(hour);
 						return new HospitalMarDose(t, hour, state, entry);
 					}).ToList();
-					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && m.Status != HospitalMarStatus.Ended).OrderBy(m => m.RecordedAt).ToList(),
-						HospitalInfusionRules.IsContinuous(o) ? HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st : null, nowUtc, ends.GetValueOrDefault(o.ID)) : null);
+					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && HospitalMarStatus.All.Contains(m.Status)).OrderBy(m => m.RecordedAt).ToList(),
+						HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null);
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
@@ -228,7 +257,7 @@ namespace CrossBuy.BL.Hospital
 			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			var (verbal, signHours) = await VerbalPolicyAsync(ctx, ct);
-			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours, await LateReasonMinutesAsync(ctx, ct));
+			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours, await LateReasonMinutesAsync(ctx, ct), hangHours);
 		}
 
 		/// The colleagues who can witness a controlled drug: the company's active employees, the recorder excluded on save.
@@ -325,8 +354,8 @@ namespace CrossBuy.BL.Hospital
 			bool continuous = HospitalInfusionRules.IsContinuous(o);
 			if (continuous)
 			{
-				var (lastStart, lastEnd) = due != null ? (null, null) : await LastStartAndEndAsync(ctx, o.ID, ct);
-				if (HospitalInfusionRules.RecordRefusal(o, due, input.Status, lastStart, nowUtc, lastEnd) is string iw) return HospitalResult.Fail(iw);
+				var (lastStart, lastEnd, lastPauses) = due != null ? (null, null, null) : await InfusionAsync(ctx, o.ID, ct);
+				if (HospitalInfusionRules.RecordRefusal(o, due, input.Status, lastStart, nowUtc, lastEnd, lastPauses) is string iw) return HospitalResult.Fail(iw);
 			}
 			// H270: a scheduled order's dose OUTSIDE its hours (the first dose now, when the order came after today's hour) is
 			// given with its reason - the owner's walk-through found no way to give the first dose of a morning order
@@ -386,14 +415,76 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(m.ID);
 		}
 
-		/// SQL-148/149: a continuous infusion's last start and its last recorded end.
-		private async Task<(DateTime? Start, HospitalInfusionEnd? End)> LastStartAndEndAsync(BusinessContext ctx, int orderId, CancellationToken ct)
+		/// SQL-148/149/150: a continuous infusion's last start, its last recorded end, and the current bag's pauses and resumes.
+		private async Task<(DateTime? Start, HospitalInfusionEnd? End, List<HospitalInfusionPause>? Pauses)> InfusionAsync(BusinessContext ctx, int orderId, CancellationToken ct)
 		{
 			var start = await Mar(ctx).AsNoTracking().Where(m => m.OrderId == orderId && m.DueAt == null && m.Status == HospitalMarStatus.Given)
 				.OrderByDescending(m => m.RecordedAt).Select(m => (DateTime?)m.RecordedAt).FirstOrDefaultAsync(ct);
 			var end = await Mar(ctx).AsNoTracking().Where(m => m.OrderId == orderId && m.Status == HospitalMarStatus.Ended && m.EndAt != null)
 				.OrderByDescending(m => m.EndAt).Select(m => new { m.EndAt, m.Reason, m.VolumeMl }).FirstOrDefaultAsync(ct);
-			return (start, end == null ? null : new HospitalInfusionEnd(end.EndAt!.Value, end.Reason ?? "", end.VolumeMl));
+			var pauses = start is not DateTime s ? null : (await Mar(ctx).AsNoTracking()
+					.Where(m => m.OrderId == orderId && m.RecordedAt >= s && (m.Status == HospitalMarStatus.Paused || m.Status == HospitalMarStatus.Resumed))
+					.Select(m => new { m.RecordedAt, m.Status, m.Reason }).ToListAsync(ct))
+				.Select(m => new HospitalInfusionPause(m.RecordedAt, m.Status == HospitalMarStatus.Paused, m.Reason)).ToList();
+			return (start, end == null ? null : new HospitalInfusionEnd(end.EndAt!.Value, end.Reason ?? "", end.VolumeMl), pauses);
+		}
+
+		/// SQL-150: the board's line warns of a bag hung past the hospital's hours.
+		private static HospitalInfusionNow Hang(HospitalInfusionNow now, DateTime nowUtc, int hangHours) =>
+			HospitalInfusionRules.HangsTooLong(now, nowUtc, hangHours) ? now with { LongHang = true } : now;
+
+		/// SQL-150: the order of a continuous infusion on an admitted patient, and where it stands now (null + why = refused).
+		private async Task<(HospitalMedOrder? Order, HospitalInfusionNow? Now, string? Refusal)> InfusionOrderAsync(BusinessContext ctx, int orderId, DateTime nowUtc, CancellationToken ct)
+		{
+			if (!await Can(ctx, HospitalActions.Admit, ct)) return (null, null, "forbidden");
+			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId, ct);
+			if (o == null || !HospitalInfusionRules.IsContinuous(o)) return (null, null, "not_found");
+			if (await AdmissionAsync(ctx, o.AdmissionId, ct) == null) return (null, null, "The patient is no longer admitted");
+			var (start, end, pauses) = await InfusionAsync(ctx, o.ID, ct);
+			return (o, HospitalInfusionRules.Now(o, start, nowUtc, end, pauses), null);
+		}
+
+		private async Task<HospitalResult> AddInfusionEntryAsync(BusinessContext ctx, HospitalMedOrder o, string status, string reason, int? employeeId, DateTime nowUtc, CancellationToken ct)
+		{
+			var m = new HospitalMarEntry { CompanyId = ctx.CompanyId, OrderId = o.ID, PatientId = o.PatientId, DueAt = null, Status = status, Reason = Clip(reason, 300), RecordedAt = nowUtc, RecordedByEmployeeId = employeeId };
+			_db.Set<HospitalMarEntry>().Add(m);
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException) { _db.Entry(m).State = EntityState.Detached; return HospitalResult.Fail("The change could not be saved"); }
+			return HospitalResult.Success(m.ID);
+		}
+
+		/// SQL-150: the nurse pauses a running infusion - the same bag stays up. One MAR entry with the reason's code; the
+		/// pump is not commanded (the nurse pauses it by hand), nothing is charged and no stock moves.
+		public async Task<HospitalResult> PauseInfusionAsync(BusinessContext ctx, HospitalInfusionPauseInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var (o, now, refused) = await InfusionOrderAsync(ctx, input.OrderId, nowUtc, ct);
+			if (refused != null) return HospitalResult.Fail(refused);
+			if (HospitalInfusionRules.PauseRefusal(now!, input.Reason) is { } r) return HospitalResult.Fail(r.Error, r.Args);
+			return await AddInfusionEntryAsync(ctx, o!, HospitalMarStatus.Paused, input.Reason!, employeeId, nowUtc, ct);
+		}
+
+		/// SQL-150: the nurse resumes a paused infusion at the bedside - the wristband, or why it could not be scanned (kept
+		/// after a tab). Not a start: no new bag, no charge.
+		public async Task<HospitalResult> ResumeInfusionAsync(BusinessContext ctx, HospitalInfusionResumeInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var (o, now, refused) = await InfusionOrderAsync(ctx, input.OrderId, nowUtc, ct);
+			if (refused != null) return HospitalResult.Fail(refused);
+			if (HospitalInfusionRules.ResumeRefusal(now!) is string rw) return HospitalResult.Fail(rw);
+			var (bad, why) = await BedsideWristbandAsync(ctx, o!, input.Wristband, input.ScanOverride, ct);
+			if (bad != null) return HospitalResult.Fail(bad);
+			return await AddInfusionEntryAsync(ctx, o!, HospitalMarStatus.Resumed, why == null ? HospitalMarStatus.Resumed : HospitalMarStatus.Resumed + "\t" + why, employeeId, nowUtc, ct);
+		}
+
+		/// SQL-149/150: the bedside wristband of an infusion's patient, or why it could not be scanned (null + null = scanned).
+		private async Task<(string? Refusal, string? Why)> BedsideWristbandAsync(BusinessContext ctx, HospitalMedOrder o, string? wristband, string? scanOverride, CancellationToken ct)
+		{
+			string? why = Clip(scanOverride, 200);
+			if (!string.IsNullOrWhiteSpace(wristband))
+			{
+				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == o.PatientId && p.CompanyId == ctx.CompanyId).Select(p => p.Mrn).FirstAsync(ct);
+				return HospitalBedsideScanRules.WristbandMatches(wristband, mrn) ? (null, null) : (HospitalBedsideScanRules.WrongPatient, null);
+			}
+			return why == null ? (HospitalInfusionRules.WristOrReason, null) : (null, why);
 		}
 
 		/// SQL-149: the nurse records a continuous infusion's actual end - the bag finished, or the line was removed - with
@@ -401,26 +492,16 @@ namespace CrossBuy.BL.Hospital
 		/// One MAR entry; nothing is charged and no stock moves: the bag was charged when it was delivered.
 		public async Task<HospitalResult> EndInfusionAsync(BusinessContext ctx, HospitalInfusionEndInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
-			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct);
-			if (o == null || !HospitalInfusionRules.IsContinuous(o)) return HospitalResult.Fail("not_found");
-			if (await AdmissionAsync(ctx, o.AdmissionId, ct) == null) return HospitalResult.Fail("The patient is no longer admitted");
-			var (start, end) = await LastStartAndEndAsync(ctx, o.ID, ct);
-			var now = HospitalInfusionRules.Now(o, start, nowUtc, end);
+			var (o, now, refused) = await InfusionOrderAsync(ctx, input.OrderId, nowUtc, ct);
+			if (refused != null) return HospitalResult.Fail(refused);
 			DateTime endUtc = input.EndAt is DateTime w ? WardToUtc(DateTime.SpecifyKind(w, DateTimeKind.Unspecified)) : nowUtc;
 			decimal? volume = input.VolumeMl is decimal v ? Math.Round(v, 2, MidpointRounding.AwayFromZero) : null;
-			if (HospitalInfusionRules.EndRefusal(now, input.Reason, endUtc, volume, nowUtc) is { } r) return HospitalResult.Fail(r.Error, r.Args);
-			string? why = Clip(input.ScanOverride, 200);
-			if (!string.IsNullOrWhiteSpace(input.Wristband))
-			{
-				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == o.PatientId && p.CompanyId == ctx.CompanyId).Select(p => p.Mrn).FirstAsync(ct);
-				if (!HospitalBedsideScanRules.WristbandMatches(input.Wristband, mrn)) return HospitalResult.Fail(HospitalBedsideScanRules.WrongPatient);
-				why = null;
-			}
-			else if (why == null) return HospitalResult.Fail(HospitalInfusionRules.WristOrReason);
+			if (HospitalInfusionRules.EndRefusal(now!, input.Reason, endUtc, volume, nowUtc) is { } r) return HospitalResult.Fail(r.Error, r.Args);
+			var (bad, why) = await BedsideWristbandAsync(ctx, o!, input.Wristband, input.ScanOverride, ct);
+			if (bad != null) return HospitalResult.Fail(bad);
 			var m = new HospitalMarEntry
 			{
-				CompanyId = ctx.CompanyId, OrderId = o.ID, PatientId = o.PatientId, DueAt = null, Status = HospitalMarStatus.Ended,
+				CompanyId = ctx.CompanyId, OrderId = o!.ID, PatientId = o.PatientId, DueAt = null, Status = HospitalMarStatus.Ended,
 				Reason = why == null ? input.Reason : input.Reason + "\t" + why, RecordedAt = nowUtc, RecordedByEmployeeId = employeeId, EndAt = endUtc, VolumeMl = volume,
 			};
 			_db.Set<HospitalMarEntry>().Add(m);

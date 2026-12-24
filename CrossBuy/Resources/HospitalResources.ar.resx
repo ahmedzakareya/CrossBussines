@@ -13025,4 +13025,55 @@
   <data name="infdur:{0}" xml:space="preserve">
     <value>المدة بالدقائق: {0}</value>
   </data>
+  <data name="Pause infusion" xml:space="preserve">
+    <value>إيقاف التسريب مؤقتًا</value>
+  </data>
+  <data name="Resume infusion" xml:space="preserve">
+    <value>استئناف التسريب</value>
+  </data>
+  <data name="Why the infusion is paused" xml:space="preserve">
+    <value>سبب إيقاف التسريب مؤقتًا</value>
+  </data>
+  <data name="infpause:Procedure" xml:space="preserve">
+    <value>المريض خارج القسم أو في إجراء</value>
+  </data>
+  <data name="infpause:LineProblem" xml:space="preserve">
+    <value>مشكلة في الخط الوريدي</value>
+  </data>
+  <data name="infpause:DoctorAsked" xml:space="preserve">
+    <value>بطلب من الطبيب</value>
+  </data>
+  <data name="Paused since {0}" xml:space="preserve">
+    <value>متوقف مؤقتًا منذ {0}</value>
+  </data>
+  <data name="The infusion is paused: resume it" xml:space="preserve">
+    <value>التسريب متوقف مؤقتًا: استأنفه</value>
+  </data>
+  <data name="The infusion is not paused" xml:space="preserve">
+    <value>التسريب ليس متوقفًا مؤقتًا</value>
+  </data>
+  <data name="Choose why the infusion is paused" xml:space="preserve">
+    <value>اختر سبب إيقاف التسريب مؤقتًا</value>
+  </data>
+  <data name="The bag has hung for more than {0} hours: end the infusion and start a new bag" xml:space="preserve">
+    <value>الكيس معلّق منذ أكثر من {0} ساعة: أنهِ التسريب وابدأ كيسًا جديدًا</value>
+  </data>
+  <data name="A bag hangs at most (hours)" xml:space="preserve">
+    <value>أقصى مدة لتعليق الكيس (بالساعات)</value>
+  </data>
+  <data name="Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed." xml:space="preserve">
+    <value>بعد هذه الساعات تنبّه محطة التمريض إلى تغيير كيس التسريب المستمر.</value>
+  </data>
+  <data name="A bag hangs 12 to 168 hours" xml:space="preserve">
+    <value>مدة تعليق الكيس من 12 إلى 168 ساعة</value>
+  </data>
+  <data name="The pump is paused by hand: this records the pause. The same bag is resumed, never charged again." xml:space="preserve">
+    <value>تُوقَف المضخة باليد، وهنا يُسجَّل الإيقاف. ويُستأنف الكيس نفسه دون احتسابه مرة أخرى.</value>
+  </data>
+  <data name="mar:Paused" xml:space="preserve">
+    <value>أُوقف التسريب مؤقتًا</value>
+  </data>
+  <data name="mar:Resumed" xml:space="preserve">
+    <value>استُؤنف التسريب</value>
+  </data>
 </root>

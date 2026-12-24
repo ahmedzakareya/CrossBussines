@@ -38,11 +38,16 @@ namespace CrossBuy.BL.Hospital
 	/// Where a continuous infusion stands: not started, running (since, and until when), ended, or stopped by the doctor.
 	public static class HospitalInfusionState
 	{
-		public const string NotStarted = "NotStarted", Running = "Running", Ended = "Ended", Stopped = "Stopped";
+		public const string NotStarted = "NotStarted", Running = "Running", Paused = "Paused", Ended = "Ended", Stopped = "Stopped";
 	}
 
 	/// EndReason and VolumeMl are set when the nurse recorded the end (SQL-149); a worked-out end has neither.
-	public sealed record HospitalInfusionNow(string State, DateTime? Since, DateTime? EndsAt, string? EndReason = null, decimal? VolumeMl = null);
+	/// SQL-150: PausedAt and PauseReason while it is paused; LongHang when the bag has hung past the hospital's hours.
+	public sealed record HospitalInfusionNow(string State, DateTime? Since, DateTime? EndsAt, string? EndReason = null, decimal? VolumeMl = null,
+		DateTime? PausedAt = null, string? PauseReason = null, bool LongHang = false);
+
+	/// SQL-150: a pause (Pause = true, with its reason's code) or a resume on an infusion, at its time.
+	public sealed record HospitalInfusionPause(DateTime At, bool Pause, string? Reason);
 
 	/// SQL-149: the last end a nurse recorded on an infusion: when, why (the reason's code) and the volume infused.
 	public sealed record HospitalInfusionEnd(DateTime EndAt, string Reason, decimal? VolumeMl);
@@ -60,6 +65,12 @@ namespace CrossBuy.BL.Hospital
 		public const string EndTimeRule = "The end is between the start and now";
 		public const string EndVolumeRule = "The volume infused is above 0 and at most 5000 mL";
 		public const string WristOrReason = "Scan the patient's wristband, or write why it cannot be scanned";
+		public const string IsPaused = "The infusion is paused: resume it";
+		public const string NotPaused = "The infusion is not paused";
+		public const string PauseReasonRule = "Choose why the infusion is paused";
+		public const string HangHoursRange = "A bag hangs 12 to 168 hours";
+		public const string FPauseReason = "pauseReason";
+		public const int DefaultHangHours = 24, MinHangHours = 12, MaxHangHours = 168;
 		// the fields of the end window
 		public const string FEndReason = "endReason", FEndAt = "endAt", FEndVolume = "volumeMl";
 		/// A clock a little ahead of the server's is not a future end.
@@ -75,30 +86,68 @@ namespace CrossBuy.BL.Hospital
 			: o.VtbiMl is decimal v && o.RateMlH is decimal r && r > 0 ? startUtc.AddMinutes((double)Math.Round(v / r * 60m, 0, MidpointRounding.AwayFromZero))
 			: null;
 
-		public static HospitalInfusionNow Now(HospitalMedOrder o, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null)
+		public static HospitalInfusionNow Now(HospitalMedOrder o, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null,
+			IEnumerable<HospitalInfusionPause>? pauses = null)
 		{
 			if (o.Status == HospitalMedOrderStatus.Stopped) return new(HospitalInfusionState.Stopped, lastStartUtc, o.StoppedAt);
 			if (lastStartUtc is not DateTime s) return new(HospitalInfusionState.NotStarted, null, null);
 			// SQL-149: an end the nurse recorded for this bag wins over the worked-out one
 			if (lastEnd is { } r && r.EndAt >= s) return new(HospitalInfusionState.Ended, s, r.EndAt, ReasonCode(r.Reason), r.VolumeMl);
-			var end = EndOf(o, s);
+			// SQL-150: this bag's pauses - a closed one pushes the end later by its length, an open one holds it paused
+			var (pausedFor, openAt, openReason) = Pauses(s, pauses);
+			if (openAt is DateTime pa) return new(HospitalInfusionState.Paused, s, null, PausedAt: pa, PauseReason: openReason);
+			var end = EndOf(o, s) is DateTime e0 ? e0 + pausedFor : (DateTime?)null;
 			return end is DateTime e && e <= nowUtc ? new(HospitalInfusionState.Ended, s, e) : new(HospitalInfusionState.Running, s, end);
 		}
 
+		/// SQL-150: the pauses of the bag started at startUtc, in order - the time they held it, and the one still open (with
+		/// its reason). A resume with no pause open before it, and a second pause while one is open, change nothing.
+		public static (TimeSpan PausedFor, DateTime? OpenAt, string? OpenReason) Pauses(DateTime startUtc, IEnumerable<HospitalInfusionPause>? pauses)
+		{
+			var held = TimeSpan.Zero; DateTime? open = null; string? why = null;
+			foreach (var p in (pauses ?? Enumerable.Empty<HospitalInfusionPause>()).Where(p => p.At >= startUtc).OrderBy(p => p.At))
+			{
+				if (p.Pause) { if (open == null) { open = p.At; why = ReasonCode(p.Reason); } }
+				else if (open is DateTime o0) { held += p.At - o0; open = null; why = null; }
+			}
+			return (held, open, why);
+		}
+
+		/// SQL-150: a bag that has hung past the hospital's hours since its start, pauses included - an infection-control risk:
+		/// the station warns, and nothing is refused.
+		public static bool HangsTooLong(HospitalInfusionNow now, DateTime nowUtc, int hangHours) =>
+			now.State is HospitalInfusionState.Running or HospitalInfusionState.Paused && now.Since is DateTime s && nowUtc >= s.AddHours(hangHours);
+
+		public static string? HangHoursRefusal(int? hours) => hours is int h && (h < MinHangHours || h > MaxHangHours) ? HangHoursRange : null;
+
+		/// SQL-150: why this infusion cannot be paused (null = it can): it runs, and the reason is one of the list.
+		public static HospitalIvRateRefusal? PauseRefusal(HospitalInfusionNow now, string? reason)
+		{
+			if (now.State != HospitalInfusionState.Running) return new("", NotRunning, Array.Empty<object>());
+			if (reason == null || !HospitalInfusionPauseReason.All.Contains(reason)) return new(FPauseReason, PauseReasonRule, Array.Empty<object>());
+			return null;
+		}
+
+		/// SQL-150: an infusion is resumed only while it is paused.
+		public static string? ResumeRefusal(HospitalInfusionNow now) => now.State == HospitalInfusionState.Paused ? null : NotPaused;
+
 		/// Why this entry cannot be recorded on a continuous infusion (null = it can): it has no due time, and it is not
 		/// started again while it runs; a new bag starts once the last has run through.
-		public static string? RecordRefusal(HospitalMedOrder o, DateTime? dueUtc, string status, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null)
+		public static string? RecordRefusal(HospitalMedOrder o, DateTime? dueUtc, string status, DateTime? lastStartUtc, DateTime nowUtc, HospitalInfusionEnd? lastEnd = null,
+			IEnumerable<HospitalInfusionPause>? pauses = null)
 		{
 			if (!IsContinuous(o)) return null;
 			if (dueUtc != null) return NoDoseTimes;
-			if (status == HospitalMarStatus.Given && Now(o, lastStartUtc, nowUtc, lastEnd).State == HospitalInfusionState.Running) return AlreadyRunning;
-			return null;
+			if (status != HospitalMarStatus.Given) return null;
+			var state = Now(o, lastStartUtc, nowUtc, lastEnd, pauses).State;
+			// SQL-150: a paused bag is resumed, never started again as a new (charged) bag
+			return state == HospitalInfusionState.Running ? AlreadyRunning : state == HospitalInfusionState.Paused ? IsPaused : null;
 		}
 
 		/// SQL-149: whether the nurse can record this bag's end - it runs, or its worked-out end has passed with no end
 		/// recorded (the volume infused is still worth writing). Not after the doctor's Stop, and not twice.
 		public static bool CanEnd(HospitalInfusionNow now) =>
-			now.State == HospitalInfusionState.Running || (now.State == HospitalInfusionState.Ended && now.EndReason == null);
+			now.State is HospitalInfusionState.Running or HospitalInfusionState.Paused || (now.State == HospitalInfusionState.Ended && now.EndReason == null);
 
 		/// Why this end cannot be recorded (null = it can), naming the field it is about.
 		public static HospitalIvRateRefusal? EndRefusal(HospitalInfusionNow now, string? reason, DateTime endUtc, decimal? volumeMl, DateTime nowUtc)

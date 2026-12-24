@@ -40,6 +40,19 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-149: a continuous infusion's actual end (the bag finished, the line removed), recorded by the nurse with
 		/// its time and, if measured, the volume infused. Not an answer to a dose, so not in All.
 		public const string Ended = "Ended";
+		/// SQL-150: the nurse pauses a running infusion (the same bag stays up) and resumes it at the bedside. Neither is a
+		/// start, so neither is charged. Not answers to a dose, so not in All.
+		public const string Paused = "Paused";
+		public const string Resumed = "Resumed";
+	}
+
+	/// SQL-150: why a nurse paused a continuous infusion (kept as the code in the MAR entry's Reason).
+	public static class HospitalInfusionPauseReason
+	{
+		public const string Procedure = "Procedure";
+		public const string LineProblem = "LineProblem";
+		public const string DoctorAsked = "DoctorAsked";
+		public static readonly IReadOnlyList<string> All = new[] { Procedure, LineProblem, DoctorAsked };
 	}
 
 	/// SQL-149: why a nurse ended a continuous infusion (kept as the code in the MAR entry's Reason).

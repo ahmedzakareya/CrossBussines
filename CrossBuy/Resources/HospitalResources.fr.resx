@@ -12852,4 +12852,55 @@
   <data name="infdur:{0}" xml:space="preserve">
     <value>{0} min</value>
   </data>
+  <data name="Pause infusion" xml:space="preserve">
+    <value>Suspendre la perfusion</value>
+  </data>
+  <data name="Resume infusion" xml:space="preserve">
+    <value>Reprendre la perfusion</value>
+  </data>
+  <data name="Why the infusion is paused" xml:space="preserve">
+    <value>Pourquoi la perfusion est suspendue</value>
+  </data>
+  <data name="infpause:Procedure" xml:space="preserve">
+    <value>Le patient est absent ou en cours de procédure</value>
+  </data>
+  <data name="infpause:LineProblem" xml:space="preserve">
+    <value>Un problème de voie</value>
+  </data>
+  <data name="infpause:DoctorAsked" xml:space="preserve">
+    <value>À la demande du médecin</value>
+  </data>
+  <data name="Paused since {0}" xml:space="preserve">
+    <value>Suspendue depuis {0}</value>
+  </data>
+  <data name="The infusion is paused: resume it" xml:space="preserve">
+    <value>La perfusion est suspendue : reprenez-la</value>
+  </data>
+  <data name="The infusion is not paused" xml:space="preserve">
+    <value>La perfusion n'est pas suspendue</value>
+  </data>
+  <data name="Choose why the infusion is paused" xml:space="preserve">
+    <value>Choisissez pourquoi la perfusion est suspendue</value>
+  </data>
+  <data name="The bag has hung for more than {0} hours: end the infusion and start a new bag" xml:space="preserve">
+    <value>La poche est posée depuis plus de {0} heures : terminez la perfusion et posez une nouvelle poche</value>
+  </data>
+  <data name="A bag hangs at most (hours)" xml:space="preserve">
+    <value>Durée maximale de pose d'une poche (heures)</value>
+  </data>
+  <data name="Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed." xml:space="preserve">
+    <value>Au-delà de ces heures, le poste de soins signale que la poche d'une perfusion continue est à changer.</value>
+  </data>
+  <data name="A bag hangs 12 to 168 hours" xml:space="preserve">
+    <value>Une poche est posée de 12 à 168 heures</value>
+  </data>
+  <data name="The pump is paused by hand: this records the pause. The same bag is resumed, never charged again." xml:space="preserve">
+    <value>La pompe est arrêtée à la main : ceci enregistre la pause. La même poche est reprise, jamais facturée à nouveau.</value>
+  </data>
+  <data name="mar:Paused" xml:space="preserve">
+    <value>Perfusion suspendue</value>
+  </data>
+  <data name="mar:Resumed" xml:space="preserve">
+    <value>Perfusion reprise</value>
+  </data>
 </root>

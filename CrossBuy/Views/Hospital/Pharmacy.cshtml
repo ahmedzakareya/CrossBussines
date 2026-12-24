@@ -608,6 +608,13 @@
                 <input type="number" min="15" max="1440" class="form-control form-control-solid hp-num" data-k="lateReasonMinutes" value="@(settings.LateReasonMinutes ?? 60)" />
                 <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="lateReasonMinutes"></div>
             </div>
+            @* SQL-150: how long a continuous infusion's bag may hang, pauses included, before the nursing station warns *@
+            <div class="d-flex flex-column mb-8 fv-row">
+                <label class="fs-6 fw-semibold mb-2">@T["A bag hangs at most (hours)"]</label>
+                <input type="number" min="12" max="168" class="form-control form-control-solid hp-num" data-k="bagHangHours" value="@(settings.BagHangHours ?? HospitalInfusionRules.DefaultHangHours)" />
+                <div class="form-text">@T["Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed."]</div>
+                <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="bagHangHours"></div>
+            </div>
             <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-save-settings data-confirm="@T["Save the pharmacy settings?"]">@T["Save"]</button></div>
         </div>
     </div></div></div>
@@ -791,10 +798,13 @@
                     var m = document.getElementById('pharmacySettings'), w = m.querySelector('[data-k="warehouseId"]').value, qw = m.querySelector('[data-k="quarantineWarehouseId"]').value;
                     var hErr = m.querySelector('[data-err="verbalSignHours"]'); hErr.classList.add('d-none');
                     var lErr = m.querySelector('[data-err="lateReasonMinutes"]'); lErr.classList.add('d-none');
+                    var bErr = m.querySelector('[data-err="bagHangHours"]'); bErr.classList.add('d-none');
                     post(base + '/Settings', { warehouseId: w ? +w : null, nearExpiryDays: +m.querySelector('[data-k="nearExpiryDays"]').value || 60, quarantineWarehouseId: qw ? +qw : null,
                         verbalOrders: m.querySelector('[data-k="verbalOrders"]').checked, verbalSignHours: Number(m.querySelector('[data-k="verbalSignHours"]').value || 0),
-                        lateReasonOn: m.querySelector('[data-k="lateReasonOn"]').checked, lateReasonMinutes: Number(m.querySelector('[data-k="lateReasonMinutes"]').value || 0) }).then(function (r) {
+                        lateReasonOn: m.querySelector('[data-k="lateReasonOn"]').checked, lateReasonMinutes: Number(m.querySelector('[data-k="lateReasonMinutes"]').value || 0),
+                        bagHangHours: Number(m.querySelector('[data-k="bagHangHours"]').value || 0) }).then(function (r) {
                         t.disabled = false;
+                        if (!r.ok && r.key === @Json.Serialize(HospitalInfusionRules.HangHoursRange)) { bErr.textContent = r.error; bErr.classList.remove('d-none'); return; }
                         if (!r.ok && r.key === 'A late dose needs its reason after 15 to 1440 minutes') { lErr.textContent = r.error; lErr.classList.remove('d-none'); return; }
                         if (!r.ok && r.key === 'The doctor signs within 1 to 168 hours') { hErr.textContent = r.error; hErr.classList.remove('d-none'); return; }
                         if (!r.ok) { under(t, r.error || W.failed); return; }

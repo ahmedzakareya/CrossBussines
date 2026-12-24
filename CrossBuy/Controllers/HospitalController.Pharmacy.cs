@@ -19,7 +19,9 @@ namespace CrossBuy.Controllers
 			/// SQL-129: verbal medication orders, and the doctor's signing window.
 			public bool? VerbalOrders { get; set; } public int? VerbalSignHours { get; set; }
 			/// SQL-135: whether a late dose needs its reason, and after how many minutes.
-			public bool? LateReasonOn { get; set; } public int? LateReasonMinutes { get; set; } }
+			public bool? LateReasonOn { get; set; } public int? LateReasonMinutes { get; set; }
+			/// SQL-150: the hours a continuous infusion's bag may hang before the nursing station warns.
+			public int? BagHangHours { get; set; } }
 
 		[HttpGet("Pharmacy")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -85,7 +87,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes));
+			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours));
 		}
 	}
 }

@@ -54,6 +54,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-135: how many minutes past its time a scheduled dose may be given before the nurse must write why it is late.
 		/// NULL (the default) asks nothing, as before; else 15 to 1440.
 		public int? LateReasonMinutes { get; set; }
+		/// SQL-150: how many hours a continuous infusion's bag may hang, pauses included, before the nursing station warns
+		/// that it is to be changed. NULL = 24 (HospitalInfusionRules.DefaultHangHours); else 12 to 168.
+		public int? BagHangHours { get; set; }
 	}
 
 	public class HospitalDispense

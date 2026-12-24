@@ -241,6 +241,9 @@
                                                                 if (inf.State == HospitalInfusionState.NotStarted) {<span class="fs-8 fw-bold text-danger mt-1" data-infusion="@inf.State"><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["The infusion has not started"]</span>}
                                                                 else if (inf.State == HospitalInfusionState.Running) {<span class="fs-8 fw-semibold text-primary mt-1" data-infusion="@inf.State"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Running at {0} since {1}", rateTxt, Lt(inf.Since)] · @(inf.EndsAt == null ? T["no end set"] : T["ends {0}", Lt(inf.EndsAt)])</span>}
                                                                 else if (inf.State == HospitalInfusionState.Ended) {<span class="fs-8 fw-semibold text-gray-600 mt-1" data-infusion="@inf.State"><i class="ki-outline ki-check-circle fs-8 text-gray-600 me-1"></i>@T["Ended {0}", Lt(inf.EndsAt)]@if (inf.EndReason != null) {<text> · @T["infend:" + inf.EndReason]</text>}@if (inf.VolumeMl is decimal vol) {<text> · @T["{0} mL infused", "\u2066" + vol.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "\u2069"]</text>}</span>}
+                                                                else if (inf.State == HospitalInfusionState.Paused) {<span class="fs-8 fw-bold text-gray-700 mt-1" data-infusion="@inf.State"><i class="ki-outline ki-time fs-8 text-gray-700 me-1"></i>@T["Paused since {0}", Lt(inf.PausedAt)]@if (inf.PauseReason != null) {<text> · @T["infpause:" + inf.PauseReason]</text>}</span>}
+                                                                @* SQL-150: a bag hung past the hospital's hours, pauses included - an infection-control warning, nothing refused *@
+                                                                if (inf.LongHang) {<span class="fs-8 fw-bold text-danger mt-1" data-long-hang><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["The bag has hung for more than {0} hours: end the infusion and start a new bag", b!.BagHangHours]</span>}
                                                             }
                                                             @if (o.OrderMode != null)
                                                             {
@@ -294,9 +297,18 @@
                                                     </td>
                                                 }
                                                 <td class="text-end pe-4"><div class="d-flex flex-column align-items-end gap-2">
-                                                    @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running)
+                                                    @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running && inf.State != HospitalInfusionState.Paused)
                                                     {
                                                         <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-start="1" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
+                                                    }
+                                                    @* SQL-150: the same bag paused, and resumed at the bedside - never a new bag *@
+                                                    @if (inf != null && !stopped && canAdmit && inf.State == HospitalInfusionState.Running)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-pause-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Pause infusion"]</button>
+                                                    }
+                                                    @if (inf != null && !stopped && canAdmit && inf.State == HospitalInfusionState.Paused)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-resume-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Resume infusion"]</button>
                                                     }
                                                     @* SQL-149: the nurse records the bag's actual end (finished, or the line removed) *@
                                                     @if (inf != null && !stopped && canAdmit && HospitalInfusionRules.CanEnd(inf))
@@ -481,6 +493,45 @@
     </div>
     <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-e-err=""></div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-e-save><i class="ki-outline ki-check fs-4"></i>@T["Record the end"]</button></div>
+</div></div></div>
+
+@* SQL-150: pausing an infusion - why; resuming it - at the bedside *@
+<div class="modal fade" id="infPauseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-time fs-2 text-primary me-2"></i>@T["Pause infusion"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900" dir="auto" data-pz-what></div>
+        <label class="form-label required fw-bold">@T["Why the infusion is paused"]</label>
+        <div class="d-flex flex-column gap-3">
+            @foreach (var r in HospitalInfusionPauseReason.All)
+            {
+                <div><input type="radio" class="btn-check" name="pz-reason" id="pz-r-@r" value="@r" />
+                    <label class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 text-start py-3 px-4 fw-bold fs-7" for="pz-r-@r">@T["infpause:" + r]</label></div>
+            }
+        </div>
+        <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-pz-err="pauseReason"></div>
+        <div class="form-text mt-4">@T["The pump is paused by hand: this records the pause. The same bag is resumed, never charged again."]</div>
+    </div>
+    <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-pz-err=""></div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-pz-save><i class="ki-outline ki-check fs-4"></i>@T["Pause infusion"]</button></div>
+</div></div></div>
+
+<div class="modal fade" id="infResumeModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-drop fs-2 text-primary me-2"></i>@T["Resume infusion"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900" dir="auto" data-rs-what></div>
+        <div class="border border-dashed border-gray-300 rounded p-5">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="fw-bold fs-6 text-gray-900"><i class="ki-outline ki-scan-barcode fs-3 text-primary me-2"></i>@T["Bedside scan"]</div>
+                <button type="button" class="btn btn-sm btn-light-danger" data-rs-noscan><i class="ki-outline ki-information-5 fs-5"></i>@T["The scan cannot be made"]</button>
+            </div>
+            <label class="form-label fw-semibold">@T["Wristband"]</label>
+            <div class="input-group input-group-solid"><span class="input-group-text"><i class="ki-outline ki-user-square fs-3"></i></span><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="60" data-rs-wrist placeholder="@T["Scan the wristband"]" /></div>
+            <div class="mt-4 d-none" data-rs-override-wrap><label class="form-label required">@T["Why the scan cannot be made"]</label><input class="form-control form-control-solid" maxlength="200" data-rs-override placeholder="@T["e.g. the wristband is torn — a new one is being printed"]" /></div>
+            <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-rs-err="wrist"></div>
+        </div>
+    </div>
+    <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-rs-err=""></div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-rs-save><i class="ki-outline ki-check fs-4"></i>@T["Resume infusion"]</button></div>
 </div></div></div>
 
 @if (canConsult || canVerbal)
@@ -994,6 +1045,39 @@
                 cbConfirm(dose.start && status === 'Given' ? W.start.replace('{0}', dose.what) : W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(root + '/Record', body).then(function (res) { if (!res.ok) { btn.disabled = false; dErr.textContent = res.error || W.failed; dErr.classList.remove('d-none'); return; } done(btn, dEl)(res); }); });
             });
+            // SQL-150: pause (why) and resume (at the bedside), a refusal in red under its field
+            (function () {
+                var pz = document.getElementById('infPauseModal'), rs = document.getElementById('infResumeModal'), cur = null; if (!pz || !rs) return;
+                var WP = { pause: @Json.Serialize(T["Pause infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")), resume: @Json.Serialize(T["Resume infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")),
+                    reasonRule: @Json.Serialize(T[HospitalInfusionRules.PauseReasonRule].Value) };
+                var key = {}; key[@Json.Serialize(HospitalInfusionRules.PauseReasonRule)] = 'pauseReason'; key[@Json.Serialize(HospitalInfusionRules.WristOrReason)] = 'wrist'; key[@Json.Serialize(HospitalBedsideScanRules.WrongPatient)] = 'wrist';
+                function errs(m, a) { m.querySelectorAll('[' + a + ']').forEach(function (d) { d.textContent = ''; d.classList.add('d-none'); }); }
+                function red(m, a, field, msg) { var d = m.querySelector('[' + a + '="' + field + '"]') || m.querySelector('[' + a + '=""]'); d.textContent = msg; d.classList.remove('d-none'); }
+                document.addEventListener('click', function (e) {
+                    var t = e.target.closest('[data-pause-inf],[data-resume-inf]'); if (!t) return;
+                    var isPause = t.hasAttribute('data-pause-inf'), m = isPause ? pz : rs;
+                    cur = { orderId: Number(t.getAttribute(isPause ? 'data-pause-inf' : 'data-resume-inf')), what: t.getAttribute('data-what') };
+                    m.querySelector(isPause ? '[data-pz-what]' : '[data-rs-what]').textContent = cur.what;
+                    if (isPause) { pz.querySelectorAll('[name=pz-reason]').forEach(function (r) { r.checked = false; }); errs(pz, 'data-pz-err'); }
+                    else { rs.querySelector('[data-rs-wrist]').value = ''; rs.querySelector('[data-rs-override]').value = ''; rs.querySelector('[data-rs-override-wrap]').classList.add('d-none'); errs(rs, 'data-rs-err'); }
+                    bootstrap.Modal.getOrCreateInstance(m).show();
+                });
+                rs.querySelector('[data-rs-noscan]').addEventListener('click', function () { rs.querySelector('[data-rs-override-wrap]').classList.remove('d-none'); rs.querySelector('[data-rs-override]').focus(); });
+                pz.querySelector('[data-pz-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget; errs(pz, 'data-pz-err');
+                    var r = pz.querySelector('[name=pz-reason]:checked'); if (!r) { red(pz, 'data-pz-err', 'pauseReason', WP.reasonRule); return; }
+                    cbConfirm(WP.pause.replace('{0}', cur.what)).then(function (ok) { if (!ok) return; btn.disabled = true;
+                        post(root + '/PauseInfusion', { orderId: cur.orderId, reason: r.value }).then(function (res) { btn.disabled = false;
+                            if (!res.ok) { red(pz, 'data-pz-err', key[res.key] || '', res.error || W.failed); return; } done(null, pz)(res); }); });
+                });
+                rs.querySelector('[data-rs-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget; errs(rs, 'data-rs-err');
+                    var body = { orderId: cur.orderId, wristband: rs.querySelector('[data-rs-wrist]').value.trim() || null, scanOverride: rs.querySelector('[data-rs-override]').value.trim() || null };
+                    cbConfirm(WP.resume.replace('{0}', cur.what)).then(function (ok) { if (!ok) return; btn.disabled = true;
+                        post(root + '/ResumeInfusion', body).then(function (res) { btn.disabled = false;
+                            if (!res.ok) { red(rs, 'data-rs-err', key[res.key] || '', res.error || W.failed); return; } done(null, rs)(res); }); });
+                });
+            })();
             // SQL-149: the end of a continuous infusion, a refusal in red under the field it is about
             var eEl = document.getElementById('infEndModal'), endFor = null;
             var WE = { ask: @Json.Serialize(T["End infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")),

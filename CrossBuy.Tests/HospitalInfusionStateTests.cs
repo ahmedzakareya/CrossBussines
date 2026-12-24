@@ -117,5 +117,77 @@ namespace CrossBuy.Tests
 			Assert.Equal(HospitalInfusionRules.NotRunning, HospitalInfusionRules.EndRefusal(HospitalInfusionRules.Now(stopped, T0, T0.AddHours(1)), HospitalInfusionEndReason.Completed, T0.AddHours(1), null, T0.AddHours(1))!.Error);
 			Assert.DoesNotContain(HospitalMarStatus.Ended, HospitalMarStatus.All);                                 // not an answer to a dose
 		}
+
+		// ---- SQL-150: pause and resume the same bag, and the bag that hangs too long -------------------------------
+
+		static HospitalInfusionPause P(double h, string reason = HospitalInfusionPauseReason.Procedure) => new(T0.AddHours(h), true, reason);
+		static HospitalInfusionPause Rz(double h) => new(T0.AddHours(h), false, HospitalMarStatus.Resumed);
+
+		[Fact]
+		public void An_open_pause_holds_it_paused_with_no_end()
+		{
+			var now = HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(3), null, new[] { P(1, HospitalInfusionPauseReason.LineProblem) });
+			Assert.Equal((HospitalInfusionState.Paused, (DateTime?)T0.AddHours(1), HospitalInfusionPauseReason.LineProblem, (DateTime?)null),
+				(now.State, now.PausedAt, now.PauseReason, now.EndsAt));
+			// even past the worked-out end: a paused bag has not run through
+			Assert.Equal(HospitalInfusionState.Paused, HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(20), null, new[] { P(1) }).State);
+		}
+
+		[Fact]
+		public void Closed_pauses_push_the_end_by_their_sum_and_a_stray_resume_is_ignored()
+		{
+			// 8 h bag; paused 1 h (1-2) and 30 min (4-4.5), and a resume with no pause before it at 0.5
+			var ev = new[] { Rz(0.5), P(1), Rz(2), P(4), Rz(4.5) };
+			var run = HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(5), null, ev);
+			Assert.Equal((HospitalInfusionState.Running, (DateTime?)T0.AddMinutes(480 + 90)), (run.State, run.EndsAt));
+			Assert.Equal(HospitalInfusionState.Ended, HospitalInfusionRules.Now(Iv(), T0, T0.AddMinutes(570), null, ev).State);
+			// a second pause while one is open changes nothing; an earlier bag's pauses are not this bag's
+			Assert.Equal(TimeSpan.FromHours(1), HospitalInfusionRules.Pauses(T0, new[] { P(1), P(1.5), Rz(2) }).PausedFor);
+			Assert.Equal(TimeSpan.Zero, HospitalInfusionRules.Pauses(T0.AddHours(3), new[] { P(1), Rz(2) }).PausedFor);
+		}
+
+		[Fact]
+		public void It_is_paused_only_while_it_runs_and_resumed_only_while_paused()
+		{
+			var run = HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(1));
+			var paused = HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(2), null, new[] { P(1) });
+			Assert.Null(HospitalInfusionRules.PauseRefusal(run, HospitalInfusionPauseReason.DoctorAsked));
+			Assert.Equal(HospitalInfusionRules.FPauseReason, HospitalInfusionRules.PauseRefusal(run, null)!.Field);
+			Assert.Equal(HospitalInfusionRules.FPauseReason, HospitalInfusionRules.PauseRefusal(run, "Coffee")!.Field);
+			Assert.Equal(HospitalInfusionRules.NotRunning, HospitalInfusionRules.PauseRefusal(paused, HospitalInfusionPauseReason.Procedure)!.Error);
+			Assert.Equal(HospitalInfusionRules.NotRunning, HospitalInfusionRules.PauseRefusal(HospitalInfusionRules.Now(Iv(), null, T0), HospitalInfusionPauseReason.Procedure)!.Error);
+			Assert.Null(HospitalInfusionRules.ResumeRefusal(paused));
+			Assert.Equal(HospitalInfusionRules.NotPaused, HospitalInfusionRules.ResumeRefusal(run));
+		}
+
+		[Fact]
+		public void A_paused_bag_is_never_started_again_but_can_be_ended()
+		{
+			var ev = new[] { P(1) };
+			Assert.Equal(HospitalInfusionRules.IsPaused, HospitalInfusionRules.RecordRefusal(Iv(), null, HospitalMarStatus.Given, T0, T0.AddHours(2), null, ev));
+			Assert.Equal(HospitalInfusionRules.IsPaused, HospitalInfusionRules.RecordRefusal(Iv(), null, HospitalMarStatus.Given, T0, T0.AddHours(30), null, ev));
+			var paused = HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(2), null, ev);
+			Assert.True(HospitalInfusionRules.CanEnd(paused));
+			Assert.Null(HospitalInfusionRules.EndRefusal(paused, HospitalInfusionEndReason.LineRemoved, T0.AddHours(2), 120m, T0.AddHours(2)));
+			// ended while paused: the recorded end wins, and a new bag may start
+			Assert.Equal(HospitalInfusionState.Ended, HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(3), End(T0.AddHours(2)), ev).State);
+			Assert.Null(HospitalInfusionRules.RecordRefusal(Iv(), null, HospitalMarStatus.Given, T0, T0.AddHours(3), End(T0.AddHours(2)), ev));
+			Assert.DoesNotContain(HospitalMarStatus.Paused, HospitalMarStatus.All);
+			Assert.DoesNotContain(HospitalMarStatus.Resumed, HospitalMarStatus.All);
+		}
+
+		[Fact]
+		public void A_bag_hung_past_its_hours_warns_pauses_included()
+		{
+			var open = Iv(min: null, vtbi: null);                                                            // runs until stopped
+			Assert.False(HospitalInfusionRules.HangsTooLong(HospitalInfusionRules.Now(open, T0, T0.AddHours(23)), T0.AddHours(23), 24));
+			Assert.True(HospitalInfusionRules.HangsTooLong(HospitalInfusionRules.Now(open, T0, T0.AddHours(24)), T0.AddHours(24), 24));
+			Assert.True(HospitalInfusionRules.HangsTooLong(HospitalInfusionRules.Now(open, T0, T0.AddHours(25), null, new[] { P(1) }), T0.AddHours(25), 24));   // paused all the while
+			Assert.False(HospitalInfusionRules.HangsTooLong(HospitalInfusionRules.Now(Iv(), T0, T0.AddHours(25), End(T0.AddHours(8))), T0.AddHours(25), 24));   // ended
+			Assert.Null(HospitalInfusionRules.HangHoursRefusal(null));
+			Assert.Null(HospitalInfusionRules.HangHoursRefusal(24));
+			Assert.Equal(HospitalInfusionRules.HangHoursRange, HospitalInfusionRules.HangHoursRefusal(11));
+			Assert.Equal(HospitalInfusionRules.HangHoursRange, HospitalInfusionRules.HangHoursRefusal(169));
+		}
 	}
 }

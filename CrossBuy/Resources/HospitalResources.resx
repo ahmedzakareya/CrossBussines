@@ -12850,4 +12850,55 @@
   <data name="infdur:{0}" xml:space="preserve">
     <value>{0} min</value>
   </data>
+  <data name="Pause infusion" xml:space="preserve">
+    <value>Pause infusion</value>
+  </data>
+  <data name="Resume infusion" xml:space="preserve">
+    <value>Resume infusion</value>
+  </data>
+  <data name="Why the infusion is paused" xml:space="preserve">
+    <value>Why the infusion is paused</value>
+  </data>
+  <data name="infpause:Procedure" xml:space="preserve">
+    <value>The patient is away or in a procedure</value>
+  </data>
+  <data name="infpause:LineProblem" xml:space="preserve">
+    <value>A problem with the line</value>
+  </data>
+  <data name="infpause:DoctorAsked" xml:space="preserve">
+    <value>The doctor asked</value>
+  </data>
+  <data name="Paused since {0}" xml:space="preserve">
+    <value>Paused since {0}</value>
+  </data>
+  <data name="The infusion is paused: resume it" xml:space="preserve">
+    <value>The infusion is paused: resume it</value>
+  </data>
+  <data name="The infusion is not paused" xml:space="preserve">
+    <value>The infusion is not paused</value>
+  </data>
+  <data name="Choose why the infusion is paused" xml:space="preserve">
+    <value>Choose why the infusion is paused</value>
+  </data>
+  <data name="The bag has hung for more than {0} hours: end the infusion and start a new bag" xml:space="preserve">
+    <value>The bag has hung for more than {0} hours: end the infusion and start a new bag</value>
+  </data>
+  <data name="A bag hangs at most (hours)" xml:space="preserve">
+    <value>A bag hangs at most (hours)</value>
+  </data>
+  <data name="Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed." xml:space="preserve">
+    <value>Past these hours, the nursing station warns that the bag of a continuous infusion is to be changed.</value>
+  </data>
+  <data name="A bag hangs 12 to 168 hours" xml:space="preserve">
+    <value>A bag hangs 12 to 168 hours</value>
+  </data>
+  <data name="The pump is paused by hand: this records the pause. The same bag is resumed, never charged again." xml:space="preserve">
+    <value>The pump is paused by hand: this records the pause. The same bag is resumed, never charged again.</value>
+  </data>
+  <data name="mar:Paused" xml:space="preserve">
+    <value>Infusion paused</value>
+  </data>
+  <data name="mar:Resumed" xml:space="preserve">
+    <value>Infusion resumed</value>
+  </data>
 </root>

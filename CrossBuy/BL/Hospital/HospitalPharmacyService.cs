@@ -149,12 +149,13 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				.Select(w => new { w.ID, w.Code, w.Name, w.NameEn }).ToListAsync(ct)).Select(w => (w.ID, w.Code, w.Name, w.NameEn)).ToList();
 
 		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, int? warehouseId, int nearExpiryDays, CancellationToken ct = default, int? quarantineWarehouseId = null,
-			bool? verbalOrders = null, int? verbalSignHours = null, bool? lateReasonOn = null, int? lateReasonMinutes = null)
+			bool? verbalOrders = null, int? verbalSignHours = null, bool? lateReasonOn = null, int? lateReasonMinutes = null, int? bagHangHours = null)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			if (nearExpiryDays is < 1 or > 365) return HospitalResult.Fail("Near expiry is 1 to 365 days");
 			if (verbalSignHours is int vh && HospitalVerbalOrderRules.HoursRefusal(vh) is string hw) return HospitalResult.Fail(hw);   // SQL-129
 			if (lateReasonOn == true && (lateReasonMinutes == null || HospitalNursingRules.LateMinutesRefusal(lateReasonMinutes) != null)) return HospitalResult.Fail(HospitalNursingRules.LateMinutesRange);   // SQL-135
+			if (HospitalInfusionRules.HangHoursRefusal(bagHangHours) is string bw) return HospitalResult.Fail(bw);   // SQL-150
 			if (warehouseId is int w && !await _db.Warehouses.AnyAsync(x => x.ID == w && x.CompanyID == ctx.CompanyId && x.IsActive, ct)) return HospitalResult.Fail("not_found");
 			// H134: the quarantine store holds what must not be dispensed, so it is never the store that dispenses
 			if (quarantineWarehouseId is int q && q == warehouseId) return HospitalResult.Fail("The quarantine store must be another store than the pharmacy's");
@@ -165,6 +166,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			if (verbalOrders is bool vo) s.VerbalOrders = vo;   // SQL-129: left as they are when the form does not send them
 			if (verbalSignHours is int vsh) s.VerbalSignHours = vsh;
 			if (lateReasonOn is bool lo) s.LateReasonMinutes = lo ? lateReasonMinutes : null;   // SQL-135: off = NULL, as before
+			if (bagHangHours is int bh) s.BagHangHours = bh;   // SQL-150: left as it is when the form does not send it
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(s.ID);
 		}
 
