@@ -89,6 +89,10 @@ namespace CrossBuy.BL.Reporting
             if (context.Parameters.Count > 0)
                 parts.Add(string.Join("  ·  ", context.Parameters.Select(p => $"{p.Label}: {p.Value}")));
 
+            // sg30: the source's own notice (a refused paper's reason) on the title line, as truncation is
+            if (ReportNotice.Clean(context.Notice) is { } notice)
+                parts.Add(notice);
+
             if (context.View.Truncated)
                 parts.Add(context.IsArabic
                     ? "(The result was truncated — some rows are not shown)"

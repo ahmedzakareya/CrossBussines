@@ -36,6 +36,11 @@ namespace CrossBuy.BL.Reporting
             var separator = ListSeparator(culture);
             var sb = new StringBuilder(8 * 1024);
 
+            // sg30: the source's own notice (a refused paper's reason) as one first line, so the file is not a
+            // silent empty table. Only a refused or empty source sets one; without it the file is as before.
+            if (ReportNotice.Clean(context.Notice) is { } notice)
+                sb.AppendLine(Field(notice, separator));
+
             // Header row: the culture's column titles, so an Arabic user gets Arabic headers.
             sb.AppendLine(string.Join(separator,
                 view.Columns.Select(c => Field(context.ColumnTitle(c), separator))));

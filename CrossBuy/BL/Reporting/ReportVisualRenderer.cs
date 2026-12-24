@@ -77,6 +77,9 @@ namespace CrossBuy.BL.Reporting
         // and the data cannot disagree.
         public bool Truncated { get; init; }
 
+        // sg30: the data source's own notice for this run (a refused paper's reason); null = none.
+        public string? Notice { get; init; }
+
         // The tones and the identity, so the notice looks like the product rather than like this file.
         public ReportBranding Branding { get; init; } = ReportBranding.Default;
 
@@ -137,7 +140,7 @@ namespace CrossBuy.BL.Reporting
             bool ownNumbers = layout.Bands.Any(b => b.Elements.Any(e => e.Kind == ReportElementKind.SystemField
                 && e.SystemField is ReportSystemField.PageNumber or ReportSystemField.TotalPages or ReportSystemField.PageXOfY));
             bool autoNumbers = page.ShowPageNumbers && !ownNumbers;
-            bool marginNotice = !ctx.ScreenPreview && (ctx.Truncated || ctx.IsPreview);
+            bool marginNotice = !ctx.ScreenPreview && (ctx.Truncated || ctx.IsPreview || ctx.Notice != null);
             if (autoNumbers || marginNotice)
                 contentH = Math.Max(10, contentH - Math.Max(0, FootStripMm - page.MarginBottomMm));
             // THE AUTHOR'S CHOICE, and the language when they have not made one. `page.Rtl` used to
@@ -350,6 +353,7 @@ namespace CrossBuy.BL.Reporting
             // notice shifts its fixed height onto another page, leaving an empty overflow page.
             if (ctx.ScreenPreview)
             {
+                if (ctx.Notice is { } notice) ReportNotice.RenderSource(sb, notice, ctx.Arabic);
                 if (ctx.IsPreview) ReportNotice.Render(sb, ReportNotice.Kind.Preview, ctx.Arabic);
                 if (ctx.Truncated) ReportNotice.Render(sb, ReportNotice.Kind.Truncated, ctx.Arabic);
             }
@@ -365,9 +369,7 @@ namespace CrossBuy.BL.Reporting
                     sb.Append("<div class=\"cbv-foot\"><span class=\"cbv-foot-title\">").Append(Enc(ctx.ReportTitle))
                       .Append("</span><span class=\"cbv-foot-note\">");
                     if (first && marginNotice)
-                        sb.Append(Enc(ctx.Truncated
-                            ? (ctx.Arabic ? "النتيجة مقطوعة — بعض الصفوف غير معروضة" : "Truncated result — some rows are not shown")
-                            : (ctx.Arabic ? "معاينة — ليست النسخة النهائية" : "Preview — not the final document")));
+                        sb.Append(Enc(MarginNotice(ctx)));
                     sb.Append("</span><span class=\"cbv-foot-no\">").Append(Enc(PageXOfY(ctx, p + 1, totalPages)))
                       .Append("</span></div>");
                 }
@@ -375,9 +377,7 @@ namespace CrossBuy.BL.Reporting
                 {
                     // Keep the limitation on the printed document, in the paper's bottom margin,
                     // without changing the author's bands or the browser's pagination.
-                    sb.Append("<div class=\"cbv-print-notice\">").Append(Enc(ctx.Truncated
-                        ? (ctx.Arabic ? "النتيجة مقطوعة — بعض الصفوف غير معروضة" : "Truncated result — some rows are not shown")
-                        : (ctx.Arabic ? "معاينة — ليست النسخة النهائية" : "Preview — not the final document")))
+                    sb.Append("<div class=\"cbv-print-notice\">").Append(Enc(MarginNotice(ctx)))
                       .Append("</div>");
                 }
                 sb.Append("<div class=\"cbv-content\">");
@@ -1894,6 +1894,12 @@ namespace CrossBuy.BL.Reporting
 
         // The bottom-margin strip the automatic page number needs; a narrower margin is topped up from the body.
         private const double FootStripMm = 9;
+
+        // The first page's margin sentence. sg30: the source's own notice comes first - it says why the paper is
+        // empty, which matters more than "preview" or "truncated"; without one the sentence is exactly as before.
+        private static string MarginNotice(ReportVisualRenderContext ctx) => ctx.Notice ?? (ctx.Truncated
+            ? (ctx.Arabic ? "النتيجة مقطوعة — بعض الصفوف غير معروضة" : "Truncated result — some rows are not shown")
+            : (ctx.Arabic ? "معاينة — ليست النسخة النهائية" : "Preview — not the final document"));
 
         private static string PageXOfY(ReportVisualRenderContext ctx, int page, int total) =>
             ctx.Arabic ? $"صفحة {page} من {total}" : $"Page {page} of {total}";

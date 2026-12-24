@@ -76,6 +76,7 @@ namespace CrossBuy.BL.Reporting
                 GeneratedAt = context.GeneratedAt,
                 GeneratedBy = context.GeneratedBy,
                 IsPreview = context.IsPreview,
+                Notice = context.Notice,   // sg30: or a refused paper's PDF would be a silent blank page
 
                 // Forwarded, or the PDF would silently fall back to the column table for a designed report — the
                 // exact "preview and PDF disagree" defect the one-layout rule exists to prevent.

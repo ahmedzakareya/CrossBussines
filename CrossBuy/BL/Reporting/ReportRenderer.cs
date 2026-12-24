@@ -113,6 +113,10 @@ namespace CrossBuy.BL.Reporting
         // finished document.
         public bool IsPreview { get; init; }
 
+        // sg30: what the data source said about this run (ReportDataSet.Notice - a refused paper's reason). Null,
+        // the normal case, leaves every output exactly as it was; set, each format carries it (ReportNotice).
+        public string? Notice { get; init; }
+
         // ---- REPORT STUDIO V2 ----------------------------------------------------------------------
         //
         // The positioned document design, when the resolved template has one. NULL is the normal case and means

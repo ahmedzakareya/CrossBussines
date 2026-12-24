@@ -57,6 +57,28 @@ namespace CrossBuy.BL.Reporting
                 : "The row count is limited; this is not the final document",
         };
 
+        // THE SOURCE'S OWN NOTICE (sg30): what a data source said about this run - a refused paper's «لا يمكنك
+        // فتح هذا الملف» - carried onto the exported document as well as the Viewer's warning strip, so an
+        // export is never a silent empty file. Blank is no notice. It wears the preview's soft-blue box: the
+        // stylesheet is unchanged, so a document without a notice is byte-for-byte what it was.
+        public static string? Clean(string? notice) => string.IsNullOrWhiteSpace(notice) ? null : notice.Trim();
+
+        public static void RenderSource(StringBuilder sb, string text, bool arabic)
+        {
+            sb.Append("<div class=\"cbrep-notice cbrep-notice-preview cbrep-notice-source\">")
+              .Append("<span class=\"cbrep-notice-tile\">")
+              .Append("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" ")
+              .Append("stroke=\"currentColor\" aria-hidden=\"true\">")
+              .Append("<circle cx=\"12\" cy=\"12\" r=\"9.5\" stroke-width=\"1.8\"/>")
+              .Append("<circle cx=\"12\" cy=\"7.6\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"/>")
+              .Append("<path d=\"M12 11v6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>")
+              .Append("</svg></span>")
+              .Append("<div class=\"cbrep-notice-body\">")
+              .Append("<h4>").Append(Enc(arabic ? "ملاحظة" : "Note")).Append("</h4>")
+              .Append("<div>").Append(Enc(text)).Append("</div>")
+              .Append("</div></div>");
+        }
+
         public static void Render(StringBuilder sb, Kind kind, bool arabic)
         {
             var glyph = kind == Kind.Truncated

@@ -92,6 +92,7 @@ namespace CrossBuy.BL.Reporting
                     // notices while the identical run as a plain table printed both.
                     IsPreview = context.IsPreview,
                     Truncated = context.View.Truncated,
+                    Notice = ReportNotice.Clean(context.Notice),
                     Branding = context.Branding,
                 });
             }
@@ -118,6 +119,9 @@ namespace CrossBuy.BL.Reporting
             }
 
             AppendHeader(sb, context);
+            // sg30: the source's own notice, outside the ShowHeader guard - a hidden header must not hide why
+            // the paper is empty
+            if (ReportNotice.Clean(context.Notice) is { } notice) ReportNotice.RenderSource(sb, notice, context.IsArabic);
             AppendTable(sb, context);
             AppendFooter(sb, context);
 

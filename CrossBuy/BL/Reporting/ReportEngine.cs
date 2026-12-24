@@ -749,6 +749,7 @@ namespace CrossBuy.BL.Reporting
                 GeneratedAt = startedAt,
                 GeneratedBy = context.EmployeeId?.ToString(),
                 IsPreview = request.Kind == ReportRunKind.Preview,
+                Notice = ReportNotice.Clean(data.Notice),   // sg30: the export says what the Viewer's strip says
 
                 // V2. Null for every column-list report, which is all of them until somebody designs one.
                 Visual = visual,
