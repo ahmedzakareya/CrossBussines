@@ -932,6 +932,75 @@ namespace CrossBuy.Tests
 			Assert.Contains("NotInTheGlobalBox(string code) => code == EntityRegistry.HospitalPatient;", Src("CrossBuy/BL/Platform/GlobalSearchService.cs"));
 		}
 
+		// Step 4b: per METHOD, not per file. A service can mask one list and leave another; what an assistant page calls is
+		// what reaches the model, so each called method (with the helpers of its own class it calls) is held to the rule.
+		private static readonly Dictionary<string, string> AiCallNotARegister = new()
+		{
+			["HospitalPatientService.SaveAsync"] = "a save: registers a patient the reader is typing in",
+			["HospitalLabAlertService.NotifyAbnormalAsync"] = "one result's alert to its own doctor; lists no one",
+		};
+
+		private static readonly Regex MaskSource = new(@"HospitalNameMask\.ForAsync\(|HospitalRestrictedLists\.HiddenAsync\(|NameMaskAsync\(");
+		private static readonly Regex MemberHeader = new(@"^(?:\t\t|        )(?:public|internal|private|protected)\b[^=;{]*?\b(\w+)\s*(?:<[^>()]*>)?\(", RegexOptions.Multiline);
+
+		/// A class's methods by name (overloads joined): from one member header to the next.
+		internal static Dictionary<string, string> Methods(string src)
+		{
+			var map = new Dictionary<string, string>(StringComparer.Ordinal);
+			var hs = MemberHeader.Matches(src);
+			for (int i = 0; i < hs.Count; i++)
+			{
+				int end = i + 1 < hs.Count ? hs[i + 1].Index : src.Length;
+				var n = hs[i].Groups[1].Value;
+				map[n] = (map.TryGetValue(n, out var had) ? had : "") + src[hs[i].Index..end];
+			}
+			return map;
+		}
+
+		/// The method and every method of the same class it reaches.
+		internal static string Reach(Dictionary<string, string> methods, string start)
+		{
+			var seen = new HashSet<string>(StringComparer.Ordinal) { start }; var todo = new Stack<string>(); todo.Push(start);
+			var text = new System.Text.StringBuilder();
+			while (todo.Count > 0)
+			{
+				var body = methods[todo.Pop()]; text.Append(body);
+				foreach (Match c in Regex.Matches(body, @"\b(\w+)\s*\("))
+					if (methods.ContainsKey(c.Groups[1].Value) && seen.Add(c.Groups[1].Value)) todo.Push(c.Groups[1].Value);
+			}
+			return text.ToString();
+		}
+
+		[Fact]
+		public void Every_service_method_an_assistant_page_calls_masks_or_says_why()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			var services = Directory.GetFiles(Path.Combine(d!.FullName, "CrossBuy", "BL", "Hospital"), "*.cs")
+				.ToDictionary(f => Path.GetFileNameWithoutExtension(f), f => Methods(File.ReadAllText(f)), StringComparer.Ordinal);
+			int edges = 0; var unmasked = new SortedSet<string>(StringComparer.Ordinal); var masked = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var page in Directory.GetFiles(Path.Combine(d.FullName, "CrossBuy", "BL", "Platform", "Ai", "Pages"), "*.cs"))
+			{
+				var s = File.ReadAllText(page);
+				var types = Regex.Matches(s, @"\b(Hospital\w*Service)\b").Select(m => m.Groups[1].Value).Where(services.ContainsKey).ToHashSet();
+				var calls = Regex.Matches(s, @"\.(\w+Async)\(").Select(m => m.Groups[1].Value).ToHashSet();
+				foreach (var t in types)
+					foreach (var m in calls.Where(services[t].ContainsKey))
+					{
+						edges++;
+						var text = Reach(services[t], m);
+						if (!PatientRead.IsMatch(text) || !Regex.IsMatch(text, @"\.Name\b|\.NameEn\b|\.FullName\b")) continue;
+						if (MaskSource.IsMatch(text)) masked.Add(Path.GetFileNameWithoutExtension(page) + " -> " + t + "." + m);
+						else if (!AiCallNotARegister.ContainsKey(t + "." + m)) unmasked.Add(Path.GetFileNameWithoutExtension(page) + " -> " + t + "." + m);
+					}
+			}
+			Assert.True(edges >= 70, $"only {edges} page-to-method calls found: the scan is broken");
+			// a known path, masked one call away (BoardAsync -> DayAsync -> MaskedAsync), is seen as masked
+			Assert.Contains("FrontDeskPage -> HospitalOutpatientService.BoardAsync", masked);
+			foreach (var n in AiCallNotARegister) Assert.False(string.IsNullOrWhiteSpace(n.Value), n.Key);
+			Assert.True(unmasked.Count == 0, "an assistant page calls a method that names patients unmasked: " + string.Join("; ", unmasked));
+		}
+
 		[Fact]
 		public void The_read_pattern_catches_every_way_of_reaching_a_patient()
 		{
