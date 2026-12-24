@@ -21,6 +21,9 @@
     var shortfall = a == null ? null : HospitalAnaesthesiaRules.FastingShortfall(a.LastSolidsAt, a.LastMilkAt, a.LastClearAt, now);
     var done = Model?.Entries.Where(e => e.Kind == HospitalAnaesthesiaEntryKind.Event).Select(e => e.Code).ToHashSet() ?? new HashSet<string?>();
     string Dt(DateTime? d) => d?.ToString("yyyy-MM-dd HH:mm", inv) ?? "";
+    // a row of the record on a later day than its first row carries its date too (a score in recovery the next morning)
+    DateTime? day0 = Model?.Entries.Count > 0 ? Model.Entries.Min(e => e.At).Date : null;
+    string Tm(DateTime d) => day0 == null || d.Date == day0 ? d.ToString("HH:mm", inv) : d.ToString("MM-dd HH:mm", inv);
     string Who(int? id) => id is int i && Model!.People.TryGetValue(i, out var s) ? s : "—";
     string KindTone(string k) => k switch { HospitalAnaesthesiaEntryKind.Event => "primary", HospitalAnaesthesiaEntryKind.Drug => "info", HospitalAnaesthesiaEntryKind.Aldrete => "primary", _ => "secondary" };
 }
@@ -167,7 +170,7 @@
                                 @foreach (var ev in HospitalAnaesthesiaEvent.All)
                                 {
                                     var at = Model.Entries.FirstOrDefault(e => e.Kind == HospitalAnaesthesiaEntryKind.Event && e.Code == ev)?.At;
-                                    <span class="badge @(at != null ? "badge-light-primary" : "badge-light text-muted") fs-7 fw-semibold">@T["aev:" + ev]@if (at != null) {<bdi class="hp-num ms-1" dir="ltr">@at.Value.ToString("HH:mm", inv)</bdi>}</span>
+                                    <span class="badge @(at != null ? "badge-light-primary" : "badge-light text-muted") fs-7 fw-semibold">@T["aev:" + ev]@if (at != null) {<bdi class="hp-num ms-1" dir="ltr">@Tm(at.Value)</bdi>}</span>
                                 }
                             </div>
                             @if (Model.Entries.Count == 0) {<div class="text-center py-8 text-muted fs-7">@T["Nothing recorded yet."]</div>}
@@ -179,7 +182,7 @@
                                         @foreach (var e in Model.Entries)
                                         {
                                             <tr>
-                                                <td class="ps-3 hp-num" dir="ltr">@e.At.ToString("HH:mm", inv)</td>
+                                                <td class="ps-3 hp-num text-nowrap" dir="ltr">@Tm(e.At)</td>
                                                 <td><span class="badge badge-light-@KindTone(e.Kind) fw-semibold">@T["ae:" + e.Kind]</span></td>
                                                 <td class="text-gray-800">
                                                     @switch (e.Kind)
