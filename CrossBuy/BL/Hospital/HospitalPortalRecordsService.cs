@@ -301,6 +301,7 @@ namespace CrossBuy.BL.Hospital
 							   select new { l, EncounterId = e.ID, At = e.SignedAt ?? e.StartedAt }).ToDictionaryAsync(x => x.l.ID, ct);
 			var patIds = rows.Select(r => r.PatientId).Distinct().ToList();
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patIds.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the refill queue: a restricted file keeps its number
 			var docs = await DoctorsOfEncountersAsync(ctx, lines.Values.Select(x => (int?)x.EncounterId), ct);
 			var items = await ItemNamesAsync(ctx, lines.Values.Select(x => x.l.ItemId), ct);
 			return rows.Where(r => lines.ContainsKey(r.PrescriptionLineId) && pats.ContainsKey(r.PatientId))
@@ -308,7 +309,7 @@ namespace CrossBuy.BL.Hospital
 				.Select(r =>
 				{
 					var x = lines[r.PrescriptionLineId]; var p = pats[r.PatientId];
-					return new HospitalPortalRefillRow(r, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, DrugName(x.l, items), Words(x.l.Instructions, x.l.InstructionsEn), x.l.Quantity, x.At, docs.GetValueOrDefault(x.EncounterId));
+					return new HospitalPortalRefillRow(r, p.ID, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn!), p.Mrn, mask.Detail(p.ID, p.PhotoPath), DrugName(x.l, items), Words(x.l.Instructions, x.l.InstructionsEn), x.l.Quantity, x.At, docs.GetValueOrDefault(x.EncounterId));
 				}).ToList();
 		}
 

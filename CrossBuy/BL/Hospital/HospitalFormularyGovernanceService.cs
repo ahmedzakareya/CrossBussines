@@ -129,12 +129,15 @@ namespace CrossBuy.BL.Hospital
 					   join i in _db.Items.AsNoTracking() on r.ItemId equals i.ID
 					   join d in _db.HospitalDispenses.AsNoTracking() on r.DispenseId equals d.ID
 					   where p.CompanyId == ctx.CompanyId && i.CompanyID == ctx.CompanyId
-					   select new { r, p.Name, p.NameEn, p.Mrn, i.ItemCode, ItemName = i.Name, ItemNameEn = i.NameEn, d.RxNo };
+					   select new { r, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, i.ItemCode, ItemName = i.Name, ItemNameEn = i.NameEn, d.RxNo };
+			// the non-formulary requests: a restricted file keeps its number, found by its exact MRN or the request's own codes
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			if (HospitalFormularyRequestStatus.All.Contains(status ?? "")) rows = rows.Where(x => x.r.Status == status);
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				rows = rows.Where(x => x.r.RequestNo.Contains(s) || x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s) || x.ItemCode.Contains(s) || x.ItemName.Contains(s) || x.RxNo.Contains(s));
+				rows = rows.Where(x => x.r.RequestNo.Contains(s) || (hidden.Contains(x.PatientId) ? x.Mrn == s : x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s)) || x.ItemCode.Contains(s) || x.ItemName.Contains(s) || x.RxNo.Contains(s));
 			}
 			int total = await rows.CountAsync(ct);
 			// the ones waiting first, then the newest
@@ -143,7 +146,7 @@ namespace CrossBuy.BL.Hospital
 			var alts = await _db.Items.AsNoTracking().Where(i => i.CompanyID == ctx.CompanyId && altIds.Contains(i.ID)).ToDictionaryAsync(i => i.ID, i => DisplayName.Of(i.Name, i.NameEn), ct);
 			var empIds = page1.SelectMany(x => new[] { x.r.RequestedByEmployeeId, x.r.DecidedByEmployeeId }).Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
 			var emps = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && empIds.Contains(e.ID)).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName, e.FullNameEn), ct);
-			return (page1.Select(x => new HospitalFormularyRequestRow(x.r, x.Name, x.NameEn, x.Mrn, x.ItemCode, x.ItemName, x.ItemNameEn, x.RxNo,
+			return (page1.Select(x => new HospitalFormularyRequestRow(x.r, mask.Name(x.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.PatientId, x.NameEn), x.Mrn, x.ItemCode, x.ItemName, x.ItemNameEn, x.RxNo,
 				x.r.AlternativeItemId is int a ? alts.GetValueOrDefault(a) : null,
 				x.r.RequestedByEmployeeId is int rq ? emps.GetValueOrDefault(rq) : null, x.r.DecidedByEmployeeId is int dc ? emps.GetValueOrDefault(dc) : null)).ToList(), total);
 		}

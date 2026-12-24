@@ -719,15 +719,18 @@ namespace CrossBuy.BL.Hospital
 				var rows = from o in _db.Set<HospitalAlertOverride>().AsNoTracking()
 						   join p in _db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
 						   where o.CompanyId == ctx.CompanyId
-						   select new { o, p.Name, p.NameEn, p.Mrn };
+						   select new { o, PatientId = p.ID, p.Name, p.NameEn, p.Mrn };
+				// the override log: a restricted file keeps its number, found by its exact MRN or the override's own words
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				foreach (var t in (q ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
-				{ var term = t.Trim(); rows = rows.Where(x => x.Name.Contains(term) || x.NameEn.Contains(term) || x.Mrn.Contains(term) || x.o.Detail.Contains(term) || x.o.Reason.Contains(term)); }
+				{ var term = t.Trim(); rows = rows.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == term : x.Name.Contains(term) || x.NameEn.Contains(term) || x.Mrn.Contains(term)) || x.o.Detail.Contains(term) || x.o.Reason.Contains(term)); }
 				int total = await rows.CountAsync(ct);
 				var list = await rows.OrderByDescending(x => x.o.At).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 				var ids = list.Where(x => x.o.ByEmployeeId != null).Select(x => x.o.ByEmployeeId!.Value).Distinct().ToList();
 				var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 					.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
-				return (list.Select(x => new HospitalOverrideRow(x.o, x.Name, x.NameEn, x.Mrn, x.o.ByEmployeeId is int b ? people.GetValueOrDefault(b) : null)).ToList(), total);
+				return (list.Select(x => new HospitalOverrideRow(x.o, mask.Name(x.PatientId, x.Name), mask.NameEn(x.PatientId, x.NameEn), x.Mrn, x.o.ByEmployeeId is int b ? people.GetValueOrDefault(b) : null)).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (new(), 0); }
 		}

@@ -816,29 +816,19 @@ namespace CrossBuy.Tests
 		// the services still to mask, batch by batch. This list may only SHRINK.
 		private static readonly string[] PendingRegisters =
 		{
-			"HospitalAccessAuditService",
-			"HospitalDentalCasesService.Ceph",
-			"HospitalDrugSafetyService",
-			"HospitalFhirExchangeService",
-			"HospitalFormularyGovernanceService",
-			"HospitalInpatientOrderService",
-			"HospitalMedRoutingService",
-			"HospitalMohGatewayService",
-			"HospitalNerveService",
-			"HospitalOutboundService",
-			"HospitalPatientContactService",
-			"HospitalPortalAccountsAdminService",
-			"HospitalPortalMessageService",
-			"HospitalPortalRecordsService",
-			"HospitalPrivacyService",
-			"HospitalRadQualityService",
-			"HospitalStaffRolesService",
-			"HospitalSupportDeskService",
+			// empty: every service that reads a patient's name now masks it or says why below. A new one fails the test below.
 		};
 
 		// services that read a patient's name and are not a register of other people's files
 		private static readonly Dictionary<string, string> NotARegister = new()
 		{
+			["HospitalAccessAuditService"] = "the access audit, for those who manage the hospital (privileged: nothing hidden)",
+			["HospitalDentalCasesService.Ceph"] = "one ortho case's cephalometric page, behind the case's tag",
+			["HospitalInpatientOrderService"] = "reads one admission's allergies for its order checks; names no one",
+			["HospitalMohGatewayService"] = "the report sent to the ministry carries the patient, as the law requires",
+			["HospitalPatientContactService"] = "one patient's contact page, behind the file's tag",
+			["HospitalPrivacyService"] = "the privacy officer's alerts, for those who manage the hospital (privileged: nothing hidden)",
+			["HospitalStaffRolesService"] = "counts who registered patients; names no patient",
 			["HospitalFhirApi"] = "FHIR closes a restricted file itself (PatientAsync): a partner never sees it",
 			["HospitalChartSummary"] = "the file's own summary, behind the file's gate",
 			["HospitalQueueService"] = "names the doctors; the kiosk names the patient to the patient",

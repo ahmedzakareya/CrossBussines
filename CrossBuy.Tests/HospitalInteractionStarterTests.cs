@@ -50,7 +50,7 @@ namespace CrossBuy.Tests
 			string Src(string p) => File.ReadAllText(Path.Combine(root, p));
 			Assert.Contains("hit.ApprovedAt == null));", Src("CrossBuy/BL/Hospital/HospitalDrugSafetyService.cs"));
 			Assert.Contains("a.Unapproved ? \" (\" + _t[\"Awaiting pharmacist approval\"].Value", Src("CrossBuy/Controllers/HospitalController.DrugSafety.cs"));
-			Assert.Contains("HospitalPerm(HospitalActions.Pharmacy)]\n\t\tpublic async Task<IActionResult> ApproveInteraction", Src("CrossBuy/Controllers/HospitalController.DrugSafety.cs").Replace("\r\n", "\n"));
+			Assert.Contains("HospitalPerm(HospitalActions.Pharmacy)]\n\t\t[NotAPatientRecord(\"a drug interaction of the catalogue\")]\n\t\tpublic async Task<IActionResult> ApproveInteraction", Src("CrossBuy/Controllers/HospitalController.DrugSafety.cs").Replace("\r\n", "\n"));
 			var sql = Src("CrossBuy/deploy/sql/hospital_cash_ban_and_interaction_approval.sql");
 			Assert.Contains("ADD ApprovedAt datetime2 NULL", sql);
 			Assert.Contains("ADD ApprovedByEmployeeId int NULL", sql);

@@ -77,14 +77,22 @@ namespace CrossBuy.BL.Hospital
 				var links = await _db.Set<HospitalPortalFamilyLink>().AsNoTracking().Where(l => ids.Contains(l.AccountId)).ToListAsync(ct);
 				var pids = accs.Where(a => a.PatientId != null).Select(a => a.PatientId!.Value).Concat(links.Select(l => l.PatientId)).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID) && p.CompanyId == ctx.CompanyId).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToDictionaryAsync(p => p.ID, ct);
+				// the portal accounts: an account of a restricted file keeps its number; its holder's name, phone, e-mail and
+				// national id open with the file (the accounts are untracked, so masking them changes nothing stored)
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				foreach (var a in accs.Where(a => mask.Hides(a.PatientId)))
+				{
+					a.Name = mask.Name(a.PatientId, a.Name); a.NameEn = a.NameEn == null ? null : mask.NameEn(a.PatientId, a.NameEn);
+					a.Phone = null; a.Email = null; a.NationalId = null; a.BirthDate = null;
+				}
 				var rows = accs.Select(a =>
 				{
 					var u = a.UserId != null ? users.GetValueOrDefault(a.UserId) : null; var inv = invites.GetValueOrDefault(a.ID);
 					var p = a.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
-					var fam = links.Where(l => l.AccountId == a.ID && pats.ContainsKey(l.PatientId)).Select(l => { var f = pats[l.PatientId]; return new HospitalPortalFamilyFace(f.ID, f.Name, f.NameEn, f.PhotoPath, l.Relation, l.Scope, l.ExpiresAt); }).ToList();
+					var fam = links.Where(l => l.AccountId == a.ID && pats.ContainsKey(l.PatientId)).Select(l => { var f = pats[l.PatientId]; return new HospitalPortalFamilyFace(f.ID, mask.Name(f.ID, f.Name), f.NameEn == null ? null : mask.NameEn(f.ID, f.NameEn), mask.Detail(f.ID, f.PhotoPath), l.Relation, l.Scope, l.ExpiresAt); }).ToList();
 					var state = HospitalPortalAccountRules.State(a.Status, u != null, u?.Has == true, u?.LockoutEnd?.UtcDateTime, inv?.Expires, nowUtc);
 					return new HospitalPortalAccountRow(a, u?.UserName, state, u?.LockoutEnd?.UtcDateTime > nowUtc ? u.LockoutEnd!.Value.UtcDateTime : null,
-						u != null && !u.Has ? inv?.Created : null, p?.Mrn, p?.PhotoPath, fam);
+						u != null && !u.Has ? inv?.Created : null, p?.Mrn, mask.Detail(a.PatientId, p?.PhotoPath), fam);
 				}).ToList();
 				return (rows, true);
 			}

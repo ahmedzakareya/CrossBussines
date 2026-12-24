@@ -44,18 +44,21 @@ namespace CrossBuy.BL.Hospital
 							join p in _db.HospitalPatients.AsNoTracking() on m.PatientId equals p.ID
 							join py in _db.Set<HospitalPayer>().AsNoTracking() on m.PayerId equals py.ID
 							where m.CompanyId == ctx.CompanyId
-							select new { m, p.Name, p.NameEn, p.PhotoPath, p.Mrn, Payer = py.Name, PayerEn = py.NameEn };
+							select new { m, PatientId = p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn, Payer = py.Name, PayerEn = py.NameEn };
+				// the staff log of payer messages: a restricted file keeps its number (what is sent to the payer is unchanged)
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (HospitalFhirMessageKind.All.Contains(kind ?? "")) query = query.Where(x => x.m.Kind == kind);
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					query = query.Where(x => x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t) || x.Payer.Contains(t) || x.PayerEn.Contains(t));
+					query = query.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == t : x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t)) || x.Payer.Contains(t) || x.PayerEn.Contains(t));
 				}
 				int total = await query.CountAsync(ct);
 				var rows = await query.OrderByDescending(x => x.m.At).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 				var paIds = rows.Where(r => r.m.PreauthId != null).Select(r => r.m.PreauthId!.Value).ToList();
 				var paNo = await _db.Set<HospitalPreauth>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && paIds.Contains(a.ID)).ToDictionaryAsync(a => a.ID, a => a.RequestNo, ct);
-				return new HospitalFhirPage(true, rows.Select(r => new HospitalFhirMessageRow(r.m, r.Name, r.NameEn, r.PhotoPath, r.Mrn, r.Payer, r.PayerEn, r.m.PreauthId is int i ? paNo.GetValueOrDefault(i) : null)).ToList(),
+				return new HospitalFhirPage(true, rows.Select(r => new HospitalFhirMessageRow(r.m, mask.Name(r.PatientId, r.Name), r.NameEn == null ? null : mask.NameEn(r.PatientId, r.NameEn), mask.Detail(r.PatientId, r.PhotoPath), r.Mrn, r.Payer, r.PayerEn, r.m.PreauthId is int i ? paNo.GetValueOrDefault(i) : null)).ToList(),
 					total, payers.Select(p => new HospitalPayerGatewayRow(p, gws.GetValueOrDefault(p.ID))).ToList());
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208)

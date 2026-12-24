@@ -100,8 +100,10 @@ namespace CrossBuy.BL.Hospital
 			var admitted = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active).Select(a => a.ID).ToListAsync(ct);
 			choices = choices.Where(o => admitted.Contains(o.AdmissionId)).ToList();
 			var patientIds = orders.Values.Select(o => o.PatientId).Distinct().ToList();
+			// the medication delivery board: a restricted file keeps its bed and number (masked as each row is read)
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patientIds.Contains(p.ID))
-				.ToDictionaryAsync(p => p.ID, p => new { p.Name, p.NameEn, p.Mrn, p.PhotoPath }, ct);
+				.ToDictionaryAsync(p => p.ID, p => new { Name = mask.Name(p.ID, p.Name), NameEn = mask.NameEn(p.ID, p.NameEn!), p.Mrn, PhotoPath = mask.Detail(p.ID, p.PhotoPath) }, ct);
 			var beds = await BedsAsync(ctx, orders.Values.Select(o => o.AdmissionId), ct);
 			var people = await PeopleAsync(ctx, rows.SelectMany(r => new[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId }), ct);
 

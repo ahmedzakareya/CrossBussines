@@ -125,7 +125,10 @@ namespace CrossBuy.BL.Hospital
 							join o in Orders(ctx).AsNoTracking() on f.OrderId equals o.ID
 							join p in _db.HospitalPatients.AsNoTracking() on f.PatientId equals p.ID
 							where f.CompanyId == ctx.CompanyId && f.DueDate != null
-							select new { f, o.AccessionNo, o.Name, o.NameEn, PName = p.Name, PNameEn = p.NameEn, p.PhotoPath, p.Mrn };
+							select new { f, o.AccessionNo, o.Name, o.NameEn, PatientId = p.ID, PName = p.Name, PNameEn = p.NameEn, p.PhotoPath, p.Mrn };
+				// the follow-up list: a restricted file keeps its number, found by its exact MRN, accession or finding
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				int open = await baseQ.CountAsync(x => x.f.Status == HospitalRadFollowUpStatus.Open, ct);
 				int overdue = await baseQ.CountAsync(x => x.f.Status == HospitalRadFollowUpStatus.Open && x.f.DueDate < today, ct);
 				var qq = view switch
@@ -137,11 +140,11 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					qq = qq.Where(x => x.PName.Contains(t) || (x.PNameEn ?? "").Contains(t) || x.Mrn.Contains(t) || x.AccessionNo.Contains(t) || x.f.System.Contains(t) || x.Name.Contains(t) || x.NameEn.Contains(t));
+					qq = qq.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == t : x.PName.Contains(t) || (x.PNameEn ?? "").Contains(t) || x.Mrn.Contains(t)) || x.AccessionNo.Contains(t) || x.f.System.Contains(t) || x.Name.Contains(t) || x.NameEn.Contains(t));
 				}
 				int total = await qq.CountAsync(ct);
 				var rows = await qq.OrderBy(x => x.f.DueDate).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
-				return new HospitalRadFollowUpPage(true, rows.Select(x => new HospitalRadFollowUpRow(x.f, x.AccessionNo, x.Name, x.NameEn, x.PName, x.PNameEn, x.PhotoPath, x.Mrn, HospitalRadQualityRules.Overdue(x.f, today))).ToList(), total, open, overdue);
+				return new HospitalRadFollowUpPage(true, rows.Select(x => new HospitalRadFollowUpRow(x.f, x.AccessionNo, x.Name, x.NameEn, mask.Name(x.PatientId, x.PName), x.PNameEn == null ? null : mask.NameEn(x.PatientId, x.PNameEn), mask.Detail(x.PatientId, x.PhotoPath), x.Mrn, HospitalRadQualityRules.Overdue(x.f, today))).ToList(), total, open, overdue);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new HospitalRadFollowUpPage(false, Array.Empty<HospitalRadFollowUpRow>(), 0, 0, 0); }
 		}

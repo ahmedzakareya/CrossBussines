@@ -111,7 +111,10 @@ namespace CrossBuy.BL.Hospital
 				var baseQ = from t in _db.Set<HospitalPortalThread>().AsNoTracking()
 							join p in _db.HospitalPatients.AsNoTracking() on t.PatientId equals p.ID
 							where t.CompanyId == ctx.CompanyId
-							select new { t, p.Name, p.NameEn, p.PhotoPath, p.Mrn };
+							select new { t, PatientId = p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn };
+				// the clinic's inbox: a restricted file keeps its number, found by its exact MRN or the thread's subject
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				var due = nowUtc.AddHours(-HospitalPortalMessageRules.ReplyHours);
 				int awaiting = await baseQ.CountAsync(x => x.t.Status == HospitalPortalThreadStatus.Open && x.t.AwaitingClinic, ct);
 				int overdue = await baseQ.CountAsync(x => x.t.Status == HospitalPortalThreadStatus.Open && x.t.AwaitingClinic && x.t.LastMessageAt < due, ct);
@@ -125,7 +128,7 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					qq = qq.Where(x => x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s) || x.t.Subject.Contains(s));
+					qq = qq.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == s : x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s)) || x.t.Subject.Contains(s));
 				}
 				int total = await qq.CountAsync(ct);
 				var rows = await qq.OrderBy(x => x.t.AwaitingClinic ? 0 : 1).ThenBy(x => x.t.LastMessageAt).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
@@ -133,7 +136,7 @@ namespace CrossBuy.BL.Hospital
 				var unread = await _db.Set<HospitalPortalMessage>().AsNoTracking().Where(m => m.CompanyId == ctx.CompanyId && ids.Contains(m.ThreadId) && m.FromPatient && m.ReadAt == null)
 					.GroupBy(m => m.ThreadId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(r => r.t.AssignedEmployeeId), ct);
-				return (true, rows.Select(r => new HospitalPortalThreadRow(r.t, r.Name, r.NameEn, r.PhotoPath, r.Mrn, r.t.AssignedEmployeeId is int a ? faces.GetValueOrDefault(a) : null,
+				return (true, rows.Select(r => new HospitalPortalThreadRow(r.t, mask.Name(r.PatientId, r.Name), r.NameEn == null ? null : mask.NameEn(r.PatientId, r.NameEn), mask.Detail(r.PatientId, r.PhotoPath), r.Mrn, r.t.AssignedEmployeeId is int a ? faces.GetValueOrDefault(a) : null,
 					HospitalPortalMessageRules.Overdue(r.t, nowUtc), unread.GetValueOrDefault(r.t.ID))).ToList(), total, awaiting, overdue);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (false, Array.Empty<HospitalPortalThreadRow>(), 0, 0, 0); }

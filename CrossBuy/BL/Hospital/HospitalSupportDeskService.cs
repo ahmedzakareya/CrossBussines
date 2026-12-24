@@ -149,14 +149,16 @@ namespace CrossBuy.BL.Hospital
 			var bedIds = raw.Where(j => j.BedId != null).Select(j => j.BedId!.Value).Distinct().ToList();
 			var beds = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && bedIds.Contains(b.ID)).ToDictionaryAsync(b => b.ID, b => b.Code, ct);
 			var pids = raw.Where(j => j.PatientId != null).Select(j => j.PatientId!.Value).Distinct().ToList();
-			var patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, p => new { p.Name, p.NameEn }, ct);
+			// the porters' jobs: a restricted file is named by the mask's words, and no name search reaches it
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, p => new { Name = mask.Name(p.ID, p.Name), NameEn = mask.NameEn(p.ID, p.NameEn!) }, ct);
 			var terms = (q ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
 			var hit = raw.Where(j => state switch { "active" => HospitalSupportStatus.Active(j.Status), "closed" => !HospitalSupportStatus.Active(j.Status), _ => true })
 				.Where(j => terms.All(t => j.JobNo.Contains(t, StringComparison.OrdinalIgnoreCase) || (j.FromPlace ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
 					|| (j.ToPlace ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (j.Details ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
 					|| (j.RoomId is int r && (rooms.GetValueOrDefault(r) ?? "").Contains(t, StringComparison.OrdinalIgnoreCase))
 					|| (j.BedId is int b && (beds.GetValueOrDefault(b) ?? "").Contains(t, StringComparison.OrdinalIgnoreCase))
-					|| (j.PatientId is int p && patients.TryGetValue(p, out var pp) && (pp.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || pp.NameEn.Contains(t, StringComparison.OrdinalIgnoreCase)))))
+					|| (j.PatientId is int p && !mask.Hides(p) && patients.TryGetValue(p, out var pp) && (pp.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || pp.NameEn.Contains(t, StringComparison.OrdinalIgnoreCase)))))
 				.OrderBy(j => HospitalSupportStatus.Active(j.Status) ? 0 : 1).ThenByDescending(j => HospitalSupportStatus.Active(j.Status) && j.Urgent)
 				.ThenBy(j => HospitalSupportStatus.Active(j.Status) ? j.RequestedAt : DateTime.MaxValue).ThenByDescending(j => j.DoneAt ?? j.RequestedAt).ToList();
 			var pageRows = hit.Skip((page - 1) * pageSize).Take(pageSize).ToList();

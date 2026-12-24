@@ -206,9 +206,12 @@ namespace CrossBuy.BL.Hospital
 							join p in _db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
 							where p.CompanyId == co
 							select new { s, p };
+				// a restricted file: found by its study number or exact MRN, listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.s.Status == status);
 				if (!string.IsNullOrEmpty(grade)) query = query.Where(x => x.s.Grade == grade);
-				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.s.StudyNo.Contains(t) || x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t)); }
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.s.StudyNo.Contains(t) || (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))); }
 				int total = await query.CountAsync(ct);
 				int waiting = await Studies(co).CountAsync(s => s.Status == HospitalNerveStatus.Requested, ct);
 				int severe = await Studies(co).CountAsync(s => s.Grade == HospitalNerveGrade.Severe, ct);
@@ -218,7 +221,7 @@ namespace CrossBuy.BL.Hospital
 				var earlier = await Studies(co).AsNoTracking().Where(s => pids.Contains(s.PatientId) && s.Status == HospitalNerveStatus.Reported).OrderByDescending(s => s.ReportedAt).ToListAsync(ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, co, rows.SelectMany(x => new[] { x.s.ReportedByEmployeeId, x.s.RequestedByEmployeeId }), ct);
 				HospitalFace? F(int? id) => id is int i ? faces.GetValueOrDefault(i) : null;
-				return (rows.Select(x => new HospitalNerveRow(x.s, x.p.Name, x.p.NameEn, x.p.Mrn, x.p.PhotoPath, F(x.s.ReportedByEmployeeId), F(x.s.RequestedByEmployeeId),
+				return (rows.Select(x => new HospitalNerveRow(x.s, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), F(x.s.ReportedByEmployeeId), F(x.s.RequestedByEmployeeId),
 					earlier.FirstOrDefault(e => e.PatientId == x.s.PatientId && e.ID != x.s.ID && e.ReportedAt < (x.s.ReportedAt ?? DateTime.MaxValue)))).ToList(), total, waiting, severe, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalNerveRow>(), 0, 0, 0, false); }

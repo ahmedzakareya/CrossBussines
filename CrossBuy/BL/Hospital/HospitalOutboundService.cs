@@ -50,16 +50,19 @@ namespace CrossBuy.BL.Hospital
 							join f in _db.Set<HospitalOutboundFeed>().AsNoTracking() on m.FeedId equals f.ID
 							join p in _db.HospitalPatients.AsNoTracking() on m.PatientId equals p.ID
 							where m.CompanyId == ctx.CompanyId
-							select new { m, f.Code, p.Name, p.NameEn, p.PhotoPath, p.Mrn };
+							select new { m, f.Code, PatientId = p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn };
+				// the staff log of outbound messages: a restricted file keeps its number (the messages themselves are unchanged)
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (status is HospitalFeedStatus.Queued or HospitalFeedStatus.Sent or HospitalFeedStatus.Error) query = query.Where(x => x.m.Status == status);
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					query = query.Where(x => x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t) || x.m.MessageType.Contains(t) || x.m.EventKey.Contains(t) || x.Code.Contains(t));
+					query = query.Where(x => (hidden.Contains(x.PatientId) ? x.Mrn == t : x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t)) || x.m.MessageType.Contains(t) || x.m.EventKey.Contains(t) || x.Code.Contains(t));
 				}
 				int total = await query.CountAsync(ct);
 				var list = await query.OrderByDescending(x => x.m.CreatedAt).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
-				return new HospitalOutboundPage(true, rows, list.Select(x => new HospitalOutboundRow(x.m, x.Code, x.Name, x.NameEn, x.PhotoPath, x.Mrn)).ToList(), total);
+				return new HospitalOutboundPage(true, rows, list.Select(x => new HospitalOutboundRow(x.m, x.Code, mask.Name(x.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.PatientId, x.NameEn), mask.Detail(x.PatientId, x.PhotoPath), x.Mrn)).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new HospitalOutboundPage(false, Array.Empty<HospitalFeedRow>(), Array.Empty<HospitalOutboundRow>(), 0); }
 		}
