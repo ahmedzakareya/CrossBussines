@@ -10753,6 +10753,7 @@
   <data name="pal:open" xml:space="preserve"><value>فتح الملف</value></data>
   <data name="pal:create" xml:space="preserve"><value>إنشاء الملف</value></data>
   <data name="pal:update" xml:space="preserve"><value>تعديل الملف</value></data>
+  <data name="pal:refused" xml:space="preserve"><value>رُفض</value></data>
   <data name="lic:Expired" xml:space="preserve"><value>منتهية</value></data>
   <data name="lic:Expiring" xml:space="preserve"><value>تنتهي خلال 60 يومًا</value></data>
   <data name="lic:Missing" xml:space="preserve"><value>غير مسجلة</value></data>

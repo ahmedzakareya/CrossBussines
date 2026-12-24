@@ -10611,6 +10611,7 @@
   <data name="pal:open" xml:space="preserve"><value>Ouverture</value></data>
   <data name="pal:create" xml:space="preserve"><value>Création</value></data>
   <data name="pal:update" xml:space="preserve"><value>Modification</value></data>
+  <data name="pal:refused" xml:space="preserve"><value>Refusé</value></data>
   <data name="lic:Expired" xml:space="preserve"><value>Expirées</value></data>
   <data name="lic:Expiring" xml:space="preserve"><value>Expirent sous 60 jours</value></data>
   <data name="lic:Missing" xml:space="preserve"><value>Non renseignées</value></data>

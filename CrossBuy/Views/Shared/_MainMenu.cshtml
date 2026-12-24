@@ -81,6 +81,22 @@
         && o.RouteValues is not null && i.RouteValues is not null
         && o.RouteValues.TryGetValue("id", out var a) && i.RouteValues.TryGetValue("id", out var b) && a == b);
 
+    // The hospital's managers' screens (emergency file access, privacy monitoring) are guarded by HospitalPerm(Manage):
+    // their menu rows show only to those the guard lets in. Fails closed.
+    bool canHospitalManage = false;
+    if ((Model ?? new List<MenuCategory>()).SelectMany(c => c.Items).Any(i => i.Perm == "hospital-manage"))
+    {
+        var hospitalAccess = Context.RequestServices.GetService<CrossBuy.BL.IHospitalAccessService>();
+        var hospitalContexts = Context.RequestServices.GetService<CrossBuy.BL.Platform.IBusinessContextAccessor>();
+        try
+        {
+            var who = hospitalContexts == null ? null : await hospitalContexts.TryGetCurrentAsync(Context.RequestAborted);
+            if (who != null && who.IsAuthenticated && !who.IsExternalPortal && hospitalAccess != null)
+                canHospitalManage = await hospitalAccess.CanAsync(who, CrossBuy.BL.HospitalActions.Manage, null, Context.RequestAborted);
+        }
+        catch { canHospitalManage = false; }
+    }
+
     bool canProjectBudgetView = false, canProjectBudgetManage = false, canConstructionPurchase = false, canProjectSiteReportRead = false;
     if ((Model ?? new List<MenuCategory>()).SelectMany(c => c.Items).Any(i => i.Perm is "projects-budget-view" or "projects-budget-manage" or "construction-purchase" or "projects-sitereport-read"))
     {
@@ -101,7 +117,7 @@
         }
         catch { /* Navigation fails closed; destination services retain their independent authorization. */ }
     }
-    bool ItemVisible(MenuItem i) => i.Perm switch { "company-admin" => CrossBuy.BL.Platform.BrandAccess.MayManage(User), "manage" => canManage, "acc-manage" => canAccManage, "crm-manage" => canCrmManage, "platform-ops" => canPlatformOps, "report" => ReportVisible(i), "projects-budget-view" => canProjectBudgetView, "projects-budget-manage" => canProjectBudgetManage, "projects-sitereport-read" => canProjectSiteReportRead, "construction-purchase" => canConstructionPurchase, _ => true };
+    bool ItemVisible(MenuItem i) => i.Perm switch { "company-admin" => CrossBuy.BL.Platform.BrandAccess.MayManage(User), "manage" => canManage, "acc-manage" => canAccManage, "crm-manage" => canCrmManage, "hospital-manage" => canHospitalManage, "platform-ops" => canPlatformOps, "report" => ReportVisible(i), "projects-budget-view" => canProjectBudgetView, "projects-budget-manage" => canProjectBudgetManage, "projects-sitereport-read" => canProjectSiteReportRead, "construction-purchase" => canConstructionPurchase, _ => true };
 
     // The URL a menu row points at. Route values go through Url.Action so the ROUTE decides whether each one
     // lands in the path (Reports/Viewer/{id}) or the query (Reports?favorites=true) - a URL assembled by hand
