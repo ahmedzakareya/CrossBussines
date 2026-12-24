@@ -57,7 +57,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Enter the code we emailed you"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" data-cp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, CrossBuy.BL.Hospital.HospitalPortalCodeRules.Minutes)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" style="unicode-bidi:isolate" data-cp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, CrossBuy.BL.Hospital.HospitalPortalCodeRules.Minutes)</div>
                             </div>
                             <div class="fv-row mb-8"><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" class="form-control bg-transparent text-center fs-2 fw-bold" placeholder="••••••" />
                                 <div class="text-danger fs-7 mt-2 d-none" role="alert" data-cp-error data-cp-field></div></div>
@@ -94,7 +94,7 @@
                             // the hospital asks for the code: the second step carries this sign-in's ticket and says where the code went
                             if (res && res.success && res.then === 'cpCode') {
                                 var cf = document.getElementById('cpCode'); cf.querySelector('[name=ticket]').value = res.ticket || '';
-                                cf.querySelector('[data-cp-code-to]').textContent = res.to || '';
+                                cf.querySelector('[data-cp-code-to]').textContent = res.to ? '\u2066' + res.to + '\u2069' : '';   // the address isolated left to right inside an Arabic sentence
                                 form.classList.add('d-none'); cf.classList.remove('d-none'); setTimeout(function () { cf.querySelector('[name=code]').focus(); }, 50); return;
                             }
                             box.textContent = (res && res.message) || ''; box.classList.remove('d-none'); btn.disabled = false;

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Localization;
 using Xunit;
 
 namespace CrossBuy.Tests
@@ -108,6 +109,34 @@ namespace CrossBuy.Tests
 			// no silent skip: a code that cannot be sent, or made, refuses
 			Assert.Equal(HospitalPortalCodeRules.NotSent, (await Flow().StartAsync(true, "u3", "x@example.org", Make("1"), _ => Task.FromResult(false), Now))!.Value.Refusal);
 			Assert.Equal(HospitalPortalCodeRules.NotSent, (await Flow().StartAsync(true, "u3", "x@example.org", () => throw new InvalidOperationException(), Send(new()), Now))!.Value.Refusal);
+		}
+
+		private sealed class Keys : IStringLocalizer
+		{
+			public LocalizedString this[string name] => new(name, name);
+			public LocalizedString this[string name, params object[] arguments] => new(name, string.Format(name, arguments));
+			public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => Array.Empty<LocalizedString>();
+		}
+
+		[Theory]
+		[InlineData("ar", "rtl", "right")]
+		[InlineData("en", "ltr", "left")]
+		public void An_email_reads_in_the_direction_of_its_language_and_keeps_a_user_name_left_to_right(string culture, string dir, string align)
+		{
+			var was = System.Globalization.CultureInfo.CurrentUICulture;
+			try
+			{
+				System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+				var (subject, html) = HospitalPortalMails.ConsultSignInCode(new Keys(), "123456");
+				Assert.Equal("Your consultant portal sign-in code", subject);
+				Assert.StartsWith("<div dir=\"" + dir + "\"", html);
+				Assert.Contains("text-align:" + align, html);
+				Assert.Contains("direction:ltr\">123456<", html);   // the code itself reads left to right
+				var invite = HospitalPortalMails.Invite(new Keys(), "https://example.org/x", "dr.weber").Html;
+				Assert.Contains("<b dir=\"ltr\" style=\"unicode-bidi:isolate\">dr.weber</b>", invite);
+				Assert.StartsWith("<div dir=\"" + dir + "\"", invite);
+			}
+			finally { System.Globalization.CultureInfo.CurrentUICulture = was; }
 		}
 
 		[Fact]

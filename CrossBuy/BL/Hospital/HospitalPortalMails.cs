@@ -11,13 +11,18 @@ namespace CrossBuy.BL.Hospital
 	public static class HospitalPortalMails
 	{
 		private static string E(string s) => WebUtility.HtmlEncode(s);
-		private const string Box = "<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#1e2129\">";
+		/// The email's frame, in the direction of the language it is written in: an Arabic email reads right to left.
+		private static string Box => "<div dir=\"" + Dir + "\" style=\"font-family:Arial,sans-serif;font-size:15px;color:#1e2129;text-align:" + (Rtl ? "right" : "left") + "\">";
+		private static bool Rtl => System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+		private static string Dir => Rtl ? "rtl" : "ltr";
+		/// A user name inside a sentence: kept left to right whatever the sentence around it.
+		private static string Name(string s) => "<b dir=\"ltr\" style=\"unicode-bidi:isolate\">" + E(s) + "</b>";
 		private static string Button(string link, string text) =>
 			"<p><a href=\"" + E(link) + "\" style=\"display:inline-block;background:#3A5795;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none\">" + E(text) + "</a></p>";
 
 		public static (string Subject, string Html) Reset(IStringLocalizer t, string link, string userName) =>
 			(t["Reset your patient portal password"].Value,
-			 Box + "<p>" + E(t["We were asked to reset the password of your patient portal account"].Value) + " <b>" + E(userName) + "</b>.</p>" + Button(link, t["Set a new password"].Value) +
+			 Box + "<p>" + E(t["We were asked to reset the password of your patient portal account"].Value) + " " + Name(userName) + ".</p>" + Button(link, t["Set a new password"].Value) +
 			 "<p style=\"color:#6b7280\">" + E(t["The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is.", HospitalPortalPasswordRules.LinkMinutes].Value) + "</p></div>");
 
 		/// SQL-127: the two-step sign-in code.
@@ -34,7 +39,7 @@ namespace CrossBuy.BL.Hospital
 
 		public static (string Subject, string Html) Invite(IStringLocalizer t, string link, string userName) =>
 			(t["Your patient portal account is ready"].Value,
-			 Box + "<p>" + E(t["The hospital opened a patient portal account for you. Your user name is"].Value) + " <b>" + E(userName) + "</b>.</p>" + Button(link, t["Set your password"].Value) +
+			 Box + "<p>" + E(t["The hospital opened a patient portal account for you. Your user name is"].Value) + " " + Name(userName) + ".</p>" + Button(link, t["Set your password"].Value) +
 			 "<p style=\"color:#6b7280\">" + E(t["The link works for {0} hours, once.", HospitalPortalPasswordRules.InviteHours].Value) + "</p></div>");
 
 		/// H48: an earlier time with the same doctor, held for this patient for a few minutes; taken or declined from the link.
@@ -51,7 +56,7 @@ namespace CrossBuy.BL.Hospital
 
 		public static (string Subject, string Html) Changed(IStringLocalizer t, string userName) =>
 			(t["Your patient portal password was changed"].Value,
-			 Box + "<p>" + E(t["The password of your patient portal account was just changed, and every other device was signed out."].Value) + " <b>" + E(userName) + "</b></p>" +
+			 Box + "<p>" + E(t["The password of your patient portal account was just changed, and every other device was signed out."].Value) + " " + Name(userName) + "</p>" +
 			 "<p style=\"color:#6b7280\">" + E(t["Wasn't you? Call the hospital at once."].Value) + "</p></div>");
 	}
 }

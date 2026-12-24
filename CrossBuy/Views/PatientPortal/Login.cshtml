@@ -72,7 +72,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Enter the code we emailed you"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" data-pp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, HospitalPortalCodeRules.Minutes)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" style="unicode-bidi:isolate" data-pp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, HospitalPortalCodeRules.Minutes)</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
                             <div class="fv-row mb-8"><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" class="form-control bg-transparent text-center fs-2 fw-bold" placeholder="••••••" data-cb-need="@T["Enter the 6-digit code"]" /></div>
@@ -230,7 +230,7 @@
                             var next = (res && res.then) || then, block = form.closest('#ppOffer') || form;
                             // SQL-127: the code step carries the ticket of this sign-in and says where the code went
                             if (res && res.ticket) { var cf = document.getElementById('ppCode'); cf.querySelector('[name=ticket]').value = res.ticket; cf.querySelector('[name=rememberMe]').value = res.rememberMe ? 'true' : 'false';
-                                cf.querySelector('[data-pp-code-to]').textContent = res.to || ''; setTimeout(function () { cf.querySelector('[name=code]').focus(); }, 50); }
+                                cf.querySelector('[data-pp-code-to]').textContent = res.to ? '\u2066' + res.to + '\u2069' : '';   // the address isolated left to right inside an Arabic sentence setTimeout(function () { cf.querySelector('[name=code]').focus(); }, 50); }
                             if (res && res.success && next) { block.classList.add('d-none'); document.getElementById(next).classList.remove('d-none'); return; }
                             if (res && res.expired) { window.location.reload(); return; }
                             btn.disabled = false;
