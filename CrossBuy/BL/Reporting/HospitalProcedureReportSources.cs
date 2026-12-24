@@ -24,7 +24,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalEndoReportSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalEndoReportSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalEndoReportSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.EndoReport;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -45,6 +46,7 @@ namespace CrossBuy.BL.Reporting
 			var caseNo = p.PathCaseId is int pc ? await _db.Set<HospitalPathCase>().AsNoTracking().Where(c => c.ID == pc && c.CompanyId == ctx.CompanyId).Select(c => c.CaseNo).FirstOrDefaultAsync(ct) : null;
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, p.EndoscopistEmployeeId, ct);
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, p.ProcNo, p.CompletedAt ?? p.StartedAt, p.StartedAt, ct);
 			header["LineNo"] = 1;
 			header["Procedure"] = p.Kind switch
@@ -81,7 +83,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalCardioReportSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalCardioReportSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalCardioReportSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.CardioReport;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -100,6 +103,7 @@ namespace CrossBuy.BL.Reporting
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, s.ReportedByEmployeeId, ct);
 			bool ecg = s.Kind == HospitalCardioKind.Ecg;
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
 			header["LineNo"] = 1;
 			bool holter = s.Kind == HospitalCardioKind.Holter;   // SQL-139
@@ -158,7 +162,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalNerveReportSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalNerveReportSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalNerveReportSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.NerveReport;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -177,6 +182,7 @@ namespace CrossBuy.BL.Reporting
 			bool ar = AccountingSourceHelpers.Arabic(query);
 			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, s.ReportedByEmployeeId, ct);
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
 			header["LineNo"] = 1;
 			header["Study"] = ar ? "التوصيل الكهروكيميائي للجلد (Sudoscan)" : "Electrochemical skin conductance (Sudoscan)";

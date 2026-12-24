@@ -12,7 +12,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalSpecimenLabelSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalSpecimenLabelSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalSpecimenLabelSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.SpecimenLabel;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -30,6 +31,7 @@ namespace CrossBuy.BL.Reporting
 			bool ar = AccountingSourceHelpers.Arabic(query);
 			var setup = await _db.Set<HospitalLabTest>().AsNoTracking().FirstOrDefaultAsync(t => t.ServiceId == o.ServiceId && t.CompanyId == ctx.CompanyId, ct);
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, o.AccessionNo, o.OrderedAt, o.OrderedAt, ct);
 			header["LineNo"] = 1;
 			header["Test"] = HospitalDocumentRows.P(ar, o.Name, o.NameEn);

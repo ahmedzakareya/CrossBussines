@@ -10,7 +10,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalDeathCertificateSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalDeathCertificateSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalDeathCertificateSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.DeathCertificate;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -27,6 +28,7 @@ namespace CrossBuy.BL.Reporting
             var p = await _db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == d.PatientId && x.CompanyId == ctx.CompanyId, cancellationToken);
             if (p == null) return builder.Build(totalRowCount: 0);
             bool ar = AccountingSourceHelpers.Arabic(query);
+            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, p.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, p, d.PractitionerId, d.DeathNo, d.CertifiedAt, d.DiedAt, cancellationToken);
             header["LineNo"] = 1;
             header["DiedAt"] = d.DiedAt.ToLocalTime();

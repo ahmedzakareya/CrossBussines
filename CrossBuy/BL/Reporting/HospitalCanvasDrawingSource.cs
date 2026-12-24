@@ -11,7 +11,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalCanvasDrawingSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalCanvasDrawingSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalCanvasDrawingSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.CanvasDrawing;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -28,6 +29,7 @@ namespace CrossBuy.BL.Reporting
             var patient = await _db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(p => p.ID == s.PatientId && p.CompanyId == ctx.CompanyId, cancellationToken);
             if (enc == null || patient == null) return builder.Build(totalRowCount: 0);
             bool ar = AccountingSourceHelpers.Arabic(query);
+            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
             var h = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, enc.PractitionerId, "V-" + enc.ID.ToString("D6"), s.SignedAt ?? enc.StartedAt, enc.StartedAt, cancellationToken);
             h["LineNo"] = 1;
             h["DrawingTitle"] = HospitalCanvasPaper.Title(s.Kind, ar);

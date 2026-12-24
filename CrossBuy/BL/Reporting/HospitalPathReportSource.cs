@@ -13,7 +13,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalPathReportSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalPathReportSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalPathReportSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.PathReport;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -33,6 +34,7 @@ namespace CrossBuy.BL.Reporting
 			var signer = c.ReportedByEmployeeId is int sg ? await _db.Employee.AsNoTracking().Where(e => e.ID == sg && e.EmpCompanyID == ctx.CompanyId).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct) : null;
 			var amends = await _db.Set<HospitalPathAmendment>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.CaseId == c.ID).OrderBy(a => a.At).ToListAsync(ct);
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, requester, c.CaseNo, c.ReportedAt ?? c.RequestedAt, c.RequestedAt, ct);
 			header["LineNo"] = 1;
 			header["Specimen"] = c.Specimen + (string.IsNullOrWhiteSpace(c.Site) ? "" : " — " + c.Site);

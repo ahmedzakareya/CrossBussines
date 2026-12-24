@@ -8,24 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrossBuy.BL.Reporting
 {
 	// ============================================================================================
-	// THE HOSPITAL DOCUMENT GATE — a restricted file opens only for its care team, the privileged, or inside a
-	// break-glass window (HospitalRestrictedAccessService, H64). A paper printed from a patient's file is that file, so a
-	// hospital document source asks this gate before it reads anything, and a closed file is an empty set. The access
-	// service is resolved on use, not injected: the reporting pack must build from its four platform services alone
-	// (ReportingDiWiringTests).
-	// ============================================================================================
-	public static class HospitalDocumentGate
-	{
-		public static async Task<bool> OpensAsync(IServiceProvider services, CrossDbContext db, BusinessContext ctx, int patientId, CancellationToken ct)
-		{
-			if (ctx.CompanyId <= 0 || patientId <= 0) return false;
-			var restricted = new HospitalRestrictedAccessService(db, services.GetRequiredService<CrossBuy.BL.IHospitalAccessService>());
-			var (access, _) = await restricted.AccessAsync(ctx, patientId, ctx.EmployeeId, DateTime.UtcNow, ct);
-			return HospitalFileAccess.Allows(access);
-		}
-	}
-
-	// ============================================================================================
 	// 10a — the CHART SUMMARY as a document: the shared header (the facility, the patient), then one row per line of
 	// HospitalChartSummaryService — the very builder the screen reads — grouped by section in the layout. Every section
 	// that has nothing says so in a row of its own, so the paper never leaves a reader guessing. Another company's id,

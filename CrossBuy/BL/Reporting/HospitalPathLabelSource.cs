@@ -12,7 +12,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalPathLabelSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalPathLabelSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalPathLabelSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.PathLabels;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -28,6 +29,7 @@ namespace CrossBuy.BL.Reporting
 			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(x => x.ID == c.PatientId && x.CompanyId == ctx.CompanyId, ct);
 			if (patient == null) return builder.Build(totalRowCount: 0);
 			bool ar = AccountingSourceHelpers.Arabic(query);
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, c.CaseNo, c.GrossedAt ?? c.RequestedAt, c.RequestedAt, ct);
 			int n = 0;
 			foreach (var (code, kind) in CrossBuy.BL.Hospital.HospitalPathRules.Labels(c.CaseNo, c.Blocks ?? 0))

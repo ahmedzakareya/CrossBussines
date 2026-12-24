@@ -19,7 +19,7 @@ namespace CrossBuy.BL.Reporting
     {
         /// The signed visit, its patient and the header — or null when it cannot be printed (not found, not signed).
         public static async Task<(HospitalEncounter Visit, HospitalPatient Patient, Dictionary<string, object?> Header)?> LoadAsync(
-            CrossDbContext db, ReportDataQuery query, bool arabic, CancellationToken ct)
+            CrossDbContext db, ReportDataQuery query, bool arabic, CancellationToken ct, IServiceProvider? services = null)
         {
             var ctx = query.Context;
             if (ctx.CompanyId <= 0) return null;
@@ -29,6 +29,7 @@ namespace CrossBuy.BL.Reporting
             if (enc == null || enc.Status != HospitalEncounterStatus.Signed) return null;
             var patient = await db.Set<HospitalPatient>().AsNoTracking().FirstOrDefaultAsync(p => p.ID == enc.PatientId && p.CompanyId == ctx.CompanyId, ct);
             if (patient == null) return null;
+            if (!await HospitalDocumentGate.OpensAsync(services, db, ctx, patient.ID, ct)) return null;   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(db, ctx, arabic, patient, enc.PractitionerId, "V-" + enc.ID.ToString("D6"), enc.SignedAt ?? enc.StartedAt, enc.StartedAt, ct);
             header["LineNo"] = 1;
             return (enc, patient, header);
@@ -66,7 +67,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalGlassesRxSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalGlassesRxSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalGlassesRxSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.GlassesRx;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -74,7 +76,7 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken);
+            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
             if (paper is not { } p) return builder.Build(totalRowCount: 0);
             var v = await HospitalVisitPaper.ValuesAsync(_db, p.Visit.CompanyId, p.Visit.ID, arabic, cancellationToken);
             if (!v.Keys.Any(k => k.Code.StartsWith("REF-"))) return builder.Build(totalRowCount: 0);   // no refraction on this visit: no prescription
@@ -98,7 +100,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalEyeLetterSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalEyeLetterSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalEyeLetterSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.EyeLetter;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -106,7 +109,7 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken);
+            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
             if (paper is not { } p) return builder.Build(totalRowCount: 0);
             var v = await HospitalVisitPaper.ValuesAsync(_db, p.Visit.CompanyId, p.Visit.ID, arabic, cancellationToken);
             string? G(string code, string side) => v.TryGetValue((code, side), out var x) ? x : null;
@@ -162,7 +165,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalAllergyPlanSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalAllergyPlanSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalAllergyPlanSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.AllergyPlan;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -170,7 +174,7 @@ namespace CrossBuy.BL.Reporting
             ArgumentNullException.ThrowIfNull(query);
             var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
             bool arabic = AccountingSourceHelpers.Arabic(query);
-            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken);
+            var paper = await HospitalVisitPaper.LoadAsync(_db, query, arabic, cancellationToken, _services);
             if (paper is not { } p) return builder.Build(totalRowCount: 0);
             var h = p.Header;
             h["Triggers"] = string.IsNullOrWhiteSpace(p.Patient.Allergies) ? null : p.Patient.Allergies;

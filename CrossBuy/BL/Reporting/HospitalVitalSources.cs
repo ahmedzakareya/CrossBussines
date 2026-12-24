@@ -10,7 +10,8 @@ namespace CrossBuy.BL.Reporting
     public sealed class HospitalBirthNoticeSource : IReportDataSource
     {
         private readonly CrossDbContext _db;
-        public HospitalBirthNoticeSource(CrossDbContext db) { _db = db; }
+        private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+        public HospitalBirthNoticeSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
         public string Key => HospitalDocumentDatasetCodes.BirthNotice;
 
         public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -30,6 +31,7 @@ namespace CrossBuy.BL.Reporting
             bool ar = AccountingSourceHelpers.Arabic(query);
             string P(string? a, string? e) => HospitalDocumentRows.P(ar, a, e);
             // the header's "patient" is the mother; the document is the birth
+            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, mother.ID, cancellationToken) || (baby != null && !await HospitalDocumentGate.OpensAsync(_services, _db, ctx, baby.ID, cancellationToken))) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, mother, b.AttendantPractitionerId, b.BirthNo, b.RegisteredAt, b.BornAt, cancellationToken);
             header["LineNo"] = 1;
             header["BornAt"] = b.BornAt.ToLocalTime();

@@ -71,6 +71,7 @@ namespace CrossBuy.BL.Reporting
             foreach (var cn in notes.Where(x => billNos.ContainsKey(x.BillId)))
                 entries.Add(new Entry(cn.At, 2, ar ? "إشعار دائن" : "Credit note", cn.NoteNo, (ar ? "مرتجع على الفاتورة " : "Return on bill ") + billNos[cn.BillId], 0, cn.Total));
 
+            if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, p.ID, cancellationToken)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
             var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, p, null, p.Mrn, now, now, cancellationToken);
             var currency = await Billing.CurrencyLabelAsync(ctx, null, cancellationToken);
             decimal debit = entries.Sum(e => e.Debit), credit = entries.Sum(e => e.Credit);

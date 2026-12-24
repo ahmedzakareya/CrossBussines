@@ -14,7 +14,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalReferralLetterSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalReferralLetterSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalReferralLetterSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.ReferralLetter;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -59,6 +60,7 @@ namespace CrossBuy.BL.Reporting
 				_ => ar ? "روتيني" : "Routine",
 			};
 
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, r.FromPractitionerId, r.ReferralNo, r.CreatedAt, r.CreatedAt, ct);
 			header["LineNo"] = 1;
 			header["ToWhom"] = toWhom;

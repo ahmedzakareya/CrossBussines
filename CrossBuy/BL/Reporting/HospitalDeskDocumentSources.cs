@@ -56,7 +56,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalVisitSlipSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalVisitSlipSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalVisitSlipSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.VisitSlip;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -82,6 +83,7 @@ namespace CrossBuy.BL.Reporting
 				? await _db.HospitalAppointments.CountAsync(x => x.CompanyId == ctx.CompanyId && x.PractitionerId == a.PractitionerId && x.AppointmentDate == a.AppointmentDate
 					&& x.Status == HospitalAppointmentStatus.Arrived && x.QueueNumber != null && x.QueueNumber < q, ct)
 				: null;
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, a.PractitionerId, "APT-" + a.ID.ToString("000000"), a.ArrivedAt ?? a.CreatedAt, a.ArrivedAt ?? a.CreatedAt, ct);
 			header["LineNo"] = 1;
 			header["QueueNumber"] = a.QueueNumber;
@@ -102,7 +104,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalWristbandSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalWristbandSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalWristbandSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.Wristband;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -133,6 +136,7 @@ namespace CrossBuy.BL.Reporting
 					}
 				}
 			}
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, patient.Mrn, DateTime.UtcNow, DateTime.UtcNow, ct);
 			header["LineNo"] = 1;
 			header["BirthDate"] = patient.BirthDate;
@@ -149,7 +153,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalDepositReceiptSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalDepositReceiptSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;   // the restricted-file gate is resolved on use
+		public HospitalDepositReceiptSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.DepositReceipt;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -171,6 +176,7 @@ namespace CrossBuy.BL.Reporting
 			var currency = cur?.Label;
 			var fmt = "N" + (cur?.DecimalPlaces ?? 2);
 			string Money(decimal v) => v.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
+			if (!await HospitalDocumentGate.OpensAsync(_services, _db, ctx, patient.ID, ct)) return builder.Build(totalRowCount: 0);   // a restricted file prints only for whom it opens (H64)
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, null, d.DepositNo, d.ReceivedAt, d.ReceivedAt, ct);
 			header["LineNo"] = 1;
 			header["Amount"] = Money(d.Amount); header["Currency"] = currency;
