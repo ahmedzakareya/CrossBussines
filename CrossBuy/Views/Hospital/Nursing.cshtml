@@ -22,7 +22,7 @@
     var wards = (ViewBag.Wards as IReadOnlyList<HospitalWardOption>) ?? Array.Empty<HospitalWardOption>();
     var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
     bool canAdmit = ViewBag.CanAdmit == true, canConsult = ViewBag.CanConsult == true;
-    bool canPharmacy = ViewBag.CanPharmacy == true;   // «ask for the next bag» creates a delivery: the pharmacy's right
+    bool canAskBag = ViewBag.CanAskBag == true;   // «ask for the next bag»: the pharmacy's right, or the ward's where the pharmacy settings allow it (SQL-156)
     bool canVerbal = ViewBag.CanVerbal == true;   // SQL-129: the nurse takes a verbal order where the hospital allows it
     int? myEmployee = ViewBag.MyEmployeeId as int?;
     var prescribers = (ViewBag.Prescribers as IReadOnlyList<(int EmployeeId, string Name, string? NameEn)>) ?? Array.Empty<(int, string, string?)>();
@@ -263,9 +263,9 @@
                                                                 if (line.AskedBag != null && inf.State is HospitalInfusionState.Running or HospitalInfusionState.Paused or HospitalInfusionState.NotStarted)
                                                                 {
                                                                     string[] mrStages = { "Prescribed", "Verified", "Prepared", "Dispatched", "Received", "Administered" };
-                                                                    <span class="fs-8 fw-semibold text-primary mt-1" data-asked-bag="@line.AskedBag"><i class="ki-outline ki-delivery fs-8 text-primary me-1"></i>@T["Next bag asked for: {0} · {1}", Nw(line.AskedBag), T["mr:" + mrStages[Math.Min((int)(line.AskedStage ?? 0), 5)]]]</span>
+                                                                    <span class="fs-8 fw-semibold text-primary mt-1" data-asked-bag="@line.AskedBag"><i class="ki-outline ki-delivery fs-8 text-primary me-1"></i>@T["Next bag asked for: {0} · {1}", Nw(line.AskedBag), ((line.AskedStage ?? 0) == 0 ? T["Awaiting the pharmacy"] : T["mr:" + mrStages[Math.Min((int)line.AskedStage!.Value, 5)]])]</span>
                                                                 }
-                                                                else if (line.BagLeft is { NextBagMissing: true } && canPharmacy && !stopped)
+                                                                else if (line.BagLeft is { NextBagMissing: true } && canAskBag && !stopped)
                                                                 {
                                                                     <span class="mt-2"><button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-next-bag="@o.ID" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-drug="@D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-delivery fs-5"></i>@T["Ask for the next bag"]</button></span>
                                                                 }

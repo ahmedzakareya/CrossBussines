@@ -145,6 +145,23 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalResult> CreateAsync(BusinessContext ctx, HospitalMedDeliveryInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Pharmacy, ct)) return HospitalResult.Fail("forbidden");
+			return await CreateCoreAsync(ctx, input, employeeId, nowUtc, ct);
+		}
+
+		/// SQL-156: whether this person may ask for an infusion's next bag (the pharmacy's right, or the ward's where allowed).
+		public async Task<bool> CanAskNextBagAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			if (await Can(ctx, HospitalActions.Pharmacy, ct)) return true;
+			if (!await Can(ctx, HospitalActions.Admit, ct)) return false;
+			bool? ward;
+			try { ward = await _db.Set<HospitalPharmacySettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.WardAsksNextBag).FirstOrDefaultAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { _db.ChangeTracker.Clear(); ward = null; }
+			return HospitalMedRoutingRules.MayAskNextBag(false, true, ward);
+		}
+
+		/// A delivery after its caller checked the right: the order's checks and the cap on an infusion's bags are here.
+		private async Task<HospitalResult> CreateCoreAsync(BusinessContext ctx, HospitalMedDeliveryInput input, int? employeeId, DateTime nowUtc, CancellationToken ct)
+		{
 			var o = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.MedOrderId && x.CompanyId == ctx.CompanyId, ct);
 			if (o == null) return HospitalResult.Fail("not_found");
 			if (o.Status != HospitalMedOrderStatus.Active) return HospitalResult.Fail("This order is stopped");
@@ -173,12 +190,13 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The nursing station's «ask for the next bag»: one urgent delivery of one bag for a continuous infusion, through
-		/// CreateAsync (its permission - the pharmacy's - and its cap on the bags on their way). One request at a time: while
+		/// the delivery path (its stop and admission checks and its cap on the bags on their way); SQL-156: by the pharmacy's right, or
+		/// the ward's where the pharmacy settings allow it. One request at a time: while
 		/// a delivery of this order is still before the ward's receipt (asked for, verified, prepared or on its way), it is
 		/// refused with that delivery's number.
 		public async Task<HospitalResult> NextBagAsync(BusinessContext ctx, int orderId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Pharmacy, ct)) return HospitalResult.Fail("forbidden");
+			if (!await CanAskNextBagAsync(ctx, ct)) return HospitalResult.Fail("forbidden");   // SQL-156: the pharmacy's right, or the ward's where allowed
 			var o = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == ctx.CompanyId, ct);
 			if (o == null) return HospitalResult.Fail("not_found");
 			if (!HospitalInfusionRules.IsContinuous(o)) return HospitalResult.Fail(HospitalCartFillRules.NotAnInfusion);
@@ -191,7 +209,7 @@ namespace CrossBuy.BL.Hospital
 				var dm = (await HospitalDrugMasterService.LookupAsync(_db, ctx.CompanyId, new[] { iid }, ct)).GetValueOrDefault(iid);
 				units = HospitalCartFillRules.UnitsPerBag(o, dm?.Strength, dm?.StrengthUnit).Units;
 			}
-			return await CreateAsync(ctx, new HospitalMedDeliveryInput { MedOrderId = o.ID, Priority = HospitalMedPriority.Urgent, Quantity = units }, employeeId, nowUtc, ct);
+			return await CreateCoreAsync(ctx, new HospitalMedDeliveryInput { MedOrderId = o.ID, Priority = HospitalMedPriority.Urgent, Quantity = units }, employeeId, nowUtc, ct);
 		}
 
 		/// Does the next step of a delivery.

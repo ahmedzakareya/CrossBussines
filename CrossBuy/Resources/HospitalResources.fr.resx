@@ -13141,4 +13141,13 @@
   <data name="ewstrend:MEOWS" xml:space="preserve">
     <value>Déclencheurs jaunes MEOWS en hausse : {0} à {1}, prévenir le médecin</value>
   </data>
+  <data name="Awaiting the pharmacy" xml:space="preserve">
+    <value>En attente de la pharmacie</value>
+  </data>
+  <data name="Infusion bags: the ward may ask for the next bag" xml:space="preserve">
+    <value>Poches de perfusion : le service peut demander la poche suivante</value>
+  </data>
+  <data name="Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too." xml:space="preserve">
+    <value>Désactivé (comme avant) : seule la pharmacie demande la poche suivante d'une perfusion. Activé : le poste de soins peut aussi la demander.</value>
+  </data>
 </root>

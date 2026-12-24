@@ -7,6 +7,10 @@ namespace CrossBuy.BL.Hospital
 	// ==========================================================================================
 	public static class HospitalMedRoutingRules
 	{
+		/// SQL-156: who may ask the pharmacy for an infusion's next bag - the pharmacy's right always; the ward's (Admit)
+		/// only where the pharmacy settings allow it (NULL or false = not, as before).
+		public static bool MayAskNextBag(bool pharmacy, bool admit, bool? wardAsks) => pharmacy || (admit && wardAsks == true);
+
 		/// H131: why a delivery cannot be cancelled, or null. A dose given is in the patient; a cancelled one is gone already.
 		public static string? CancelRefusal(byte stage, bool cancelled) =>
 			cancelled ? "This delivery is already cancelled" : stage >= HospitalMedStage.Administered ? "The dose was given: it cannot be cancelled" : null;

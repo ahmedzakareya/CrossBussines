@@ -13314,4 +13314,13 @@
   <data name="ewstrend:MEOWS" xml:space="preserve">
     <value>محفّزات MEOWS الصفراء تزداد: من {0} إلى {1}، أبلغ الطبيب</value>
   </data>
+  <data name="Awaiting the pharmacy" xml:space="preserve">
+    <value>بانتظار الصيدلية</value>
+  </data>
+  <data name="Infusion bags: the ward may ask for the next bag" xml:space="preserve">
+    <value>أكياس التسريب: يُسمح للجناح بطلب الكيس التالي</value>
+  </data>
+  <data name="Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too." xml:space="preserve">
+    <value>عند الإيقاف (كما كان): تطلب الصيدلية وحدها الكيس التالي للتسريب. عند التشغيل: تطلبه محطة التمريض أيضًا.</value>
+  </data>
 </root>

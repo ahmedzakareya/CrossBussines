@@ -35,7 +35,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Staff = await NursingSvc.StaffAsync(ctx, ct);
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
-			ViewBag.CanPharmacy = await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct);   // «ask for the next bag» creates a delivery: the pharmacy's right
+			ViewBag.CanAskBag = await MedRoutingSvc.CanAskNextBagAsync(ctx, ct);   // SQL-156: the pharmacy's right, or the ward's where the settings allow it
 			// SQL-129: a nurse takes a verbal order where the hospital allows it - the order form then opens for her too
 			var (verbal, _) = await NursingSvc.VerbalPolicyAsync(ctx, ct);
 			ViewBag.CanVerbal = verbal && ViewBag.CanAdmit == true;
@@ -158,8 +158,9 @@ namespace CrossBuy.Controllers
 			return Result(await NursingSvc.RecordAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
-		/// The station asks the pharmacy for an infusion's next bag: one urgent delivery, with the same right as creating one.
-		[HttpPost("Nursing/NextBag"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		/// The station asks the pharmacy for an infusion's next bag: one urgent delivery. SQL-156: the right is checked in the
+		/// service (the pharmacy's, or the ward's where the pharmacy settings allow it), as a delivery step checks its own.
+		[HttpPost("Nursing/NextBag"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
 		public async Task<IActionResult> NursingNextBag([FromBody] HospitalNextBagInput input, CancellationToken ct = default)
 		{

@@ -13165,4 +13165,13 @@
   <data name="ewstrend:MEOWS" xml:space="preserve">
     <value>MEOWS yellow triggers rising: {0} to {1}, inform the doctor</value>
   </data>
+  <data name="Awaiting the pharmacy" xml:space="preserve">
+    <value>Awaiting the pharmacy</value>
+  </data>
+  <data name="Infusion bags: the ward may ask for the next bag" xml:space="preserve">
+    <value>Infusion bags: the ward may ask for the next bag</value>
+  </data>
+  <data name="Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too." xml:space="preserve">
+    <value>Off (as before): only the pharmacy asks for an infusion's next bag. On: the nursing station may ask too.</value>
+  </data>
 </root>

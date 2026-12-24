@@ -60,6 +60,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-151: how the cart fill counts a continuous infusion's bags. NULL or false (the default, the safer rule): a
 		/// part of a bag needed sends a whole bag; true: only the whole bags the fill window needs.
 		public bool? InfusionFillWholeBags { get; set; }
+		/// SQL-156: whether the ward (the nursing station's Admit right) may ask the pharmacy for an infusion's next bag.
+		/// NULL or false (the default, as before): only the pharmacy's right (Pharmacy) asks; true: the ward too.
+		public bool? WardAsksNextBag { get; set; }
 	}
 
 	public class HospitalDispense

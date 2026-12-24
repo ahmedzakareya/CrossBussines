@@ -23,7 +23,9 @@ namespace CrossBuy.Controllers
 			/// SQL-150: the hours a continuous infusion's bag may hang before the nursing station warns.
 			public int? BagHangHours { get; set; }
 			/// SQL-151: the cart fill sends only the whole bags of a continuous infusion the window needs (off = round up).
-			public bool? InfusionFillWholeBags { get; set; } }
+			public bool? InfusionFillWholeBags { get; set; }
+			/// SQL-156: the ward may ask the pharmacy for an infusion's next bag (off = the pharmacy's right only).
+			public bool? WardAsksNextBag { get; set; } }
 
 		[HttpGet("Pharmacy")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -89,7 +91,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours, input?.InfusionFillWholeBags));
+			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours, input?.InfusionFillWholeBags, input?.WardAsksNextBag));
 		}
 	}
 }

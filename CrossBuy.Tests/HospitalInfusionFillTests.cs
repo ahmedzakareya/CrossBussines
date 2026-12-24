@@ -231,10 +231,25 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_next_bag_is_asked_with_the_pharmacys_right_through_the_delivery_path()
 		{
+			// SQL-156: the right is the service's (the pharmacy's, or the ward's where the settings allow it); the screen only reads
 			var action = typeof(CrossBuy.Controllers.HospitalController).GetMethod("NursingNextBag")!;
-			Assert.Equal(CrossBuy.BL.HospitalActions.Pharmacy, action.GetCustomAttribute<CrossBuy.Models.HospitalPermAttribute>()!.PermissionAction);
+			Assert.Equal(CrossBuy.BL.HospitalActions.Read, action.GetCustomAttribute<CrossBuy.Models.HospitalPermAttribute>()!.PermissionAction);
 			var next = CallsTo(typeof(HospitalMedRoutingService), typeof(HospitalMedRoutingService), "NextBagAsync").Select(m => m.Name).ToList();
-			Assert.Contains("CreateAsync", next);   // its right, its stop and admission checks, and the cap on bags on their way
+			Assert.Contains("CanAskNextBagAsync", next);
+			Assert.Contains("CreateCoreAsync", next);    // the stop and admission checks, and the cap on bags on their way
+			Assert.DoesNotContain("CreateAsync", next);  // else the ward's right would be refused by the pharmacy's
+			var create = CallsTo(typeof(HospitalMedRoutingService), typeof(HospitalMedRoutingService), "CreateAsync").Select(m => m.Name).ToList();
+			Assert.Contains("CreateCoreAsync", create);
+		}
+
+		[Fact]
+		public void The_ward_asks_for_the_next_bag_only_where_the_pharmacy_allows_it()
+		{
+			Assert.True(HospitalMedRoutingRules.MayAskNextBag(true, false, null));     // the pharmacy, always
+			Assert.False(HospitalMedRoutingRules.MayAskNextBag(false, true, null));    // the ward, by default: as before
+			Assert.False(HospitalMedRoutingRules.MayAskNextBag(false, true, false));
+			Assert.True(HospitalMedRoutingRules.MayAskNextBag(false, true, true));
+			Assert.False(HospitalMedRoutingRules.MayAskNextBag(false, false, true));   // neither right
 		}
 
 		static List<MethodBase> CallsTo(Type t, Type target, string from)

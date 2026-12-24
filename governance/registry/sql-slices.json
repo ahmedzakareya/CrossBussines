@@ -1468,6 +1468,16 @@
       "gatesCorePath": "No: two new tables (four trusted keys, four trusted checks, three filtered indexes and one plain). No data written. No trigger, so no HasTrigger. The filtered indexes make every write to dbo.HospitalEwsAlerts need QUOTED_IDENTIFIER ON (EF sets it; no raw writer exists).",
       "requiredByPublishedCode": "SOFT - every reader of the two tables catches exactly the missing-object errors (SqlException 207/208): no settings row means both switches off, the board's tick works as before and the alerts screen shows its not-ready state. Needs the nursing slices and SQL-144 first.",
       "note": "Adds dbo.HospitalEwsAlerts (ID, CompanyId, AdmissionId FK HospitalAdmissions, PatientId FK HospitalPatients, ObservationId FK HospitalObservations, TaskId NULL FK HospitalNursingTasks, Scale, Kind, Risk, FromScore, ToScore, RaisedAt, ResponseDueAt, AnsweredAt, AnsweredByEmployeeId, AnswerKind, AnswerNote nvarchar(500), EscalatedAt/To, OnCallAt/OnCallEmployeeId; CK kind and scale; CK an answer is whole (time, kind Nurse|Doctor and a non-empty note) or absent; CK due >= raised; IX (CompanyId, AdmissionId, Scale) and (CompanyId, ResponseDueAt) WHERE AnsweredAt IS NULL; IX (CompanyId, RaisedAt); UX (TaskId) WHERE TaskId IS NOT NULL) and dbo.HospitalEwsSettings (CompanyId PK; TrackResponse and TrendOn bit DEFAULT 0; TrendRise 2, TrendHours 12, MinutesHigh 15, MinutesMedium 30, MinutesLow 60, MinutesTrend 60, OnCallAfterMinutes 15; CK the screen's ranges). Guard THROW 53580 (nursing tables or SQL-144 missing); read-back THROW 53581 on any difference."
+    },
+    {
+      "sliceId": "SQL-156",
+      "slice": "hospital_ward_next_bag.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (who asks the pharmacy for an infusion's next bag: a pharmacy setting lets the ward ask too, off by default = the pharmacy alone as before; Primary 2026-12-25, follow-up to the next-bag request)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S ., -I, run twice: idempotent; the one settings row reads NULL). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the column added, every row NULL; after the rollback the column is gone. sha256 69ed608a646fb24da983fa0abfd62b47ffe507716a380234f9670e39322f8b12, 1825 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one nullable column on the pharmacy settings. No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - HospitalPharmacySettings maps WardAsksNextBag, so every read of the pharmacy settings (the nursing station, the pharmacy screen, the next-bag request) fails without it (207). Needs the pharmacy settings slice and SQL-151 first.",
+      "note": "Adds dbo.HospitalPharmacySettings.WardAsksNextBag bit NULL (NULL or 0 = only the pharmacy asks for an infusion's next bag; 1 = the nursing station may ask too). Guard THROW 53562 (the pharmacy settings table or SQL-151 missing); read-back THROW 53563 (the column missing or not a nullable bit)."
     }
   ]
 }
