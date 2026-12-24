@@ -227,5 +227,34 @@ namespace CrossBuy.Tests
 			Assert.Equal(0m, HospitalDeviceSimulatorRules.Infused(80m, null, T0, T0));
 			Assert.Contains("MDC_VOL_FLUID_DELIV^Volume infused^MDC||31.3|", HospitalDeviceSimulatorRules.PumpRunning("C1", "MRN-1", "B1", "Saline", 125m, 1000m, T0, 31.3m));
 		}
+
+		[Fact]
+		public void The_next_bag_is_asked_with_the_pharmacys_right_through_the_delivery_path()
+		{
+			var action = typeof(CrossBuy.Controllers.HospitalController).GetMethod("NursingNextBag")!;
+			Assert.Equal(CrossBuy.BL.HospitalActions.Pharmacy, action.GetCustomAttribute<CrossBuy.Models.HospitalPermAttribute>()!.PermissionAction);
+			var next = CallsTo(typeof(HospitalMedRoutingService), typeof(HospitalMedRoutingService), "NextBagAsync").Select(m => m.Name).ToList();
+			Assert.Contains("CreateAsync", next);   // its right, its stop and admission checks, and the cap on bags on their way
+		}
+
+		static List<MethodBase> CallsTo(Type t, Type target, string from)
+		{
+			var found = new List<MethodBase>();
+			foreach (var type in new[] { t }.Concat(t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)).Where(x => x == t || x.Name.Contains(from)))
+				foreach (var m in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+				{
+					if (type == t && m.Name != from) continue;
+					var il = m.GetMethodBody()?.GetILAsByteArray();
+					if (il == null) continue;
+					for (int i = 0; i + 4 < il.Length; i++)
+					{
+						if (il[i] != 0x28 && il[i] != 0x6F) continue;
+						try { if (type.Module.ResolveMethod(BitConverter.ToInt32(il, i + 1)) is MethodBase mb && mb.DeclaringType == target) found.Add(mb); }
+						catch (ArgumentException) { }
+						catch (BadImageFormatException) { }
+					}
+				}
+			return found;
+		}
 	}
 }

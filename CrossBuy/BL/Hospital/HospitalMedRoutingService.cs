@@ -172,6 +172,28 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(d.ID);
 		}
 
+		/// The nursing station's «ask for the next bag»: one urgent delivery of one bag for a continuous infusion, through
+		/// CreateAsync (its permission - the pharmacy's - and its cap on the bags on their way). One request at a time: while
+		/// a delivery of this order is still before the ward's receipt (asked for, verified, prepared or on its way), it is
+		/// refused with that delivery's number.
+		public async Task<HospitalResult> NextBagAsync(BusinessContext ctx, int orderId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Pharmacy, ct)) return HospitalResult.Fail("forbidden");
+			var o = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == ctx.CompanyId, ct);
+			if (o == null) return HospitalResult.Fail("not_found");
+			if (!HospitalInfusionRules.IsContinuous(o)) return HospitalResult.Fail(HospitalCartFillRules.NotAnInfusion);
+			var asked = await Deliveries(ctx).Where(d => d.MedOrderId == o.ID && d.CancelledAt == null && d.Stage < HospitalMedStage.Received)
+				.OrderBy(d => d.ID).Select(d => d.DeliveryNo).FirstOrDefaultAsync(ct);
+			if (asked != null) return HospitalResult.Fail(HospitalCartFillRules.NextBagAsked, asked);
+			decimal units = 0;
+			if (o.ItemId is int iid)
+			{
+				var dm = (await HospitalDrugMasterService.LookupAsync(_db, ctx.CompanyId, new[] { iid }, ct)).GetValueOrDefault(iid);
+				units = HospitalCartFillRules.UnitsPerBag(o, dm?.Strength, dm?.StrengthUnit).Units;
+			}
+			return await CreateAsync(ctx, new HospitalMedDeliveryInput { MedOrderId = o.ID, Priority = HospitalMedPriority.Urgent, Quantity = units }, employeeId, nowUtc, ct);
+		}
+
 		/// Does the next step of a delivery.
 		public async Task<HospitalResult> StepAsync(BusinessContext ctx, int id, HospitalMedStepInput input, int? employeeId, string? userId, DateTime nowUtc, CancellationToken ct = default)
 		{

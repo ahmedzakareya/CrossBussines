@@ -45,7 +45,8 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			var list = await PumpSvc.OrdersAsync(ctx, admission, ct);
-			return Json(new { ok = true, orders = list.Select(o => new { o.Id, o.Drug, o.Dose, o.RateMlH, why = o.Why == null ? null : _t[o.Why].Value, fromText = o.FromText, vtbi = o.VtbiMl, doseRate = o.DoseRate }) });   // SQL-148
+			var en = await HospitalDrugNames.EnglishByOrderAsync(_db, ctx.CompanyId, new[] { admission }, ct);
+			return Json(new { ok = true, orders = list.Select(o => new { o.Id, Drug = HospitalDrugNames.Show(o.Drug, o.Id, en), o.Dose, o.RateMlH, why = o.Why == null ? null : _t[o.Why].Value, fromText = o.FromText, vtbi = o.VtbiMl, doseRate = o.DoseRate }) });   // SQL-148
 		}
 
 		[HttpPost("Wards/Pumps/Program"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]

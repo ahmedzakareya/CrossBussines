@@ -35,6 +35,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Staff = await NursingSvc.StaffAsync(ctx, ct);
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
+			ViewBag.CanPharmacy = await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct);   // «ask for the next bag» creates a delivery: the pharmacy's right
 			// SQL-129: a nurse takes a verbal order where the hospital allows it - the order form then opens for her too
 			var (verbal, _) = await NursingSvc.VerbalPolicyAsync(ctx, ct);
 			ViewBag.CanVerbal = verbal && ViewBag.CanAdmit == true;
@@ -155,6 +156,16 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await NursingSvc.RecordAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// The station asks the pharmacy for an infusion's next bag: one urgent delivery, with the same right as creating one.
+		[HttpPost("Nursing/NextBag"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "input.OrderId")]
+		public async Task<IActionResult> NursingNextBag([FromBody] HospitalNextBagInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await MedRoutingSvc.NextBagAsync(ctx, input.OrderId, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		/// SQL-149: the nurse records a continuous infusion's actual end.

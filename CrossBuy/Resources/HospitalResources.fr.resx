@@ -12988,4 +12988,19 @@
     <value>Poche suivante absente du service : environ {0} minutes restantes</value>
   </data>
   <data name="From the discharge summary" xml:space="preserve"><value>Du résumé de sortie</value></data>
+  <data name="Ask for the next bag" xml:space="preserve">
+    <value>Demander la poche suivante</value>
+  </data>
+  <data name="Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent." xml:space="preserve">
+    <value>Demander à la pharmacie la poche suivante de {1} pour {0} ? La demande part en urgence.</value>
+  </data>
+  <data name="Next bag asked for: {0} · {1}" xml:space="preserve">
+    <value>Poche suivante demandée : {0} · {1}</value>
+  </data>
+  <data name="The next bag is already asked for: {0}" xml:space="preserve">
+    <value>La poche suivante est déjà demandée : {0}</value>
+  </data>
+  <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
+    <value>Seule la poche suivante d'une perfusion continue se demande ici</value>
+  </data>
 </root>

@@ -22,6 +22,7 @@
     var wards = (ViewBag.Wards as IReadOnlyList<HospitalWardOption>) ?? Array.Empty<HospitalWardOption>();
     var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
     bool canAdmit = ViewBag.CanAdmit == true, canConsult = ViewBag.CanConsult == true;
+    bool canPharmacy = ViewBag.CanPharmacy == true;   // «ask for the next bag» creates a delivery: the pharmacy's right
     bool canVerbal = ViewBag.CanVerbal == true;   // SQL-129: the nurse takes a verbal order where the hospital allows it
     int? myEmployee = ViewBag.MyEmployeeId as int?;
     var prescribers = (ViewBag.Prescribers as IReadOnlyList<(int EmployeeId, string Name, string? NameEn)>) ?? Array.Empty<(int, string, string?)>();
@@ -257,6 +258,16 @@
                                                                         if (bl.Disagree) {<span class="fs-8 fw-semibold text-gray-700 mt-1" data-bag-disagree><i class="ki-outline ki-information-5 fs-8 text-gray-700 me-1"></i>@T["By the clock: about {0} mL. The pump and the clock differ: check the pump", Nw(Ml(bl.ClockMl))]</span>}}
                                                                     else if (bl.StalePump) {<span class="fs-8 fw-semibold text-gray-700 mt-1" data-bag-left="clock"><i class="ki-outline ki-time fs-8 text-gray-700 me-1"></i>@T["Estimate by the clock: the pump's last reading is old"]@if (bl.ClockMl != null) {<text> · @T["Left in the bag: about {0} mL", Nw(Ml(bl.ClockMl))]</text>}</span>}
                                                                     if (bl.NextBagMissing) {<span class="fs-8 fw-bold text-danger mt-1" data-next-bag-missing><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["Next bag not on the ward: minutes left about {0}", bl.Minutes ?? 0]</span>}
+                                                                }
+                                                                @* the next bag asked of the pharmacy and not yet on the ward: its number and step; one request at a time *@
+                                                                if (line.AskedBag != null && inf.State is HospitalInfusionState.Running or HospitalInfusionState.Paused or HospitalInfusionState.NotStarted)
+                                                                {
+                                                                    string[] mrStages = { "Prescribed", "Verified", "Prepared", "Dispatched", "Received", "Administered" };
+                                                                    <span class="fs-8 fw-semibold text-primary mt-1" data-asked-bag="@line.AskedBag"><i class="ki-outline ki-delivery fs-8 text-primary me-1"></i>@T["Next bag asked for: {0} · {1}", Nw(line.AskedBag), T["mr:" + mrStages[Math.Min((int)(line.AskedStage ?? 0), 5)]]]</span>
+                                                                }
+                                                                else if (line.BagLeft is { NextBagMissing: true } && canPharmacy && !stopped)
+                                                                {
+                                                                    <span class="mt-2"><button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-next-bag="@o.ID" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-drug="@D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-delivery fs-5"></i>@T["Ask for the next bag"]</button></span>
                                                                 }
                                                             }
                                                             @if (o.OrderMode != null)
@@ -839,6 +850,7 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 record: @Json.Serialize(T["Record «{1}» for {0}?"].Value), start: @Json.Serialize(T["Start infusion"].Value + " — {0}" + (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "؟" : "?")),
                 bagFrom: @Json.Serialize(T["The pharmacy's bag {0} is started and charged to the patient"].Value), noBag: @Json.Serialize(T["This bag did not come from the pharmacy and will not be charged"].Value), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
+                nextBag: @Json.Serialize(T["Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
                 verbal: @Json.Serialize(T["Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards."].Value),
                 sign: @Json.Serialize(T["Sign the verbal order {0}? You confirm it is the order you gave."].Value),
@@ -1002,6 +1014,13 @@
                             toast('success', W.saved); swap();
                         });
                     });
+                    return;
+                }
+                // the next bag of a continuous infusion, asked of the pharmacy: a refusal (one already asked, the cap) in red under the line
+                var nb = e.target.closest('[data-next-bag]');
+                if (nb) {
+                    cbConfirm(W.nextBag.replace('{0}', nb.getAttribute('data-who') || '').replace('{1}', nb.getAttribute('data-drug') || '')).then(function (ok) {
+                        if (!ok) return; nb.disabled = true; post(root + '/NextBag', { orderId: Number(nb.getAttribute('data-next-bag')) }).then(done(nb)); });
                     return;
                 }
                 var t = e.target.closest('[data-dose],[data-stop-order],[data-new-order],[data-task-add],[data-handover-save]'); if (!t) return;

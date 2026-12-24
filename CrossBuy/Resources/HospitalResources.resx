@@ -12986,4 +12986,19 @@
     <value>Next bag not on the ward: about {0} minutes left</value>
   </data>
   <data name="From the discharge summary" xml:space="preserve"><value>From the discharge summary</value></data>
+  <data name="Ask for the next bag" xml:space="preserve">
+    <value>Ask for the next bag</value>
+  </data>
+  <data name="Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent." xml:space="preserve">
+    <value>Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent.</value>
+  </data>
+  <data name="Next bag asked for: {0} · {1}" xml:space="preserve">
+    <value>Next bag asked for: {0} · {1}</value>
+  </data>
+  <data name="The next bag is already asked for: {0}" xml:space="preserve">
+    <value>The next bag is already asked for: {0}</value>
+  </data>
+  <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
+    <value>Only a continuous infusion's next bag is asked for here</value>
+  </data>
 </root>

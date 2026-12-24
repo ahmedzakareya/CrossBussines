@@ -13161,4 +13161,19 @@
     <value>الكيس التالي ليس في القسم: الدقائق المتبقية نحو {0}</value>
   </data>
   <data name="From the discharge summary" xml:space="preserve"><value>من ملخص الخروج</value></data>
+  <data name="Ask for the next bag" xml:space="preserve">
+    <value>اطلب الكيس التالي</value>
+  </data>
+  <data name="Ask the pharmacy for the next bag of {1} for {0}? It goes to the pharmacy as urgent." xml:space="preserve">
+    <value>هل يُطلب من الصيدلية الكيس التالي من {1} لـ {0}؟ يصل إلى الصيدلية طلبًا عاجلًا.</value>
+  </data>
+  <data name="Next bag asked for: {0} · {1}" xml:space="preserve">
+    <value>الكيس التالي مطلوب: {0} · {1}</value>
+  </data>
+  <data name="The next bag is already asked for: {0}" xml:space="preserve">
+    <value>الكيس التالي مطلوب من قبل: {0}</value>
+  </data>
+  <data name="Only a continuous infusion's next bag is asked for here" xml:space="preserve">
+    <value>يُطلب هنا الكيس التالي لتسريب مستمر فقط</value>
+  </data>
 </root>

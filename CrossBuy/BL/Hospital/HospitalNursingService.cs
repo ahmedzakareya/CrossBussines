@@ -94,6 +94,12 @@ namespace CrossBuy.BL.Hospital
 		public string? ScanOverride { get; set; }
 	}
 
+	/// The station's «ask for the next bag» of a continuous infusion.
+	public sealed class HospitalNextBagInput
+	{
+		public int OrderId { get; set; }
+	}
+
 	public sealed class HospitalInfusionEndInput
 	{
 		public int OrderId { get; set; }
@@ -108,10 +114,10 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalMarDose(DateTime DueAt, int Hour, string State, HospitalMarEntry? Entry);
 
-	/// Pump bag reading: BagLeft, what is left in the running bag (the pump's fresh reading, or the clock). SQL-151: WaitingBag, the number of the oldest bag of a continuous infusion received on the ward and not yet started
+	/// Pump bag reading: BagLeft, what is left in the running bag (the pump's fresh reading, or the clock). AskedBag/AskedStage: the oldest bag of this infusion asked of the pharmacy and not yet received on the ward. SQL-151: WaitingBag, the number of the oldest bag of a continuous infusion received on the ward and not yet started
 	/// (a Start takes it, and charges it); StartNotCharged, the running bag was started from ward stock, not the pharmacy.
 	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven, HospitalInfusionNow? Infusion = null,
-		string? WaitingBag = null, bool StartNotCharged = false, HospitalBagLeft? BagLeft = null);
+		string? WaitingBag = null, bool StartNotCharged = false, HospitalBagLeft? BagLeft = null, string? AskedBag = null, byte? AskedStage = null);
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
@@ -216,6 +222,11 @@ namespace CrossBuy.BL.Hospital
 					.Where(d => d.CompanyId == ctx.CompanyId && contIds.Contains(d.MedOrderId) && d.CancelledAt == null && d.Stage == HospitalMedStage.Received)
 					.Select(d => new { d.MedOrderId, d.ReceivedAt, d.ID, d.DeliveryNo }).ToListAsync(ct))
 				.GroupBy(d => d.MedOrderId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.ReceivedAt).ThenBy(d => d.ID).First().DeliveryNo);
+			// the oldest bag asked of the pharmacy and not yet on the ward (asked for, verified, prepared or on its way)
+			var asked = contIds.Count == 0 ? new Dictionary<int, (string No, byte Stage)>() : (await _db.Set<HospitalMedDelivery>().AsNoTracking()
+					.Where(d => d.CompanyId == ctx.CompanyId && contIds.Contains(d.MedOrderId) && d.CancelledAt == null && d.Stage < HospitalMedStage.Received)
+					.Select(d => new { d.MedOrderId, d.ID, d.DeliveryNo, d.Stage }).ToListAsync(ct))
+				.GroupBy(d => d.MedOrderId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.ID).Select(d => (No: d.DeliveryNo, d.Stage)).First());
 			int hangHours = contIds.Count == 0 ? HospitalInfusionRules.DefaultHangHours : await BagHangHoursAsync(ctx, ct);
 			// Pump bag reading: the pump's own reading of each running bag (its programme sent for this bag, read after its start)
 			var pumpBags = await PumpBagReadingsAsync(ctx, starts.ToDictionary(kv => kv.Key, kv => kv.Value.At), ct);
@@ -247,7 +258,8 @@ namespace CrossBuy.BL.Hospital
 					var inf = HospitalInfusionRules.IsContinuous(o) ? Hang(HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st.At : null, nowUtc, ends.GetValueOrDefault(o.ID), pauses.GetValueOrDefault(o.ID)), nowUtc, hangHours) : null;
 					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && HospitalMarStatus.All.Contains(m.Status)).OrderBy(m => m.RecordedAt).ToList(),
 						inf, waiting.GetValueOrDefault(o.ID), starts.TryGetValue(o.ID, out var st2) && st2.Reason == HospitalInfusionRules.NotFromPharmacy,
-						inf == null ? null : HospitalBagLeftRules.Left(inf, HospitalIvRateRules.PumpRate(o).Rate, HospitalCartFillRules.BagMl(o), pumpBags.GetValueOrDefault(o.ID), waiting.ContainsKey(o.ID), nowUtc));
+						inf == null ? null : HospitalBagLeftRules.Left(inf, HospitalIvRateRules.PumpRate(o).Rate, HospitalCartFillRules.BagMl(o), pumpBags.GetValueOrDefault(o.ID), waiting.ContainsKey(o.ID), nowUtc),
+						asked.TryGetValue(o.ID, out var ab) ? ab.No : null, asked.TryGetValue(o.ID, out var ab2) ? ab2.Stage : null);
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),

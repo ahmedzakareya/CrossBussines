@@ -61,6 +61,9 @@ namespace CrossBuy.BL.Hospital
 		/// SQL-151: the bags of one continuous infusion on their way are capped at what this many hours need.
 		public const int CapWindowHours = 48;
 		public const string TooManyBags = "This infusion already has {0} bags on their way: enough for 48 hours";
+		/// The station's «ask for the next bag»: one request at a time, for a continuous infusion only.
+		public const string NextBagAsked = "The next bag is already asked for: {0}";
+		public const string NotAnInfusion = "Only a continuous infusion's next bag is asked for here";
 
 		/// A bag that runs through in under this many hours looks like an intermittent dose (Primary 2026-12-25).
 		public const decimal ShortBagHours = 1m;
