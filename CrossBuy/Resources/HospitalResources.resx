@@ -12951,4 +12951,17 @@
   <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
     <value>After the current bag ends, in minutes: {0}</value>
   </data>
+  <data name="Discharge coding" xml:space="preserve"><value>Discharge coding</value></data>
+  <data name="A discharge summary is signed only with a principal diagnosis code" xml:space="preserve"><value>A discharge summary is signed only with a principal diagnosis code</value></data>
+  <data name="On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional." xml:space="preserve"><value>On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional.</value></data>
+  <data name="Choose the principal diagnosis code before signing" xml:space="preserve"><value>Choose the principal diagnosis code before signing</value></data>
+  <data name="A summary takes at most 25 diagnosis codes" xml:space="preserve"><value>A summary takes at most 25 diagnosis codes</value></data>
+  <data name="Mark exactly one diagnosis as principal" xml:space="preserve"><value>Mark exactly one diagnosis as principal</value></data>
+  <data name="Diagnosis codes" xml:space="preserve"><value>Diagnosis codes</value></data>
+  <data name="The hospital signs a summary only with its principal diagnosis code." xml:space="preserve"><value>The hospital signs a summary only with its principal diagnosis code.</value></data>
+  <data name="Optional: the inpatient claim sends these codes; without them it sends the written diagnosis." xml:space="preserve"><value>Optional: the inpatient claim sends these codes; without them it sends the written diagnosis.</value></data>
+  <data name="Principal" xml:space="preserve"><value>Principal</value></data>
+  <data name="Make it the principal diagnosis" xml:space="preserve"><value>Make it the principal diagnosis</value></data>
+  <data name="No diagnosis code yet" xml:space="preserve"><value>No diagnosis code yet</value></data>
+  <data name="The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)" xml:space="preserve"><value>The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)</value></data>
 </root>

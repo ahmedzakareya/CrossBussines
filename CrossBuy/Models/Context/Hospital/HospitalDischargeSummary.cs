@@ -50,6 +50,23 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? SignedByEmployeeId { get; set; }
 	}
 
+	/// SQL-152: one coded diagnosis of a summary - the principal first (at most one), then the secondary codes in order;
+	/// the code's names as they were when chosen from the catalogue (a later catalogue change never rewrites a stay).
+	/// Keyed by SummaryId and AdmissionId, named for their columns: no navigation, so no EF key convention applies.
+	/// A signed summary's codes are final (HospitalDischargeService refuses the change).
+	public class HospitalDischargeDiagnosis
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int SummaryId { get; set; }
+		public int AdmissionId { get; set; }
+		public string Code { get; set; } = "";
+		public string Name { get; set; } = "";
+		public string NameEn { get; set; } = "";
+		public bool IsPrincipal { get; set; }
+		public int SortOrder { get; set; }
+	}
+
 	public static class HospitalDischargeSummaryModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -68,6 +85,17 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Status).HasMaxLength(10);
 				e.HasIndex(x => x.AdmissionId).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
+			});
+			b.Entity<HospitalDischargeDiagnosis>(e =>
+			{
+				e.ToTable("HospitalDischargeDiagnoses");   // SQL-152; no DbSet: it names its table
+				e.Property(x => x.SummaryId).HasColumnName("SummaryId");
+				e.Property(x => x.AdmissionId).HasColumnName("AdmissionId");
+				e.Property(x => x.Code).HasMaxLength(20).IsRequired();
+				e.Property(x => x.Name).HasMaxLength(300).IsRequired();
+				e.Property(x => x.NameEn).HasMaxLength(300).IsRequired();
+				e.HasIndex(x => new { x.SummaryId, x.Code }).IsUnique();
+				e.HasIndex(x => new { x.CompanyId, x.AdmissionId });
 			});
 		}
 	}

@@ -82,14 +82,16 @@
                                         <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(s.Photo, DisplayName.Of(s.Name, s.NameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = s.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(s.Name, s.NameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@s.Mrn</span></div></div></td>
                                         <td class="hp-num fs-7" dir="ltr">@D(s.DischargedAt)</td>
                                         <td class="hp-num fs-7" dir="ltr">@s.LosDays @T["d"]@if (s.Drg?.MeanLos is decimal ml) {<span class="text-muted"> / @ml.ToString("0.#", inv)</span>}</td>
-                                        <td class="fs-7"><span dir="auto">@s.Diagnosis</span>@if (s.Surgical) {<span class="badge badge-light-primary fs-8 ms-1">@T["Operated"]</span>}</td>
+                                        <td class="fs-7"><span dir="auto">@s.Diagnosis</span>@if (s.Surgical) {<span class="badge badge-light-primary fs-8 ms-1">@T["Operated"]</span>}
+                                            @* SQL-152: the signed discharge summary's codes, the principal first *@
+                                            @if (s.Codes.Count > 0) {<div class="d-flex flex-wrap gap-1 mt-1" data-drg-codes>@foreach (var c in s.Codes) {<span class="badge @(c.IsPrincipal ? "badge-light-primary" : "badge-light") fs-8 hp-num" dir="ltr" title="@DisplayName.Of(c.Name, c.NameEn) · @(c.IsPrincipal ? T["Principal"] : T["Secondary"])">@c.Code</span>}</div>}</td>
                                         <td>@if (s.Assignment is { } a)
                                             {
                                                 <span class="badge badge-light fs-8 hp-num" dir="ltr">@a.PrincipalDx</span>
                                                 if (s.Drg != null) {<div class="fw-bold text-gray-800 fs-7 mt-1"><span class="hp-num" dir="ltr">@s.Drg.Code</span> · @DisplayName.Of(s.Drg.Name, s.Drg.NameEn) <span class="text-primary hp-num" dir="ltr">(@a.Weight.ToString("0.000", inv))</span>@if (a.Manual) {<span class="badge badge-light-info fs-9 ms-1">@T["Manual"]</span>}</div>}
                                                 else {<div class="badge badge-light-danger fs-8 mt-1">@T["Ungroupable"]</div>}
                                             }</td>
-                                        <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary" data-drg="@s.AdmissionId" data-name="@DisplayName.Of(s.Name, s.NameEn)" data-dx="@s.Assignment?.PrincipalDx" data-group="@s.Assignment?.DrgId">@(s.Assignment == null ? T["Code"] : T["Recode"])</button></td>
+                                        <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary" data-drg="@s.AdmissionId" data-name="@DisplayName.Of(s.Name, s.NameEn)" data-dx="@s.StartDx" data-group="@s.Assignment?.DrgId">@(s.Assignment == null ? T["Code"] : T["Recode"])</button></td>
                                     </tr>
                                 }
                                 </tbody>

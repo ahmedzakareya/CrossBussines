@@ -18,7 +18,11 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalDrgAssignInput { public string? PrincipalDx { get; set; } public int? DrgId { get; set; } }
 
 	public sealed record HospitalDrgStay(int AdmissionId, int PatientId, string Name, string? NameEn, string? Photo, string? Mrn, DateTime AdmittedAt, DateTime DischargedAt,
-		int LosDays, string? Diagnosis, bool Surgical, HospitalDrgAssignment? Assignment, HospitalDrg? Drg);
+		int LosDays, string? Diagnosis, bool Surgical, HospitalDrgAssignment? Assignment, HospitalDrg? Drg, IReadOnlyList<HospitalDischargeDiagnosis> Codes)
+	{
+		/// SQL-152: the code the coder starts from - the one already assigned, else the signed summary's principal.
+		public string? StartDx => Assignment?.PrincipalDx ?? Codes.FirstOrDefault(c => c.IsPrincipal)?.Code;
+	}
 
 	public sealed record HospitalDrgPage(bool Ready, IReadOnlyList<HospitalDrgStay> Stays, int StayTotal, int ToCode, decimal? Cmi, int Coded, int Ungroupable,
 		IReadOnlyList<(HospitalDrg Drg, HospitalDrgCaseStat Stat)> Top, IReadOnlyList<HospitalDrg> Groups, int GroupTotal);
@@ -61,13 +65,16 @@ namespace CrossBuy.BL.Hospital
 				return new HospitalDrgPage(false, Array.Empty<HospitalDrgStay>(), 0, stays.Count, null, 0, 0, Array.Empty<(HospitalDrg, HospitalDrgCaseStat)>(), Array.Empty<HospitalDrg>(), 0);
 			}
 			var byAdm = assigned.ToDictionary(x => x.AdmissionId);
+			// SQL-152: the signed summary's codes (principal, then secondary) - what the coder groups from, not the admission's words
+			var coded = await HospitalDischargeCodes.SignedByAdmissionAsync(_db, ctx.CompanyId, stays.Select(s => s.ID).ToList(), ct);
 			var byId = groups.ToDictionary(g => g.ID);
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the DRG worklist: a restricted file keeps its number and its grouping, found by its exact MRN or DRG code
 			var all = stays.Select(s =>
 			{
 				var asg = byAdm.GetValueOrDefault(s.ID);
 				return new HospitalDrgStay(s.ID, s.PatientId, mask.Name(s.PatientId, s.Name), mask.NameEn(s.PatientId, s.NameEn!), mask.Detail(s.PatientId, s.PhotoPath), s.Mrn, s.AdmittedAt, s.Discharged, Los(s.AdmittedAt, s.Discharged), s.Diagnosis,
-					operated.Contains(s.ID), asg, asg?.DrgId is int d ? byId.GetValueOrDefault(d) : null);
+					operated.Contains(s.ID), asg, asg?.DrgId is int d ? byId.GetValueOrDefault(d) : null,
+					coded.TryGetValue(s.ID, out var cs) ? cs : (IReadOnlyList<HospitalDischargeDiagnosis>)Array.Empty<HospitalDischargeDiagnosis>());
 			}).ToList();
 
 			var cmiSince = nowUtc.AddDays(-CmiDays);
@@ -82,7 +89,7 @@ namespace CrossBuy.BL.Hospital
 				var t = q.Trim();
 				list = list.Where(s => (s.Drg?.Code ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (mask.Hides(s.PatientId) ? s.Mrn == t
 					: s.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (s.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
-					|| (s.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Assignment?.PrincipalDx ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)));
+					|| (s.Diagnosis ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (s.Assignment?.PrincipalDx ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || s.Codes.Any(c => c.Code.Contains(t, StringComparison.OrdinalIgnoreCase))));
 			}
 			var ordered = list.OrderByDescending(s => s.DischargedAt).ToList();
 

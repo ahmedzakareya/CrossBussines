@@ -145,6 +145,25 @@ namespace CrossBuy.BL.Hospital
 			return o;
 		}
 
+		/// SQL-152: a coded diagnosis of a signed discharge summary - an encounter diagnosis of the stay (the principal ranked
+		/// 1). Its id is "dx-" + the row, so it never collides with a problem on the list.
+		public static JsonObject DischargeCondition(HospitalDischargeDiagnosis d, int patientId, DateTime signedAt)
+		{
+			string name = string.IsNullOrWhiteSpace(d.NameEn) ? d.Name : d.NameEn;
+			return new JsonObject
+			{
+				["resourceType"] = "Condition", ["id"] = "dx-" + Id(d.ID),
+				["clinicalStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-clinical", "active", "Active"),
+				["verificationStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-ver-status", "confirmed", "Confirmed"),
+				["category"] = new JsonArray(Cc("http://terminology.hl7.org/CodeSystem/condition-category", "encounter-diagnosis", "Encounter Diagnosis")),
+				["code"] = Cc(Icd10, d.Code.Trim(), name),
+				["subject"] = Ref("Patient", patientId),
+				["encounter"] = Ref("Encounter", d.AdmissionId),
+				["recordedDate"] = Iso(signedAt),
+				["extension"] = new JsonArray(new JsonObject { ["url"] = "http://hl7.org/fhir/StructureDefinition/condition-ranking", ["valueString"] = d.IsPrincipal ? "principal" : "secondary" }),
+			};
+		}
+
 		/// FHIR's Procedure is a procedure that was done or is being done: a planned or a cancelled case is not one (null).
 		public static string? ProcedureStatus(string status) => status switch
 		{
@@ -312,9 +331,24 @@ namespace CrossBuy.BL.Hospital
 			return list;
 		}
 
-		public async Task<IReadOnlyList<JsonObject>> ConditionsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default) =>
-			(await _db.Set<HospitalProblem>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PatientId == patientId).OrderByDescending(p => p.CreatedAt).Take(200).ToListAsync(ct))
+		public async Task<IReadOnlyList<JsonObject>> ConditionsAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
+		{
+			var list = (await _db.Set<HospitalProblem>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PatientId == patientId).OrderByDescending(p => p.CreatedAt).Take(200).ToListAsync(ct))
 				.Select(HospitalFhirResources.Condition).ToList();
+			// SQL-152: the coded diagnoses of the patient's signed discharge summaries, as encounter diagnoses of each stay
+			try
+			{
+				var stays = await _db.Set<HospitalDischargeSummary>().AsNoTracking()
+					.Where(s => s.CompanyId == ctx.CompanyId && s.PatientId == patientId && s.Status == HospitalDischargeSummaryStatus.Signed && s.SignedAt != null)
+					.OrderByDescending(s => s.SignedAt).Take(50).Select(s => new { s.ID, SignedAt = s.SignedAt!.Value }).ToListAsync(ct);
+				var ids = stays.Select(s => s.ID).ToList();
+				var rows = await _db.Set<HospitalDischargeDiagnosis>().AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && ids.Contains(d.SummaryId)).ToListAsync(ct);
+				foreach (var s in stays)
+					list.AddRange(HospitalDischargeCodes.Ordered(rows.Where(r => r.SummaryId == s.ID)).Select(r => HospitalFhirResources.DischargeCondition(r, patientId, s.SignedAt)));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { }   // SQL-152 not installed: the problem list only
+			return list;
+		}
 
 		private async Task<Dictionary<int, string>> PractitionersAsync(BusinessContext ctx, IEnumerable<int> ids, CancellationToken ct)
 		{

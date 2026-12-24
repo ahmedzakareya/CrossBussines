@@ -272,6 +272,9 @@ namespace CrossBuy.BL.Hospital
 			var admIds = rows.Where(r => r.b.AdmissionId != null).Select(r => r.b.AdmissionId!.Value).ToList();
 			var finals = admIds.Count == 0 ? new Dictionary<int, string?>()
 				: await _db.Set<HospitalDischargeSummary>().AsNoTracking().Where(s => s.CompanyId == c && admIds.Contains(s.AdmissionId)).ToDictionaryAsync(s => s.AdmissionId, s => s.FinalDiagnosis, ct);
+			// SQL-152: a stay's claim sends its signed summary's codes (principal first), as a visit's sends the visit's; the
+			// written final diagnosis goes only when the stay has no codes
+			var stayCodes = await HospitalDischargeCodes.SignedByAdmissionAsync(_db, c, admIds, ct);
 			var preIds = lines.Where(l => l.PreauthId != null).Select(l => l.PreauthId!.Value).Distinct().ToList();
 			var refs = await _db.Set<HospitalPreauth>().AsNoTracking().Where(x => x.CompanyId == c && preIds.Contains(x.ID))
 				.Select(x => new { x.ID, Ref = x.ApprovalRef ?? x.RequestNo }).ToDictionaryAsync(x => x.ID, x => x.Ref, ct);
@@ -279,7 +282,8 @@ namespace CrossBuy.BL.Hospital
 			{
 				var ls = lines.Where(l => l.ClaimId == r.cl.ID).OrderBy(l => l.ID).ToList();
 				return new HospitalEClaimClaimData(r.cl, r.b.BillNo, r.b.ClosedAt ?? r.b.OpenedAt, r.b.AdmissionId != null, r.p, r.po, ls,
-					r.b.EncounterId is int e ? dx.Where(d => d.EncounterId == e).ToList() : new List<HospitalEncounterDiagnosis>(),
+					r.b.EncounterId is int e ? dx.Where(d => d.EncounterId == e).ToList()
+						: r.b.AdmissionId is int sa && stayCodes.TryGetValue(sa, out var sc) ? HospitalDischargeCodes.AsVisitDiagnoses(sc) : new List<HospitalEncounterDiagnosis>(),
 					r.b.AdmissionId is int a && finals.TryGetValue(a, out var f) ? f : null,
 					ls.Where(l => l.PreauthId != null && refs.ContainsKey(l.PreauthId.Value)).Select(l => refs[l.PreauthId!.Value]).Distinct().ToList());
 			}).ToList();

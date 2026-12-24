@@ -247,6 +247,7 @@ namespace CrossBuy.BL.Reporting
                 F("Attending", "الطبيب المعالج", "Attending doctor", width: 50),
                 F("AdmissionReason", "سبب الدخول", "Reason for admission", width: 80),
                 F("FinalDiagnosis", "التشخيص النهائي", "Final diagnosis", width: 120, visible: true),
+                F("Diagnoses", "رموز التشخيص", "Diagnosis codes", width: 120, visible: true),   // SQL-152: the principal first
                 F("Course", "سير الحالة أثناء الإقامة", "Course in hospital", width: 180),
                 F("Procedures", "العمليات والإجراءات", "Procedures", width: 120),
                 F("Condition", "الحالة عند الخروج", "Condition at discharge", width: 40, visible: true),

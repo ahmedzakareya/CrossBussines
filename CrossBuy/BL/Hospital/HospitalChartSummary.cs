@@ -182,7 +182,13 @@ namespace CrossBuy.BL.Hospital
 			var stay = await _db.Set<HospitalAdmission>().AsNoTracking().Where(x => x.CompanyId == co && x.PatientId == p.ID)
 				.OrderBy(x => x.Status == HospitalAdmissionStatus.Active ? 0 : 1).ThenByDescending(x => x.AdmittedAt).FirstOrDefaultAsync(ct);
 			if (stay != null)
-				lines.Add(new HospitalChartLine(HospitalChartSection.Stay, stay.Diagnosis ?? "", null, null, stay.Status, When: stay.AdmittedAt.ToLocalTime(), Until: stay.DischargedAt?.ToLocalTime()));
+			{
+				// SQL-152: a stay whose summary is signed reads as its principal code and name; otherwise the admission's words
+				var pr = (await HospitalDischargeCodes.SignedByAdmissionAsync(_db, co, new[] { stay.ID }, ct)).GetValueOrDefault(stay.ID)?.FirstOrDefault(c => c.IsPrincipal);
+				lines.Add(pr != null
+					? new HospitalChartLine(HospitalChartSection.Stay, pr.Name, pr.NameEn, pr.Code, stay.Status, When: stay.AdmittedAt.ToLocalTime(), Until: stay.DischargedAt?.ToLocalTime())
+					: new HospitalChartLine(HospitalChartSection.Stay, stay.Diagnosis ?? "", null, null, stay.Status, When: stay.AdmittedAt.ToLocalTime(), Until: stay.DischargedAt?.ToLocalTime()));
+			}
 
 			// the operation: the next one planned, else the last one done
 			var ops = await _db.Set<HospitalSurgery>().AsNoTracking().Where(x => x.CompanyId == co && x.PatientId == p.ID && x.Status != HospitalSurgeryStatus.Cancelled)

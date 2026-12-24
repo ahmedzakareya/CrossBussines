@@ -12953,4 +12953,17 @@
   <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
     <value>Après la fin de la poche en cours, en minutes : {0}</value>
   </data>
+  <data name="Discharge coding" xml:space="preserve"><value>Codage de la sortie</value></data>
+  <data name="A discharge summary is signed only with a principal diagnosis code" xml:space="preserve"><value>Un résumé de sortie n'est signé qu'avec un code de diagnostic principal</value></data>
+  <data name="On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional." xml:space="preserve"><value>Activé : le médecin choisit le diagnostic principal du séjour dans la liste des diagnostics avant de signer, et la demande de remboursement d'hospitalisation envoie son code. Désactivé : le diagnostic final écrit suffit et les codes sont facultatifs.</value></data>
+  <data name="Choose the principal diagnosis code before signing" xml:space="preserve"><value>Choisissez le code du diagnostic principal avant de signer</value></data>
+  <data name="A summary takes at most 25 diagnosis codes" xml:space="preserve"><value>Un résumé prend au plus 25 codes de diagnostic</value></data>
+  <data name="Mark exactly one diagnosis as principal" xml:space="preserve"><value>Marquez un seul diagnostic comme principal</value></data>
+  <data name="Diagnosis codes" xml:space="preserve"><value>Codes de diagnostic</value></data>
+  <data name="The hospital signs a summary only with its principal diagnosis code." xml:space="preserve"><value>L'hôpital ne signe un résumé qu'avec son code de diagnostic principal.</value></data>
+  <data name="Optional: the inpatient claim sends these codes; without them it sends the written diagnosis." xml:space="preserve"><value>Facultatif : la demande d'hospitalisation envoie ces codes ; sans eux, elle envoie le diagnostic écrit.</value></data>
+  <data name="Principal" xml:space="preserve"><value>Principal</value></data>
+  <data name="Make it the principal diagnosis" xml:space="preserve"><value>En faire le diagnostic principal</value></data>
+  <data name="No diagnosis code yet" xml:space="preserve"><value>Aucun code de diagnostic pour l'instant</value></data>
+  <data name="The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)" xml:space="preserve"><value>Le diagnostic du séjour n'a pas de code : la demande n'envoie que le diagnostic écrit (codez-le sur le résumé de sortie)</value></data>
 </root>

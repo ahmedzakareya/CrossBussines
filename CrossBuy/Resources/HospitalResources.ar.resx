@@ -13126,4 +13126,17 @@
   <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
     <value>بعد انتهاء الكيس الحالي، بالدقائق: {0}</value>
   </data>
+  <data name="Discharge coding" xml:space="preserve"><value>ترميز الخروج</value></data>
+  <data name="A discharge summary is signed only with a principal diagnosis code" xml:space="preserve"><value>لا يُوقَّع ملخص الخروج إلا برمز تشخيص رئيسي</value></data>
+  <data name="On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional." xml:space="preserve"><value>عند التفعيل: يختار الطبيب التشخيص الرئيسي للإقامة من قائمة التشخيصات قبل التوقيع، وترسل مطالبة التنويم رمزه. عند الإيقاف: يكفي التشخيص النهائي المكتوب، وتكون الرموز اختيارية.</value></data>
+  <data name="Choose the principal diagnosis code before signing" xml:space="preserve"><value>اختر رمز التشخيص الرئيسي قبل التوقيع</value></data>
+  <data name="A summary takes at most 25 diagnosis codes" xml:space="preserve"><value>يتسع الملخص لخمسة وعشرين رمز تشخيص على الأكثر</value></data>
+  <data name="Mark exactly one diagnosis as principal" xml:space="preserve"><value>حدّد تشخيصًا واحدًا فقط بوصفه التشخيص الرئيسي</value></data>
+  <data name="Diagnosis codes" xml:space="preserve"><value>رموز التشخيص</value></data>
+  <data name="The hospital signs a summary only with its principal diagnosis code." xml:space="preserve"><value>لا يوقّع المستشفى الملخص إلا ومعه رمز التشخيص الرئيسي.</value></data>
+  <data name="Optional: the inpatient claim sends these codes; without them it sends the written diagnosis." xml:space="preserve"><value>اختياري: ترسل مطالبة التنويم هذه الرموز، وإن لم توجد أرسلت التشخيص المكتوب.</value></data>
+  <data name="Principal" xml:space="preserve"><value>رئيسي</value></data>
+  <data name="Make it the principal diagnosis" xml:space="preserve"><value>اجعله التشخيص الرئيسي</value></data>
+  <data name="No diagnosis code yet" xml:space="preserve"><value>لا يوجد رمز تشخيص بعد</value></data>
+  <data name="The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)" xml:space="preserve"><value>تشخيص الإقامة بلا رمز: سترسل المطالبة التشخيص المكتوب وحده (رمّزه في ملخص الخروج)</value></data>
 </root>

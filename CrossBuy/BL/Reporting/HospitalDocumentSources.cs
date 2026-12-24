@@ -386,6 +386,7 @@ namespace CrossBuy.BL.Reporting
             header["Attending"] = P(v.Attending, v.AttendingEn);
             header["AdmissionReason"] = v.Admission.Diagnosis;
             header["FinalDiagnosis"] = s?.FinalDiagnosis;
+            header["Diagnoses"] = HospitalDischargePaper.CodesText(v.Codes, arabic);   // SQL-152
             header["Course"] = s?.Course;
             header["Procedures"] = s?.Procedures ?? (v.Operations.Count > 0 ? HospitalDischargeRules.ProceduresText(v.Operations, arabic) : null);
             header["Condition"] = s?.Condition == null ? null : HospitalDischargeLabels.Condition(s.Condition, arabic);
@@ -398,6 +399,17 @@ namespace CrossBuy.BL.Reporting
             header["SignedAt"] = s?.SignedAt?.ToLocalTime();
             builder.AddRow(header);
             return builder.Build(totalRowCount: 1);
+        }
+    }
+
+    /// SQL-152: the summary's codes as the paper prints them - one line each, the principal first and named so.
+    public static class HospitalDischargePaper
+    {
+        public static string? CodesText(IEnumerable<HospitalDischargeDiagnosis> codes, bool arabic)
+        {
+            var lines = HospitalDischargeCodes.Ordered(codes).Select(c => c.Code + " — " + (arabic || string.IsNullOrWhiteSpace(c.NameEn) ? c.Name : c.NameEn)
+                + (c.IsPrincipal ? (arabic ? " (رئيسي)" : " (principal)") : "")).ToList();
+            return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
         }
     }
 

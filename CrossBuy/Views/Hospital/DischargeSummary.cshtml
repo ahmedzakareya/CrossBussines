@@ -118,6 +118,15 @@
                     <div class="card-body pt-2"><div class="row g-5">
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Final diagnosis"]</label>
                             <textarea class="form-control form-control-solid" rows="2" maxlength="1000" dir="auto" data-k="finalDiagnosis" @ro>@s?.FinalDiagnosis</textarea></div>
+                        @* SQL-152: the stay's diagnoses coded from the hospital's list (the visit's picker); the principal first.
+                           The inpatient claim, the DRG coder and the registers read them once the summary is signed. *@
+                        <div class="col-12"><label class="fs-6 fw-semibold mb-2 @(Model.NeedsCode ? "required" : "")">@T["Diagnosis codes"]</label>
+                            @if (canWrite) { <div class="mb-3"><select class="form-select form-select-solid" data-no-select2 data-dx-picker data-placeholder="@T["Search code or description..."]"></select></div> }
+                            <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                                <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Diagnosis"]</th><th class="w-125px">@T["Code"]</th><th class="w-125px">@T["Type"]</th><th class="w-100px pe-4 rounded-end"></th></tr></thead>
+                                <tbody data-dx-list data-dx-state="@System.Text.Json.JsonSerializer.Serialize(Model.Codes.Select(d => new { code = d.Code, name = DisplayName.Of(d.Name, d.NameEn), primary = d.IsPrincipal }))" data-dx-edit="@(canWrite ? "1" : "0")"></tbody>
+                            </table></div><div data-fe-at="dx"></div>
+                            <div class="text-gray-500 fw-semibold fs-7 mt-2">@(Model.NeedsCode ? T["The hospital signs a summary only with its principal diagnosis code."] : T["Optional: the inpatient claim sends these codes; without them it sends the written diagnosis."])</div></div>
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Course in hospital"]</label>
                             <textarea class="form-control form-control-solid" rows="5" maxlength="4000" dir="auto" data-k="course" @ro>@s?.Course</textarea></div>
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Procedures"]</label>
@@ -147,9 +156,83 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Action("SaveDischargeSummary", new { id = a.ID }));
+            var codesUrl = @Json.Serialize(Url.Action("SearchDiagnosisCodes")), needsCode = @Json.Serialize(Model.NeedsCode), isAr = @Json.Serialize(ar);
             var W = { save: @Json.Serialize(string.Format(T["Save the discharge summary of {0} as a draft?"].Value, name)), sign: @Json.Serialize(string.Format(T["Sign the discharge summary of {0}? Once signed it cannot change."].Value, name)),
-                saved: @Json.Serialize(T["Saved"].Value), signed: @Json.Serialize(T["The summary is signed"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
-            function body() { var o = {}; document.querySelectorAll('[data-ds-form] [data-k]').forEach(function (el) { o[el.getAttribute('data-k')] = el.value === '' ? null : el.value; }); return o; }
+                saved: @Json.Serialize(T["Saved"].Value), signed: @Json.Serialize(T["The summary is signed"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
+                primary: @Json.Serialize(T["Principal"].Value), secondary: @Json.Serialize(T["Secondary"].Value), makePrimary: @Json.Serialize(T["Make it the principal diagnosis"].Value),
+                remove: @Json.Serialize(T["Remove"].Value), none: @Json.Serialize(T["No diagnosis code yet"].Value),
+                needFinal: @Json.Serialize(T["Write the final diagnosis before signing"].Value), needCode: @Json.Serialize(T["Choose the principal diagnosis code before signing"].Value),
+                needCondition: @Json.Serialize(T["Choose the condition at discharge before signing"].Value) };
+            // ---- SQL-152: the coded diagnoses (the visit's picker); drawn again after the page swaps in place --------
+            var dx = [];
+            function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
+            function drawDx() {
+                var list = document.querySelector('[data-dx-list]'); if (!list) return;
+                var edit = list.getAttribute('data-dx-edit') === '1';
+                if (!dx.length) { list.innerHTML = '<tr><td colspan="4" class="text-center text-gray-500 fw-semibold fs-7 py-5">' + esc(W.none) + '</td></tr>'; return; }
+                list.innerHTML = dx.map(function (d, i) {
+                    return '<tr><td class="ps-4" style="white-space:normal"><span class="text-gray-800 fw-bold fs-6">' + esc(d.name) + '</span></td>' +
+                        '<td><span class="badge badge-light fs-7 fw-bold hp-num" dir="ltr">' + esc(d.code) + '</span></td>' +
+                        '<td>' + (d.primary ? '<span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.primary) + '</span>' : '<span class="badge badge-light fs-7 fw-semibold text-gray-600">' + esc(W.secondary) + '</span>') + '</td>' +
+                        '<td class="pe-4 text-end text-nowrap">' + (edit ? (d.primary ? '' : '<button type="button" class="btn btn-icon btn-sm btn-light-primary me-2" title="' + esc(W.makePrimary) + '" data-dx-primary="' + i + '"><i class="ki-outline ki-star fs-4"></i></button>') +
+                            '<button type="button" class="btn btn-icon btn-sm btn-bg-light btn-active-color-danger" title="' + esc(W.remove) + '" data-dx-remove="' + i + '"><i class="ki-outline ki-trash fs-4"></i></button>' : '') + '</td></tr>';
+                }).join('');
+            }
+            function initDx() {
+                var list = document.querySelector('[data-dx-list]'); if (!list) return;
+                try { dx = JSON.parse(list.getAttribute('data-dx-state') || '[]'); } catch (e) { dx = []; }
+                drawDx();
+                var picker = document.querySelector('[data-dx-picker]'), $ = window.jQuery;
+                if (picker && $ && $.fn.select2) {
+                    $(picker).select2({ width: '100%', dir: isAr ? 'rtl' : 'ltr', placeholder: picker.getAttribute('data-placeholder'),
+                        ajax: { url: codesUrl, dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
+                    $(picker).on('select2:select', function (ev) {
+                        var c = ev.params.data;
+                        if (!dx.some(function (x) { return x.code === c.id; })) dx.push({ code: c.id, name: c.name, primary: dx.length === 0 });
+                        $(picker).val(null).trigger('change'); clearFieldErrors(); drawDx();
+                    });
+                }
+            }
+            document.addEventListener('click', function (ev) {
+                var p = ev.target.closest('[data-dx-primary]'), r = ev.target.closest('[data-dx-remove]');
+                if (p) { var i = +p.getAttribute('data-dx-primary'); dx.forEach(function (d, j) { d.primary = j === i; }); drawDx(); }
+                if (r) { var k = +r.getAttribute('data-dx-remove'), was = dx[k].primary; dx.splice(k, 1); if (was && dx.length) dx[0].primary = true; drawDx(); }
+            });
+            // ---- every refusal in red under its field ----------------------------------------------------------
+            var FIELD = {
+                'Write the final diagnosis before signing': '[data-k=finalDiagnosis]',
+                'Choose the principal diagnosis code before signing': 'dx', 'A diagnosis is listed twice': 'dx', 'Mark exactly one diagnosis as principal': 'dx',
+                'Unknown diagnosis code: {0}': 'dx', 'A summary takes at most 25 diagnosis codes': 'dx',
+                'Choose the condition at discharge before signing': '[data-k=condition]', 'Choose the condition at discharge': '[data-k=condition]',
+                'The follow-up date is in the past': '[data-k=followUpOn]'
+            };
+            function clearFieldErrors() {
+                document.querySelectorAll('[data-fe]').forEach(function (n) { n.remove(); });
+                document.querySelectorAll('[data-ds-form] .is-invalid').forEach(function (n) { n.classList.remove('is-invalid'); });
+            }
+            function fieldError(key, msg) {
+                var where = FIELD[key]; if (!where) return false;
+                var el = where === 'dx' ? document.querySelector('[data-fe-at="dx"]') : document.querySelector('[data-ds-form] ' + where);
+                if (!el) return false;
+                var note = document.createElement('div'); note.className = 'invalid-feedback d-block fw-semibold'; note.setAttribute('data-fe', ''); note.textContent = msg;
+                if (el.matches('input, textarea, select')) { el.classList.add('is-invalid'); el.insertAdjacentElement('afterend', note);
+                    el.addEventListener('input', function once() { el.classList.remove('is-invalid'); note.remove(); el.removeEventListener('input', once); });
+                    el.addEventListener('change', function once2() { el.classList.remove('is-invalid'); note.remove(); el.removeEventListener('change', once2); }); }
+                else el.appendChild(note);
+                note.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return true;
+            }
+            // what the page can see is missing is said under its field BEFORE the confirm; the server checks it all again
+            function signGaps() {
+                clearFieldErrors(); var bad = false, v = function (k) { var el = document.querySelector('[data-ds-form] [data-k=' + k + ']'); return el ? el.value.trim() : ''; };
+                if (!v('finalDiagnosis')) bad = fieldError('Write the final diagnosis before signing', W.needFinal) || bad;
+                if (needsCode && !dx.length) bad = fieldError('Choose the principal diagnosis code before signing', W.needCode) || bad;
+                if (!v('condition')) bad = fieldError('Choose the condition at discharge before signing', W.needCondition) || bad;
+                var first = document.querySelector('[data-fe]'); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return bad;
+            }
+            function body() { var o = {}; document.querySelectorAll('[data-ds-form] [data-k]').forEach(function (el) { o[el.getAttribute('data-k')] = el.value === '' ? null : el.value; });
+                o.diagnoses = dx.map(function (d) { return { code: d.code, primary: d.primary }; }); return o; }
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // in place: the page is rendered again and its content swapped (a signed summary locks itself)
@@ -158,16 +241,19 @@
                     var d = new DOMParser().parseFromString(html, 'text/html');
                     ['kt_app_content', 'kt_app_toolbar'].forEach(function (id) { var f = d.getElementById(id); if (f) document.getElementById(id).innerHTML = f.innerHTML; });
                     if (window.KTMenu) KTMenu.createInstances();
+                    initDx();
                 });
             }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-ds-save],[data-ds-sign]'); if (!t) return;
                 var sign = t.hasAttribute('data-ds-sign');
+                if (sign ? signGaps() : (clearFieldErrors(), false)) return;
                 cbConfirm(sign ? W.sign : W.save).then(function (ok) {
                     if (!ok) return; t.disabled = true;
-                    post(sign ? url + '/Sign' : url, body()).then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', sign ? W.signed : W.saved); swap(); });
+                    post(sign ? url + '/Sign' : url, body()).then(function (res) { t.disabled = false; if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) toast('error', res.error || W.failed); return; } toast('success', sign ? W.signed : W.saved); swap(); });
                 });
             });
+            initDx();
         })();
     </script>
 }

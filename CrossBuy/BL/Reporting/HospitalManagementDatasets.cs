@@ -107,13 +107,13 @@ namespace CrossBuy.BL.Reporting
             // ---------------- clinical ----------------
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.TopDiagnoses, C,
                 "أكثر التشخيصات شيوعاً", "Top diagnoses",
-                "كل كود تشخيص سُجل في كشوفات الفترة: عدد الكشوفات وعدد المرضى ونسبته من الكشوفات ذات التشخيص.",
-                "Every diagnosis code recorded on the period's visits: visits, patients, and its share of the diagnosed visits.",
+                "كل كود تشخيص سُجل في كشوفات الفترة وفي ملخصات الخروج الموقّعة فيها: عدد الكشوفات وعدد الإقامات وعدد المرضى ونسبته من الكشوفات ذات التشخيص.",
+                "Every diagnosis code recorded on the period's visits and on its signed discharge summaries: visits, stays, patients, and its share of the diagnosed visits.",
                 new[]
                 {
                     F("Rank", "الترتيب", "Rank", ReportFieldType.Integer, 12),
                     F("Code", "الكود", "Code", width: 20), F("Diagnosis", "التشخيص", "Diagnosis", width: 70),
-                    F("Visits", "الكشوفات", "Visits", ReportFieldType.Integer, 18), F("Patients", "المرضى", "Patients", ReportFieldType.Integer, 18),
+                    F("Visits", "الكشوفات", "Visits", ReportFieldType.Integer, 18), F("Stays", "الإقامات", "Stays", ReportFieldType.Integer, 18), F("Patients", "المرضى", "Patients", ReportFieldType.Integer, 18),
                     F("AsPrimary", "كتشخيص رئيسي", "As primary", ReportFieldType.Integer, 20), F("SharePct", "النسبة ٪", "Share %", ReportFieldType.Decimal, 18),
                 }), "Visits", true),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.Readmissions, C,

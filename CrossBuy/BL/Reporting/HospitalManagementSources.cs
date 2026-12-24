@@ -134,10 +134,26 @@ namespace CrossBuy.BL.Reporting
                             join e in Db.HospitalEncounters.AsNoTracking() on d.EncounterId equals e.ID
                             where d.CompanyId == c && e.CompanyId == c && e.StartedAt >= f && e.StartedAt < t
                             select new { d.Code, d.Name, d.NameEn, d.IsPrimary, d.EncounterId, e.PatientId }).ToListAsync(ct);
+            // SQL-152: the inpatient side - the coded diagnoses of the summaries signed in the period (a stay counts once per code)
+            var stays = new List<(string Code, string Name, string NameEn, bool IsPrimary, int AdmissionId, int PatientId)>();
+            try
+            {
+                stays = (await (from d in Db.Set<HospitalDischargeDiagnosis>().AsNoTracking()
+                                join s in Db.Set<HospitalDischargeSummary>().AsNoTracking() on d.SummaryId equals s.ID
+                                where d.CompanyId == c && s.CompanyId == c && s.Status == HospitalDischargeSummaryStatus.Signed && s.SignedAt >= f && s.SignedAt < t
+                                select new { d.Code, d.Name, d.NameEn, d.IsPrincipal, d.AdmissionId, s.PatientId }).ToListAsync(ct))
+                    .Select(x => (x.Code, x.Name, x.NameEn, x.IsPrincipal, x.AdmissionId, x.PatientId)).ToList();
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { }   // SQL-152 not installed: visits only
             int visits = dx.Select(x => x.EncounterId).Distinct().Count(), rank = 0;
-            return dx.GroupBy(x => x.Code).Select(g => new { g.Key, First = g.First(), Visits = g.Select(x => x.EncounterId).Distinct().Count(), Patients = g.Select(x => x.PatientId).Distinct().Count(), Primary = g.Count(x => x.IsPrimary) })
-                .OrderByDescending(x => x.Visits).ThenBy(x => x.Key)
-                .Select(x => { var r = Row(); r["Rank"] = ++rank; r["Code"] = x.Key; r["Diagnosis"] = P(ar, x.First.Name, x.First.NameEn); r["Visits"] = x.Visits; r["Patients"] = x.Patients;
+            return dx.Select(x => (x.Code, x.Name, x.NameEn)).Concat(stays.Select(x => (x.Code, x.Name, x.NameEn))).GroupBy(x => x.Code)
+                .Select(g => new { g.Key, First = g.First(),
+                    Visits = dx.Where(x => x.Code == g.Key).Select(x => x.EncounterId).Distinct().Count(),
+                    Stays = stays.Where(x => x.Code == g.Key).Select(x => x.AdmissionId).Distinct().Count(),
+                    Patients = dx.Where(x => x.Code == g.Key).Select(x => x.PatientId).Concat(stays.Where(x => x.Code == g.Key).Select(x => x.PatientId)).Distinct().Count(),
+                    Primary = dx.Count(x => x.Code == g.Key && x.IsPrimary) + stays.Count(x => x.Code == g.Key && x.IsPrimary) })
+                .OrderByDescending(x => x.Visits + x.Stays).ThenBy(x => x.Key)
+                .Select(x => { var r = Row(); r["Rank"] = ++rank; r["Code"] = x.Key; r["Diagnosis"] = P(ar, x.First.Name, x.First.NameEn); r["Visits"] = x.Visits; r["Stays"] = x.Stays; r["Patients"] = x.Patients;
                     r["AsPrimary"] = x.Primary; r["SharePct"] = Pct(x.Visits, visits); return r; }).ToList();
         }
     }
@@ -153,12 +169,13 @@ namespace CrossBuy.BL.Reporting
             var pids = discharges.Select(a => a.PatientId).Distinct().ToList();
             var later = await Db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == c && pids.Contains(a.PatientId)).Select(a => new { a.ID, a.PatientId, a.AdmittedAt }).ToListAsync(ct);
             var pats = await PatientsAsync(ctx, pids, ar, ct);
+            var coded = await HospitalDischargeCodes.SignedByAdmissionAsync(Db, c, discharges.Select(a => a.ID).ToList(), ct);   // SQL-152
             return discharges.Select(a =>
             {
                 var back = later.Where(x => x.PatientId == a.PatientId && x.ID != a.ID && x.AdmittedAt > a.DischargedAt && x.AdmittedAt <= a.DischargedAt!.Value.AddDays(Days)).OrderBy(x => x.AdmittedAt).FirstOrDefault();
                 var p = pats.GetValueOrDefault(a.PatientId); var r = Row();
                 r["PatientName"] = p.Name; r["Mrn"] = p.Mrn; r["AdmittedAt"] = Local(a.AdmittedAt); r["DischargedAt"] = Local(a.DischargedAt);
-                r["StayDays"] = Math.Round((decimal)(a.DischargedAt!.Value - a.AdmittedAt).TotalDays, 1); r["Diagnosis"] = a.Diagnosis;
+                r["StayDays"] = Math.Round((decimal)(a.DischargedAt!.Value - a.AdmittedAt).TotalDays, 1); r["Diagnosis"] = HospitalDischargeCodes.PrincipalText(coded.GetValueOrDefault(a.ID), ar) ?? a.Diagnosis;   // the coded principal, else the admission's words
                 r["Readmitted"] = back == null ? 0 : 1; r["ReadmittedAt"] = Local(back?.AdmittedAt);
                 r["DaysToReadmission"] = back == null ? null : Math.Round((decimal)(back.AdmittedAt - a.DischargedAt!.Value).TotalDays, 1);
                 return r;

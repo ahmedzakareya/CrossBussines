@@ -32,6 +32,8 @@ namespace CrossBuy.BL.Hospital
 		public const string NoPrimary = "NoPrimary";
 		public const string VisitMissing = "VisitMissing";
 		public const string StayMissing = "StayMissing";
+		/// SQL-152: the stay has its written final diagnosis but no code - the claim goes out with text only.
+		public const string StayUncoded = "StayUncoded";
 		public const string NotLinked = "NotLinked";
 	}
 
@@ -62,6 +64,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				case HospitalScrubDiagnosis.VisitMissing: E("The visit has no diagnosis"); break;
 				case HospitalScrubDiagnosis.StayMissing: E("The stay has no final diagnosis (write the discharge summary)"); break;
+				case HospitalScrubDiagnosis.StayUncoded: W("The stay's diagnosis has no code: the claim sends the written diagnosis only (code it on the discharge summary)"); break;
 				case HospitalScrubDiagnosis.NoPrimary: W("No diagnosis is marked primary"); break;
 				case HospitalScrubDiagnosis.NotLinked: W("The bill is not linked to a visit or a stay: the payer may ask for the diagnosis"); break;
 			}
@@ -115,6 +118,7 @@ namespace CrossBuy.BL.Hospital
 			Dictionary<int, string?> finals;
 			try { finals = await _db.Set<HospitalDischargeSummary>().AsNoTracking().Where(s => s.CompanyId == c && admIds.Contains(s.AdmissionId)).ToDictionaryAsync(s => s.AdmissionId, s => s.FinalDiagnosis, ct); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { finals = new(); }
+			var stayCodes = await HospitalDischargeCodes.SignedByAdmissionAsync(_db, c, admIds, ct);   // SQL-152
 			// the same code, the same patient, the same day, claimed to this payer in ANOTHER claim not rejected - except the
 			// line a resubmission answers: it is the same charge sent again on purpose, not billed twice
 			var others = await (from l in _db.Set<HospitalClaimLine>().AsNoTracking()
@@ -139,7 +143,8 @@ namespace CrossBuy.BL.Hospital
 				var uncoded = mine.Where(l => string.IsNullOrWhiteSpace(l.Code)).Select(l => l.Description).ToList();
 				string diagnosis = bill.EncounterId is int e
 					? (dx.TryGetValue(e, out var g) ? (g.Primary > 0 ? HospitalScrubDiagnosis.Present : HospitalScrubDiagnosis.NoPrimary) : HospitalScrubDiagnosis.VisitMissing)
-					: bill.AdmissionId is int a ? (finals.TryGetValue(a, out var fd) && !string.IsNullOrWhiteSpace(fd) ? HospitalScrubDiagnosis.Present : HospitalScrubDiagnosis.StayMissing)
+					: bill.AdmissionId is int a ? (stayCodes.ContainsKey(a) ? HospitalScrubDiagnosis.Present
+						: finals.TryGetValue(a, out var fd) && !string.IsNullOrWhiteSpace(fd) ? HospitalScrubDiagnosis.StayUncoded : HospitalScrubDiagnosis.StayMissing)
 					: HospitalScrubDiagnosis.NotLinked;
 				var dups = new List<(string, DateTime, string)>();
 				foreach (var l in mine.Where(l => l.BillLineId != null && !string.IsNullOrWhiteSpace(l.Code)))
