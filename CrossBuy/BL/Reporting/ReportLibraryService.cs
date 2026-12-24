@@ -532,12 +532,23 @@ namespace CrossBuy.BL.Reporting
             && !string.IsNullOrEmpty(layoutJson)
             && string.Equals(contentHash, Sha256(layoutJson), StringComparison.Ordinal);
 
-        /// The same design, whatever the property order and whatever the element ids. Unreadable = not the same
-        /// is never assumed: an unreadable stored layout is left alone (true), as the face repair leaves it.
+        /// The same design, whatever the property order, the element ids, and the properties the layout model gained
+        /// since the stored version was written. Unreadable = not the same is never assumed: an unreadable stored layout
+        /// is left alone (true), as the face repair leaves it.
+        ///
+        /// READ THROUGH TODAY'S MODEL FIRST. A version stored by an older build lacks every property added since
+        /// (Bilingual, CanGrow, Striped, ShareOfTotal, an element's ShowGrandTotals...), and today's serializer writes
+        /// them at their defaults — the very defaults the renderer already applies to the stored version when it reads
+        /// it. Compared as raw JSON, 83 of 108 untouched platform templates looked "changed" on the first start
+        /// (7bb4e8f7). Both sides now go through ReportLayoutJson, so only a design that would print differently counts.
+        /// Used only to DECIDE; the stored bytes are never rewritten.
         public static bool SameShippedLayout(string? storedJson, string shippedJson)
         {
+            var stored = ReportLayoutJson.Deserialize(storedJson);
+            var shipped = ReportLayoutJson.Deserialize(shippedJson);
+            if (stored == null || shipped == null) return true;
             System.Text.Json.Nodes.JsonNode? a, b;
-            try { a = System.Text.Json.Nodes.JsonNode.Parse(storedJson ?? ""); b = System.Text.Json.Nodes.JsonNode.Parse(shippedJson); }
+            try { a = System.Text.Json.Nodes.JsonNode.Parse(ReportLayoutJson.Serialize(stored)); b = System.Text.Json.Nodes.JsonNode.Parse(ReportLayoutJson.Serialize(shipped)); }
             catch (System.Text.Json.JsonException) { return true; }
             return Canon(a) == Canon(b);
         }

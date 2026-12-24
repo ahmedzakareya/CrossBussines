@@ -49,6 +49,33 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_version_written_by_an_older_model_is_the_same_design()
+		{
+			// 7bb4e8f7's first start: 83 of 108 untouched platform templates got a v2 because their v1 was written
+			// before the layout model gained these element properties — now written at their defaults.
+			var shipped = ReportLibraryService.ShippedLayoutJson(ChartSummary());
+			var node = System.Text.Json.Nodes.JsonNode.Parse(shipped)!;
+			var added = new[] { "Bilingual", "CanGrow", "Striped", "ShareOfTotal", "ShowGrandTotals", "ShowValues", "MaxCategories", "ChartKind", "Compare", "CompareHigherIsBetter", "Icon" };
+			int removed = 0;
+			void Strip(System.Text.Json.Nodes.JsonNode? n)
+			{
+				if (n is System.Text.Json.Nodes.JsonObject o)
+				{
+					if (o.ContainsKey("Kind") && o.ContainsKey("FieldKey") || o.ContainsKey("Kind") && o.ContainsKey("XMm"))
+						foreach (var k in added) if (o.Remove(k)) removed++;
+					foreach (var kv in o.ToList()) Strip(kv.Value);
+				}
+				else if (n is System.Text.Json.Nodes.JsonArray arr) foreach (var x in arr) Strip(x);
+			}
+			Strip(node);
+			var older = node.ToJsonString();
+			Assert.True(removed > 20, $"only {removed} properties stripped");
+			Assert.NotEqual(shipped.Length, older.Length);
+			Assert.True(ReportLibraryService.SameShippedLayout(older, shipped));   // no new version for an older serializer
+			Assert.False(ReportLibraryService.SameShippedLayout(older.Replace("\"FieldKey\":\"AlertText\"", "\"FieldKey\":\"FlagText\""), shipped));   // a real change still is one
+		}
+
+		[Fact]
 		public void Only_a_version_the_product_wrote_and_nobody_touched_is_refreshed()
 		{
 			var json = ReportLibraryService.ShippedLayoutJson(ChartSummary()); var h = Hash(json);
