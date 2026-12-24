@@ -147,6 +147,19 @@ namespace CrossBuy.Tests
 		}
 
 		[Theory]
+		[InlineData(HospitalPumpProgramStatus.Accepted, true, null)]
+		[InlineData(HospitalPumpProgramStatus.Verified, true, null)]      // the simulated pump's reading already matched it
+		[InlineData(HospitalPumpProgramStatus.Rejected, false, "The pump refused the programme: {0}")]
+		[InlineData(HospitalPumpProgramStatus.Failed, false, "The pump could not be reached: {0}")]
+		public void A_taken_programme_is_never_told_as_a_pump_out_of_reach(string status, bool ok, string? error)
+		{
+			var r = HospitalPumpProgramRules.Outcome(status, 9, "Above the drug library limit", "AR", null);
+			Assert.Equal(ok, r.Ok);
+			Assert.Equal(error, r.Error);
+			if (ok) Assert.Equal(9, r.Id);
+		}
+
+		[Theory]
 		[InlineData("10.0.0.5:2575", "10.0.0.5", 2575)]
 		[InlineData(" pumps.hospital.local:6661 ", "pumps.hospital.local", 6661)]
 		[InlineData("10.0.0.5", null, 0)]

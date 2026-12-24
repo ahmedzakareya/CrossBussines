@@ -123,6 +123,16 @@ namespace CrossBuy.BL.Hospital
 		/// The programme's fate from the answer.
 		public static string Status(string? code) => code switch { "AA" or "CA" => HospitalPumpProgramStatus.Accepted, null => HospitalPumpProgramStatus.Failed, _ => HospitalPumpProgramStatus.Rejected };
 
+		/// What the nurse is told, from the status the pump's answer gave, read BEFORE the simulated pump's reading is filed:
+		/// that reading can already turn a taken programme into a verified one on the same tracked row, and a taken programme
+		/// must never be reported as a pump that could not be reached.
+		public static HospitalResult Outcome(string status, int id, string? text, string? code, string? detail) => status switch
+		{
+			HospitalPumpProgramStatus.Accepted or HospitalPumpProgramStatus.Verified => HospitalResult.Success(id),
+			HospitalPumpProgramStatus.Rejected => HospitalResult.Fail("The pump refused the programme: {0}", text ?? code ?? "?"),
+			_ => HospitalResult.Fail("The pump could not be reached: {0}", detail ?? NoAnswer),
+		};
+
 		static string Letters(string? s) => new string((s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
 		/// Whether the pump's reading shows the programme: the drug named in either (letters and digits only, case ignored)
@@ -308,18 +318,14 @@ namespace CrossBuy.BL.Hospital
 				};
 				_db.Add(row);
 				await _db.SaveChangesAsync(ct);
+				var told = HospitalPumpProgramRules.Outcome(row.Status, row.ID, text, code, row.Detail);
 				if (row.Status == HospitalPumpProgramStatus.Accepted && simulated)
 				{
 					// the simulated pump, once the nurse has checked and started it at the bed, reports what it runs
 					var sim = ActivatorUtilities.CreateInstance<HospitalDeviceSimulator>(_sp);
 					await sim.PumpRunsAsync(iface, pump.Mrn, pump.Bed, order.Drug + (string.IsNullOrEmpty(order.Dose) ? "" : " " + order.Dose), rate, vtbi, nowUtc, ct);
 				}
-				return row.Status switch
-				{
-					HospitalPumpProgramStatus.Accepted => HospitalResult.Success(row.ID),
-					HospitalPumpProgramStatus.Rejected => HospitalResult.Fail("The pump refused the programme: {0}", text ?? code ?? "?"),
-					_ => HospitalResult.Fail("The pump could not be reached: {0}", row.Detail ?? HospitalPumpProgramRules.NoAnswer),
-				};
+				return told;
 			}
 			catch (Microsoft.Data.SqlClient.SqlException e) when (Missing(e)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalPumpProgramRules.NoTables); }
 		}
