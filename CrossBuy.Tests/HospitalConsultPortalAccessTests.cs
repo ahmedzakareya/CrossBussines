@@ -67,7 +67,7 @@ namespace CrossBuy.Tests
 			{
 				var body = Action(c, "public async Task<IActionResult> " + sig);
 				Assert.Contains("await Exams.ConsultantRoomAsync(me, id, ct);", body);
-				Assert.Matches(@"if \(room == null[^)]*\) return NotFound", body);
+				Assert.Matches(@"if \(room == null[^\n]*\) return NotFound", body);   // one line: Live(...) has its own brackets
 			}
 			// and the record's parts are only while the access is live
 			foreach (var sig in new[] { "ExamFeed(int id,", "ExamSnapshot(int id,", "ExamEcg(int id,", "ExamHolter(int id," })
