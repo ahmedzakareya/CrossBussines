@@ -169,18 +169,8 @@ namespace CrossBuy.BL.Hospital
 		public static (IReadOnlyList<string> Headers, string Delimiter) CsvHeaders(string text)
 		{
 			var line = text.TrimStart('\uFEFF').Replace("\r\n", "\n").Split('\n').FirstOrDefault(l => l.Trim().Length > 0) ?? "";
-			var (sep, name) = new[] { ('\t', "TAB"), (';', ";"), (',', ",") }.OrderByDescending(d => line.Count(c => c == d.Item1)).First();
-			var cells = new List<string>(); var cur = new StringBuilder(); bool q = false;
-			for (int i = 0; i < line.Length; i++)
-			{
-				char c = line[i];
-				if (q) { if (c == '"' && i + 1 < line.Length && line[i + 1] == '"') { cur.Append('"'); i++; } else if (c == '"') q = false; else cur.Append(c); }
-				else if (c == '"') q = true;
-				else if (c == sep) { cells.Add(cur.ToString()); cur.Clear(); }
-				else cur.Append(c);
-			}
-			cells.Add(cur.ToString());
-			return (cells.Select(x => x.Trim()).ToList(), name);
+			var (sep, name) = HospitalCsv.SeparatorOf(line);   // sg50b: the splitter is shared with the SNOMED CT map import
+			return (HospitalCsv.Cells(line, sep).Select(x => x.Trim()).ToList(), name);
 		}
 
 		/// The heading row of an Excel template: the first row of its first sheet that has any text.

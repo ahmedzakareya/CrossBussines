@@ -13359,4 +13359,36 @@
   <data name="The image archive could not be reached; it will be tried again at {0} (try {1} of {2})" xml:space="preserve">
     <value>The image archive could not be reached; it will be tried again at {0} (try {1} of {2})</value>
   </data>
+  <data name="Choose a CSV file of SNOMED CT pairs" xml:space="preserve"><value>Choose a CSV file of SNOMED CT pairs</value></data>
+  <data name="The file must be a CSV file (.csv or .txt)" xml:space="preserve"><value>The file must be a CSV file (.csv or .txt)</value></data>
+  <data name="The file is larger than 2 MB" xml:space="preserve"><value>The file is larger than 2 MB</value></data>
+  <data name="The file has more than 20,000 lines" xml:space="preserve"><value>The file has more than 20,000 lines</value></data>
+  <data name="The file has no pair to import" xml:space="preserve"><value>The file has no pair to import</value></data>
+  <data name="The line needs two concept ids: the allergen, then what falls under it" xml:space="preserve"><value>The line needs two concept ids: the allergen, then what falls under it</value></data>
+  <data name="A quote on this line is never closed" xml:space="preserve"><value>A quote on this line is never closed</value></data>
+  <data name="This pair is already on an earlier line of the file" xml:space="preserve"><value>This pair is already on an earlier line of the file</value></data>
+  <data name="This import has already been applied" xml:space="preserve"><value>This import has already been applied</value></data>
+  <data name="The imported file could not be opened" xml:space="preserve"><value>The imported file could not be opened</value></data>
+  <data name="The SNOMED CT import table is not created yet (SQL-162)" xml:space="preserve"><value>The SNOMED CT import table is not created yet (SQL-162)</value></data>
+  <data name="Import a CSV file" xml:space="preserve"><value>Import a CSV file</value></data>
+  <data name="The latest imports" xml:space="preserve"><value>The latest imports</value></data>
+  <data name="Each file is kept in the File Manager; an import adds and updates pairs and never removes one" xml:space="preserve"><value>Each file is kept in the File Manager; an import adds and updates pairs and never removes one</value></data>
+  <data name="Lines read" xml:space="preserve"><value>Lines read</value></data>
+  <data name="Changed" xml:space="preserve"><value>Changed</value></data>
+  <data name="Unchanged" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="Applied" xml:space="preserve"><value>Applied</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="No file" xml:space="preserve"><value>No file</value></data>
+  <data name="No import yet." xml:space="preserve"><value>No import yet.</value></data>
+  <data name="Import pairs from a CSV file" xml:space="preserve"><value>Import pairs from a CSV file</value></data>
+  <data name="One pair a line: the allergen's concept id, the concept id that falls under it, then the term if you wish. A first line of headings is skipped." xml:space="preserve"><value>One pair a line: the allergen's concept id, the concept id that falls under it, then the term if you wish. A first line of headings is skipped.</value></data>
+  <data name="The CSV file" xml:space="preserve"><value>The CSV file</value></data>
+  <data name="Up to 2 MB and 20,000 lines. Nothing on the map changes until you apply it." xml:space="preserve"><value>Up to 2 MB and 20,000 lines. Nothing on the map changes until you apply it.</value></data>
+  <data name="Read the file" xml:space="preserve"><value>Read the file</value></data>
+  <data name="Lines that will not be imported" xml:space="preserve"><value>Lines that will not be imported</value></data>
+  <data name="Line no." xml:space="preserve"><value>Line no.</value></data>
+  <data name="Mark the new pairs as test rows" xml:space="preserve"><value>Mark the new pairs as test rows</value></data>
+  <data name="Apply to the map" xml:space="preserve"><value>Apply to the map</value></data>
+  <data name="Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out." xml:space="preserve"><value>Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out.</value></data>
+  <data name="Only the first 50 refused lines are listed." xml:space="preserve"><value>Only the first 50 refused lines are listed.</value></data>
 </root>

@@ -13508,4 +13508,36 @@
   <data name="The image archive could not be reached; it will be tried again at {0} (try {1} of {2})" xml:space="preserve">
     <value>تعذّر الوصول إلى أرشيف الصور؛ ستُعاد المحاولة الساعة {0} (المحاولة {1} من {2})</value>
   </data>
+  <data name="Choose a CSV file of SNOMED CT pairs" xml:space="preserve"><value>اختر ملف CSV بأزواج SNOMED CT</value></data>
+  <data name="The file must be a CSV file (.csv or .txt)" xml:space="preserve"><value>يجب أن يكون الملف من نوع CSV ‏(.csv أو .txt)</value></data>
+  <data name="The file is larger than 2 MB" xml:space="preserve"><value>حجم الملف أكبر من 2 ميغابايت</value></data>
+  <data name="The file has more than 20,000 lines" xml:space="preserve"><value>في الملف أكثر من 20,000 سطر</value></data>
+  <data name="The file has no pair to import" xml:space="preserve"><value>لا يحتوي الملف على أي زوج للاستيراد</value></data>
+  <data name="The line needs two concept ids: the allergen, then what falls under it" xml:space="preserve"><value>يحتاج السطر إلى رقمَي مفهوم: مُسبِّب الحساسية، ثم ما يندرج تحته</value></data>
+  <data name="A quote on this line is never closed" xml:space="preserve"><value>في هذا السطر علامة اقتباس فُتحت ولم تُغلق</value></data>
+  <data name="This pair is already on an earlier line of the file" xml:space="preserve"><value>هذا الزوج مذكور في سطر سابق من الملف</value></data>
+  <data name="This import has already been applied" xml:space="preserve"><value>طُبِّق هذا الاستيراد من قبل</value></data>
+  <data name="The imported file could not be opened" xml:space="preserve"><value>تعذّر فتح الملف المستورد</value></data>
+  <data name="The SNOMED CT import table is not created yet (SQL-162)" xml:space="preserve"><value>جدول استيراد SNOMED CT لم يُنشأ بعد (SQL-162)</value></data>
+  <data name="Import a CSV file" xml:space="preserve"><value>استيراد ملف CSV</value></data>
+  <data name="The latest imports" xml:space="preserve"><value>آخر عمليات الاستيراد</value></data>
+  <data name="Each file is kept in the File Manager; an import adds and updates pairs and never removes one" xml:space="preserve"><value>يُحفظ كل ملف في مدير الملفات؛ والاستيراد يضيف الأزواج ويحدّثها ولا يحذف أيًّا منها</value></data>
+  <data name="Lines read" xml:space="preserve"><value>الأسطر المقروءة</value></data>
+  <data name="Changed" xml:space="preserve"><value>مُعدَّل</value></data>
+  <data name="Unchanged" xml:space="preserve"><value>دون تغيير</value></data>
+  <data name="Applied" xml:space="preserve"><value>مُطبَّق</value></data>
+  <data name="Apply" xml:space="preserve"><value>تطبيق</value></data>
+  <data name="No file" xml:space="preserve"><value>لا ملف</value></data>
+  <data name="No import yet." xml:space="preserve"><value>لا يوجد استيراد بعد.</value></data>
+  <data name="Import pairs from a CSV file" xml:space="preserve"><value>استيراد الأزواج من ملف CSV</value></data>
+  <data name="One pair a line: the allergen's concept id, the concept id that falls under it, then the term if you wish. A first line of headings is skipped." xml:space="preserve"><value>زوج واحد في كل سطر: رقم مفهوم مُسبِّب الحساسية، ثم رقم المفهوم الذي يندرج تحته، ثم المصطلح إن شئت. يُتجاوَز سطر العناوين الأول.</value></data>
+  <data name="The CSV file" xml:space="preserve"><value>ملف CSV</value></data>
+  <data name="Up to 2 MB and 20,000 lines. Nothing on the map changes until you apply it." xml:space="preserve"><value>حتى 2 ميغابايت و20,000 سطر. لا يتغيّر شيء في جدول الرموز حتى تطبّقه.</value></data>
+  <data name="Read the file" xml:space="preserve"><value>قراءة الملف</value></data>
+  <data name="Lines that will not be imported" xml:space="preserve"><value>أسطر لن تُستورَد</value></data>
+  <data name="Line no." xml:space="preserve"><value>رقم السطر</value></data>
+  <data name="Mark the new pairs as test rows" xml:space="preserve"><value>علِّم الأزواج الجديدة صفوفًا تجريبية</value></data>
+  <data name="Apply to the map" xml:space="preserve"><value>تطبيق على جدول الرموز</value></data>
+  <data name="Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out." xml:space="preserve"><value>أتطبّق الملف {0} على جدول الرموز: {1} من الأزواج الجديدة و{2} من المصطلحات المعدَّلة؟ تُستبعَد الأسطر المرفوضة.</value></data>
+  <data name="Only the first 50 refused lines are listed." xml:space="preserve"><value>تُعرض أول 50 سطرًا مرفوضًا فقط.</value></data>
 </root>

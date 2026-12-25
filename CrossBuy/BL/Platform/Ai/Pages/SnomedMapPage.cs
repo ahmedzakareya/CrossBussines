@@ -40,6 +40,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
 		/// The sentence the figures make. Exposed for the tests.
+		/// sg50b: imports read and kept, not applied yet. Exposed for the tests.
+		public static AskText Waiting(int n) => AskText.Of($"ملفات استيراد قُرئت ولم تُطبَّق بعد: {N(n)} — طبّقها من «آخر عمليات الاستيراد» أو اتركها.",
+			$"{N(n)} imported files read but not applied yet — apply them from “The latest imports”, or leave them.");
+
 		public static AskText Sentence(HospitalSnomedMapCounts c) => !c.Installed
 			? AskText.Of("جداول SNOMED CT لم تُنشأ بعد (SQL-159): فحوص الحساسية تعمل بالأسماء وحدها.", "The SNOMED CT tables are not created yet (SQL-159): allergy checks run on names only.")
 			: AskText.Of($"رموز قائمة مُسبِّبات الحساسية: {N(c.Codes)} من {N(c.Items)}، التجريبي منها {N(c.TestCodes)}. أزواج «يندرج تحت»: {N(c.Pairs)}، التجريبي منها {N(c.TestPairs)}.",
@@ -57,6 +61,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (c.Installed && c.Codes == 0 && c.Pairs == 0)
 				findings.Add(new PageFinding(AskText.Of("لم يُدخَل أي رمز بعد: فحوص الحساسية تعمل بالأسماء وحدها حتى تُدخَل رموز من إصدار SNOMED CT المرخَّص للمستشفى.",
 					"No code entered yet: allergy checks run on names only until codes from the hospital's licensed SNOMED CT release are entered.")));
+			var waiting = await ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(_sp).WaitingAsync(ctx, ct);   // sg50b
+			if (waiting > 0)
+				findings.Add(new PageFinding(Waiting(waiting)));
 			if (c.TestCodes + c.TestPairs > 0)
 				findings.Add(new PageFinding(AskText.Of($"صفوف تجريبية: {N(c.TestCodes + c.TestPairs)} — احذفها أو ألغِ علامتها قبل التشغيل الفعلي.",
 					$"{N(c.TestCodes + c.TestPairs)} test rows — remove them or clear their mark before going live.")));
@@ -76,7 +83,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Provenance = new AskProvenance
 				{
 					CompanyId = scope.CompanyId,
-					Sources = new[] { "HospitalSnomedAllergenCodes", "HospitalSnomedAllergenMembers" },
+					Sources = new[] { "HospitalSnomedAllergenCodes", "HospitalSnomedAllergenMembers", "HospitalSnomedImports" },
 					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.Pharmacy,
 				},
 			};

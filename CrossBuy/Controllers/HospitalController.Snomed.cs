@@ -16,6 +16,8 @@ namespace CrossBuy.Controllers
 	{
 		private HospitalSnomedMapService? _snomedMap;
 		private HospitalSnomedMapService SnomedMapService => _snomedMap ??= ActivatorUtilities.CreateInstance<HospitalSnomedMapService>(HttpContext.RequestServices);
+		private HospitalSnomedImportService? _snomedImport;
+		private HospitalSnomedImportService SnomedImportService => _snomedImport ??= ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(HttpContext.RequestServices);
 
 		[HttpGet("Pharmacy/Snomed")]
 		[HospitalPerm(HospitalActions.Pharmacy)]
@@ -24,7 +26,38 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
+			ViewBag.SnomedImports = await SnomedImportService.RecentAsync(ctx, 10, ct);   // sg50b: the latest imports, each with its file
 			return View(await SnomedMapService.CodesAsync(ctx, ct));
+		}
+
+		// sg50b: a CSV of "falls under" pairs. Upload = checked, counted and kept (an import row + its file in the File
+		// Manager); nothing on the map changes until Apply, which is done once.
+		private object SnomedPlan(int id, HospitalSnomedImportPlan p) => new
+		{
+			ok = true, id, lines = p.Total, added = p.Added, changed = p.Changed, unchanged = p.Unchanged, refused = p.Refused,
+			refusedLines = p.RefusedLines.Take(50).Select(l => new { line = l.Line, why = _t[l.Refusal!].Value }),
+		};
+
+		[HttpPost("Pharmacy/Snomed/Import"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[RequestSizeLimit(3_000_000)]
+		[NotAPatientRecord("a SNOMED CT map import file")]
+		public async Task<IActionResult> SnomedImportPreview(IFormFile? file, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			await using var st = file?.OpenReadStream();
+			var (r, plan) = await SnomedImportService.PreviewAsync(ctx, file?.FileName, st, file?.Length ?? 0, ctx.EmployeeId, DateTime.UtcNow, ct);
+			return r.Ok && plan != null ? Json(SnomedPlan(r.Id!.Value, plan)) : Result(r);
+		}
+
+		[HttpPost("Pharmacy/Snomed/Import/{id:int}/Apply"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Pharmacy)]
+		[NotAPatientRecord("the hospital's SNOMED CT allergen map")]
+		public async Task<IActionResult> SnomedImportApply(int id, bool isTest = false, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var (r, plan) = await SnomedImportService.ApplyAsync(ctx, id, isTest, ctx.EmployeeId, DateTime.UtcNow, ct);
+			return r.Ok && plan != null ? Json(SnomedPlan(id, plan)) : Result(r);
 		}
 
 		[HttpGet("Pharmacy/Snomed/Members")]
