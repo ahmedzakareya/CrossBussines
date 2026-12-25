@@ -18,7 +18,7 @@ namespace CrossBuy.BL.Hospital
 	//   · an address that is not http(s), has no {accession}, or names a placeholder we do not fill is refused.
 	// ==========================================================================================
 	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready, int? PriorRepeatDays = null, bool MppsStartsScan = false, bool MppsDiscontinuedReturns = false,
-		decimal? DoseAlertMsv = null, int? DoseWindowDays = null)
+		decimal? DoseAlertMsv = null, int? DoseWindowDays = null, bool WorklistSendsPregnancy = false)
 	{
 		public bool Connected => !string.IsNullOrWhiteSpace(ViewerUrl);
 	}
@@ -143,13 +143,13 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var s = await Settings(ctx).AsNoTracking().FirstOrDefaultAsync(ct);
-				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays, s?.MppsStartsScan == true, s?.MppsDiscontinuedReturns == true, s?.DoseAlertMsv, s?.DoseWindowDays);   // p114 B2, p117 B2
+				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays, s?.MppsStartsScan == true, s?.MppsDiscontinuedReturns == true, s?.DoseAlertMsv, s?.DoseWindowDays, s?.WorklistSendsPregnancy == true);   // p114 B2, p117 B2, p120 B2
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return new HospitalPacsView(null, null, false); }   // the slice is not applied yet
 		}
 
 		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? priorRepeatDays = null,
-			bool? mppsStartsScan = null, bool? mppsDiscontinuedReturns = null, string? doseAlertMsv = null, string? doseWindowDays = null)
+			bool? mppsStartsScan = null, bool? mppsDiscontinuedReturns = null, string? doseAlertMsv = null, string? doseWindowDays = null, bool? worklistSendsPregnancy = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			var why = HospitalPacsRules.CheckViewer(viewerUrl) ?? HospitalPacsRules.CheckReceiver(receivingApp);
@@ -171,6 +171,7 @@ namespace CrossBuy.BL.Hospital
 			if (mppsDiscontinuedReturns != null) s.MppsDiscontinuedReturns = mppsDiscontinuedReturns;
 			if (doseAlertMsv != null) s.DoseAlertMsv = alert;
 			if (doseWindowDays != null) s.DoseWindowDays = window;
+			if (worklistSendsPregnancy != null) s.WorklistSendsPregnancy = worklistSendsPregnancy;   // p120 B2: not sent (an older page) keeps what is stored
 			s.UpdatedAt = nowUtc; s.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(s.ID);

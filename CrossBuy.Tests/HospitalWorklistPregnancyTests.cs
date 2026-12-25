@@ -83,7 +83,7 @@ namespace CrossBuy.Tests
 			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalInterfaceService.cs")).Replace("\r\n", "\n");
 			Assert.Contains("if (settings?.WorklistSendsPregnancy == true)", src);
 			Assert.Contains("rows.Where(x => x.p.Sex == HospitalPatientSex.Female)", src);
-			Assert.Contains("g.CompanyId == ctx.CompanyId && women.Contains(g.PatientId) && g.Status == HospitalPregnancyStatus.Active", src);
+			Assert.Contains("g.CompanyId == ctx.CompanyId && women.Contains(g.PatientId) && g.Status == HospitalPregnancyStatus.Active && g.EndedAt == null", src);
 			Assert.Contains("settings?.WorklistSendsPregnancy == true ? HospitalDicomWorklistRules.Pregnancy(x.p.Sex, pregnancies.GetValueOrDefault(x.p.ID)) : null", src);
 			// «not pregnant» (1) is never written anywhere
 			var rules = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalDicomWorklist.cs"));
@@ -97,6 +97,24 @@ namespace CrossBuy.Tests
 			Assert.Contains("ALTER TABLE dbo.HospitalPacsSettings ADD WorklistSendsPregnancy bit NULL;", s);
 			Assert.Contains("THROW 53607", s); Assert.Contains("THROW 53608", s);
 			Assert.All(s, ch => Assert.True(ch < 128, "the slice is ASCII"));
+		}
+
+		// p120 B2: the switch on the imaging archive card, saved through the card's own save (Manage, the themed confirm)
+		[Fact]
+		public void The_switch_is_on_the_archive_card_and_an_older_page_keeps_what_is_stored()
+		{
+			string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+			var v = Src("Views", "Hospital", "RadiologySetup.cshtml");
+			Assert.Contains("data-k=\"worklistSendsPregnancy\" @(pacs.WorklistSendsPregnancy ? \"checked\" : \"\") @ro", v);
+			Assert.True(v.IndexOf("data-k=\"worklistSendsPregnancy\"", StringComparison.Ordinal) > v.IndexOf("data-pacs", StringComparison.Ordinal));
+			var c = Src("Controllers", "HospitalController.Pacs.cs");
+			Assert.Contains("public bool? WorklistSendsPregnancy { get; set; }", c);
+			Assert.Contains("input.DoseAlertMsv, input.DoseWindowDays, input.WorklistSendsPregnancy));", c);
+			Assert.Contains("[HttpPost(\"RadiologySetup/Pacs\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]", c);
+			var s = Src("BL", "Hospital", "HospitalPacsService.cs");
+			Assert.Contains("if (worklistSendsPregnancy != null) s.WorklistSendsPregnancy = worklistSendsPregnancy;", s);
+			Assert.Contains("s?.WorklistSendsPregnancy == true);", s);
+			Assert.False(new HospitalPacsView(null, null, true).WorklistSendsPregnancy);   // off unless chosen
 		}
 
 		static string Root()

@@ -13750,4 +13750,10 @@
   <data name="The ultrasound measurement tables are not installed yet (hospital_rad_us_measure.sql)" xml:space="preserve">
     <value>Les tables des mesures échographiques ne sont pas encore installées (hospital_rad_us_measure.sql)</value>
   </data>
+  <data name="Tell the machines a patient&#x27;s pregnancy" xml:space="preserve">
+    <value>Indiquer la grossesse de la patiente aux appareils</value>
+  </data>
+  <data name="The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent." xml:space="preserve">
+    <value>La liste de travail indique à l'appareil d'imagerie si une patiente enregistrée comme femme est enceinte, et la date de ses dernières règles : l'échographe calcule l'âge à partir de son dossier et la console de scanner ou de radiologie l'affiche. Désactivé : rien n'est envoyé sur la grossesse.</value>
+  </data>
 </root>

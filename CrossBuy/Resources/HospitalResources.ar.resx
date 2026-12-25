@@ -13923,4 +13923,10 @@
   <data name="The ultrasound measurement tables are not installed yet (hospital_rad_us_measure.sql)" xml:space="preserve">
     <value>جداول قياسات الموجات فوق الصوتية غير مثبتة بعد (hospital_rad_us_measure.sql)</value>
   </data>
+  <data name="Tell the machines a patient&#x27;s pregnancy" xml:space="preserve">
+    <value>إبلاغ الأجهزة بحمل المريضة</value>
+  </data>
+  <data name="The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent." xml:space="preserve">
+    <value>تُبلغ قائمة العمل جهاز الأشعة بأن المريضة المسجّلة أنثى حامل، وبتاريخ آخر دورة لها، فيحسب جهاز الموجات عمر الحمل من سجلها وتعرضه شاشة الأشعة المقطعية أو السينية. عند الإيقاف: لا يُرسل شيء عن الحمل.</value>
+  </data>
 </root>

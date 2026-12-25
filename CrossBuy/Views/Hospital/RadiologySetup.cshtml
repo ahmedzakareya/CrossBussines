@@ -73,6 +73,9 @@
                         <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Dose window (days)"]</label>
                             <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-k="doseWindowDays" data-f="doseWindowDays" maxlength="4" value="@pacs.DoseWindowDays" placeholder="365" @ro />
                             <div class="text-muted fs-8 mt-1">@T["The patient's dose is added up over this many days. Leave it empty for the last 12 months."]</div></div>
+                        @* p120 B2: the worklist tells the machine an explicitly female patient's pregnancy (SQL-170); off = nothing is sent *@
+                        <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="worklistSendsPregnancy" @(pacs.WorklistSendsPregnancy ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["Tell the machines a patient's pregnancy"]</span></label>
+                            <div class="text-muted fs-8 mt-1">@T["The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent."]</div></div>
                     </div>
                 }
             </div>

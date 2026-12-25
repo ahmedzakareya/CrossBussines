@@ -154,14 +154,16 @@ namespace CrossBuy.BL.Hospital
 				.Select(s => new { s.ReceivingApp, s.WorklistSendsPregnancy }).FirstOrDefaultAsync(ct);
 			var app = settings?.ReceivingApp;
 			// p120 (SQL-170): only when the company chose it, and only for a patient recorded as female; her active pregnancy,
-			// the latest when there are several, read in one query for the whole list
+			// the latest when there are several, read in one query for the whole list. Active as the report's own lookup
+			// (HospitalRadReportingService.ActivePregnancyAsync, sg71) reads it: Status Active and not ended; that lookup is
+			// per patient and gives the due date, the worklist needs the whole list at once and the recorded LMP.
 			var pregnancies = new Dictionary<int, HospitalPregnancy>();
 			if (settings?.WorklistSendsPregnancy == true)
 			{
 				var women = rows.Where(x => x.p.Sex == HospitalPatientSex.Female).Select(x => x.p.ID).Distinct().ToList();
 				if (women.Count > 0)
 					pregnancies = (await _db.Set<HospitalPregnancy>().AsNoTracking()
-						.Where(g => g.CompanyId == ctx.CompanyId && women.Contains(g.PatientId) && g.Status == HospitalPregnancyStatus.Active)
+						.Where(g => g.CompanyId == ctx.CompanyId && women.Contains(g.PatientId) && g.Status == HospitalPregnancyStatus.Active && g.EndedAt == null)
 						.ToListAsync(ct))
 						.GroupBy(g => g.PatientId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).First());
 			}
