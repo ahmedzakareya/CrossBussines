@@ -14,46 +14,27 @@
 		'Choose an approved price list': 'priceListId'
 	};
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-	function field(root, name) {
-		if (name === 'allergy') return root.querySelector('[data-allergy-picker]');
-		return root.querySelector('[name="' + name + '"], [data-reg-f="' + name + '"]');
-	}
-	function holder(el) {
+	// The red line itself is the shared one (cbFieldError, crossbuy-field-errors.js, loaded by the hospital layout); these forms add only their own
+	// field map and the allergy picker, whose line goes under the picker itself.
+	var OWN = {
+		find: function (root, name) { return name === 'allergy' ? root.querySelector('[data-allergy-picker]') : root.querySelector('[name="' + name + '"], [data-reg-f="' + name + '"]'); },
+		holder: function (el) { return el.matches('[data-allergy-picker]') ? el : null; }
+	};
+	function field(root, name) { return OWN.find(root, name); }
+	function holder(el) {   // the field's column: where its label is (the change list names a field by it)
 		if (el.matches('[data-allergy-picker]')) return el;
 		var c = el.parentElement;
 		while (c && !/(^|\s)col(-|\s|$)/.test(c.className || '')) c = c.parentElement;
 		return c || el.parentElement;
 	}
-	function clear(root) {
-		root.querySelectorAll('[data-fe]').forEach(function (m) { m.remove(); });
-		root.querySelectorAll('.is-invalid').forEach(function (e) { e.classList.remove('is-invalid'); });
-		root.querySelectorAll('.select2-selection.border-danger').forEach(function (e) { e.classList.remove('border', 'border-danger'); });
-	}
-	/// Writes the message under the field; true when the field was found (the caller toasts only what has no field).
-	function error(root, name, message) {
-		var el = field(root, name); if (!el) return false;
-		var h = holder(el);
-		var m = document.createElement('div');
-		m.className = 'invalid-feedback d-block fs-7 fw-semibold'; m.setAttribute('data-fe', ''); m.textContent = message;
-		h.appendChild(m);
-		if (!el.matches('[data-allergy-picker]')) {
-			el.classList.add('is-invalid');
-			var s2 = el.nextElementSibling && el.nextElementSibling.classList.contains('select2') ? el.nextElementSibling.querySelector('.select2-selection') : null;
-			if (s2) s2.classList.add('border', 'border-danger');
-		}
-		var clean = function () { m.remove(); el.classList.remove('is-invalid'); };
-		el.addEventListener('input', clean, { once: true }); el.addEventListener('change', clean, { once: true });
-		if (window.jQuery) jQuery(el).one('change', clean);
-		return true;
-	}
+	function clear(root) { window.cbFieldError.clear(root); }
+	/// Writes the message under the field; true when the field was found (the caller shows what has no field under its button).
+	function error(root, name, message) { return window.cbFieldError.error(root, name, message, OWN); }
 	/// A refusal of the save: under its field when the key names one; false when it does not.
 	function refusal(root, res) {
 		var name = FIELD[res && res.key];
 		if (!name) return false;
-		var shown = error(root, name, res.error || res.key);
-		var el = shown && field(root, name);
-		if (el) (holder(el) || el).scrollIntoView({ block: 'center', behavior: 'smooth' });
-		return shown;
+		return error(root, name, res.error || res.key);
 	}
 
 	// ---- the edit page: what the file holds now, and what will change --------------------------------------------------

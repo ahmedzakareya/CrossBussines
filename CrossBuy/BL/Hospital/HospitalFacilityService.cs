@@ -24,10 +24,13 @@ namespace CrossBuy.BL.Hospital
 
 	/// Error is a resource KEY (English text, "{0}" placeholders) and Args fill it, so the controller can
 	/// translate a refusal that names a bed or a room instead of passing a composed English sentence.
-	public sealed record HospitalResult(bool Ok, string? Error = null, int? Id = null, object[]? Args = null)
+	public sealed record HospitalResult(bool Ok, string? Error = null, int? Id = null, object[]? Args = null, string? Field = null)
 	{
 		public static HospitalResult Success(int? id = null) => new(true, null, id);
 		public static HospitalResult Fail(string error, params object[] args) => new(false, error, null, args);
+		/// A refusal about one field of the form: the screen shows it in red under that field (cbFieldError.refusal reads
+		/// "field" from the answer). The field is the form's own name for it (name, data-f …), not a translated word.
+		public static HospitalResult FailAt(string field, string error, params object[] args) => new(false, error, null, args, field);
 	}
 
 	public sealed class HospitalRoomTypeInput

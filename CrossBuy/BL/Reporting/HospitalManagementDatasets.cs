@@ -168,7 +168,7 @@ namespace CrossBuy.BL.Reporting
                     F("Month", "الشهر", "Month", width: 18), F("Indicator", "المؤشر", "Indicator", width: 60),
                     F("Value", "القيمة", "Value", ReportFieldType.Decimal, 16), F("Unit", "الوحدة", "Unit", width: 18),
                     F("Numerator", "البسط", "Numerator", ReportFieldType.Integer, 16), F("Denominator", "المقام", "Denominator", ReportFieldType.Integer, 16),
-                    F("Target", "المستهدف", "Target", width: 16), F("Status", "الحالة", "Status", width: 18),
+                    F("Target", "المستهدف", "Target", width: 22), F("Status", "الحالة", "Status", width: 18),
                 }), "Order"),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.CriticalValues, C,
                 "القيم الحرجة وزمن الإبلاغ", "Critical values and call time",

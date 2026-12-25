@@ -5,6 +5,8 @@
     { kind, title, ok, placeholder, textarea, value, number, check }) resolves to the trimmed text, or null when cancelled.
     The value is required: the dialog refuses an empty answer.
     check(value) may return a message, shown under the field, to refuse a value the form's own rule does not accept.
+    save(value) (toast-to-red programme) saves from inside the dialog: it returns the server's answer (a promise of
+    { ok, error }); a refusal stays in the open dialog in red under the field, and only a saved value resolves.
 *@
 @* The theme gives .form-control a full width and SweetAlert adds its own side margins: the field then runs out of
    the window. Inside the dialog the field is as wide as the dialog's content, never wider. *@
@@ -13,6 +15,9 @@
     /* batch 2a: a long text (the safety alerts of an order) keeps its lines and scrolls inside the dialog, never cut off */
     .cb-confirm-top .swal2-html-container { white-space: pre-line; max-height: 45vh; overflow-y: auto !important; text-align: start; }
     .cb-confirm-top .swal2-input.cb-num { direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
+    /* a refusal under the field is red text, as on every form (never a grey box with an amber mark) */
+    .cb-confirm-top .swal2-validation-message { background: transparent; color: var(--bs-danger, #DC2626); font-weight: 600; font-size: 1rem; margin: 0 2em; padding: 0; justify-content: flex-start; }
+    .cb-confirm-top .swal2-validation-message::before { display: none; }
 </style>
 <script>
 (function () {
@@ -27,6 +32,13 @@
             icon: o.kind === 'danger' ? 'warning' : 'question', iconColor: o.kind === 'danger' ? '#DC2626' : '#3A5795',
             showCancelButton: true, buttonsStyling: false, confirmButtonText: o.ok || okText, cancelButtonText: cancelText,
             inputValidator: function (v) { return !v || !v.trim() ? need : o.number && !/^\d+([.,]\d+)?$/.test(v.trim()) ? (o.numberText || need) : (o.check ? o.check(v.trim()) : null) || null; },
+            showLoaderOnConfirm: !!o.save,
+            preConfirm: o.save ? function (v) {
+                return Promise.resolve(o.save(String(v).trim())).then(function (res) {
+                    if (res && res.ok === false) { Swal.showValidationMessage(res.error || res.key || need); return false; }
+                    return String(v).trim();
+                }, function () { Swal.showValidationMessage(o.failed || need); return false; });
+            } : undefined,
             customClass: { container: 'cb-confirm-top', input: 'form-control form-control-solid' + (o.number ? ' cb-num' : ''), confirmButton: 'btn fw-bold ' + (o.kind === 'danger' ? 'btn-danger' : 'btn-primary'), cancelButton: 'btn fw-bold btn-light' }
         }).then(function (r) { return r.isConfirmed ? String(r.value).trim() : null; });
     };

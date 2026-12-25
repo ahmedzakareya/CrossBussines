@@ -13346,11 +13346,11 @@
   <data name="qi:EdLwbs" xml:space="preserve"><value>مغادرة الطوارئ قبل الكشف</value></data>
   <data name="qd:EdLwbs" xml:space="preserve"><value>زيارات الطوارئ المغلقة هذا الشهر التي غادرت قبل أن يراها طبيب</value></data>
   <data name="qi:Restraint" xml:space="preserve"><value>التقييد والعزل</value></data>
-  <data name="qd:Restraint" xml:space="preserve"><value>حالات التقييد التي بدأت لكل ١٠٠٠ يوم إقامة</value></data>
+  <data name="qd:Restraint" xml:space="preserve"><value>حالات التقييد التي بدأت لكل 1,000 يوم إقامة</value></data>
   <data name="qi:RestraintChecks" xml:space="preserve"><value>فحوص التقييد في وقتها</value></data>
   <data name="qd:RestraintChecks" xml:space="preserve"><value>حالات التقييد المنتهية هذا الشهر التي جاء كل فحص فيها خلال فترته</value></data>
   <data name="qi:PressureInjury" xml:space="preserve"><value>إصابات الضغط المكتسبة في المستشفى</value></data>
-  <data name="qd:PressureInjury" xml:space="preserve"><value>إصابات الضغط المبلّغ عنها كحوادث لكل ١٠٠٠ يوم إقامة</value></data>
+  <data name="qd:PressureInjury" xml:space="preserve"><value>إصابات الضغط المبلّغ عنها كحوادث لكل 1,000 يوم إقامة</value></data>
   <data name="qu:min" xml:space="preserve"><value>دقيقة</value></data>
   <data name="kind:PressureInjury" xml:space="preserve"><value>إصابة ضغط مكتسبة في المستشفى</value></data>
   <data name="kind:PressureInjury:help" xml:space="preserve"><value>إصابة ضغط بدأت في المستشفى. أما الموجودة عند الدخول فتُسجَّل عند الدخول وليست هذه الحادثة.</value></data>

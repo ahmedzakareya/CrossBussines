@@ -1,0 +1,96 @@
+using System.Text.RegularExpressions;
+using CrossBuy.BL.Hospital;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// ==========================================================================================
+	// HOSPITAL — the toast-to-red programme (Primary 2026-12-25): a refusal from the server is shown in red under the
+	// field it is about (window.cbFieldError.refusal, crossbuy-field-errors.js - the system's one field-error helper, loaded by the hospital layout), or inside the
+	// open dialog for a cbPrompt that saves (its save option) - never as a toast. The views that still toast a refusal
+	// are listed below; the list only shrinks: a view that stops toasting must leave it, and no view may join it.
+	// The eight views of the remote-exam tab are on it until that tab's own batch removes them.
+	// ==========================================================================================
+	public class HospitalFieldRefusalTests
+	{
+		private static readonly Regex Toasted = new(@"toastr\.error\(\s*\w+\.(?:error|message)\b|toast\(\s*['""]error['""]\s*,\s*\w+\.(?:error|message)\b", RegexOptions.Compiled);
+
+		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
+		public static readonly string[] StillToasting =
+		{
+			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog", "CallSettings",
+			"CanvasSheet", "Capacity", "Cardiology", "CartFill", "Cashier", "Catalog", "CatalogEntry", "Charity", "CheckinGaps",
+			"ChemoCourse", "ChemoRegimens", "ClaimBatch", "ClinicDisruption", "ClinicDisruptions", "ClinicalRules", "Clinics", "Compounding",
+			"Concepts", "ConsentForms", "Consult", "Consults", "ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants",
+			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "DeviceAlarms", "DeviceVitals", "Dialysis",
+			"DialysisPatient", "DialysisSession", "Dietary", "DischargeSummary", "Disposals", "Downtime", "Drg", "Duplicates", "Emergency",
+			"Endoscopy", "Estimate", "Estimates", "Fees", "FhirExchange", "FormularyRequests", "FrontDesk", "Handoffs", "Insurance",
+			"IntakeReview", "Interfaces", "Kitchen", "KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard", "MedRouting",
+			"Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable", "Nursing", "OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound",
+			"Packages", "Partograph", "Pathology", "Patient", "PatientEdit", "PatientVaccines", "Payers", "PortalAccounts", "PortalMessages",
+			"PortalRefills", "PortalRequests", "PortalSettings", "PortalWaitlist", "Practitioner", "Practitioners", "Pregnancy", "PriceList",
+			"PriceLists", "Privacy", "Questionnaires", "RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall",
+			"Recalls", "Records", "Referrals", "Registries", "Rehab", "RehabEpisode", "Restraints", "Results", "Room", "Services", "Sms",
+			"SpecialtyCatalog", "SpecialtyVisit", "StaffRoles", "Staffing", "Stewardship", "Supply", "SupplyUnits", "SupportDesk",
+			"Surveillance", "SurveyTake", "Surveys", "Templates", "Theatre", "TheatreBlocks", "Unidentified", "Vaccines", "Vital",
+			"WorkOrders", "Worklist", "_Addenda", "_DialysisPlanModal", "_ErPathways", "_HospitalPortalRelease", "_RadQuality",
+			"_SessionCharge", "_SessionKitScript", "_UnitSettings"
+		};
+
+		private static string Root()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			return d?.FullName ?? throw new InvalidOperationException("repo root");
+		}
+		private static string Views => Path.Combine(Root(), "CrossBuy", "Views", "Hospital");
+
+		[Fact]
+		public void No_new_hospital_view_shows_a_refusal_as_a_toast_and_the_list_only_shrinks()
+		{
+			var toasting = Directory.GetFiles(Views, "*.cshtml").Where(f => Toasted.IsMatch(File.ReadAllText(f)))
+				.Select(f => Path.GetFileNameWithoutExtension(f)).OrderBy(x => x, StringComparer.Ordinal).ToList();
+			Assert.Empty(toasting.Except(StillToasting));                    // a new toast: show it under its field instead
+			Assert.Empty(StillToasting.Except(toasting));                    // fixed: take it off the list
+			Assert.Equal(StillToasting.Length, StillToasting.Distinct().Count());
+		}
+
+		[Fact]
+		public void The_first_batch_shows_its_refusals_under_their_fields()
+		{
+			foreach (var v in new[] { "Quality", "Incidents" }) Assert.DoesNotContain(v, StillToasting);
+			var inc = File.ReadAllText(Path.Combine(Views, "Incidents.cshtml"));
+			Assert.Contains("cbFieldError.refusal(root, res, { fields: FIELDS", inc);
+			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
+				Assert.Contains(key, inc);
+			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_helper_is_one_file_loaded_by_the_hospital_layout_and_the_patient_forms_build_on_it()
+		{
+			var js = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "Backend-assets", "js", "crossbuy-field-errors.js"));
+			Assert.Contains("return { show: show, clear: clear, firstEmpty: firstEmpty, error: error, refusal: refusal };", js);
+			Assert.False(File.Exists(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-field-refusal.js")));   // one helper, never a second
+			Assert.DoesNotContain("toastr", js);
+			var layout = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_LayoutHospital.cshtml"));
+			Assert.True(layout.IndexOf("crossbuy-field-errors.js", StringComparison.Ordinal) < layout.IndexOf("RenderSectionAsync(\"Scripts\"", StringComparison.Ordinal));
+			var pf = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-patient-form.js"));
+			Assert.Contains("window.cbFieldError.error(", pf);
+			Assert.DoesNotContain("invalid-feedback", pf);                  // no second copy of the red line
+			var prompt = File.ReadAllText(Path.Combine(Views, "_HospitalPrompt.cshtml"));
+			Assert.Contains("preConfirm: o.save ?", prompt);
+			Assert.Contains("Swal.showValidationMessage(res.error", prompt);
+		}
+
+		[Fact]
+		public void A_refusal_can_name_its_field_and_the_answer_carries_it()
+		{
+			var r = HospitalResult.FailAt("description", "Write what happened (a sentence at least)");
+			Assert.False(r.Ok); Assert.Equal("description", r.Field); Assert.Equal("Write what happened (a sentence at least)", r.Error);
+			Assert.Null(HospitalResult.Fail("Choose the harm level").Field);
+			var ctl = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.cs"));
+			Assert.Contains("key = r.Error, field = r.Field", ctl);
+		}
+	}
+}

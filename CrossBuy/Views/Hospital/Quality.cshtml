@@ -109,11 +109,14 @@
             var W = { title: @Json.Serialize(T["The hospital's target"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), num: @Json.Serialize(T["Write a number"].Value) };
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-target]'); if (!t) return;
-                cbPrompt(t.getAttribute('data-what') || '', { title: W.title, value: t.getAttribute('data-current'), number: true, numberText: W.num }).then(function (v) { if (v == null) return;
-                    fetch(@Json.Serialize(Url.Action("SetQualityTarget")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok },
+                // the target is saved from inside the dialog: a refusal stays there in red under the number (never a toast)
+                var save = function (v) {
+                    return fetch(@Json.Serialize(Url.Action("SetQualityTarget")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok },
                         body: JSON.stringify({ indicator: t.getAttribute('data-target'), target: Number(String(v).replace(',', '.')) }) })
-                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
+                        .then(function (r) { return r.json().catch(function () { return { ok: false, error: W.failed }; }); });
+                };
+                cbPrompt(t.getAttribute('data-what') || '', { title: W.title, value: t.getAttribute('data-current'), number: true, numberText: W.num, save: save, failed: W.failed })
+                    .then(function (v) { if (v == null) return; toastr.success(W.saved); location.reload(); });
             });
         })();
     </script>

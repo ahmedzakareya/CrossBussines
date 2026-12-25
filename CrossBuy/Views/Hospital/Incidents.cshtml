@@ -226,6 +226,15 @@
                 taskOpened: @Json.Serialize(T["The task is on the task list"].Value) };
             var open = null;
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            // a refusal goes in red under its field (cbFieldError.refusal), never a toast; the service's untranslated key names it
+            var FIELDS = {
+                'Choose the incident type': 'kind', 'Choose the harm level': 'harm', 'Choose where it happened': 'where', 'Choose the ward': 'where',
+                'Write what happened (a sentence at least)': 'description',
+                'Write the root cause before closing the analysis': 'rootCause', 'Write the actions agreed before closing the analysis': 'actions',
+                'Write the outcome before closing': 'outcome',
+                'Write what is to be done': 'title', 'Choose who will do it': 'assignee', 'Give a due date from today on': 'due'
+            };
+            function refused(root, res, at) { cbFieldError.refusal(root, res, { fields: FIELDS, at: at, failed: W.failed }); }
             function post(url, body) {
                 return fetch(root + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
@@ -278,7 +287,7 @@
                         if (!ok) return; t.disabled = true;
                         post('', { kind: v('kind'), harm: v('harm'), place: where.indexOf('ward:') === 0 ? 'Ward' : where, wardId: where.indexOf('ward:') === 0 ? +where.slice(5) : null,
                             patientId: +v('patientId') || null, description: v('description'), anonymous: anon })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.sent); swap(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refused(f, res, t); return; } cbFieldError.clear(f); toast('success', W.sent); swap(); });
                     });
                     return;
                 }
@@ -286,7 +295,7 @@
                 // every write asks first (the analysis too)
                 if (t.hasAttribute('data-inc-rca')) {
                     cbConfirm(W.saveRca).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post('/' + open + '/Rca', { rootCause: x('rootCause'), actions: x('actions') }).then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                        post('/' + open + '/Rca', { rootCause: x('rootCause'), actions: x('actions') }).then(function (res) { t.disabled = false; if (!res.ok) { refused(body, res, t); return; } toast('success', W.saved); swap(); }); });
                     return;
                 }
                 if (t.hasAttribute('data-inc-addtask')) {
@@ -294,14 +303,14 @@
                     var who = y('assignee'), whoName = who.selectedIndex > 0 ? who.options[who.selectedIndex].text : '';
                     cbConfirm(W.addTask.replace('{0}', whoName || '—')).then(function (ok) { if (!ok) return; t.disabled = true;
                         post('/' + open + '/FollowUps', { title: y('title').value, assigneeEmployeeId: +who.value || 0, dueOn: y('due').value || null })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.taskOpened); swap(); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refused(fu, res, t); return; } toast('success', W.taskOpened); swap(); }); });
                     return;
                 }
                 var to = t.getAttribute('data-inc-move');
                 cbConfirm(W.move[to], to === 'Rca' ? { kind: 'danger' } : undefined).then(function (ok) {
                     if (!ok) return; t.disabled = true;
                     post('/' + open + '/Move', { to: to, rootCause: x('rootCause'), actions: x('actions'), outcome: x('outcome') })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refused(body, res, t); return; } toast('success', W.saved); swap(); });
                 });
             });
         })();

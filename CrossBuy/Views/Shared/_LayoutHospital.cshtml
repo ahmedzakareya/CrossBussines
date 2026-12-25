@@ -543,6 +543,8 @@ License: For each use you must have a valid license purchased only from above li
    can never leave a reject/cancel button that does nothing. The partial is guarded, so a page that also includes it
    keeps working. *@
 <partial name="~/Views/Hospital/_HospitalPrompt.cshtml" />
+@* toast-to-red programme: window.cbFieldError (show, refusal) - a refusal in red under its field on every hospital screen *@
+<script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 		<!--end::Custom Javascript-->
 
