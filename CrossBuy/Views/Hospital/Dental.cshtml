@@ -316,7 +316,10 @@
                 notesDone: @Json.Serialize(T["{0} dental note templates were added"].Value),
                 visitNote: @Json.Serialize(T["Open the visit note of {0}? A patient who has arrived is taken into the room."].Value) };
             // a refusal shows in red under the button that was pressed
-            function refuse(btn, msg) { var d = document.createElement('div'); d.className = 'text-danger fs-8 fw-semibold mt-1'; d.setAttribute('data-dn-err', ''); d.textContent = msg; btn.insertAdjacentElement('afterend', d); }
+            // toast-to-red: a refusal (a message, or the server's answer) in red under the button through the shared helper
+            // (cbFieldError.refusal), never a toast; with no button of its own it goes under the last one pressed
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);
+            function refuse(btn, r) { btn = btn || lastBtn; cbFieldError.refusal((btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), typeof r === 'string' ? { error: r } : r, { at: btn, failed: W.failed }); }
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -334,7 +337,7 @@
                     if (opts && bk) bk.querySelector('[data-bk=chair]').innerHTML = opts.innerHTML;
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             var bk = document.getElementById('bookModal'), ch = document.getElementById('chairsModal'), chairEditing = null;
             function chErr(res) {
                 if (!ch) return;
@@ -353,7 +356,7 @@
             document.addEventListener('click', function (e) {
                 var n = e.target.closest('[data-notes-pack],[data-visit-note]');
                 if (n) {
-                    document.querySelectorAll('[data-dn-err]').forEach(function (x) { x.remove(); });
+                    document.querySelectorAll('[data-dn-err], [data-cb-field-error]').forEach(function (x) { x.remove(); });
                     if (n.hasAttribute('data-notes-pack'))
                         cbConfirm(W.notesPack).then(function (ok) { if (!ok) return; n.disabled = true;
                             post(root + '/NotePack').then(function (res) { n.disabled = false; if (!res.ok) { refuse(n, res.error || W.failed); return; } toast('success', W.notesDone.replace('{0}', res.templates)); swap(); }); });

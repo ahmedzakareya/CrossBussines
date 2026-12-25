@@ -174,6 +174,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Add this on-call shift?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var form = document.querySelector('[data-oc-form]'), level = 'First';
@@ -194,14 +198,14 @@
                     cbConfirm(W.ask).then(function (ok) { if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("PlanOnCall")), { departmentId: +f('departmentId').value || 0, practitionerId: +f('practitionerId').value || 0, level: level,
                             date: f('date').value, from: f('from').value, to: f('to').value, note: f('note').value || null })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); location.reload(); }); });
                 });
             }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-oc-cancel]'); if (!t) return;
                 cbPrompt(t.getAttribute('data-prompt'), { kind: 'danger' }).then(function (v) { if (v == null) return; t.disabled = true;
                     post(@Json.Serialize(Url.Content("~/Hospital/OnCall/")) + t.getAttribute('data-oc-cancel') + '/Cancel', { reason: v })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); location.reload(); }); });
             });
         })();
     </script>

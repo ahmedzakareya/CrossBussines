@@ -23,6 +23,10 @@ else if (Model.Done && Model.CanConsult)
     <script>
         (function () {
             if (window.__hpPortalRelease) return; window.__hpPortalRelease = true;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { ask: @Json.Serialize(T["Your word to the patient with this result (for example: normal, no action needed)"].Value), sure: @Json.Serialize(T["Let the patient see this result on the portal?"].Value),
                 failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Released to the patient"].Value), editTitle: @Json.Serialize(T["Edit the words to the patient"].Value), url: @Json.Serialize(Url.Content("~/Hospital/PortalRelease")) };
             document.addEventListener('click', function (e) {
@@ -38,7 +42,7 @@ else if (Model.Done && Model.CanConsult)
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                             .then(function (res) {
                                 t.disabled = false;
-                                if (!res.ok) { if (window.toastr) toastr.error(res.error || W.failed); return; }
+                                if (!res.ok) { if (window.toastr) refuse(null, res); return; }
                                 if (window.toastr) toastr.success(W.saved);
                                 // in place, never a reload
                                 return fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {

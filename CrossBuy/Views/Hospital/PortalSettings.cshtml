@@ -171,7 +171,7 @@
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
             }
-            function told(res) { if (res.ok) toast('success', W.saved); else toast('error', res.error || W.failed); return res; }
+            function told(res, at) { if (res.ok) toast('success', W.saved); else cbFieldError.refusal((at && at.closest('.card, tr')) || document.getElementById('kt_app_content'), res, { at: at, failed: W.failed }); return res; }   // a refusal in red under the control that saved
             function idUrl(base, id) { return base.replace(/0$/, id); }
 
             // H128: the payment and the clinics' booking modes are the theme's select2 (never a native popup); select2's
@@ -195,7 +195,7 @@
                 g.querySelectorAll('input[type=checkbox]').forEach(function (i) { body[i.name] = i.checked; });
                 body.payment = g.querySelector('[name=payment]').value;
                 body.payLinkTemplate = (g.querySelector('[name=payLinkTemplate]') || {}).value || null;
-                cbConfirm(@Json.Serialize(T["Save the portal's general rules?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r); }); });
+                cbConfirm(@Json.Serialize(T["Save the portal's general rules?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r, b); }); });
             });
 
             // a clinic row saves whole, the moment any of it changes; a refused change is put back
@@ -207,20 +207,20 @@
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.classList.toggle('btn-light-primary', on);
                 ['btn-outline', 'btn-outline-dashed', 'btn-color-gray-500'].forEach(function (c) { btn.classList.toggle(c, !on); }); btn.querySelector('.ki-check').classList.toggle('d-none', !on);
             }
-            function saveClinic(tr, undo) { post(idUrl(urls.clinic, tr.getAttribute('data-clinic')), clinicBody(tr)).then(function (r) { told(r); if (!r.ok && undo) undo(); }); }
+            function saveClinic(tr, undo, at) { post(idUrl(urls.clinic, tr.getAttribute('data-clinic')), clinicBody(tr)).then(function (r) { told(r, at); if (!r.ok && undo) undo(); }); }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-clinic] [data-type]'); if (!t) return;
                 var on = t.getAttribute('aria-pressed') !== 'true'; setType(t, on);
-                saveClinic(t.closest('tr'), function () { setType(t, !on); });
+                saveClinic(t.closest('tr'), function () { setType(t, !on); }, t);
             });
             document.addEventListener('change', function (e) {
                 var c = e.target.closest('[data-clinic] [data-k]');
-                if (c) { var prev = c.type === 'checkbox' ? !c.checked : c.getAttribute('data-was'); saveClinic(c.closest('tr'), function () { if (c.type === 'checkbox') c.checked = prev; else { c.value = prev; c.setAttribute('data-was', prev); refresh(c); } }); if (c.tagName === 'SELECT') c.setAttribute('data-was', c.value); return; }
+                if (c) { var prev = c.type === 'checkbox' ? !c.checked : c.getAttribute('data-was'); saveClinic(c.closest('tr'), function () { if (c.type === 'checkbox') c.checked = prev; else { c.value = prev; c.setAttribute('data-was', prev); refresh(c); } }, c); if (c.tagName === 'SELECT') c.setAttribute('data-was', c.value); return; }
                 var d = e.target.closest('[data-doctor] [data-k]');
                 if (d) {
                     var tr = d.closest('tr');
                     post(idUrl(urls.doctor, tr.getAttribute('data-doctor')), { online: tr.querySelector('[data-k=online]').checked, newPatients: tr.querySelector('[data-k=newPatients]').checked })
-                        .then(function (r) { told(r); if (!r.ok) d.checked = !d.checked; });
+                        .then(function (r) { told(r, d); if (!r.ok) d.checked = !d.checked; });
                 }
             });
             document.querySelectorAll('[data-clinic] select').forEach(function (s) { s.setAttribute('data-was', s.value); });

@@ -128,6 +128,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Radiology/"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), pick: @Json.Serialize(T["Choose the score: 1, 2 or 3"].Value) };
             var m = document.getElementById('prModal'), cur = null;
             document.addEventListener('click', function (e) {
@@ -138,12 +142,12 @@
                     m.querySelector('[data-pr-sig]').checked = t.getAttribute('data-sig') === '1'; m.querySelector('[data-pr-note]').value = t.getAttribute('data-note') || '';
                     bootstrap.Modal.getOrCreateInstance(m).show(); return;
                 }
-                var s = m.querySelector('input[name=pr-score]:checked'); if (!s) { toastr.error(W.pick); return; }
+                var s = m.querySelector('input[name=pr-score]:checked'); if (!s) { refuse(m.querySelector('input[name=pr-score]'), { error: W.pick }); return; }
                 t.disabled = true;
                 fetch(root + cur + '/PeerReview', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                     body: JSON.stringify({ score: +s.value, significant: m.querySelector('[data-pr-sig]').checked, note: m.querySelector('[data-pr-note]').value || null }) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } location.reload(); });
             });
         })();
     </script>

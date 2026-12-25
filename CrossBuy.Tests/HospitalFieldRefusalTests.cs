@@ -18,14 +18,10 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Biomed", "BreakGlassLog", "Capacity", "CatalogEntry", "CheckinGaps", "ClinicDisruptions", "Clinics", "Dental",
-			"DentalImplants", "DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dietary", "Downtime",
-			"FhirExchange", "Kitchen", "KitchenSetting", "NoShowRisk", "OnCall", "Outbound", "PortalMessages", "PortalRefills",
-			"PortalRequests", "PortalSettings", "PortalWaitlist", "Practitioner", "Practitioners", "Privacy", "Questionnaires",
-			"RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall", "Recalls", "Registries", "Rehab",
-			"RehabEpisode", "Room", "SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits", "SupportDesk", "SurveyTake",
-			"Templates", "TheatreBlocks", "WorkOrders", "_HospitalPortalRelease", "_RadQuality", "_SessionKitScript",
-			"_UnitSettings"
+			"Biomed", "Capacity", "CatalogEntry", "CheckinGaps", "ClinicDisruptions", "Clinics", "FhirExchange", "Kitchen",
+			"KitchenSetting", "NoShowRisk", "Outbound", "Practitioner", "Practitioners", "Questionnaires", "Registries", "Room",
+			"SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits", "SupportDesk", "SurveyTake", "Templates", "TheatreBlocks",
+			"WorkOrders", "_SessionKitScript", "_UnitSettings"
 		};
 
 		private static string Root()
@@ -55,6 +51,33 @@ namespace CrossBuy.Tests
 			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
 				Assert.Contains(key, inc);
 			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_sixth_batch_puts_care_and_portal_refusals_under_the_button_or_the_field()
+		{
+			// batch 6, care and patient-facing: dental, rehabilitation, radiology follow-ups and peer review, recalls, downtime,
+			// on-call, dietary, the patient portal's desks, privacy and the break-glass log
+			foreach (var v in new[] { "Dental", "DentalImplants", "DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Rehab", "RehabEpisode", "RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "_RadQuality", "Recall", "Recalls", "Downtime", "OnCall", "Dietary", "PortalMessages", "PortalRefills", "PortalRequests", "PortalWaitlist", "PortalSettings", "_HospitalPortalRelease", "Privacy", "BreakGlassLog" })
+			{
+				Assert.DoesNotContain(v, StillToasting);
+				Assert.Contains("cbFieldError.refusal(", File.ReadAllText(Path.Combine(Views, v + ".cshtml")));
+			}
+			// the screens that drew their own red line now draw it through the one helper
+			var dental = File.ReadAllText(Path.Combine(Views, "Dental.cshtml"));
+			Assert.DoesNotContain("d.setAttribute('data-dn-err', '')", dental);
+			Assert.Contains("typeof r === 'string' ? { error: r } : r", dental);
+			var plan = File.ReadAllText(Path.Combine(Views, "DentalPlan.cshtml"));
+			Assert.DoesNotContain("d.setAttribute('data-dp-err', '')", plan);
+			Assert.Contains("[data-dp-err], [data-cb-field-error]", plan);
+			// portal settings: told() puts the refusal under the control that saved
+			var portal = File.ReadAllText(Path.Combine(Views, "PortalSettings.cshtml"));
+			Assert.Contains("function told(res, at)", portal);
+			Assert.Contains("function saveClinic(tr, undo, at)", portal);
+			// own checks: a probing depth, a failed QC, a payment amount, an intact pack, a free time, a patient file, a score
+			Assert.Contains("refuse(rv('probing'), { error: W.num })", File.ReadAllText(Path.Combine(Views, "DentalImplants.cshtml")));
+			Assert.Contains("refuse(um.querySelector('[data-use-intact]'), { error: W.intact })", File.ReadAllText(Path.Combine(Views, "DentalRecall.cshtml")));
+			Assert.Contains("refuse(m.querySelector('input[name=pr-score]'), { error: W.pick })", File.ReadAllText(Path.Combine(Views, "RadPeerReview.cshtml")));
 		}
 
 		[Fact]

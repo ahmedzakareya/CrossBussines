@@ -114,6 +114,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, m = document.getElementById('dtPlan'), ward = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sent: @Json.Serialize(T["The copy was sent"].Value) };
             var root = @Json.Serialize(Url.Content("~/Hospital/Wards/Downtime/"));
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -122,12 +126,12 @@
                 if (t.hasAttribute('data-dt-plan')) { ward = t.getAttribute('data-dt-plan'); m.querySelector('[data-dt=emails]').value = t.getAttribute('data-emails') || ''; bootstrap.Modal.getOrCreateInstance(m).show(); return; }
                 t.disabled = true;
                 if (t.hasAttribute('data-dt-send')) {
-                    post(root + t.getAttribute('data-dt-send') + '/SendNow').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } if (res.download) { var a = document.createElement('a'); a.href = res.download; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); toastr.info(res.note, '', { timeOut: 12000 }); return; } toastr.success(W.sent); setTimeout(function () { location.reload(); }, 600); });
+                    post(root + t.getAttribute('data-dt-send') + '/SendNow').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } if (res.download) { var a = document.createElement('a'); a.href = res.download; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); toastr.info(res.note, '', { timeOut: 12000 }); return; } toastr.success(W.sent); setTimeout(function () { location.reload(); }, 600); });
                     return;
                 }
                 var times = Array.prototype.map.call(m.querySelectorAll('[data-dt-time]'), function (i) { return i.value; }).filter(function (v) { return v; });
                 post(root + ward + '/Schedule', { emails: m.querySelector('[data-dt=emails]').value, times: times })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
             });
         })();
     </script>

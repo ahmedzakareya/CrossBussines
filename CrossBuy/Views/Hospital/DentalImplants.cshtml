@@ -291,6 +291,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental/Implants"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 add: @Json.Serialize(T["Add this implant to the register?"].Value), addOf: @Json.Serialize(T["Add the implant on tooth {0} of {1} to the register?"].Value), place: @Json.Serialize(T["Record {0} as placed?"].Value),
                 review: @Json.Serialize(T["Record this peri-implant review of {0}?"].Value), none: @Json.Serialize(T["No implant, graft or abutment carries this lot."].Value),
@@ -318,7 +322,7 @@
                 var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-im-err', ''); d.textContent = res.error;
                 if (el) el.closest('[class*="col-md"]').appendChild(d); else im.querySelector('.modal-body').appendChild(d);
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             var im = document.getElementById('impModal'), pm = document.getElementById('placeModal'), placing = null;
             // H168: the measurement, restoration and protocol windows; dates are the theme's flatpickr
             var mm = document.getElementById('measureModal'), rm = document.getElementById('restoreModal'), prm = document.getElementById('protoModal'), target = null;
@@ -342,12 +346,12 @@
                     ['probing', 'bone', 'note'].forEach(function (k) { vw.querySelector('[data-rv=' + k + ']').value = ''; }); ['bleeding', 'suppuration', 'mobility'].forEach(function (k) { vw.querySelector('[data-rv=' + k + ']').checked = false; });
                     bootstrap.Modal.getOrCreateInstance(vw).show(); return; }
                 if (t.hasAttribute('data-rv-save')) { var rv = function (k) { return vw.querySelector('[data-rv=' + k + ']'); };
-                    if (num(rv('probing')) == null) { toast('warning', W.num); return; }
+                    if (num(rv('probing')) == null) { refuse(rv('probing'), { error: W.num }); return; }
                     cbConfirm(W.review.replace('{0}', iso(target.what))).then(function (ok) { if (!ok) return; t.disabled = true;
                         post(root + '/' + target.id + '/Review', { on: rv('on').value || null, maxProbingMm: num(rv('probing')), boneLossMm: num(rv('bone')), bleeding: rv('bleeding').checked, suppuration: rv('suppuration').checked, mobility: rv('mobility').checked, note: rv('note').value.trim() || null }).then(done(t, vw)); }); return; }
                 if (t.hasAttribute('data-lot-trace')) { lm.querySelector('[data-lot-q]').value = ''; lm.querySelector('[data-lot-out]').innerHTML = ''; bootstrap.Modal.getOrCreateInstance(lm).show(); return; }
                 if (t.hasAttribute('data-lot-go')) { var q = lm.querySelector('[data-lot-q]').value.trim(); if (!q) return; t.disabled = true;
-                    fetch(root + '/Lot?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) { t.disabled = false; lotTable(res.rows || []); }, function () { t.disabled = false; toast('error', W.failed); }); return; }
+                    fetch(root + '/Lot?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) { t.disabled = false; lotTable(res.rows || []); }, function () { t.disabled = false; refuse(t, {}); }); return; }
                 if (t.hasAttribute('data-proto-open')) { bootstrap.Modal.getOrCreateInstance(prm).show(); return; }
                 if (t.hasAttribute('data-pr-save')) { var pr = function (k) { return prm.querySelector('[data-pr=' + k + ']'); };
                     cbConfirm(W.proto).then(function (ok) { if (!ok) return; t.disabled = true;

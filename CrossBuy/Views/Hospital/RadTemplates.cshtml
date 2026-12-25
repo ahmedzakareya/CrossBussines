@@ -117,6 +117,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Radiology/Templates"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), added: @Json.Serialize(T["Templates added: {0}"].Value) };
             var m = document.getElementById('rtModal'), rows = m.querySelector('[data-rt-rows]'), editId = null;
             function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -137,10 +141,10 @@
                 if (t.hasAttribute('data-rt-edit')) { open(JSON.parse(t.getAttribute('data-rt-edit'))); return; }
                 if (t.hasAttribute('data-rt-add')) { addRow({}); return; }
                 if (t.hasAttribute('data-rt-del')) { t.closest('[data-rt-row]').remove(); return; }
-                if (t.hasAttribute('data-rt-seed')) { t.disabled = true; post('/SeedStandard').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.added.replace('{0}', res.id)); setTimeout(function () { location.reload(); }, 700); }); return; }
+                if (t.hasAttribute('data-rt-seed')) { t.disabled = true; post('/SeedStandard').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.added.replace('{0}', res.id)); setTimeout(function () { location.reload(); }, 700); }); return; }
                 var body = { id: editId, code: f('code').value, name: f('name').value, nameEn: f('nameEn').value, modality: f('modality').value || null, active: f('active').checked,
                     sections: Array.prototype.map.call(rows.querySelectorAll('[data-rt-row]'), function (r) { return { heading: r.querySelector('[data-s=heading]').value, headingEn: r.querySelector('[data-s=headingEn]').value, required: r.querySelector('[data-s=required]').checked }; }) };
-                t.disabled = true; post('', body).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                t.disabled = true; post('', body).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } location.reload(); });
             });
         })();
     </script>

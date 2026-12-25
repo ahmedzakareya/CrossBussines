@@ -137,6 +137,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), decline: @Json.Serialize(T["Decline the request of {0}? Write the reason the patient will read:"].Value) };
             var urls = { root: @Json.Serialize(Url.Action("PortalRequests")), slots: @Json.Serialize(Url.Action("PortalRequestSlots")), verify: @Json.Serialize(Url.Action("PortalAccountVerify", new { id = 0 })) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -151,7 +155,7 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
 
             var bEl = document.getElementById('bookModal'), booking = null;
             // H128: the doctor and the time are the theme's select2 (never a native popup). The doctor list hides the doctors of
@@ -201,14 +205,14 @@
             });
             bEl.querySelector('[data-b-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, time = bEl.querySelector('[data-b-time]').value;
-                if (!time) { toast('error', @Json.Serialize(T["No free time on this day."].Value)); return; }
+                if (!time) { refuse(bEl.querySelector('[data-b-time]'), { error: @Json.Serialize(T["No free time on this day."].Value) }); return; }
                 btn.disabled = true;
                 post(urls.root + '/' + booking.id + '/Book', { practitionerId: +bEl.querySelector('[data-b-doc]').value, date: bEl.querySelector('[data-b-date]').value, startMinute: +time }).then(done(btn, bEl));
             });
             var vSave = document.querySelector('[data-v-save]');
             if (vSave) vSave.addEventListener('click', function (e) {
                 var btn = e.currentTarget, vEl = document.getElementById('verifyModal'), pid = vEl.querySelector('[data-v-patient]').value;
-                if (!pid) { toast('error', @Json.Serialize(T["Choose the patient file"].Value)); return; }
+                if (!pid) { refuse(vEl.querySelector('[data-v-patient]'), { error: @Json.Serialize(T["Choose the patient file"].Value) }); return; }
                 btn.disabled = true; post(urls.verify.replace(/0\/Verify$/, vEl.getAttribute('data-account') + '/Verify'), { patientId: +pid }).then(done(btn, vEl));
             });
         })();

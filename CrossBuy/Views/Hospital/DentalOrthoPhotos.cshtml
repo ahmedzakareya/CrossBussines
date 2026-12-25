@@ -161,6 +161,10 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var caseUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/" + c.ID + "/Photos")), photoUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/Photo/"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), addQ: @Json.Serialize(string.Format(T["Attach this photo to the case {0} of {1}?"].Value, "\u2066" + Model.Case.CaseNo + "\u2069", DisplayName.Of(Model.Patient.Name, Model.Patient.NameEn))),
                 voidQ: @Json.Serialize(T["Why is this photo voided?"].Value), voidErr: @Json.Serialize(T["Write why the photo is voided"].Value) };
             var fields = { 'Choose the photo to attach': 'file', 'Only JPEG, PNG or WebP photos are attached': 'file', 'A photo is up to 15 MB': 'file',
@@ -173,7 +177,7 @@
                         if (!why) return;
                         fetch(photoUrl + b.getAttribute('data-op-void') + '/Void', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ reason: why }) })
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                            .then(function (r) { if (!r.ok) { if (window.toastr) toastr.error(r.error || W.failed); return; } location.reload(); });
+                            .then(function (r) { if (!r.ok) { if (window.toastr) refuse(null, r); return; } location.reload(); });
                     });
                 });
             });

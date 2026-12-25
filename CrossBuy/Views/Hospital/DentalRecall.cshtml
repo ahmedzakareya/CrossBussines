@@ -286,6 +286,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 contact: @Json.Serialize(T["Record a contact attempt with {0}?"].Value), ind: @Json.Serialize(T["Record {1} for {0}? A result is not changed afterwards."].Value),
                 pass: @Json.Serialize(T["Pass"].Value), fail: @Json.Serialize(T["Fail"].Value), cycle: @Json.Serialize(T["Record this cycle?"].Value), use: @Json.Serialize(T["Record this kit as used on the patient?"].Value), useOf: @Json.Serialize(T["Record the kit {0} as used on {1}?"].Value),
@@ -303,7 +307,7 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             // dental phase 3: the recall message — the outcome is written beside the button, not in a toast
             var RS = { one: @Json.Serialize(T["Send the recall message to {0}?"].Value), all: @Json.Serialize(T["Send the recall message to every patient who is due and not booked?"].Value),
                 ran: @Json.Serialize(T["{0} queued · {1} skipped · {2} already sent"].Value), sent: @Json.Serialize(T["Queued: it goes out when the SMS provider sends the queue."].Value) };
@@ -353,7 +357,7 @@
                 }
                 if (t.hasAttribute('data-use')) { useCycle = +t.getAttribute('data-use'); um.querySelector('[data-use-what]').textContent = t.getAttribute('data-what'); $(um.querySelector('[data-use-patient]')).val(null).trigger('change'); um.querySelector('[data-use-intact]').checked = false; bootstrap.Modal.getOrCreateInstance(um).show(); return; }
                 var p = um.querySelector('[data-use-patient]').value, intact = um.querySelector('[data-use-intact]').checked;
-                if (!intact) { toast('error', W.intact); return; }
+                if (!intact) { refuse(um.querySelector('[data-use-intact]'), { error: W.intact }); return; }
                 var upS = um.querySelector('[data-use-patient]'), upT = upS && upS.value && upS.selectedIndex >= 0 ? upS.options[upS.selectedIndex].text.trim() : '', ukT = um.querySelector('[data-use-what]').textContent || '';
                 // the confirm names the kit and the patient picked
                 cbConfirm(upT ? W.useOf.replace('{0}', function () { return '\u2068' + ukT + '\u2069'; }).replace('{1}', function () { return '\u2068' + upT + '\u2069'; }) : W.use).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Steril/' + useCycle + '/Use', { patientId: +p || 0, packIntact: intact }).then(done(t, um)); });

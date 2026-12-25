@@ -482,6 +482,9 @@
         (function () {
             var sm = document.getElementById('sessionModal'); if (!sm) return;
             var url = @Json.Serialize(Url.Content("~/Hospital/Dental/Patient/" + r.Plan.PatientId + "/Session")), key = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Sign this session record? It cannot be edited afterwards; an addendum corrects it."].Value) };
             document.addEventListener('click', function (e) {
                 if (e.target.closest('[data-session-open]')) { key = 'ses-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); bootstrap.Modal.getOrCreateInstance(sm).show(); return; }
@@ -492,7 +495,7 @@
                     if (!ok) return; s.disabled = true;
                     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value, 'X-Idempotency-Key': key }, body: JSON.stringify(b) })
                         .then(function (x) { return x.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { s.disabled = false; if (!res.ok) { if (window.toastr) toastr.error(res.error || W.failed); return; } if (window.toastr) toastr.success(W.saved); location.reload(); });
+                        .then(function (res) { s.disabled = false; if (!res.ok) { refuse(s, res); return; } if (window.toastr) toastr.success(W.saved); location.reload(); });
                 });
             });
         })();
@@ -521,10 +524,13 @@
                 });
             }
             // a refusal shows in red under the row of the button that was pressed, never as a passing toast
-            function refuse(btn, msg) { var row = btn.parentElement, d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2 w-100'; d.setAttribute('data-dp-err', ''); d.textContent = msg; row.insertAdjacentElement('afterend', d); }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (btn) refuse(btn, res.error || W.failed); else toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
+            // toast-to-red: the plan's refusal in red under the button's row through the shared helper (cbFieldError.refusal), never a toast;
+            // with no button of its own it goes under the last one pressed
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);
+            function refuse(btn, msg) { btn = btn || lastBtn; cbFieldError.refusal((btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), { error: msg }, { at: btn, failed: W.failed }); }
+            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase],[data-add-alt],[data-line-kit]'); if (!t) return; document.querySelectorAll('[data-dp-err]').forEach(function (x) { x.remove(); });
+                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase],[data-add-alt],[data-line-kit]'); if (!t) return; document.querySelectorAll('[data-dp-err], [data-cb-field-error]').forEach(function (x) { x.remove(); });
                 if (t.hasAttribute('data-line-kit')) {   // dental phase 0b: the kit that could not leave when the work was marked done
                     cbConfirm(W.kit.replace('{0}', t.getAttribute('data-what'))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Line/' + t.getAttribute('data-line-kit') + '/Kit').then(done(t)); });
                     return;
