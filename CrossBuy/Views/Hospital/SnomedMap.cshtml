@@ -1,0 +1,178 @@
+@using CrossBuy.BL.Hospital
+@model IReadOnlyList<HospitalSnomedCodeRow>
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    SNOMED step 4 (SQL-159): the hospital's own SNOMED CT allergen map, entered under its own licence (the product ships no
+    code). Two cards:
+      · each allergen list item's code: 22 fixed items, found by the search box, each saved on its own row;
+      · the "falls under" pairs: searched and paged by cbServerList, added and edited in the theme's modal.
+    Every refusal is written in red under its own field; every save asks first, naming what it saves.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["SNOMED CT allergy codes"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.SnomedMapPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["SNOMED CT allergy codes"].Value;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
+    string lang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["SNOMED CT allergy codes"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Pharmacy")" class="text-muted text-hover-primary">@T["Pharmacy"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-400 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("Formulary")" class="text-muted text-hover-primary">@T["Drug formulary"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-400 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["The codes an allergy and a medicine are matched by, as well as by their names"]</li>
+            </ul>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @* the licence: the hospital's own, never the product's *@
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5">
+            <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+            <div class="d-flex flex-column"><span class="fw-bold fs-6 text-gray-900 mb-1">@T["Your hospital's own SNOMED CT licence"]</span>
+                <span class="fs-7 text-gray-700">@T["The system ships no SNOMED CT code. Enter the concept ids from your hospital's licensed SNOMED CT release. A code only adds an allergy warning to the match by names; it never removes one. Mark a row as a test while you try the codes."]</span></div>
+        </div>
+
+        @* 1 · each allergen list item's code *@
+        <div class="card card-flush mb-5" data-codes>
+            <div class="card-header align-items-center pt-5 gap-2 border-0">
+                <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["The allergen list's codes"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["A coded allergy picked at the desk carries its item's code, with no retyping"]</span></h3>
+                <div class="card-toolbar"><div class="w-250px"><input type="text" class="form-control form-control-solid form-control-sm" autocomplete="off" data-codes-q placeholder="@T["Search the allergens…"]" /></div></div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                    <thead><tr class="fw-bold text-muted bg-light">
+                        <th class="ps-4 min-w-200px rounded-start">@T["Allergen"]</th><th>@T["Kind"]</th><th class="min-w-200px">@T["SNOMED CT concept id"]</th><th>@T["Test row"]</th><th class="text-end pe-4 rounded-end"></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            var label = HospitalAllergenCatalog.Label(r.Item, lang);
+                            <tr data-code-row="@r.Item.Code" data-label="@label" data-find="@(label + " " + r.Item.En + " " + r.Item.Code + " " + r.SnomedCode)">
+                                <td class="ps-4"><span class="fw-bold text-gray-800">@label</span>@if (r.IsTest) {<span class="badge badge-light-primary fs-8 ms-2">@T["Test"]</span>}<span class="text-muted fs-8 d-block hp-num" dir="ltr">@r.Item.Code</span></td>
+                                <td><span class="badge badge-light fs-8">@T[r.Item.Kind]</span></td>
+                                <td><input class="form-control form-control-solid form-control-sm hp-num" dir="ltr" inputmode="numeric" maxlength="24" name="snomedCode" value="@r.SnomedCode" /></td>
+                                <td><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isTest" @(r.IsTest ? "checked" : "") /></label></td>
+                                <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-light-primary" data-code-save><i class="ki-outline ki-check fs-5"></i>@T["Save"]</button></td>
+                            </tr>
+                        }
+                        <tr data-codes-none class="d-none"><td colspan="5" class="text-center text-muted py-8">@T["Nothing matches."]</td></tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+
+        @* 2 · what falls under what *@
+        <div class="card card-flush">
+            <div class="card-header align-items-center pt-5 gap-2 gap-md-5 border-0">
+                <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["What falls under each allergen"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7"><span id="resultCount">—</span> · @T["A medicine whose substance falls under a recorded allergy is met by code"]</span></h3>
+                <div class="card-toolbar d-flex flex-wrap align-items-center gap-2">
+                    <div class="w-250px"><input type="text" id="f_q" class="form-control form-control-solid form-control-sm" autocomplete="off" placeholder="@T["Search by code or term…"]" /></div>
+                    <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
+                    <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-light-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-3"></i></button>
+                    <button type="button" class="btn btn-sm btn-primary" data-member-add><i class="ki-outline ki-plus fs-4"></i>@T["Add a pair"]</button>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                    <thead><tr class="fw-bold text-muted bg-light">
+                        <th class="ps-4 rounded-start">@T["Allergen (concept id)"]</th><th>@T["Falls under it (concept id)"]</th><th>@T["Term"]</th><th class="text-end pe-4 rounded-end"></th>
+                    </tr></thead>
+                    <tbody id="rows"><tr id="loadingRow"><td colspan="4" class="text-center text-muted py-10"><span class="spinner-border spinner-border-sm text-primary me-2"></span>@T["Loading…"]</td></tr>
+                        <tr id="emptyRow" class="d-none"><td colspan="4" class="text-center py-12"><i class="ki-outline ki-abstract-26 fs-3x text-gray-300 mb-4 d-block"></i><span class="fs-6 fw-semibold text-gray-600">@T["No pair yet. Add the substances that fall under each allergen, from your SNOMED CT release."]</span></td></tr></tbody>
+                </table></div>
+                <div class="d-flex flex-stack flex-wrap pt-5"><div class="fs-7 text-muted" id="pageInfo"></div><ul class="pagination" id="pager"></ul></div>
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="memberModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-2">@T["A substance that falls under an allergen"]</h1>
+            <div class="text-muted fw-semibold fs-6">@T["Both are concept ids from your SNOMED CT release, such as penicillin and amoxicillin."]</div></div>
+        <div class="row g-6">
+            <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Allergen (concept id)"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" maxlength="24" name="allergenCode" /></div>
+            <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Falls under it (concept id)"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" maxlength="24" name="memberCode" /></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Term"]</label><input class="form-control form-control-solid" dir="auto" maxlength="200" name="term" placeholder="@T["e.g. Amoxicillin under Penicillin"]" /></div>
+            <div class="col-12"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isTest" /><span class="form-check-label fw-semibold text-gray-700">@T["A test row"]</span></label></div>
+        </div>
+        <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-member-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
+    </div>
+</div></div></div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                askCode: @Json.Serialize(T["Save the SNOMED CT code {1} for the allergen {0}?"].Value), askClear: @Json.Serialize(T["Remove the SNOMED CT code of the allergen {0}?"].Value),
+                askMember: @Json.Serialize(T["Save the pair: {1} falls under {0}?"].Value), askRemove: @Json.Serialize(T["Remove the pair: {1} under {0}?"].Value) };
+            function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) })
+                .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+            // a refusal in red under the field it names (res.field), else under the button: never a toast
+            function refuse(root, res, at) { cbFieldError.refusal(root, res, { at: at, failed: W.failed }); }
+
+            // 1 · the allergen list's codes: the search box hides what does not match; each row saves on its own
+            var codes = document.querySelector('[data-codes]');
+            codes.querySelector('[data-codes-q]').addEventListener('input', function (e) {
+                var q = e.target.value.trim().toLowerCase(), shown = 0;
+                codes.querySelectorAll('[data-code-row]').forEach(function (tr) { var hit = !q || tr.getAttribute('data-find').toLowerCase().indexOf(q) >= 0; tr.classList.toggle('d-none', !hit); if (hit) shown++; });
+                codes.querySelector('[data-codes-none]').classList.toggle('d-none', shown > 0);
+            });
+            codes.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-code-save]'); if (!b) return;
+                var tr = b.closest('tr'), code = tr.querySelector('[name=snomedCode]').value.trim(), label = tr.getAttribute('data-label');
+                cbFieldError.clear(tr);
+                cbConfirm(code ? W.askCode.replace('{0}', label).replace('{1}', code) : W.askClear.replace('{0}', label)).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    post(@Json.Serialize(Url.Action("SnomedCodeSave")), { allergenCode: tr.getAttribute('data-code-row'), snomedCode: code || null, isTest: tr.querySelector('[name=isTest]').checked })
+                        .then(function (res) { b.disabled = false; if (!res.ok) { refuse(tr, res, b); return; } toastr.success(W.saved); });
+                });
+            });
+
+            // 2 · what falls under what
+            var list = cbServerList({ url: @Json.Serialize(Url.Action("SnomedMembers")), isAr: @(isAr ? "true" : "false") });
+            var mEl = document.getElementById('memberModal'), editing = 0;
+            function field(n) { return mEl.querySelector('[name=' + n + ']'); }
+            function open(d) {
+                editing = d ? d.id : 0; cbFieldError.clear(mEl.querySelector('.modal-content'));
+                field('allergenCode').value = d ? d.allergenCode : ''; field('memberCode').value = d ? d.memberCode : ''; field('term').value = d && d.term || ''; field('isTest').checked = !!(d && d.isTest);
+                bootstrap.Modal.getOrCreateInstance(mEl).show();
+            }
+            document.querySelector('[data-member-add]').addEventListener('click', function () { open(null); });
+            document.getElementById('rows').addEventListener('click', function (e) {
+                var ed = e.target.closest('[data-member-edit]'); if (ed) { open(JSON.parse(ed.closest('tr').getAttribute('data-row'))); return; }
+                var rm = e.target.closest('[data-member-remove]'); if (!rm) return;
+                var tr = rm.closest('tr'), d = JSON.parse(tr.getAttribute('data-row'));
+                cbFieldError.clear(tr);
+                cbConfirm(W.askRemove.replace('{0}', d.allergenCode).replace('{1}', d.memberCode + (d.term ? ' (' + d.term + ')' : ''))).then(function (ok) {
+                    if (!ok) return; rm.disabled = true;
+                    post(@Json.Serialize(Url.Content("~/Hospital/Pharmacy/Snomed/Member/")) + d.id + '/Remove').then(function (res) { rm.disabled = false;
+                        if (!res.ok) { refuse(tr, res, rm); return; } toastr.success(W.saved); list.reload(); });
+                });
+            });
+            mEl.querySelector('[data-member-save]').addEventListener('click', function (e) {
+                var b = e.currentTarget, body = { id: editing, allergenCode: field('allergenCode').value.trim(), memberCode: field('memberCode').value.trim(), term: field('term').value.trim() || null, isTest: field('isTest').checked };
+                var root = mEl.querySelector('.modal-content'); cbFieldError.clear(root);
+                cbConfirm(W.askMember.replace('{0}', body.allergenCode || '—').replace('{1}', body.memberCode || '—')).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    post(@Json.Serialize(Url.Action("SnomedMemberSave")), body).then(function (res) { b.disabled = false;
+                        if (!res.ok) { refuse(root, res, b); return; }
+                        toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mEl).hide(); list.reload(); });
+                });
+            });
+        })();
+    </script>
+}

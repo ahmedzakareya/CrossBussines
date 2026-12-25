@@ -13313,4 +13313,40 @@
   <data name="An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days." xml:space="preserve">
     <value>An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days.</value>
   </data>
+  <data name="A SNOMED CT code is the concept's number: 6 to 18 digits, not starting with 0" xml:space="preserve"><value>A SNOMED CT code is the concept's number: 6 to 18 digits, not starting with 0</value></data>
+  <data name="A coded allergy picked at the desk carries its item's code, with no retyping" xml:space="preserve"><value>A coded allergy picked at the desk carries its item's code, with no retyping</value></data>
+  <data name="A medicine whose substance falls under a recorded allergy is met by code" xml:space="preserve"><value>A medicine whose substance falls under a recorded allergy is met by code</value></data>
+  <data name="A substance cannot fall under itself" xml:space="preserve"><value>A substance cannot fall under itself</value></data>
+  <data name="A substance that falls under an allergen" xml:space="preserve"><value>A substance that falls under an allergen</value></data>
+  <data name="A test row" xml:space="preserve"><value>A test row</value></data>
+  <data name="Add a pair" xml:space="preserve"><value>Add a pair</value></data>
+  <data name="Allergen (concept id)" xml:space="preserve"><value>Allergen (concept id)</value></data>
+  <data name="Both are concept ids from your SNOMED CT release, such as penicillin and amoxicillin." xml:space="preserve"><value>Both are concept ids from your SNOMED CT release, such as penicillin and amoxicillin.</value></data>
+  <data name="Choose an allergen from the list" xml:space="preserve"><value>Choose an allergen from the list</value></data>
+  <data name="Environment" xml:space="preserve"><value>Environment</value></data>
+  <data name="Falls under it (concept id)" xml:space="preserve"><value>Falls under it (concept id)</value></data>
+  <data name="No pair yet. Add the substances that fall under each allergen, from your SNOMED CT release." xml:space="preserve"><value>No pair yet. Add the substances that fall under each allergen, from your SNOMED CT release.</value></data>
+  <data name="Optional. The concept id from your hospital's SNOMED CT release; allergies coded the same are matched by code too." xml:space="preserve"><value>Optional. The concept id from your hospital's SNOMED CT release; allergies coded the same are matched by code too.</value></data>
+  <data name="Remove the SNOMED CT code of the allergen {0}?" xml:space="preserve"><value>Remove the SNOMED CT code of the allergen {0}?</value></data>
+  <data name="Remove the pair: {1} under {0}?" xml:space="preserve"><value>Remove the pair: {1} under {0}?</value></data>
+  <data name="SNOMED CT allergy codes" xml:space="preserve"><value>SNOMED CT allergy codes</value></data>
+  <data name="SNOMED CT concept id" xml:space="preserve"><value>SNOMED CT concept id</value></data>
+  <data name="SNOMED CT substance code" xml:space="preserve"><value>SNOMED CT substance code</value></data>
+  <data name="Save the SNOMED CT code {1} for the allergen {0}?" xml:space="preserve"><value>Save the SNOMED CT code {1} for the allergen {0}?</value></data>
+  <data name="Save the pair: {1} falls under {0}?" xml:space="preserve"><value>Save the pair: {1} falls under {0}?</value></data>
+  <data name="Search by code or term…" xml:space="preserve"><value>Search by code or term…</value></data>
+  <data name="Search the allergens…" xml:space="preserve"><value>Search the allergens…</value></data>
+  <data name="Term" xml:space="preserve"><value>Term</value></data>
+  <data name="Test row" xml:space="preserve"><value>Test row</value></data>
+  <data name="The SNOMED CT code's last digit does not check: a digit is wrong, or two are swapped" xml:space="preserve"><value>The SNOMED CT code's last digit does not check: a digit is wrong, or two are swapped</value></data>
+  <data name="The SNOMED CT tables are not created yet (SQL-159)" xml:space="preserve"><value>The SNOMED CT tables are not created yet (SQL-159)</value></data>
+  <data name="The allergen list's codes" xml:space="preserve"><value>The allergen list's codes</value></data>
+  <data name="The codes an allergy and a medicine are matched by, as well as by their names" xml:space="preserve"><value>The codes an allergy and a medicine are matched by, as well as by their names</value></data>
+  <data name="The system ships no SNOMED CT code. Enter the concept ids from your hospital's licensed SNOMED CT release. A code only adds an allergy warning to the match by names; it never removes one. Mark a row as a test while you try the codes." xml:space="preserve"><value>The system ships no SNOMED CT code. Enter the concept ids from your hospital's licensed SNOMED CT release. A code only adds an allergy warning to the match by names; it never removes one. Mark a row as a test while you try the codes.</value></data>
+  <data name="The term is longer than 200 characters" xml:space="preserve"><value>The term is longer than 200 characters</value></data>
+  <data name="This SNOMED CT number is not a concept id (a description or relationship id?): copy the concept's own id" xml:space="preserve"><value>This SNOMED CT number is not a concept id (a description or relationship id?): copy the concept's own id</value></data>
+  <data name="This pair is already on the list" xml:space="preserve"><value>This pair is already on the list</value></data>
+  <data name="What falls under each allergen" xml:space="preserve"><value>What falls under each allergen</value></data>
+  <data name="Your hospital's own SNOMED CT licence" xml:space="preserve"><value>Your hospital's own SNOMED CT licence</value></data>
+  <data name="e.g. Amoxicillin under Penicillin" xml:space="preserve"><value>e.g. Amoxicillin under Penicillin</value></data>
 </root>

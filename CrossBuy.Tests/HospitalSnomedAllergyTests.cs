@@ -136,6 +136,68 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void The_drug_record_takes_a_substance_code_and_refuses_a_bad_one_under_its_field()
+		{
+			HospitalDrugInput Drug(string? code) => new() { GenericName = "أموكسيسيلين", GenericNameEn = "amoxicillin", SnomedSubstance = code };
+			var ok = Drug(" " + TestAmoxicillin + " ");
+			Assert.Null(HospitalDrugRules.Validate(ok)); Assert.Equal(TestAmoxicillin, ok.SnomedSubstance);   // cleaned, then kept
+			Assert.Null(HospitalDrugRules.Validate(Drug(null)));   // optional
+			foreach (var (code, reason) in new[] { ("999999919999999105", HospitalSnomed.BadCheck), ("999999919999999115", HospitalSnomed.NotConcept), ("12345", HospitalSnomed.BadShape) })
+			{
+				var r = HospitalDrugRules.Validate(Drug(code))!;
+				Assert.False(r.Ok); Assert.Equal(reason, r.Error); Assert.Equal("snomedSubstance", r.Field);
+				Assert.Equal("snomedSubstance", HospitalDrugRules.RefusalField[reason]);   // the formulary's own map puts it under the field too
+			}
+			Assert.Contains("data-m=\"snomedSubstance\"", Src("Views", "Hospital", "Formulary.cshtml"));
+			Assert.Contains("snomedSubstance = d?.SnomedSubstance", Src("Views", "Hospital", "_FormularyRows.cshtml"));
+			Assert.Contains("d.SnomedSubstance = input.SnomedSubstance;", Src("BL", "Hospital", "HospitalDrugMasterService.cs"));
+		}
+
+		[Fact]
+		public void The_map_screen_is_guarded_like_its_saves_and_says_what_it_saves()
+		{
+			// whoever edits the drug record edits the map: the page, its list and its three saves, all on Pharmacy
+			var names = new[] { "SnomedMap", "SnomedMembers", "SnomedCodeSave", "SnomedMemberSave", "SnomedMemberRemove" };
+			foreach (var n in names)
+			{
+				var m = typeof(CrossBuy.Controllers.HospitalController).GetMethod(n)!;
+				var perm = (CrossBuy.Models.HospitalPermAttribute?)Attribute.GetCustomAttribute(m, typeof(CrossBuy.Models.HospitalPermAttribute));
+				Assert.True(perm != null, n + " has no HospitalPerm");
+				Assert.Equal(CrossBuy.BL.HospitalActions.Pharmacy, perm!.PermissionAction);
+			}
+			var view = Src("Views", "Hospital", "SnomedMap.cshtml");
+			// every save asks first, naming the allergen and the code (or the pair) it saves
+			Assert.Contains("W.askCode.replace('{0}', label).replace('{1}', code)", view);
+			Assert.Contains("W.askMember.replace('{0}', body.allergenCode || '—').replace('{1}', body.memberCode || '—')", view);
+			Assert.Contains("W.askRemove.replace('{0}', d.allergenCode)", view);
+			// a refusal in red under its field, never a toast; the licence is said on the page
+			Assert.Contains("cbFieldError.refusal(root, res, { at: at, failed: W.failed })", view);
+			Assert.DoesNotMatch(@"toastr\.(error|warning)|toast\('(error|warning)'", view);
+			Assert.Contains("@T[\"Your hospital's own SNOMED CT licence\"]", view);
+			foreach (var lang in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var resx = Src("Resources", "HospitalResources" + lang + ".resx");
+				foreach (var key in new[] { HospitalSnomed.BadShape, HospitalSnomed.NotConcept, HospitalSnomed.BadCheck, HospitalSnomedMapService.ChooseItem, HospitalSnomedMapService.SamePair,
+					HospitalSnomedMapService.PairExists, HospitalSnomedMapService.TermTooLong, HospitalSnomedMapService.NoSlice, "SNOMED CT allergy codes", "SNOMED CT substance code",
+					"Save the SNOMED CT code {1} for the allergen {0}?", "Save the pair: {1} falls under {0}?", "Remove the pair: {1} under {0}?", "Remove the SNOMED CT code of the allergen {0}?" })
+					Assert.Contains("<data name=\"" + key.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;") + "\"", resx);
+			}
+		}
+
+		[Fact]
+		public void The_screen_joins_the_assistant_and_says_its_figures()
+		{
+			var program = string.Join("\n", File.ReadAllLines(Path.Combine(Root(), "CrossBuy", "Program.cs")).Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"(^|\s)//.*$", "")));
+			Assert.Contains("AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.SnomedMapPage>()", program);
+			Assert.Contains("ViewData[\"PageAiKey\"] = CrossBuy.BL.Platform.Ai.Pages.SnomedMapPage.PageKey", Src("Views", "Hospital", "SnomedMap.cshtml"));
+			var said = CrossBuy.BL.Platform.Ai.Pages.SnomedMapPage.Sentence(new HospitalSnomedMapCounts(true, 3, 1, 5, 2, 22));
+			Assert.Equal("رموز قائمة مُسبِّبات الحساسية: 3 من 22، التجريبي منها 1. أزواج «يندرج تحت»: 5، التجريبي منها 2.", said.Ar);
+			Assert.Equal("Allergen list codes: 3 of 22, 1 of them test. “Falls under” pairs: 5, 2 of them test.", said.En);
+			Assert.Contains("SQL-159", CrossBuy.BL.Platform.Ai.Pages.SnomedMapPage.Sentence(new HospitalSnomedMapCounts(false, 0, 0, 0, 0, 0)).En);
+			Assert.Contains("public string Action => HospitalActions.Pharmacy;", Src("BL", "Platform", "Ai", "Pages", "SnomedMapPage.cs"));   // the screen's own gate
+		}
+
+		[Fact]
 		public void The_model_maps_the_slice_as_written()
 		{
 			var mb = new ModelBuilder();

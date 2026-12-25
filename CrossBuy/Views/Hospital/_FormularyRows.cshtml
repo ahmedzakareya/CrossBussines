@@ -63,7 +63,7 @@
             {
                 var row = new { itemId = r.ItemId, title = brand + " · " + r.Code,
                     genericName = d?.GenericName, genericNameEn = d?.GenericNameEn,tallMan = d?.TallMan, strength = d?.Strength, strengthUnit = d?.StrengthUnit, form = d?.Form,
-                    routes = d?.Routes?.Split(',') ?? Array.Empty<string>(), atc = d?.Atc, therapeuticClass = d?.TherapeuticClass,
+                    routes = d?.Routes?.Split(',') ?? Array.Empty<string>(), atc = d?.Atc, snomedSubstance = d?.SnomedSubstance, therapeuticClass = d?.TherapeuticClass,
                     formularyStatus = d?.FormularyStatus ?? HospitalFormularyStatus.Formulary, restrictionNote = d?.RestrictionNote, restrictionNoteEn = d?.RestrictionNoteEn, highAlert = d?.HighAlert ?? false,
                     lasaWith = d?.LasaWith, brandNames = d?.BrandNames, controlledSchedule = d?.ControlledSchedule ?? (r.Controlled ? HospitalControlledSchedule.Narcotic : null),
                     hazardous = d?.Hazardous ?? false, coldChain = d?.ColdChain ?? false, ven = d?.Ven,

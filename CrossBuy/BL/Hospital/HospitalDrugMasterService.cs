@@ -38,6 +38,8 @@ namespace CrossBuy.BL.Hospital
 		public string? Form { get; set; }
 		public List<string>? Routes { get; set; }
 		public string? Atc { get; set; }
+		/// SQL-159: the active substance's SNOMED CT concept id (optional); an allergy coded the same, or one it falls under, is met by code.
+		public string? SnomedSubstance { get; set; }
 		public string? TherapeuticClass { get; set; }
 		public string? FormularyStatus { get; set; }
 		public string? RestrictionNote { get; set; }
@@ -115,6 +117,7 @@ namespace CrossBuy.BL.Hospital
 			["Choose the routes from the list"] = "routes", ["The ATC code is a letter, then two digits, then letters and digits — like A02BC01"] = "atc",
 			["Choose the formulary status"] = "formularyStatus", ["Write who may prescribe it, or why it is off the list"] = "restrictionNote",
 			["Choose the controlled schedule"] = "controlledSchedule", ["Choose V, E or N"] = "ven",
+			[HospitalSnomed.BadShape] = "snomedSubstance", [HospitalSnomed.NotConcept] = "snomedSubstance", [HospitalSnomed.BadCheck] = "snomedSubstance",   // SQL-159
 		};
 
 		/// Cleans the input in place; a refusal, or null when it is sound.
@@ -138,6 +141,8 @@ namespace CrossBuy.BL.Hospital
 			if (i.Form != null && !HospitalDrugForm.All.Contains(i.Form)) return HospitalResult.Fail("Choose the dosage form from the list");
 			if (i.Routes.Any(r => !HospitalDrugRoute.All.Contains(r))) return HospitalResult.Fail("Choose the routes from the list");
 			if (i.Atc != null && !IsAtc(i.Atc)) return HospitalResult.Fail("The ATC code is a letter, then two digits, then letters and digits — like A02BC01");
+			i.SnomedSubstance = HospitalSnomed.Clean(i.SnomedSubstance);   // SQL-159: optional; when written, a well-formed concept id
+			if (i.SnomedSubstance != null && HospitalSnomed.Refusal(i.SnomedSubstance) is string snomedRefusal) return HospitalResult.FailAt("snomedSubstance", snomedRefusal);
 			if (!HospitalFormularyStatus.All.Contains(i.FormularyStatus)) return HospitalResult.Fail("Choose the formulary status");
 			i.RestrictionNote ??= i.RestrictionNoteEn;   // SQL-138: the English note alone is enough, as the English generic is
 			if (i.FormularyStatus != HospitalFormularyStatus.Formulary && i.RestrictionNote == null)
@@ -252,7 +257,7 @@ namespace CrossBuy.BL.Hospital
 			d.GenericName = input.GenericName!; d.GenericNameEn = input.GenericNameEn; d.TallMan = input.TallMan;
 			d.Strength = input.Strength; d.StrengthUnit = input.StrengthUnit; d.Form = input.Form;
 			d.Routes = input.Routes!.Count == 0 ? null : string.Join(",", HospitalDrugRoute.All.Where(input.Routes.Contains));
-			d.Atc = input.Atc; d.TherapeuticClass = input.TherapeuticClass; d.FormularyStatus = input.FormularyStatus!;
+			d.Atc = input.Atc; d.SnomedSubstance = input.SnomedSubstance; d.TherapeuticClass = input.TherapeuticClass; d.FormularyStatus = input.FormularyStatus!;
 			d.RestrictionNote = input.FormularyStatus == HospitalFormularyStatus.Formulary ? null : input.RestrictionNote;
 			d.RestrictionNoteEn = input.FormularyStatus == HospitalFormularyStatus.Formulary ? null : input.RestrictionNoteEn;   // SQL-138
 			d.HighAlert = input.HighAlert; d.LasaWith = input.LasaWith; d.BrandNames = string.IsNullOrEmpty(input.BrandNames) ? null : input.BrandNames; d.ControlledSchedule = input.ControlledSchedule;

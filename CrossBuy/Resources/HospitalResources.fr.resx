@@ -13289,4 +13289,40 @@
   <data name="An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days." xml:space="preserve">
     <value>Un examen antérieur du même type dans ce nombre de jours est signalé sur la demande d'imagerie. Laissez vide pour la valeur par défaut de 30 jours.</value>
   </data>
+  <data name="A SNOMED CT code is the concept's number: 6 to 18 digits, not starting with 0" xml:space="preserve"><value>Un code SNOMED CT est le numéro du concept : de 6 à 18 chiffres, sans 0 initial</value></data>
+  <data name="A coded allergy picked at the desk carries its item's code, with no retyping" xml:space="preserve"><value>Une allergie choisie dans la liste à l'accueil porte le code de son élément, sans ressaisie</value></data>
+  <data name="A medicine whose substance falls under a recorded allergy is met by code" xml:space="preserve"><value>Un médicament dont la substance relève d'une allergie enregistrée est rapproché par code</value></data>
+  <data name="A substance cannot fall under itself" xml:space="preserve"><value>Une substance ne peut pas relever d'elle-même</value></data>
+  <data name="A substance that falls under an allergen" xml:space="preserve"><value>Une substance qui relève d'un allergène</value></data>
+  <data name="A test row" xml:space="preserve"><value>Une ligne de test</value></data>
+  <data name="Add a pair" xml:space="preserve"><value>Ajouter une paire</value></data>
+  <data name="Allergen (concept id)" xml:space="preserve"><value>Allergène (identifiant du concept)</value></data>
+  <data name="Both are concept ids from your SNOMED CT release, such as penicillin and amoxicillin." xml:space="preserve"><value>Les deux sont des identifiants de concept de votre version SNOMED CT, comme la pénicilline et l'amoxicilline.</value></data>
+  <data name="Choose an allergen from the list" xml:space="preserve"><value>Choisissez un allergène dans la liste</value></data>
+  <data name="Environment" xml:space="preserve"><value>Environnement</value></data>
+  <data name="Falls under it (concept id)" xml:space="preserve"><value>Relève de lui (identifiant du concept)</value></data>
+  <data name="No pair yet. Add the substances that fall under each allergen, from your SNOMED CT release." xml:space="preserve"><value>Aucune paire pour l'instant. Ajoutez les substances qui relèvent de chaque allergène, depuis votre version SNOMED CT.</value></data>
+  <data name="Optional. The concept id from your hospital's SNOMED CT release; allergies coded the same are matched by code too." xml:space="preserve"><value>Facultatif. L'identifiant du concept de la version SNOMED CT de votre hôpital ; les allergies codées de même sont aussi rapprochées par code.</value></data>
+  <data name="Remove the SNOMED CT code of the allergen {0}?" xml:space="preserve"><value>Retirer le code SNOMED CT de l'allergène {0} ?</value></data>
+  <data name="Remove the pair: {1} under {0}?" xml:space="preserve"><value>Retirer la paire : {1} sous {0} ?</value></data>
+  <data name="SNOMED CT allergy codes" xml:space="preserve"><value>Codes SNOMED CT des allergies</value></data>
+  <data name="SNOMED CT concept id" xml:space="preserve"><value>Identifiant de concept SNOMED CT</value></data>
+  <data name="SNOMED CT substance code" xml:space="preserve"><value>Code SNOMED CT de la substance</value></data>
+  <data name="Save the SNOMED CT code {1} for the allergen {0}?" xml:space="preserve"><value>Enregistrer le code SNOMED CT {1} pour l'allergène {0} ?</value></data>
+  <data name="Save the pair: {1} falls under {0}?" xml:space="preserve"><value>Enregistrer la paire : {1} relève de {0} ?</value></data>
+  <data name="Search by code or term…" xml:space="preserve"><value>Rechercher par code ou terme…</value></data>
+  <data name="Search the allergens…" xml:space="preserve"><value>Rechercher dans les allergènes…</value></data>
+  <data name="Term" xml:space="preserve"><value>Terme</value></data>
+  <data name="Test row" xml:space="preserve"><value>Ligne de test</value></data>
+  <data name="The SNOMED CT code's last digit does not check: a digit is wrong, or two are swapped" xml:space="preserve"><value>Le dernier chiffre du code SNOMED CT ne se vérifie pas : un chiffre est faux, ou deux sont inversés</value></data>
+  <data name="The SNOMED CT tables are not created yet (SQL-159)" xml:space="preserve"><value>Les tables SNOMED CT ne sont pas encore créées (SQL-159)</value></data>
+  <data name="The allergen list's codes" xml:space="preserve"><value>Les codes de la liste des allergènes</value></data>
+  <data name="The codes an allergy and a medicine are matched by, as well as by their names" xml:space="preserve"><value>Les codes par lesquels une allergie et un médicament sont rapprochés, en plus de leurs noms</value></data>
+  <data name="The system ships no SNOMED CT code. Enter the concept ids from your hospital's licensed SNOMED CT release. A code only adds an allergy warning to the match by names; it never removes one. Mark a row as a test while you try the codes." xml:space="preserve"><value>Le système ne fournit aucun code SNOMED CT. Saisissez les identifiants de concept de la version SNOMED CT sous licence de votre hôpital. Un code ne fait qu'ajouter une alerte d'allergie au rapprochement par les noms ; il n'en retire jamais. Marquez une ligne comme test tant que vous essayez les codes.</value></data>
+  <data name="The term is longer than 200 characters" xml:space="preserve"><value>Le terme dépasse 200 caractères</value></data>
+  <data name="This SNOMED CT number is not a concept id (a description or relationship id?): copy the concept's own id" xml:space="preserve"><value>Ce numéro SNOMED CT n'est pas un identifiant de concept (une description ou une relation ?) : copiez l'identifiant du concept lui-même</value></data>
+  <data name="This pair is already on the list" xml:space="preserve"><value>Cette paire est déjà dans la liste</value></data>
+  <data name="What falls under each allergen" xml:space="preserve"><value>Ce qui relève de chaque allergène</value></data>
+  <data name="Your hospital's own SNOMED CT licence" xml:space="preserve"><value>La licence SNOMED CT de votre hôpital</value></data>
+  <data name="e.g. Amoxicillin under Penicillin" xml:space="preserve"><value>p. ex. Amoxicilline sous Pénicilline</value></data>
 </root>
