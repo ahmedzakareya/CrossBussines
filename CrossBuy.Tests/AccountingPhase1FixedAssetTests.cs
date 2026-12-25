@@ -314,7 +314,7 @@ namespace CrossBuy.Tests
 				.UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").AddInterceptors(spy).Options);
 			var svc = new FixedAssetService(db, null!);
 			var day = new DateTime(2025, 6, 30);
-			FaRefusal? r = method switch
+			FieldRefusal? r = method switch
 			{
 				"Usage" => svc.SaveUsageAsync(1, 7, day, 10m, null, actorId).GetAwaiter().GetResult(),
 				"Revalue" => svc.RevalueAsync(1, 7, day, 900m, "the valuer's report", actorId).GetAwaiter().GetResult().refusal,

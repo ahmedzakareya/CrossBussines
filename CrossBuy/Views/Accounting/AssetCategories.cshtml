@@ -18,13 +18,13 @@
     string AccText(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
     string AccName(int? id) => id.HasValue && byId.TryGetValue(id.Value, out var a) ? AccText(a) : "—";
     string MethodName(string? m) => m switch { FixedAssetMethods.DecliningBalance => SR["Declining balance"].Value, FixedAssetMethods.UnitsOfProduction => SR["Units of production"].Value, _ => SR["Straight line"].Value };
-    // a refusal comes back as "category|<field>|<message>" with what was typed, and reopens the form
-    var err = (TempData["FaErr"] as string)?.Split('|', 3);
-    bool mine = err != null && err.Length == 3 && err[0] == "category";
-    string? E(string field) => mine && string.Equals(err![1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
-    var eForm = mine && err![1] == "" ? err[2] : null;
-    var typed = mine ? TempData["FaForm"] as string : null;
-    string Inv(string field) => E(field) != null ? "is-invalid" : "";
+    // a refusal comes back with what was typed, and reopens the form
+    var rf = FormRefusal.From(TempData);   // sg58: the one reader of a form refusal
+    bool mine = rf.Is("category");
+    string? E(string field) => rf.For("category", field);
+    var eForm = rf.FormLevel("category");
+    var typed = rf.TypedJson("category");
+    string Inv(string field) => rf.Invalid("category", field);
     object Json(AssetCategory c) => new { Id = c.ID, c.Name, c.NameEn, c.DefaultUsefulLifeMonths, c.DepreciationMethod, DecliningFactor = c.DecliningFactor?.ToString("0.##", inv), c.CostAccountId, c.AccumDepAccountId, c.DepExpenseAccountId, c.RevaluationSurplusAccountId, c.ImpairmentLossAccountId, c.AccumImpairmentAccountId, c.IsActive };
 }
 <div class="d-flex flex-column flex-column-fluid">

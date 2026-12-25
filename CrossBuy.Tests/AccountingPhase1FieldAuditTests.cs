@@ -217,7 +217,7 @@ namespace CrossBuy.Tests
 		public void The_depreciation_run_tags_its_changes()
 		{
 			var src = Src("BL", "FixedAssetService.cs");
-			var run = src.Substring(src.IndexOf("public async Task<(FaRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync", StringComparison.Ordinal));
+			var run = src.Substring(src.IndexOf("public async Task<(FieldRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync", StringComparison.Ordinal));
 			run = run.Substring(0, run.IndexOf("\n\t\t}", StringComparison.Ordinal));
 			Assert.Contains("AccountingAuditSource.Use(_context, \"depreciation-run\")", run);
 			Assert.True(run.IndexOf("AccountingAuditSource.Use", StringComparison.Ordinal) < run.IndexOf("SaveChangesAsync", StringComparison.Ordinal),

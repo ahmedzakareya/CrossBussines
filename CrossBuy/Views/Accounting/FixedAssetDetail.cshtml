@@ -29,15 +29,13 @@
     string CcName(int? id) { var c = ccs.FirstOrDefault(x => x.ID == id); return c == null ? "—" : (isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name)); }
     string BrName(int? id) { var b = branches.FirstOrDefault(x => x.id == id); return b.id == 0 ? "—" : b.name; }
     string Raw(decimal v) => v.ToString(Fmt.F, inv);   // invariant countUp value
-    // a refusal comes back as "<form>|<field>|<message>" with what was typed, and reopens its form
-    var err = (TempData["FaErr"] as string)?.Split('|', 3);
-    var errForm = err != null && err.Length == 3 ? err[0] : null;
-    string? E(string form, string field) => errForm == form && string.Equals(err![1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
-    string? EF(string form) => errForm == form && err![1] == "" ? err[2] : null;
-    var typed = errForm != null ? TempData["FaForm"] as string : null;
-    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
-    string? T(string form, string k) => errForm == form && tf != null && tf.Value.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.ToString() : null) : null;
-    string Inv(string form, string field) => E(form, field) != null ? "is-invalid" : "";
+    // a refusal comes back with what was typed, and reopens its form
+    var rf = FormRefusal.From(TempData);   // sg58: the one reader of a form refusal
+    var errForm = rf.Form;
+    string? E(string form, string field) => rf.For(form, field);
+    string? EF(string form) => rf.FormLevel(form);
+    string? T(string form, string k) => rf.Typed(form, k);
+    string Inv(string form, string field) => rf.Invalid(form, field);
     var reopen = errForm switch { "revalue" => "#mRevalue", "impair" => "#mImpair", "transfer" => "#mTransfer", "dispose" => "#mDispose", _ => "" };
     var today = DateTime.Today.ToString("yyyy-MM-dd");
     // the months whose units can still be recorded: from the month after the last depreciation (or the acquisition month) to this month

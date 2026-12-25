@@ -6,12 +6,11 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     // sg57: a refusal comes back as "run|<field>|<message>" with the month typed, and reopens the form
-    var err = (TempData["FaErr"] as string)?.Split('|', 3);
-    bool reopen = err != null && err.Length == 3 && err[0] == "run";
-    var eMonth = reopen && err![1] == "periodDate" ? err[2] : null;
-    var eForm = reopen && err![1] != "periodDate" ? err[2] : null;
-    string? typedMonth = null;
-    if (reopen && TempData["FaForm"] is string tf && System.Text.Json.JsonDocument.Parse(tf).RootElement.TryGetProperty("periodDate", out var pv)) typedMonth = pv.GetString();
+    var rf = FormRefusal.From(TempData);   // sg58: the one reader of a form refusal
+    bool reopen = rf.Is("run");
+    var eMonth = rf.For("run", "periodDate");
+    var eForm = rf.FormLevel("run");
+    var typedMonth = rf.Typed("run", "periodDate");
     // the month offered: the one after the last posted run, else this month
     var lastRun = Model.Where(r => r.Status == "Posted").Select(r => (DateTime?)r.PeriodDate).Max();
     var offered = lastRun is DateTime lr ? new DateTime(lr.Year, lr.Month, 1).AddMonths(2).AddDays(-1) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1);

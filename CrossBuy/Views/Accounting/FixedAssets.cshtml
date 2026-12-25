@@ -17,15 +17,13 @@
     string StatusStyle(string s) => s switch { "Active" => "background:#E7F0FF;color:#0E4A9E;", "FullyDepreciated" => "background:#EEF1F8;color:#1B2A4E;", _ => "background:#f2f4f7;color:#475467;" };
     string StatusName(string s) => s switch { "Active" => SR["Active"].Value, "FullyDepreciated" => Localizer["Fully dep."].Value, "Disposed" => Localizer["Disposed"].Value, _ => s };
     string MethodName(string? m) => m switch { FixedAssetMethods.DecliningBalance => SR["Declining balance"].Value, FixedAssetMethods.UnitsOfProduction => SR["Units of production"].Value, _ => SR["Straight line"].Value };
-    // a refusal comes back as "asset|<field>|<message>" with what was typed, and reopens the form
-    var err = (TempData["FaErr"] as string)?.Split('|', 3);
-    string? E(string field) => err != null && err.Length == 3 && err[0] == "asset" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
-    var eForm = err != null && err.Length == 3 && err[0] == "asset" && err[1] == "" ? err[2] : null;
-    bool reopen = err != null && err.Length == 3 && err[0] == "asset";
-    var typed = reopen ? TempData["FaForm"] as string : null;
-    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
-    string? T(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.ToString() : null) : null;
-    string Inv(string field) => E(field) != null ? "is-invalid" : "";
+    // a refusal comes back with what was typed, and reopens the form
+    var rf = FormRefusal.From(TempData);   // sg58: the one reader of a form refusal
+    string? E(string field) => rf.For("asset", field);
+    var eForm = rf.FormLevel("asset");
+    bool reopen = rf.Is("asset");
+    string? T(string k) => rf.Typed("asset", k);
+    string Inv(string field) => rf.Invalid("asset", field);
     string Sel(string k, object v) => T(k) == Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ? "selected" : "";
     var tMethod = T("method") ?? "";
 }

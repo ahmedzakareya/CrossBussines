@@ -23,7 +23,8 @@
     }
 
     var _ts = First("CbToastSuccess", "InvMsg", "AccMsg", "HrMsg", "LeaveMsg");
-    var _te = First("CbToastError", "InvErr", "AccErr", "LeaveErr");
+    // sg58: a refusal the page already shows in red at its top (_PageRefusal) is not toasted again
+    var _te = Context.Items["CbPageRefusalShown"] as string == "AccErr" ? First("CbToastError", "InvErr", "LeaveErr") : First("CbToastError", "InvErr", "AccErr", "LeaveErr");
     var _tw = First("CbToastWarning");
     var _ti = First("CbToastInfo");
 }

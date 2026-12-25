@@ -3148,10 +3148,10 @@ namespace CrossBuy.Controllers
 			var cat = categoryId.HasValue ? (await _assets.GetCategoriesAsync(co)).FirstOrDefault(c => c.ID == categoryId) : null;
 			DepreciationSchedule.ResolveMethod(input, cat);
 			var refusal = DepreciationSchedule.CheckAsset(input);
-			if (refusal != null) { await FixedAssetRefusedAsync("asset", refusal, typed, fmt); return RedirectToAction(nameof(FixedAssets)); }
+			if (refusal != null) { await RefuseAsync("asset", refusal, typed, fmt); return RedirectToAction(nameof(FixedAssets)); }
 			var (ok, err, _) = await _assets.CreateAssetAsync(co, input, _access.CurrentEmployeeId());
 			if (ok) TempData["AccMsg"] = L["The asset was recorded and its acquisition entry posted"].Value;
-			else await FixedAssetRefusedAsync("asset", new FaRefusal("", err ?? ""), typed, fmt);
+			else await RefuseAsync("asset", new FieldRefusal("", err ?? ""), typed, fmt);
 			return RedirectToAction(nameof(FixedAssets));
 		}
 
@@ -3229,7 +3229,7 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var typed = new { disposalDate = disposalDate == default ? "" : disposalDate.ToString("yyyy-MM-dd"), proceeds, cashAccountId, reason };
-			FaRefusal? refusal = disposalDate == default ? new("disposalDate", "Enter the disposal date")
+			FieldRefusal? refusal = disposalDate == default ? new("disposalDate", "Enter the disposal date")
 				: cashAccountId <= 0 ? new("cashAccountId", "Choose the account the proceeds were received in")
 				: proceeds < 0 ? new("proceeds", "The sale value cannot be negative") : null;
 			if (refusal == null)
@@ -3238,7 +3238,7 @@ namespace CrossBuy.Controllers
 				if (ok) { TempData["AccMsg"] = L["The asset was disposed and the journal entry posted"].Value; return RedirectToAction(nameof(FixedAssetDetail), new { id }); }
 				refusal = new("", err ?? "");
 			}
-			await FixedAssetRefusedAsync("dispose", refusal, typed, fmt);
+			await RefuseAsync("dispose", refusal, typed, fmt);
 			return RedirectToAction(nameof(FixedAssetDetail), new { id });
 		}
 
@@ -3276,7 +3276,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var (refusal, _) = await _assets.RunDepreciationAsync(co, periodDate, null);
 			if (refusal == null) TempData["AccMsg"] = L["Depreciation was calculated and posted"].Value;
-			else await FixedAssetRefusedAsync("run", refusal, new { periodDate = periodDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }, fmt);
+			else await RefuseAsync("run", refusal, new { periodDate = periodDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }, fmt);
 			return RedirectToAction(nameof(DepreciationRuns));
 		}
 

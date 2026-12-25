@@ -1,0 +1,18 @@
+@*
+    sg58 (owner rule: a refusal is red, never a toast). A refusal that has no field to stand under - the action was
+    refused and sent the reader back to a list - is shown here, at the top of the page, in the theme's danger colours,
+    and stays until the reader moves on. The toast bridge (_CbToastr) leaves alone what this block has shown.
+*@
+@{
+    var pageRefusal = TempData["AccErr"] as string;
+    if (!string.IsNullOrEmpty(pageRefusal)) Context.Items["CbPageRefusalShown"] = "AccErr";
+}
+@if (!string.IsNullOrEmpty(pageRefusal))
+{
+    <div class="app-container container-fluid pt-6" id="cbPageRefusal">
+        <div class="alert alert-danger d-flex align-items-center p-4 mb-0" role="alert">
+            <i class="ki-outline ki-information-5 fs-2hx text-danger me-4"></i>
+            <div class="fw-semibold fs-6">@pageRefusal</div>
+        </div>
+    </div>
+}

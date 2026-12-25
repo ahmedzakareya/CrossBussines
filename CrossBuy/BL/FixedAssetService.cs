@@ -39,17 +39,17 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, FixedAsset? asset)> CreateOpeningAssetAsync(int companyId, FixedAssetInput input, decimal openingAccumDep, DateTime cutoff, int? userId);
 		Task<List<DepreciationRun>> GetRunsAsync(int companyId);
 		Task<DepreciationRun?> GetRunAsync(int companyId, int id);
-		Task<(FaRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId);
+		Task<(FieldRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId);
 		Task<(bool ok, string? error)> DisposeAssetAsync(int companyId, int assetId, DateTime date, decimal proceeds, int cashAccountId, int? userId, string? reason = null);
 		decimal MonthlyDepreciation(FixedAsset a);
 		// Item 16: categories with their remeasurement accounts, units of production, revaluation, impairment, transfer.
-		Task<FaRefusal?> SaveCategoryAsync(int companyId, AssetCategoryForm form);
+		Task<FieldRefusal?> SaveCategoryAsync(int companyId, AssetCategoryForm form);
 		Task<List<FixedAssetAdjustment>> GetAdjustmentsAsync(int companyId, int assetId);
 		Task<List<FixedAssetUsage>> GetUsagesAsync(int companyId, int assetId);
-		Task<FaRefusal?> SaveUsageAsync(int companyId, int assetId, DateTime month, decimal units, string? note, int? actorId);
-		Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> RevalueAsync(int companyId, int assetId, DateTime date, decimal fairValue, string? reason, int? actorId);
-		Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> ImpairAsync(int companyId, int assetId, DateTime date, decimal recoverable, string? reason, int? actorId);
-		Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> TransferAsync(int companyId, int assetId, DateTime date, int? toCostCenterId, int? toBranchId, string? reason, int? actorId);
+		Task<FieldRefusal?> SaveUsageAsync(int companyId, int assetId, DateTime month, decimal units, string? note, int? actorId);
+		Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> RevalueAsync(int companyId, int assetId, DateTime date, decimal fairValue, string? reason, int? actorId);
+		Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> ImpairAsync(int companyId, int assetId, DateTime date, decimal recoverable, string? reason, int? actorId);
+		Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> TransferAsync(int companyId, int assetId, DateTime date, int? toCostCenterId, int? toBranchId, string? reason, int? actorId);
 		Task<List<(int id, string name)>> BranchesAsync(int companyId);
 	}
 
@@ -284,7 +284,7 @@ namespace CrossBuy.BL
 		// month (or its acquisition month), so a month nobody ran is caught up on the next run, in the
 		// open, with the month count on the line — instead of vanishing.
 		// =====================================================================================
-		public async Task<(FaRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
+		public async Task<(FieldRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
 		{
 			await UseCompanyAsync(companyId);
 			var period = MonthEnd(periodDate);
@@ -494,7 +494,7 @@ namespace CrossBuy.BL
 
 		// =====================================================================================
 		// ITEM 16: categories, units of production, revaluation, impairment, transfer.
-		// Each refusal names its field (FaRefusal.Field) and is a SharedResources key; the controller shows it in red under
+		// Each refusal names its field (FieldRefusal.Field) and is a SharedResources key; the controller shows it in red under
 		// that field. Revaluation, impairment and transfer run in ONE transaction with their journal and their adjustment
 		// row, and only on an asset whose depreciation is up to date, so the remeasurement starts from the right figure.
 		// =====================================================================================
@@ -542,7 +542,7 @@ namespace CrossBuy.BL
 			await _context.FixedAssetUsages.AsNoTracking().Where(x => x.CompanyID == companyId && x.FixedAssetId == assetId)
 				.OrderByDescending(x => x.PeriodDate).ToListAsync();
 
-		public async Task<FaRefusal?> SaveCategoryAsync(int companyId, AssetCategoryForm f)
+		public async Task<FieldRefusal?> SaveCategoryAsync(int companyId, AssetCategoryForm f)
 		{
 			var refusal = DepreciationSchedule.CheckCategory(f);
 			if (refusal != null) return refusal;
@@ -570,7 +570,7 @@ namespace CrossBuy.BL
 			return null;
 		}
 
-		public async Task<FaRefusal?> SaveUsageAsync(int companyId, int assetId, DateTime month, decimal units, string? note, int? actorId)
+		public async Task<FieldRefusal?> SaveUsageAsync(int companyId, int assetId, DateTime month, decimal units, string? note, int? actorId)
 		{
 			if (actorId is not > 0) return new("", MsgNoActor);
 			if (units < 0) return new("units", MsgUsageUnits);
@@ -594,7 +594,7 @@ namespace CrossBuy.BL
 		/// Revaluation, impairment and transfer start from an asset that is up to date: depreciated through the month
 		/// before the date (units of production: no recorded month left waiting), not depreciated past the date's month,
 		/// and with no later adjustment, so adjustments stay in date order.
-		private async Task<FaRefusal?> RemeasureGateAsync(FixedAsset a, DateTime date)
+		private async Task<FieldRefusal?> RemeasureGateAsync(FixedAsset a, DateTime date)
 		{
 			if (a.Status == "Disposed") return new("", MsgDisposed);
 			if (date.Date < a.AcquisitionDate) return new("date", MsgBeforeAcquired);
@@ -620,7 +620,7 @@ namespace CrossBuy.BL
 			return null;
 		}
 
-		private async Task<(FaRefusal? refusal, AssetCategory? cat)> RemeasureCategoryAsync(FixedAsset a)
+		private async Task<(FieldRefusal? refusal, AssetCategory? cat)> RemeasureCategoryAsync(FixedAsset a)
 		{
 			if (a.CategoryId == null) return (new("", MsgNoCategory), null);
 			var cat = await _context.AssetCategories.AsNoTracking().FirstOrDefaultAsync(c => c.ID == a.CategoryId && c.CompanyID == a.CompanyID);
@@ -632,7 +632,7 @@ namespace CrossBuy.BL
 
 		private static string? Reason(string? r) => string.IsNullOrWhiteSpace(r) ? null : r.Trim()[..Math.Min(400, r.Trim().Length)];
 
-		public async Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> RevalueAsync(int companyId, int assetId, DateTime date, decimal fairValue, string? reason, int? actorId)
+		public async Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> RevalueAsync(int companyId, int assetId, DateTime date, decimal fairValue, string? reason, int? actorId)
 		{
 			await UseCompanyAsync(companyId);
 			if (actorId is not > 0) return (new("", MsgNoActor), null);
@@ -673,7 +673,7 @@ namespace CrossBuy.BL
 			return (null, adj);
 		}
 
-		public async Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> ImpairAsync(int companyId, int assetId, DateTime date, decimal recoverable, string? reason, int? actorId)
+		public async Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> ImpairAsync(int companyId, int assetId, DateTime date, decimal recoverable, string? reason, int? actorId)
 		{
 			await UseCompanyAsync(companyId);
 			if (actorId is not > 0) return (new("", MsgNoActor), null);
@@ -715,7 +715,7 @@ namespace CrossBuy.BL
 			return (null, adj);
 		}
 
-		public async Task<(FaRefusal? refusal, FixedAssetAdjustment? adjustment)> TransferAsync(int companyId, int assetId, DateTime date, int? toCostCenterId, int? toBranchId, string? reason, int? actorId)
+		public async Task<(FieldRefusal? refusal, FixedAssetAdjustment? adjustment)> TransferAsync(int companyId, int assetId, DateTime date, int? toCostCenterId, int? toBranchId, string? reason, int? actorId)
 		{
 			await UseCompanyAsync(companyId);
 			if (actorId is not > 0) return (new("", MsgNoActor), null);

@@ -5,8 +5,7 @@ namespace CrossBuy.BL
 	// ACCOUNTING PHASE 1 (item 16): fixed assets done right. Everything here is pure: no database, no clock, so the tests
 	// drive it with real numbers. FixedAssetService reads the rows, calls these, and posts what they return.
 
-	/// A refusal of one field: Message is a SharedResources key (English); Args fill its {0}, {1}.
-	public sealed record FaRefusal(string Field, string Message, params object[] Args);
+	// A refusal of one field is a FieldRefusal (BL/FieldRefusal.cs, shared by every form since sg58).
 
 	public static class FixedAssetMethods
 	{
@@ -218,7 +217,7 @@ namespace CrossBuy.BL
 			if (i.Method == FixedAssetMethods.DecliningBalance) i.DecliningFactor ??= cat?.DecliningFactor ?? DefaultDecliningFactor;
 		}
 
-		public static FaRefusal? CheckAsset(FixedAssetInput i)
+		public static FieldRefusal? CheckAsset(FixedAssetInput i)
 		{
 			if (string.IsNullOrWhiteSpace(i.Name)) return new("name", MsgName);
 			if (i.AcquisitionDate == default) return new("acquisitionDate", MsgDate);
@@ -238,7 +237,7 @@ namespace CrossBuy.BL
 		public const string MsgCategoryAccounts = "Choose the cost, accumulated depreciation and depreciation expense accounts";
 		public const string MsgCategoryRemeasure = "Choose all three remeasurement accounts, or none";
 
-		public static FaRefusal? CheckCategory(AssetCategoryForm f)
+		public static FieldRefusal? CheckCategory(AssetCategoryForm f)
 		{
 			if (string.IsNullOrWhiteSpace(f.Name)) return new("name", MsgCategoryName);
 			if (f.DefaultUsefulLifeMonths is < 1 or > 1200) return new("defaultUsefulLifeMonths", MsgLife);
