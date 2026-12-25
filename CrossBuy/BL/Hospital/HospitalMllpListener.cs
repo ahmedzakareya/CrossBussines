@@ -300,6 +300,49 @@ namespace CrossBuy.BL.Hospital
 			return acks;
 		}
 
+		/// SQL-172 (p122): an analyser's host query (H, Q, L) on a port configured for ASTM, for a laboratory interface only.
+		/// Every reader is this interface's company's and runs whatever was asked (the same reads for a known specimen and
+		/// an unknown one); HospitalAstmQuery.Build keeps only that company's rows, decides each specimen and writes the
+		/// log line (codes and outcomes, never a name or a birth date). The answer is the ASTM message to send back: L|1|I
+		/// alone when nothing can be ordered, whatever the reason; also when the key no longer opens the interface.
+		public static async Task<(string Answer, string Fingerprint)> AstmQueryAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string message, CancellationToken ct)
+		{
+			var nowWard = HospitalNursingService.UtcToWard(DateTime.UtcNow);
+			string none = HospitalAstmQuery.Answer(Array.Empty<HospitalAstmQueryOrder>(), nowWard);
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct);
+			if (open == null) return (none, "");
+			var (i, ctx) = open.Value;
+			var (q, why) = HospitalAstmQuery.Parse(message);
+			if (q == null) { await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, "", "AR", why, ct); return (none, ""); }
+			string control = "Q-" + q.Fingerprint;
+			if (!await sp.GetRequiredService<IHospitalAccessService>().CanAsync(ctx, HospitalActions.Lab, null, ct))
+			{ await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, control, "AR", "forbidden", ct); return (none, q.Fingerprint); }
+			var db = sp.GetRequiredService<CrossDbContext>();
+			int co = i.CompanyId;
+			var asked = q.Specimens.ToList();
+			var orders = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == co && asked.Contains(o.AccessionNo)).ToListAsync(ct);
+			var pids = orders.Select(o => o.PatientId).Distinct().ToList();
+			var svcs = orders.Select(o => o.ServiceId).Distinct().ToList();
+			var oids = orders.Select(o => o.ID).ToList();
+			var patients = await db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && pids.Contains(p.ID)).ToListAsync(ct);
+			List<int> restricted;
+			try { restricted = await db.Set<HospitalRestrictedFile>().AsNoTracking().Where(r => r.CompanyId == co && r.LiftedAt == null && pids.Contains(r.PatientId)).Select(r => r.PatientId).ToListAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { restricted = pids; }   // not installed: no name goes out
+			var analytes = await db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == co && svcs.Contains(a.ServiceId) && a.IsActive).ToListAsync(ct);
+			var results = await db.HospitalLabResults.AsNoTracking().Where(r => r.CompanyId == co && oids.Contains(r.LabOrderId)).ToListAsync(ct);
+			var maps = await db.Set<HospitalDeviceCodeMap>().AsNoTracking().Where(m => m.CompanyId == co && m.Device == q.Device).ToListAsync(ct);
+			var a = HospitalAstmQuery.Build(co, q, orders, patients, restricted, analytes, results, maps, i.SendsPatientName != false);
+			await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, control, a.Orders.Count == q.Specimens.Count && q.Specimens.Count > 0 ? "AA" : "AE", HospitalAstmQuery.LogLine(q, a), ct);
+			return (HospitalAstmQuery.Answer(a.Orders, nowWard), q.Fingerprint);
+		}
+
+		/// SQL-172: an answer the analyser never took (no ACK in time, or NAK six times at one frame): the log says so.
+		public static async Task AstmAnswerLostAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string fingerprint, string why, CancellationToken ct)
+		{
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct);
+			if (open != null) await LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Astm, "Q-" + fingerprint, "AR", why, ct);
+		}
+
 		/// SQL-132: one POCT1-A observations message (OBS.R01) on a port configured for POCT1A, for a laboratory interface
 		/// only. Each patient test: the patient by file number, their active stay, the laboratory test that reads every
 		/// observation code; ordered on the stay (and its bill), collected at the bedside with the reason written, its
@@ -455,24 +498,80 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// SQL-130: an ASTM session — each frame answered at once (ACK or NAK), each message filed after its EOT.
+		/// SQL-172: a host query is answered on the same link once the analyser has let the line go (HospitalAstmSender:
+		/// LIS01-A2's establishment, frames, retries and timers); on contention the analyser goes first and the answer
+		/// waits 20 s; an answer is tried until it is taken, refused six times at a frame, or met with silence.
 		private async Task ServeAstmAsync(HospitalMllpListenerOptions l, TcpClient client, CancellationToken stop)
 		{
 			var stream = client.GetStream();
 			var rx = new HospitalAstmReceiver(); var chunk = new byte[8192]; var messages = new List<string>();
+			var answers = new Queue<(string Text, string Print)>(); DateTime retryAt = DateTime.MinValue;
 			try
 			{
 				while (!stop.IsCancellationRequested)
 				{
+					// an answer waiting, the line free: send it now (or when its wait is over)
+					if (answers.Count > 0 && !rx.InTransfer && DateTime.UtcNow >= retryAt)
+					{
+						var (text, print) = answers.Peek();
+						var (outcome, leftover, wait) = await SendAstmAsync(stream, text, stop);
+						if (outcome is HospitalAstmSender.State.Done or HospitalAstmSender.State.Failed)
+						{
+							answers.Dequeue(); retryAt = DateTime.MinValue;
+							if (outcome == HospitalAstmSender.State.Failed)
+							{
+								_log.LogWarning("Hospital ASTM: an answer to a query on port {Port} was not taken.", l.Port);
+								using var scope = _scopes.CreateScope();
+								await HospitalInterfaceInbound.AstmAnswerLostAsync(scope.ServiceProvider, l, print, "The analyser did not take the answer (no ACK)", stop);
+							}
+						}
+						else retryAt = DateTime.UtcNow.AddSeconds(wait);
+						if (leftover.Length > 0)   // the analyser's own ENQ (contention) and what followed: its turn
+						{
+							messages.Clear();
+							var r0 = rx.Feed(leftover, messages);
+							if (r0.Length > 0) await stream.WriteAsync(r0, stop);
+							await FileAstmAsync(l, messages, answers, stop);
+						}
+						continue;
+					}
 					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
-					idle.CancelAfter(Idle);
-					int n = await stream.ReadAsync(chunk, idle.Token);
+					var until = answers.Count > 0 && !rx.InTransfer ? retryAt - DateTime.UtcNow : Idle;
+					idle.CancelAfter(until < TimeSpan.FromMilliseconds(50) ? TimeSpan.FromMilliseconds(50) : until > Idle ? Idle : until);
+					int n;
+					try { n = await stream.ReadAsync(chunk, idle.Token); }
+					catch (OperationCanceledException) when (!stop.IsCancellationRequested && answers.Count > 0 && !rx.InTransfer) { continue; }   // the wait is over: send
 					if (n == 0) return;
 					messages.Clear();
 					var reply = rx.Feed(chunk.AsSpan(0, n), messages);
 					if (reply.Length > 0) await stream.WriteAsync(reply, stop);
 					if (rx.Overflowed) { _log.LogWarning("Hospital ASTM: a message over 1 MB on port {Port}; connection closed.", l.Port); return; }
+					await FileAstmAsync(l, messages, answers, stop);
+				}
+			}
+			catch (OperationCanceledException) { }
+			catch (IOException) { }
+		}
+
+		/// SQL-130/172: each message the analyser finished: a host query gets an answer queued, results are filed.
+		private async Task FileAstmAsync(HospitalMllpListenerOptions l, List<string> messages, Queue<(string Text, string Print)> answers, CancellationToken stop)
+		{
 					foreach (var m in messages)
 					{
+						if (HospitalAstmQuery.Looks(m))
+						{
+							try
+							{
+								using var scope = _scopes.CreateScope();
+								answers.Enqueue(await HospitalInterfaceInbound.AstmQueryAsync(scope.ServiceProvider, l, m, stop));
+							}
+							catch (Exception ex) when (ex is not OperationCanceledException)
+							{
+								_log.LogError(ex, "Hospital ASTM: a query on port {Port} could not be answered.", l.Port);
+								answers.Enqueue((HospitalAstmQuery.Answer(Array.Empty<HospitalAstmQueryOrder>(), HospitalNursingService.UtcToWard(DateTime.UtcNow)), ""));
+							}
+							continue;
+						}
 						try
 						{
 							using var scope = _scopes.CreateScope();
@@ -484,10 +583,38 @@ namespace CrossBuy.BL.Hospital
 							_log.LogError(ex, "Hospital ASTM: a message on port {Port} could not be filed.", l.Port);
 						}
 					}
+		}
+
+		/// SQL-172: one answer on the line, by HospitalAstmSender's rules: ENQ; ACK → the frames; NAK to the ENQ (the
+		/// analyser is busy) → asked again after 10 s, at most six times; ENQ (contention) → the analyser's turn, the
+		/// answer waits 20 s; silence for 15 s → EOT. Returns the outcome, the analyser's bytes not meant for the sender
+		/// (from its ENQ on), and the seconds to wait before asking again.
+		private static async Task<(HospitalAstmSender.State Outcome, byte[] Leftover, int Wait)> SendAstmAsync(NetworkStream stream, string text, CancellationToken stop)
+		{
+			var s = new HospitalAstmSender(text); var chunk = new byte[512];
+			for (int ask = 0; ask < HospitalAstmSender.MaxTries; ask++)
+			{
+				await stream.WriteAsync(s.Start(), stop);
+				while (s.Now is HospitalAstmSender.State.Asking or HospitalAstmSender.State.Sending)
+				{
+					using var t = CancellationTokenSource.CreateLinkedTokenSource(stop);
+					t.CancelAfter(TimeSpan.FromSeconds(HospitalAstmSender.AnswerSeconds));
+					int n;
+					try { n = await stream.ReadAsync(chunk, t.Token); }
+					catch (OperationCanceledException) when (!stop.IsCancellationRequested) { await stream.WriteAsync(s.TimedOut(), stop); return (s.Now, Array.Empty<byte>(), 0); }
+					if (n == 0) return (HospitalAstmSender.State.Failed, Array.Empty<byte>(), 0);
+					for (int k = 0; k < n; k++)
+					{
+						var reply = s.Take(chunk[k]);
+						if (reply.Length > 0) await stream.WriteAsync(reply, stop);
+						if (s.Now == HospitalAstmSender.State.Contention) return (s.Now, chunk.AsSpan(k, n - k).ToArray(), HospitalAstmSender.ContentionSeconds);
+						if (s.Now is HospitalAstmSender.State.Done or HospitalAstmSender.State.Failed or HospitalAstmSender.State.Busy) break;
+					}
 				}
+				if (s.Now != HospitalAstmSender.State.Busy) return (s.Now, Array.Empty<byte>(), 0);
+				await Task.Delay(TimeSpan.FromSeconds(HospitalAstmSender.BusySeconds), stop);
 			}
-			catch (OperationCanceledException) { }
-			catch (IOException) { }
+			return (HospitalAstmSender.State.Failed, Array.Empty<byte>(), 0);
 		}
 
 		/// SQL-132: a POCT1-A conversation — every message answered ACK.R01 at once (an observations message after it is

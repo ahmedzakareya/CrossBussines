@@ -43,6 +43,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int Uses { get; set; }
 		/// SQL-126: a simulated device for demonstrations (HospitalDeviceSimulator); its messages are SIMULATED-... and logged as SIM.
 		public bool IsSimulated { get; set; }
+		/// SQL-172 (p122): an analyser asking for its orders is told the patient's name (NULL or true, the default) or not
+		/// (false); the file number, sex and birth date always. A restricted file never sends a name.
+		public bool? SendsPatientName { get; set; }
 	}
 
 	/// Device linking (SQL-120): every message a results interface received, with the acknowledgement it got back, so the

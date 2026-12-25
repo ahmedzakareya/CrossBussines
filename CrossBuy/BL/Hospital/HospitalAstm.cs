@@ -196,6 +196,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly List<byte> _message = new();
 		private int _expected = 1;
 
+		/// SQL-172: true while the analyser holds the line (between its ENQ and its EOT): the host waits for it before it
+		/// sends an answer of its own.
+		public bool InTransfer => _transfer;
+
 		/// True once a message grew past the limit: the session is then over (the connection is closed).
 		public bool Overflowed { get; private set; }
 
