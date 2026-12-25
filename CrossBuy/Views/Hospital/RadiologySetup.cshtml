@@ -61,6 +61,11 @@
                         <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Repeat window (days)"]</label>
                             <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-k="priorRepeatDays" data-f="priorRepeatDays" maxlength="3" value="@pacs.PriorRepeatDays" placeholder="30" @ro />
                             <div class="text-muted fs-8 mt-1">@T["An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days."]</div></div>
+                        @* p114 B2: what the imaging machine's own report of the exam (DICOM MPPS) may do to the order; both off = the radiographer moves it *@
+                        <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="mppsStartsScan" @(pacs.MppsStartsScan ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["The imaging machine starts and ends the scan"]</span></label>
+                            <div class="text-muted fs-8 mt-1">@T["When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order."]</div></div>
+                        <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="mppsDiscontinuedReturns" @(pacs.MppsDiscontinuedReturns ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["An exam the machine stopped returns to waiting"]</span></label>
+                            <div class="text-muted fs-8 mt-1">@T["Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it."]</div></div>
                     </div>
                 }
             </div>

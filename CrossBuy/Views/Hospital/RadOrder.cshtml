@@ -20,6 +20,13 @@
     string? pacsLink = ViewBag.PacsLink as string;   // H199
     var age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow);
     string Who(int? id) => id != null && Model.People.TryGetValue(id.Value, out var n) ? n : "—";
+    // p114 B2: what the imaging machine itself reported (DICOM MPPS); an arrival or a scan the machine moved names the machine, not a person
+    var mpps = (ViewBag.MppsSteps as List<HospitalRadPerformedStep>) ?? new();
+    int arrivedDicom = images.Count(i => i.IsDicom);
+    string? byMachine = mpps.FirstOrDefault(s => s.MovedOrder)?.CallingAe;
+    string WhoScan(int? id) => id == null && byMachine != null ? T["Machine {0}", "\u2066" + byMachine + "\u2069"].Value : Who(id);
+    var returns = (ViewBag.MppsReturns as List<CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload>) ?? new();
+    string MppsClass(string st) => st == HospitalRadMppsState.InProgress ? "badge-light-primary" : st == HospitalRadMppsState.Refused ? "badge-light-danger" : "badge-light";
     // the exam trail spans days (ordered on one, scanned and reported on others): a step not done today shows its day too
     string Clock(DateTime? t) { if (t is not DateTime v) return "—"; var l = v.ToLocalTime(); return l.Date == DateTime.Now.Date ? l.ToString("HH:mm") : l.ToString("yyyy-MM-dd HH:mm"); }
     string CatClass(string? c) => c == HospitalRadImpression.Critical ? "badge-danger" : c == HospitalRadImpression.Abnormal ? "badge-light-danger" : "badge-light-primary";
@@ -177,6 +184,46 @@
                         }
                     </div>
                 </div>
+                @* p114 B2: the exam as the imaging machine reported it (DICOM MPPS): started, ended or stopped, the pictures it made, and what was refused *@
+                @if (mpps.Count > 0)
+                {
+                    <div class="card card-flush mb-5" data-mpps>
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-gray-800">@T["Reported by the imaging machine"]</span>
+                                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The machine reports when it starts, ends or stops the exam"]</span>
+                            </h3>
+                        </div>
+                        <div class="card-body pt-2">
+                            @for (int k = 0; k < mpps.Count; k++)
+                            {
+                                var st = mpps[k];
+                                <div class="d-flex flex-column gap-2" data-mpps-step="@st.ID">
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <bdi class="badge badge-light fw-bold fs-7" dir="ltr">@st.CallingAe</bdi>
+                                        <span class="badge @MppsClass(st.State) fs-7 fw-bold" data-mpps-state="@st.State">@T["mpps:" + st.State]</span>
+                                        <span class="text-gray-600 fw-semibold fs-7">@T["Started"] <span class="hp-num text-gray-800" dir="ltr" data-fmt data-utc="@st.StartedAt?.ToString("o")">@Clock(st.StartedAt)</span></span>
+                                        @if (st.EndedAt != null) { <span class="text-gray-600 fw-semibold fs-7">@T["Ended"] <span class="hp-num text-gray-800" dir="ltr" data-fmt data-utc="@st.EndedAt?.ToString("o")">@Clock(st.EndedAt)</span></span> }
+                                    </div>
+                                    @if (st.ImageCount != null)
+                                    {
+                                        <div class="fs-7 @(HospitalDicomMppsRules.Missing(st.ImageCount, arrivedDicom) ? "text-danger fw-semibold" : "text-gray-700")" data-mpps-count>@T["Pictures the machine reported: {0}; arrived on the order: {1}", "\u2066" + st.ImageCount + "\u2069", "\u2066" + arrivedDicom + "\u2069"]</div>
+                                    }
+                                    @if (st.ReasonText != null || st.ReasonCode != null)
+                                    {
+                                        <div class="fs-7 text-gray-700" data-mpps-reason>@T["Reason the machine gave: {0}", "\u2066" + (st.ReasonText ?? "") + (st.ReasonCode != null ? " (" + st.ReasonCode + ")" : "") + "\u2069"]</div>
+                                    }
+                                    @if (st.Refusal != null)
+                                    {
+                                        var (rk, ra, raKey) = HospitalDicomMppsRules.Shown(st.Refusal);
+                                        <div class="fs-7 text-danger fw-semibold" data-mpps-refusal>@(ra == null ? T[rk] : T[rk, raKey ? T[ra].Value : "\u2066" + ra + "\u2069"]) <span class="hp-num text-gray-600 fw-normal" dir="ltr" data-fmt data-utc="@st.RefusedAt?.ToString("o")">@Clock(st.RefusedAt)</span></div>
+                                    }
+                                </div>
+                                if (k < mpps.Count - 1) { <div class="separator separator-dashed my-3"></div> }
+                            }
+                        </div>
+                    </div>
+                }
                 @* p102: the patient's earlier studies at the hospital's image archive, asked by record number on demand; a refusal in red in the card *@
                 <div class="card card-flush mb-5" data-priors="@o.ID">
                     <div class="card-header pt-5">
@@ -248,17 +295,23 @@
                     <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Exam trail"]</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["rad:" + o.Status]</span></h3></div>
                     <div class="card-body pt-2">
-                        @for (int i = 0; i < trail.Length; i++)
+                        @{
+                            // p114 B2: the trail as rows with their actor; a machine's return to waiting sits after the arrival, naming the machine
+                            var rows = trail.Select((t, n) => (t.Label, t.At, Actor: n is 1 or 2 or 3 ? WhoScan(t.By) : Who(t.By), t.Icon)).ToList();
+                            rows.InsertRange(2, returns.Select(r => (T["Returned to waiting"].Value, (DateTime?)r.At,
+                                T["Machine {0}", "\u2066" + r.Device + "\u2069"].Value + (r.ReasonCode != null ? " · " + T["Reason the machine gave: {0}", "\u2066" + r.ReasonCode + "\u2069"].Value : ""), "ki-arrow-circle-left")));
+                        }
+                        @for (int i = 0; i < rows.Count; i++)
                         {
-                            var s = trail[i];
+                            var s = rows[i];
                             <div class="d-flex flex-stack">
                                 <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label @(s.At != null ? "bg-light-primary" : "bg-light")"><i class="ki-outline @s.Icon fs-3 @(s.At != null ? "text-primary" : "text-gray-400")"></i></span></div>
                                 <div class="d-flex flex-stack flex-row-fluid gap-2">
-                                    <div class="me-3"><span class="fw-bold fs-6 @(s.At != null ? "text-gray-800" : "text-gray-400")">@s.Label</span>@if (s.At != null) {<span class="text-gray-500 fw-semibold fs-7 d-block">@Who(s.By)</span>}</div>
+                                    <div class="me-3"><span class="fw-bold fs-6 @(s.At != null ? "text-gray-800" : "text-gray-400")">@s.Label</span>@if (s.At != null) {<span class="text-gray-500 fw-semibold fs-7 d-block">@s.Actor</span>}</div>
                                     <span class="hp-num fw-bold fs-6 @(s.At != null ? "text-gray-800" : "text-gray-400")" dir="ltr" data-fmt data-utc="@s.At?.ToString("o")">@Clock(s.At)</span>
                                 </div>
                             </div>
-                            if (i < trail.Length - 1) { <div class="separator separator-dashed my-3"></div> }
+                            if (i < rows.Count - 1) { <div class="separator separator-dashed my-3"></div> }
                         }
                     </div>
                 </div>

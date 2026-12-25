@@ -17,7 +17,7 @@ namespace CrossBuy.BL.Hospital
 	//     and the pictures come back under the right accession;
 	//   · an address that is not http(s), has no {accession}, or names a placeholder we do not fill is refused.
 	// ==========================================================================================
-	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready, int? PriorRepeatDays = null)
+	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready, int? PriorRepeatDays = null, bool MppsStartsScan = false, bool MppsDiscontinuedReturns = false)
 	{
 		public bool Connected => !string.IsNullOrWhiteSpace(ViewerUrl);
 	}
@@ -123,12 +123,13 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var s = await Settings(ctx).AsNoTracking().FirstOrDefaultAsync(ct);
-				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays);
+				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays, s?.MppsStartsScan == true, s?.MppsDiscontinuedReturns == true);   // p114 B2
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return new HospitalPacsView(null, null, false); }   // the slice is not applied yet
 		}
 
-		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? priorRepeatDays = null)
+		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? priorRepeatDays = null,
+			bool? mppsStartsScan = null, bool? mppsDiscontinuedReturns = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			var why = HospitalPacsRules.CheckViewer(viewerUrl) ?? HospitalPacsRules.CheckReceiver(receivingApp);
@@ -140,6 +141,9 @@ namespace CrossBuy.BL.Hospital
 			s.ViewerUrl = string.IsNullOrWhiteSpace(viewerUrl) ? null : viewerUrl.Trim();
 			s.ReceivingApp = string.IsNullOrWhiteSpace(receivingApp) ? null : receivingApp.Trim();
 			s.PriorRepeatDays = days;   // p103 B2
+			// p114 B2: the two MPPS switches; not sent (an older page) keeps what is stored
+			if (mppsStartsScan != null) s.MppsStartsScan = mppsStartsScan;
+			if (mppsDiscontinuedReturns != null) s.MppsDiscontinuedReturns = mppsDiscontinuedReturns;
 			s.UpdatedAt = nowUtc; s.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(s.ID);

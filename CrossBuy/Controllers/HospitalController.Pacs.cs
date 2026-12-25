@@ -12,7 +12,11 @@ namespace CrossBuy.Controllers
 	// screen (`manage`); an imaging order is handed to the archive's worklist as an HL7 ORM^O01 file (`rad`).
 	public partial class HospitalController
 	{
-		public sealed class HospitalPacsInput { public string? ViewerUrl { get; set; } public string? ReceivingApp { get; set; } public string? PriorRepeatDays { get; set; } }
+		public sealed class HospitalPacsInput
+		{
+			public string? ViewerUrl { get; set; } public string? ReceivingApp { get; set; } public string? PriorRepeatDays { get; set; }
+			public bool? MppsStartsScan { get; set; } public bool? MppsDiscontinuedReturns { get; set; }   // p114 B2
+		}
 
 		private HospitalPacsService? _pacsSvc;
 		private HospitalPacsService PacsSvc => _pacsSvc ??= ActivatorUtilities.CreateInstance<HospitalPacsService>(HttpContext.RequestServices);
@@ -22,7 +26,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct, input.PriorRepeatDays));
+			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct, input.PriorRepeatDays, input.MppsStartsScan, input.MppsDiscontinuedReturns));
 		}
 
 		[HttpGet("Radiology/{id:int}/Hl7"), HospitalPerm(HospitalActions.Rad)]

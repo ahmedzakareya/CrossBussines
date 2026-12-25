@@ -13424,4 +13424,82 @@
   <data name="The line needs the ICD-10 code, then its SNOMED CT concept id" xml:space="preserve"><value>The line needs the ICD-10 code, then its SNOMED CT concept id</value></data>
   <data name="This ICD-10 code is already on an earlier line of the file" xml:space="preserve"><value>This ICD-10 code is already on an earlier line of the file</value></data>
   <data name="This ICD-10 code is not in the hospital's diagnosis codes" xml:space="preserve"><value>This ICD-10 code is not in the hospital's diagnosis codes</value></data>
+  <data name="Machine {0}" xml:space="preserve">
+    <value>Machine {0}</value>
+  </data>
+  <data name="Reported by the imaging machine" xml:space="preserve">
+    <value>Reported by the imaging machine</value>
+  </data>
+  <data name="The machine reports when it starts, ends or stops the exam" xml:space="preserve">
+    <value>The machine reports when it starts, ends or stops the exam</value>
+  </data>
+  <data name="mpps:InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="mpps:Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="mpps:Discontinued" xml:space="preserve">
+    <value>Stopped by the machine</value>
+  </data>
+  <data name="mpps:Refused" xml:space="preserve">
+    <value>Refused</value>
+  </data>
+  <data name="Pictures the machine reported: {0}; arrived on the order: {1}" xml:space="preserve">
+    <value>Pictures the machine reported: {0}; arrived on the order: {1}</value>
+  </data>
+  <data name="Reason the machine gave: {0}" xml:space="preserve">
+    <value>Reason the machine gave: {0}</value>
+  </data>
+  <data name="The order was not moved: {0}" xml:space="preserve">
+    <value>The order was not moved: {0}</value>
+  </data>
+  <data name="Only the machine that started the step may update it ({0})" xml:space="preserve">
+    <value>Only the machine that started the step may update it ({0})</value>
+  </data>
+  <data name="The order is already being reported or signed" xml:space="preserve">
+    <value>The order is already being reported or signed</value>
+  </data>
+  <data name="The step's patient is not the order's" xml:space="preserve">
+    <value>The step's patient is not the order's</value>
+  </data>
+  <data name="The step is finished and may no longer be updated" xml:space="preserve">
+    <value>The step is finished and may no longer be updated</value>
+  </data>
+  <data name="This step's start was refused" xml:space="preserve">
+    <value>This step's start was refused</value>
+  </data>
+  <data name="The step's status is not IN PROGRESS, COMPLETED or DISCONTINUED" xml:space="preserve">
+    <value>The step's status is not IN PROGRESS, COMPLETED or DISCONTINUED</value>
+  </data>
+  <data name="forbidden" xml:space="preserve">
+    <value>This step is not allowed</value>
+  </data>
+  <data name="The imaging machine starts and ends the scan" xml:space="preserve">
+    <value>The imaging machine starts and ends the scan</value>
+  </data>
+  <data name="When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order." xml:space="preserve">
+    <value>When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order.</value>
+  </data>
+  <data name="An exam the machine stopped returns to waiting" xml:space="preserve">
+    <value>An exam the machine stopped returns to waiting</value>
+  </data>
+  <data name="Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it." xml:space="preserve">
+    <value>Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it.</value>
+  </data>
+  <data name="The step names no patient" xml:space="preserve">
+    <value>The step names no patient</value>
+  </data>
+  <data name="The machine has no room set" xml:space="preserve">
+    <value>The machine has no room set</value>
+  </data>
+  <data name="The machine's room is not one of the imaging rooms" xml:space="preserve">
+    <value>The machine's room is not one of the imaging rooms</value>
+  </data>
+  <data name="The order is waiting in another room" xml:space="preserve">
+    <value>The order is waiting in another room</value>
+  </data>
+  <data name="Returned to waiting" xml:space="preserve">
+    <value>Returned to waiting</value>
+  </data>
 </root>

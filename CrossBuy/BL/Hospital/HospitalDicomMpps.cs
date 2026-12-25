@@ -183,6 +183,22 @@ namespace CrossBuy.BL.Hospital
 		public static string Control(string? accession, string sop) => Clip(string.IsNullOrEmpty(accession) ? sop : accession + " " + sop, 60)!;
 
 		public static string? Clip(string? s, int n) => s == null ? null : s.Length > n ? s[..n] : s;
+
+		/// p114 B2: a kept refusal as the order shows it - a resource key and the value its {0} takes (itself a key, or
+		/// a machine's AE title), so a sentence the rules wrote in English reads in the reader's language.
+		public static (string Key, string? Arg, bool ArgIsKey) Shown(string refusal)
+		{
+			if (refusal.StartsWith(NotMoved, StringComparison.Ordinal)) return (NotMovedShown, refusal[NotMoved.Length..].Trim(), true);
+			var other = OtherDevice + " (";
+			if (refusal.StartsWith(other, StringComparison.Ordinal) && refusal.EndsWith(')')) return (OtherDeviceShown, refusal[other.Length..^1], false);
+			return (refusal, null, false);
+		}
+		public const string NotMovedShown = "The order was not moved: {0}";
+		public const string OtherDeviceShown = "Only the machine that started the step may update it ({0})";
+
+		/// p114 B2: how the order card counts pictures - those the machine said it made against those that arrived as
+		/// DICOM on the order (null: the machine has not said).
+		public static bool Missing(int? reported, int arrived) => reported is int r && arrived < r;
 	}
 
 	/// Records the steps a machine reports, in the bound company. Every query on HospitalRadPerformedSteps names CompanyId.
@@ -283,6 +299,24 @@ namespace CrossBuy.BL.Hospital
 				}
 			}
 			return d.Answer;
+		}
+
+		/// B2: the times a machine returned this order to waiting (L1's line), oldest first, for the order's trail.
+		public async Task<List<CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload>> ReturnsAsync(int companyId, int orderId, CancellationToken ct)
+		{
+			var raw = await _db.BusinessEvents.AsNoTracking()
+				.Where(e => e.CompanyID == companyId && e.EntityType == CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder && e.EntityId == orderId
+					&& e.EventType == CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadDeviceReturned)
+				.OrderBy(e => e.EventId).Select(e => e.Payload).Take(20).ToListAsync(ct);
+			var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+			var list = new List<CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload>();
+			foreach (var p in raw)
+			{
+				if (string.IsNullOrWhiteSpace(p)) continue;
+				try { if (System.Text.Json.JsonSerializer.Deserialize<CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload>(p, web) is { } d) list.Add(d); }
+				catch (System.Text.Json.JsonException) { }   // a line that does not read is left out of the trail, never shown half
+			}
+			return list;
 		}
 
 		/// The steps machines reported for one order, newest first (the order's card).

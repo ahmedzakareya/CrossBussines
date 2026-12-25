@@ -13573,4 +13573,82 @@
   <data name="The line needs the ICD-10 code, then its SNOMED CT concept id" xml:space="preserve"><value>يحتاج السطر إلى رمز ICD-10، ثم رقم مفهوم SNOMED CT الخاص به</value></data>
   <data name="This ICD-10 code is already on an earlier line of the file" xml:space="preserve"><value>رمز ICD-10 هذا مذكور في سطر سابق من الملف</value></data>
   <data name="This ICD-10 code is not in the hospital's diagnosis codes" xml:space="preserve"><value>رمز ICD-10 هذا ليس في رموز التشخيص في المستشفى</value></data>
+  <data name="Machine {0}" xml:space="preserve">
+    <value>الجهاز {0}</value>
+  </data>
+  <data name="Reported by the imaging machine" xml:space="preserve">
+    <value>ما أبلغ به جهاز الأشعة</value>
+  </data>
+  <data name="The machine reports when it starts, ends or stops the exam" xml:space="preserve">
+    <value>يُبلغ الجهاز ببدء الفحص وانتهائه أو إيقافه</value>
+  </data>
+  <data name="mpps:InProgress" xml:space="preserve">
+    <value>جارٍ</value>
+  </data>
+  <data name="mpps:Completed" xml:space="preserve">
+    <value>اكتمل</value>
+  </data>
+  <data name="mpps:Discontinued" xml:space="preserve">
+    <value>أوقفه الجهاز</value>
+  </data>
+  <data name="mpps:Refused" xml:space="preserve">
+    <value>رُفض</value>
+  </data>
+  <data name="Pictures the machine reported: {0}; arrived on the order: {1}" xml:space="preserve">
+    <value>الصور التي أبلغ عنها الجهاز: {0}؛ الواصلة إلى الطلب: {1}</value>
+  </data>
+  <data name="Reason the machine gave: {0}" xml:space="preserve">
+    <value>السبب الذي ذكره الجهاز: {0}</value>
+  </data>
+  <data name="The order was not moved: {0}" xml:space="preserve">
+    <value>لم تُنقل حالة الطلب: {0}</value>
+  </data>
+  <data name="Only the machine that started the step may update it ({0})" xml:space="preserve">
+    <value>لا يحدّث الخطوة إلا الجهاز الذي بدأها ({0})</value>
+  </data>
+  <data name="The order is already being reported or signed" xml:space="preserve">
+    <value>الطلب في مرحلة التقرير أو موقَّع بالفعل</value>
+  </data>
+  <data name="The step's patient is not the order's" xml:space="preserve">
+    <value>مريض الخطوة ليس مريض الطلب</value>
+  </data>
+  <data name="The step is finished and may no longer be updated" xml:space="preserve">
+    <value>انتهت الخطوة ولا يجوز تحديثها بعد ذلك</value>
+  </data>
+  <data name="This step's start was refused" xml:space="preserve">
+    <value>رُفض بدء هذه الخطوة</value>
+  </data>
+  <data name="The step's status is not IN PROGRESS, COMPLETED or DISCONTINUED" xml:space="preserve">
+    <value>حالة الخطوة ليست جاريةً ولا مكتملةً ولا موقوفة</value>
+  </data>
+  <data name="forbidden" xml:space="preserve">
+    <value>هذه الخطوة غير مسموح بها</value>
+  </data>
+  <data name="The imaging machine starts and ends the scan" xml:space="preserve">
+    <value>جهاز الأشعة يبدأ الفحص وينهيه</value>
+  </data>
+  <data name="When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order." xml:space="preserve">
+    <value>حين يُبلغ الجهاز ببدء الفحص ينتقل الطلب إلى «جارٍ الفحص» ويخرج من قائمة عمل الغرف الأخرى، وحين يُبلغ بانتهائه ينتقل الطلب إلى التقرير. وإن لم يُفعَّل: يُعرض البلاغ فقط، وفني الأشعة هو من ينقل الطلب.</value>
+  </data>
+  <data name="An exam the machine stopped returns to waiting" xml:space="preserve">
+    <value>الفحص الذي أوقفه الجهاز يعود إلى الانتظار</value>
+  </data>
+  <data name="Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it." xml:space="preserve">
+    <value>لا يعود إلا طلب نقله الجهاز نفسه إلى الفحص. وإن لم يُفعَّل: يبقى الطلب حيث هو، ويُعرض عليه السبب الذي ذكره الجهاز.</value>
+  </data>
+  <data name="The step names no patient" xml:space="preserve">
+    <value>الخطوة لا تذكر المريض</value>
+  </data>
+  <data name="The machine has no room set" xml:space="preserve">
+    <value>لم تُحدَّد للجهاز غرفة</value>
+  </data>
+  <data name="The machine's room is not one of the imaging rooms" xml:space="preserve">
+    <value>غرفة الجهاز ليست من غرف الأشعة</value>
+  </data>
+  <data name="The order is waiting in another room" xml:space="preserve">
+    <value>الطلب ينتظر في غرفة أخرى</value>
+  </data>
+  <data name="Returned to waiting" xml:space="preserve">
+    <value>أُعيد إلى الانتظار</value>
+  </data>
 </root>

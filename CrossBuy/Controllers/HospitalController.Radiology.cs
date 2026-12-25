@@ -57,6 +57,10 @@ namespace CrossBuy.Controllers
 			ViewBag.DentalKind = (await HospitalDentalImageKind.OfOrdersAsync(_db, ctx.CompanyId, new[] { id }, ct)).GetValueOrDefault(id);   // dental phase 2a
 			ViewBag.PacsLink = HospitalPacsRules.ViewerLink((await PacsSvc.GetAsync(ctx, ct)).ViewerUrl, v.Order.AccessionNo, v.Patient.Mrn);   // H199
 			ViewBag.RadQuality = await RadQSvc.PanelAsync(ctx, id, v.Patient.ID, DateTime.UtcNow, ct);   // H243
+			// p114 B2: what the imaging machine itself reported for this exam (DICOM MPPS)
+			var mppsSvc = ActivatorUtilities.CreateInstance<HospitalRadMppsService>(HttpContext.RequestServices, _rad);
+			ViewBag.MppsSteps = await mppsSvc.OfOrderAsync(ctx.CompanyId, id, ct);
+			ViewBag.MppsReturns = await mppsSvc.ReturnsAsync(ctx.CompanyId, id, ct);   // the machine returned it to waiting (its line in the trail)
 			ViewBag.RadTemplates = await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct);   // H259
 			ViewBag.RadTemplateUsed = await RadRepSvc.UsedTemplateAsync(ctx, id, ct);
 			if (v.Order.OrderedByEmployeeId is int byEmp) ViewBag.OrderedByPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { byEmp }, ct)).GetValueOrDefault(byEmp);   // the requesting doctor shows by photo

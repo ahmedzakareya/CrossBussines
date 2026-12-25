@@ -13400,4 +13400,82 @@
   <data name="The line needs the ICD-10 code, then its SNOMED CT concept id" xml:space="preserve"><value>La ligne doit contenir le code CIM-10, puis l'identifiant de son concept SNOMED CT</value></data>
   <data name="This ICD-10 code is already on an earlier line of the file" xml:space="preserve"><value>Ce code CIM-10 figure déjà sur une ligne précédente du fichier</value></data>
   <data name="This ICD-10 code is not in the hospital's diagnosis codes" xml:space="preserve"><value>Ce code CIM-10 ne figure pas dans les codes de diagnostic de l'hôpital</value></data>
+  <data name="Machine {0}" xml:space="preserve">
+    <value>Appareil {0}</value>
+  </data>
+  <data name="Reported by the imaging machine" xml:space="preserve">
+    <value>Signalé par l'appareil d'imagerie</value>
+  </data>
+  <data name="The machine reports when it starts, ends or stops the exam" xml:space="preserve">
+    <value>L'appareil signale le début, la fin ou l'arrêt de l'examen</value>
+  </data>
+  <data name="mpps:InProgress" xml:space="preserve">
+    <value>En cours</value>
+  </data>
+  <data name="mpps:Completed" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="mpps:Discontinued" xml:space="preserve">
+    <value>Arrêté par l'appareil</value>
+  </data>
+  <data name="mpps:Refused" xml:space="preserve">
+    <value>Refusé</value>
+  </data>
+  <data name="Pictures the machine reported: {0}; arrived on the order: {1}" xml:space="preserve">
+    <value>Images signalées par l'appareil : {0} ; arrivées sur la demande : {1}</value>
+  </data>
+  <data name="Reason the machine gave: {0}" xml:space="preserve">
+    <value>Motif donné par l'appareil : {0}</value>
+  </data>
+  <data name="The order was not moved: {0}" xml:space="preserve">
+    <value>La demande n'a pas été déplacée : {0}</value>
+  </data>
+  <data name="Only the machine that started the step may update it ({0})" xml:space="preserve">
+    <value>Seul l'appareil qui a commencé l'étape peut la modifier ({0})</value>
+  </data>
+  <data name="The order is already being reported or signed" xml:space="preserve">
+    <value>La demande est déjà en compte rendu ou signée</value>
+  </data>
+  <data name="The step's patient is not the order's" xml:space="preserve">
+    <value>Le patient de l'étape n'est pas celui de la demande</value>
+  </data>
+  <data name="The step is finished and may no longer be updated" xml:space="preserve">
+    <value>L'étape est terminée et ne peut plus être modifiée</value>
+  </data>
+  <data name="This step's start was refused" xml:space="preserve">
+    <value>Le début de cette étape a été refusé</value>
+  </data>
+  <data name="The step's status is not IN PROGRESS, COMPLETED or DISCONTINUED" xml:space="preserve">
+    <value>Le statut de l'étape n'est ni EN COURS, ni TERMINÉ, ni INTERROMPU</value>
+  </data>
+  <data name="forbidden" xml:space="preserve">
+    <value>Cette étape n'est pas autorisée</value>
+  </data>
+  <data name="The imaging machine starts and ends the scan" xml:space="preserve">
+    <value>L'appareil d'imagerie démarre et termine l'examen</value>
+  </data>
+  <data name="When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order." xml:space="preserve">
+    <value>Quand l'appareil signale le début de l'examen, la demande passe en cours d'examen et quitte la liste de travail des autres salles ; quand il en signale la fin, la demande passe au compte rendu. Désactivé : le signalement est seulement affiché, et le manipulateur fait avancer la demande.</value>
+  </data>
+  <data name="An exam the machine stopped returns to waiting" xml:space="preserve">
+    <value>Un examen arrêté par l'appareil revient en attente</value>
+  </data>
+  <data name="Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it." xml:space="preserve">
+    <value>Seule une demande que l'appareil a lui-même passée en examen revient. Désactivé : la demande reste où elle est, et le motif de l'appareil y est affiché.</value>
+  </data>
+  <data name="The step names no patient" xml:space="preserve">
+    <value>L'étape ne nomme aucun patient</value>
+  </data>
+  <data name="The machine has no room set" xml:space="preserve">
+    <value>Aucune salle n'est définie pour l'appareil</value>
+  </data>
+  <data name="The machine's room is not one of the imaging rooms" xml:space="preserve">
+    <value>La salle de l'appareil n'est pas une salle d'imagerie</value>
+  </data>
+  <data name="The order is waiting in another room" xml:space="preserve">
+    <value>La demande attend dans une autre salle</value>
+  </data>
+  <data name="Returned to waiting" xml:space="preserve">
+    <value>Remis en attente</value>
+  </data>
 </root>

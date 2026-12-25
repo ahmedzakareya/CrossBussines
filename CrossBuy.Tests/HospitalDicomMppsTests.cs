@@ -302,6 +302,38 @@ namespace CrossBuy.Tests
 			Assert.Empty(stub.Calls);   // nothing reached the recorder
 		}
 
+		// ---- B2: how the order shows a step ----
+
+		[Fact]
+		public void A_kept_refusal_reads_as_a_key_and_its_value()
+		{
+			Assert.Equal((HospitalDicomMppsRules.NotMovedShown, HospitalDicomMppsRules.OtherRoom, true),
+				HospitalDicomMppsRules.Shown(HospitalDicomMppsRules.NotMoved + HospitalDicomMppsRules.OtherRoom));
+			Assert.Equal((HospitalDicomMppsRules.OtherDeviceShown, "XR-ROOM-2", false), HospitalDicomMppsRules.Shown(HospitalDicomMppsRules.OtherDevice + " (XR-ROOM-2)"));
+			Assert.Equal((HospitalDicomMppsRules.PastScan, (string?)null, false), HospitalDicomMppsRules.Shown(HospitalDicomMppsRules.PastScan));
+			Assert.True(HospitalDicomMppsRules.Missing(3, 2));
+			Assert.False(HospitalDicomMppsRules.Missing(3, 3));
+			Assert.False(HospitalDicomMppsRules.Missing(null, 0));   // the machine has not said: nothing is missing
+		}
+
+		[Fact]
+		public void Every_sentence_the_order_card_can_show_has_its_four_translations()
+		{
+			// what is kept on a step and shown on the order, the states, the trail's machine line, and what the radiology steps refuse with
+			var keys = new[] { HospitalDicomMppsRules.PastScan, HospitalDicomMppsRules.OtherPatient, HospitalDicomMppsRules.Final, HospitalDicomMppsRules.StartRefused,
+				HospitalDicomMppsRules.BadState, HospitalDicomMppsRules.NotMovedShown, HospitalDicomMppsRules.OtherDeviceShown,
+				HospitalDicomMppsRules.NoPatient, HospitalDicomMppsRules.NoRoom, HospitalDicomMppsRules.UnknownRoom, HospitalDicomMppsRules.OtherRoom,
+				"forbidden", "not_found", "Returned to waiting", "Machine {0}", "Reason the machine gave: {0}",
+				"Mark the patient arrived before scanning", "This room is in maintenance", "The room is scanning another patient", "The scan has not started",
+				"The patient has already arrived", "Choose a working room of this exam's modality", "No working room does this modality. Add one in radiology setup, or end its maintenance" }
+				.Concat(HospitalRadMppsState.All.Select(st => "mpps:" + st));
+			foreach (var suffix in new[] { "", ".en", ".ar", ".fr" })
+			{
+				var resx = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + suffix + ".resx"));
+				foreach (var k in keys) Assert.True(resx.Contains("<data name=\"" + System.Security.SecurityElement.Escape(k).Replace("&apos;", "'") + "\""), "HospitalResources" + suffix + " lacks " + k);
+			}
+		}
+
 		[Fact]
 		public void The_machine_lines_fit_the_event_columns()
 		{
