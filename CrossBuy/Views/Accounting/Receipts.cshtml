@@ -9,6 +9,9 @@
     var cash = ViewBag.CashAccounts as List<AccountNode> ?? new();
     var currencies = ViewBag.Currencies as List<Currency> ?? new();
     int funcCur = (int)(ViewBag.FunctionalCurrencyId ?? 0);
+    // sg58: a refused receipt reopens its dialog with what was typed (KeepFormOnRefusal); the refusal is red under its
+    // field, or at the top of the dialog
+    var rf = FormRefusal.From(TempData);
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -50,13 +53,14 @@
     <form asp-action="CreateReceipt" method="post">@Html.AntiForgeryToken()
         <div class="modal-header"><h2 class="fw-bold">@Localizer["New receipt"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
+            @if (rf.FormLevel("receipt") is string eTop) { <div class="text-danger fs-6 fw-semibold mb-5">@eTop</div> }
             <div class="row g-5">
-                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label><select name="customerId" class="form-select form-select-solid" required><option value="">@Localizer["Select"]</option>@foreach (var c in customers) { <option value="@c.ID">@(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }</select></div>
-                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Amount"]</label><input name="amount" type="number" step="@Fmt.Step" class="form-control form-control-solid" required /></div>
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label><select name="customerId" class="form-select form-select-solid @rf.Invalid("receipt", "customerId")" required><option value="">@Localizer["Select"]</option>@foreach (var c in customers) { <option value="@c.ID">@(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }</select>@if (rf.For("receipt", "customerId") is string e_customerId) { <div class="text-danger fs-7 mt-1">@e_customerId</div> }</div>
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Amount"]</label><input name="amount" type="number" step="@Fmt.Step" class="form-control form-control-solid @rf.Invalid("receipt", "amount")" required />@if (rf.For("receipt", "amount") is string e_amount) { <div class="text-danger fs-7 mt-1">@e_amount</div> }</div>
                 <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="receiptDate" type="date" class="form-control form-control-solid" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
                 <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@Localizer["Method"]</label><select name="method" class="form-select form-select-solid"><option value="Cash">@Localizer["Cash"]</option><option value="Bank">@Localizer["Bank"]</option></select></div>
                 <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@Localizer["Cash/Bank acct"]</label><select name="cashAccountId" class="form-select form-select-solid" required>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
-                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label><select name="currencyId" id="rcCur" class="form-select form-select-solid">@foreach (var c in currencies) { <option value="@c.ID" selected="@(c.ID == funcCur)">@c.Code</option> }</select></div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label><select name="currencyId" id="rcCur" class="form-select form-select-solid @rf.Invalid("receipt", "currencyId")">@foreach (var c in currencies) { <option value="@c.ID" selected="@(c.ID == funcCur)">@c.Code</option> }</select>@if (rf.For("receipt", "currencyId") is string e_currencyId) { <div class="text-danger fs-7 mt-1">@e_currencyId</div> }</div>
                 <div class="col-md-6" id="rcRateWrap" style="display:none"><label class="fw-semibold fs-6 mb-2">@Localizer["FX rate"]</label><input name="exchangeRate" type="number" step="0.0001" min="0" class="form-control form-control-solid" placeholder="@Localizer["Auto"]" /></div>
                 @await Html.PartialAsync("_DocumentBranchField", ((int?)null, "col-md-6", false))
             </div>

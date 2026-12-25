@@ -975,7 +975,7 @@ namespace CrossBuy.BL
 			if (fxNet != 0)
 			{
 				var fxAcc = await AccIdAsync(companyId, fxNet > 0 ? "4902" : "5902");
-				if (fxAcc == null) { if (_context.Database.CurrentTransaction == null) { _context.Receipts.Remove(rc); await _context.SaveChangesAsync(); } return (false,"حساب فروق العملة المحققة (4902/5902) غير مُهيّأ"); }
+				if (fxAcc == null) { if (_context.Database.CurrentTransaction == null) { _context.Receipts.Remove(rc); await _context.SaveChangesAsync(); } return (false,"The realised exchange-difference account (4902/5902) is not configured"); }
 				if (fxNet > 0) lines.Add(new() { AccountId = fxAcc.Value, Debit = 0, Credit = fxNet, Description = "ربح فرق عملة محقق", DescriptionEn = "Realised FX gain", ProjectId = projectId });
 				else lines.Add(new() { AccountId = fxAcc.Value, Debit = -fxNet, Credit = 0, Description = "خسارة فرق عملة محققة", DescriptionEn = "Realised FX loss", ProjectId = projectId });
 			}

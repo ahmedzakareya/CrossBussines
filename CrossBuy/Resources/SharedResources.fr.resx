@@ -9148,4 +9148,16 @@
   <data name="Choose a role" xml:space="preserve">
     <value>Choisissez un rôle</value>
   </data>
+  <data name="Customer not found" xml:space="preserve">
+    <value>Client introuvable</value>
+  </data>
+  <data name="Invalid withholding and collection rate" xml:space="preserve">
+    <value>Taux de retenue à la source non valide</value>
+  </data>
+  <data name="The withholding and collection tax account (210202) does not exist" xml:space="preserve">
+    <value>Le compte de retenue à la source (210202) n'existe pas</value>
+  </data>
+  <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
+    <value>Le compte des écarts de change réalisés (4902/5902) n'est pas configuré</value>
+  </data>
 </root>

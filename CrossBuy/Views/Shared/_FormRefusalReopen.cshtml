@@ -1,0 +1,33 @@
+@*
+    sg58: a refused form in a dialog comes back open, with what was typed. The controller wrote the refusal and the
+    typed values through FormRefusal (form name + an object of field values); this puts each value back into the field
+    of that name inside the dialog, then opens it. The refusal itself is drawn by the view, red under its field.
+    Model: (form name, dialog element id). Nothing is rendered when the refusal is another form's.
+*@
+@model (string Form, string ModalId)
+@{
+    var rf = CrossBuy.BL.FormRefusal.From(TempData);
+}
+@if (rf.Is(Model.Form))
+{
+    <script>
+        window.addEventListener('load', function () {
+            var modal = document.getElementById(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ModalId)));
+            if (!modal || !window.bootstrap) return;
+            var typed = @Html.Raw(rf.TypedJson(Model.Form) ?? "null");
+            var form = modal.querySelector('form');
+            if (typed && form) {
+                Object.keys(typed).forEach(function (name) {
+                    var v = typed[name];
+                    var el = form.querySelector('[name="' + CSS.escape(name) + '"]');
+                    if (!el || el.type === 'hidden' || el.type === 'file' || v == null) return;
+                    if (el.type === 'checkbox' || el.type === 'radio') el.checked = v !== '' && v !== 'false';
+                    else el.value = String(v);
+                    if (window.jQuery && jQuery(el).data('select2')) jQuery(el).trigger('change');
+                    else el.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+    </script>
+}

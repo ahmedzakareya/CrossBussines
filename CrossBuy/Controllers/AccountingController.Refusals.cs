@@ -14,6 +14,22 @@ namespace CrossBuy.Controllers
 			FormRefusal.Write(TempData, form, r.Field, L[r.Message, args].Value, typed);
 		}
 
+		// sg58: the receipt and payment services answer in English keys; these four belong to a field of the dialog,
+		// any other is said at the top of it. The dialog reopens with what was typed (KeepFormOnRefusal).
+		private static readonly Dictionary<string, string> DocumentFieldRefusals = new()
+		{
+			["Customer not found"] = "customerId",
+			["Supplier not found"] = "vendorId",
+			["The amount must be greater than zero"] = "amount",
+			["Invalid withholding and collection rate"] = "whtRate",
+		};
+
+		private void RefuseDocument(string form, string? err)
+		{
+			if (string.IsNullOrWhiteSpace(err)) return;
+			FormRefusal.Write(TempData, form, DocumentFieldRefusals.TryGetValue(err, out var f) ? f : "", L[err].Value, null);
+		}
+
 		// The journal service answers in English sentences (or already in the reader's language, for the ones it
 		// localizes itself); passing one through L translates it where a key exists and leaves it unchanged otherwise.
 		// These two are about the date the reader typed, so they stand under the date.

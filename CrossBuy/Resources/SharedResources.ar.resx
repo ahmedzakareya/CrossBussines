@@ -11008,4 +11008,16 @@
   <data name="Choose a role" xml:space="preserve">
     <value>اختر دورًا</value>
   </data>
+  <data name="Customer not found" xml:space="preserve">
+    <value>لم يُعثر على العميل</value>
+  </data>
+  <data name="Invalid withholding and collection rate" xml:space="preserve">
+    <value>نسبة الخصم والتحصيل غير صالحة</value>
+  </data>
+  <data name="The withholding and collection tax account (210202) does not exist" xml:space="preserve">
+    <value>حساب ضريبة الخصم والتحصيل (210202) غير موجود</value>
+  </data>
+  <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
+    <value>حساب فروق العملة المحققة (4902/5902) غير مُهيّأ</value>
+  </data>
 </root>

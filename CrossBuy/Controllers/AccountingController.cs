@@ -2255,12 +2255,12 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(Receipts)); }
+			{ FormRefusal.Write(TempData, "receipt", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(Receipts)); }
 			var th = await ApprovalThresholdAsync(co);
-			if (th > 0 && amount >= th && !await IsChiefAsync()) { TempData["AccErr"] = L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value; return RedirectToAction(nameof(Receipts)); }
+			if (th > 0 && amount >= th && !await IsChiefAsync()) { FormRefusal.Write(TempData, "receipt", "amount", L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value, null); return RedirectToAction(nameof(Receipts)); }
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(Receipts));
 			var (ok, err) = await _ar.CreateReceiptAsync(co, customerId, receiptDate, amount, method, cashAccountId, notes, null, currencyId, exchangeRate, null, null, branchId);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The receipt voucher was recorded and posted"].Value : err;
+			if (ok) TempData["AccMsg"] = L["The receipt voucher was recorded and posted"].Value; else RefuseDocument("receipt", err);
 			return RedirectToAction(nameof(Receipts));
 		}
 
@@ -2958,12 +2958,12 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(Payments)); }
+			{ FormRefusal.Write(TempData, "payment", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(Payments)); }
 			var th = await ApprovalThresholdAsync(co);
-			if (th > 0 && amount >= th && !await IsChiefAsync()) { TempData["AccErr"] = L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value; return RedirectToAction(nameof(Payments)); }
+			if (th > 0 && amount >= th && !await IsChiefAsync()) { FormRefusal.Write(TempData, "payment", "amount", L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value, null); return RedirectToAction(nameof(Payments)); }
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(Payments));
 			var (ok, err) = await _ap.CreatePaymentAsync(co, vendorId, paymentDate, amount, method, cashAccountId, notes, null, whtRate, currencyId, exchangeRate, null, branchId);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The payment voucher was recorded and posted"].Value : err;
+			if (ok) TempData["AccMsg"] = L["The payment voucher was recorded and posted"].Value; else RefuseDocument("payment", err);
 			return RedirectToAction(nameof(Payments));
 		}
 
@@ -2993,7 +2993,11 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			if (string.IsNullOrWhiteSpace(bankName) || glAccountId == 0) TempData["AccErr"] = L["The bank name and ledger account are required"].Value;
+			// sg58: red under the field that is missing, in the reopened dialog, with what was typed
+			if (string.IsNullOrWhiteSpace(bankName) || glAccountId == 0)
+				FormRefusal.Write(TempData, "bank", string.IsNullOrWhiteSpace(bankName) ? "bankName" : "glAccountId", L["The bank name and ledger account are required"].Value,
+					new { bankName, bankNameEn, accountNumber, iban, glAccountId = glAccountId.ToString(), openingBalance = openingBalance.ToString(System.Globalization.CultureInfo.InvariantCulture),
+						currencyId = currencyId?.ToString(), foreignBalance = foreignBalance?.ToString(System.Globalization.CultureInfo.InvariantCulture) });
 			else { await _banks.CreateBankAccountAsync(co, bankName, bankNameEn, accountNumber, iban, glAccountId, openingBalance, currencyId, foreignBalance); TempData["AccMsg"] = L["Bank account added"].Value; }
 			return RedirectToAction(nameof(BankAccounts));
 		}
@@ -3017,8 +3021,12 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			if (string.IsNullOrWhiteSpace(name) || glAccountId == 0) TempData["AccErr"] = L["The name and ledger account are required"].Value;
-			else if (!await new RepCashHandoverService(_context).IsEligibleCustodianAsync(co, custodianEmployeeId)) TempData["AccErr"] = L[RepCashHandoverService.CustodianNotEmployee].Value;
+			// sg58: red under the field that is refused, in the reopened dialog, with what was typed
+			var typedBox = new { name, nameEn, glAccountId = glAccountId.ToString(), custodianEmployeeId = custodianEmployeeId?.ToString() ?? "" };
+			if (string.IsNullOrWhiteSpace(name) || glAccountId == 0)
+				FormRefusal.Write(TempData, "cashbox", string.IsNullOrWhiteSpace(name) ? "name" : "glAccountId", L["The name and ledger account are required"].Value, typedBox);
+			else if (!await new RepCashHandoverService(_context).IsEligibleCustodianAsync(co, custodianEmployeeId))
+				FormRefusal.Write(TempData, "cashbox", "custodianEmployeeId", L[RepCashHandoverService.CustodianNotEmployee].Value, typedBox);
 			else { await _banks.CreateCashBoxAsync(co, name, nameEn, glAccountId, custodianEmployeeId); TempData["AccMsg"] = L["Cash box added"].Value; }
 			return RedirectToAction(nameof(CashBoxes));
 		}
@@ -3033,13 +3041,8 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var refusal = await new RepCashHandoverService(_context).SetCustodianAsync(co, id, custodianEmployeeId is > 0 ? custodianEmployeeId : null);
 			if (refusal == null) TempData["AccMsg"] = L["The custodian was saved"].Value;
-			else
-			{
-				await fmt.LoadAsync();
-				var args = refusal.Args.Select(a => a is decimal m ? (object)m.ToString(fmt.N) : a).ToArray();
-				TempData["CbErr"] = id + "|" + L[refusal.Message, args].Value;
-				TempData["CbTyped"] = custodianEmployeeId?.ToString();
-			}
+			else await RefuseAsync("custodian", new FieldRefusal("custodianEmployeeId", refusal.Message, refusal.Args),
+				new { id = id.ToString(), custodianEmployeeId = custodianEmployeeId?.ToString() ?? "" }, fmt);
 			return RedirectToAction(nameof(CashBoxes));
 		}
 

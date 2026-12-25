@@ -42,7 +42,8 @@ namespace CrossBuy.Controllers
 			{
 				var done = await next();
 				if (done.Result is not RedirectToActionResult || done.Controller is not AccountingController c) return;
-				if (!c.TempData.ContainsKey("AccErr") && !c.TempData.ContainsKey(BranchErrKey)) return;
+				// sg58: a refusal written through FormRefusal keeps the form as well (the four posts moved to it from AccErr)
+				if (!c.TempData.ContainsKey("AccErr") && !c.TempData.ContainsKey(BranchErrKey) && !c.TempData.ContainsKey(FormRefusal.ErrKey)) return;
 				if (!context.HttpContext.Request.HasFormContentType) return;
 				var kept = context.HttpContext.Request.Form
 					.Where(f => f.Key != "__RequestVerificationToken")

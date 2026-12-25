@@ -7,6 +7,8 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var cash = ViewBag.CashAccounts as List<AccountNode> ?? new();
+    // sg58: a refused new bank account reopens its dialog with what was typed, red under the missing field
+    var rf = FormRefusal.From(TempData);
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -31,11 +33,11 @@
     <form asp-action="CreateBankAccount" method="post">@Html.AntiForgeryToken()
         <div class="modal-header"><h2 class="fw-bold">@Localizer["New bank account"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
-            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Bank name"]</label><input name="bankName" class="form-control form-control-solid" required /></div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Bank name"]</label><input name="bankName" class="form-control form-control-solid @rf.Invalid("bank", "bankName")" required />@if (rf.For("bank", "bankName") is string e_bankName) { <div class="text-danger fs-7 mt-1">@e_bankName</div> }</div>
             <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Bank name (English)"]</label><input name="bankNameEn" class="form-control form-control-solid" /></div>
             <div class="row"><div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Account No"]</label><input name="accountNumber" class="form-control form-control-solid" /></div>
             <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">IBAN</label><input name="iban" class="form-control form-control-solid" /></div></div>
-            <div class="row"><div class="col-7 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["GL account"]</label><select name="glAccountId" class="form-select form-select-solid" required><option value="0">@Localizer["Select"]</option>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
+            <div class="row"><div class="col-7 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["GL account"]</label><select name="glAccountId" class="form-select form-select-solid @rf.Invalid("bank", "glAccountId")" required><option value="0">@Localizer["Select"]</option>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select>@if (rf.For("bank", "glAccountId") is string e_glAccountId) { <div class="text-danger fs-7 mt-1">@e_glAccountId</div> }</div>
             <div class="col-5 mb-2"><label class="fw-semibold fs-6 mb-2">@Localizer["Opening"]</label><input name="openingBalance" type="number" step="@Fmt.Step" value="0" class="form-control form-control-solid" /></div></div>
             <div class="row"><div class="col-6 mb-2"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label><select name="currencyId" class="form-select form-select-solid" data-control="select2" data-hide-search="true"><option value="">@Localizer["Branch (functional)"]</option>@foreach (var c in (ViewBag.Currencies as List<CrossBuy.Models.Context.Accounting.Currency> ?? new List<CrossBuy.Models.Context.Accounting.Currency>())) { <option value="@c.ID">@c.Code</option> }</select></div>
             <div class="col-6 mb-2"><label class="fw-semibold fs-6 mb-2">@Localizer["Foreign balance"]</label><input name="foreignBalance" type="number" step="0.0001" class="form-control form-control-solid" placeholder="@Localizer["for revaluation — optional"]" /></div></div>
@@ -43,3 +45,4 @@
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
     </form>
 </div></div></div>
+@await Html.PartialAsync("_FormRefusalReopen", ("bank", "mNew"))

@@ -2922,4 +2922,16 @@
   <data name="Choose a role" xml:space="preserve">
     <value>Choose a role</value>
   </data>
+  <data name="Customer not found" xml:space="preserve">
+    <value>Customer not found</value>
+  </data>
+  <data name="Invalid withholding and collection rate" xml:space="preserve">
+    <value>Invalid withholding and collection rate</value>
+  </data>
+  <data name="The withholding and collection tax account (210202) does not exist" xml:space="preserve">
+    <value>The withholding and collection tax account (210202) does not exist</value>
+  </data>
+  <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
+    <value>The realised exchange-difference account (4902/5902) is not configured</value>
+  </data>
 </root>

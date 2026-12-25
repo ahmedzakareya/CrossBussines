@@ -8,8 +8,11 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var cash = ViewBag.CashAccounts as List<AccountNode> ?? new();
     var emps = ViewBag.Employees as List<(int ID, string Name, string? Photo)> ?? new();
-    var cbErr = (TempData["CbErr"] as string)?.Split('|', 2);
-    var cbTyped = TempData["CbTyped"] as string;
+    // sg58: refusals come back through FormRefusal: a new box reopens its dialog with what was typed ("cashbox"), and a
+    // refused change of custodian reopens that box's dialog with the employee chosen ("custodian")
+    var rf = FormRefusal.From(TempData);
+    var custReopen = rf.Typed("custodian", "id");
+    var custErr = rf.For("custodian", "custodianEmployeeId");
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -50,25 +53,26 @@
     <form asp-action="CreateCashBox" method="post" data-cb-confirm data-cb-action="save">@Html.AntiForgeryToken()
         <div class="modal-header"><h2 class="fw-bold">@Localizer["New cash box"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
-            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Name"]</label><input name="name" class="form-control form-control-solid" required /></div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Name"]</label><input name="name" class="form-control form-control-solid @rf.Invalid("cashbox", "name")" required />@if (rf.For("cashbox", "name") is string e_name) { <div class="text-danger fs-7 mt-1">@e_name</div> }</div>
             <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (EN)"]</label><input name="nameEn" class="form-control form-control-solid" /></div>
             <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Custodian"]</label>
-                <select name="custodianEmployeeId" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mNew" data-allow-clear="true" data-placeholder="@SR["No custodian"]"><option value=""></option>@foreach (var e in emps) { <option value="@e.ID">@e.Name</option> }</select>
+                <select name="custodianEmployeeId" class="form-select form-select-solid @rf.Invalid("cashbox", "custodianEmployeeId")" data-control="select2" data-dropdown-parent="#mNew" data-allow-clear="true" data-placeholder="@SR["No custodian"]"><option value=""></option>@foreach (var e in emps) { <option value="@e.ID">@e.Name</option> }</select>@if (rf.For("cashbox", "custodianEmployeeId") is string e_custodianEmployeeId) { <div class="text-danger fs-7 mt-1">@e_custodianEmployeeId</div> }
                 <div class="text-muted fs-8 mt-1">@SR["A sales rep collects into the cash box in their custody, and hands the cash in on the rep cash handover screen."]</div></div>
-            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["GL account"]</label><select name="glAccountId" class="form-select form-select-solid" required><option value="0">@Localizer["Select"]</option>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["GL account"]</label><select name="glAccountId" class="form-select form-select-solid @rf.Invalid("cashbox", "glAccountId")" required><option value="0">@Localizer["Select"]</option>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select>@if (rf.For("cashbox", "glAccountId") is string e_glAccountId) { <div class="text-danger fs-7 mt-1">@e_glAccountId</div> }</div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
     </form>
 </div></div></div>
-<div class="modal fade" id="mCust" tabindex="-1" data-reopen="@(cbErr?[0] ?? "")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+@await Html.PartialAsync("_FormRefusalReopen", ("cashbox", "mNew"))
+<div class="modal fade" id="mCust" tabindex="-1" data-reopen="@(custReopen ?? "")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="SetCashBoxCustodian" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@SR["Save the custodian of this cash box?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="custBox" />
         <div class="modal-header"><h2 class="fw-bold">@SR["Change custodian"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" aria-label="@SR["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="fw-bold text-gray-900 mb-4" id="custBoxName" style="unicode-bidi:plaintext;"></div>
             <label class="fw-semibold fs-6 mb-2">@SR["Custodian"]</label>
-            <select name="custodianEmployeeId" id="custSel" class="form-select form-select-solid @(cbErr != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mCust" data-allow-clear="true" data-placeholder="@SR["No custodian"]"><option value=""></option>@foreach (var e in emps) { <option value="@e.ID">@e.Name</option> }</select>
-            @if (cbErr != null && cbErr.Length == 2) { <div class="invalid-feedback d-block">@cbErr[1]</div> }
+            <select name="custodianEmployeeId" id="custSel" class="form-select form-select-solid @(custErr != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mCust" data-allow-clear="true" data-placeholder="@SR["No custodian"]"><option value=""></option>@foreach (var e in emps) { <option value="@e.ID">@e.Name</option> }</select>
+            @if (custErr != null) { <div class="invalid-feedback d-block">@custErr</div> }
             <div class="text-muted fs-8 mt-2">@SR["Only an empty cash box changes hands, so no one answers for cash someone else collected."]</div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
@@ -89,7 +93,7 @@
     }
     document.querySelectorAll('.cb-cust').forEach(function (b) { b.addEventListener('click', function () { open(b.getAttribute('data-id'), null); }); });
     var again = m.getAttribute('data-reopen');
-    if (again) open(again, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(cbTyped ?? "")));
+    if (again) open(again, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(rf.Typed("custodian", "custodianEmployeeId") ?? "")));
 })();
 </script>
 }
