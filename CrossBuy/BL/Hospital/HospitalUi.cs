@@ -52,6 +52,78 @@ namespace CrossBuy.BL.Hospital
 			: m >= 1440 ? (m / 60 % 24 == 0 ? string.Format(t("{0} d"), m / 1440) : string.Format(t("{0} d {1} h"), m / 1440, m / 60 % 24))
 			: m % 60 == 0 ? string.Format(t("{0} h"), m / 60) : string.Format(t("{0} h {1} min"), m / 60, m % 60);
 
+		/// sg85: a dose as the screen shows it. Each «number + unit» whose unit is a strength unit (HospitalStrengthUnit.All) is written
+		/// with the unit in the screen's language through the su:* keys: «500 mg» reads «500 مجم», «1000mL» reads «1000 مل», «250-500 mg»
+		/// keeps its range. A compound unit with no key (mL/h, mg/kg, mcg/kg/min, mg/m2) and any other word («units», «PRN», «x2») stay
+		/// exactly as typed: a unit is taken only whole, never as the first part of a longer one. Digits become Latin. Display only:
+		/// the stored dose, the order forms and the posted values keep the text as typed.
+		public static string DoseText(string? dose, Func<string, string> t)
+		{
+			var s = LatinDigits(dose);
+			if (string.IsNullOrWhiteSpace(s)) return s;
+			return DoseRx.Replace(s, m =>
+			{
+				string unit = m.Groups["u"].Value, key = unit == "ml" ? "mL" : unit;
+				string loc = t("su:" + key);
+				if (string.IsNullOrEmpty(loc) || loc == "su:" + key || loc == unit) return m.Value;
+				return m.Groups["n"].Value + " " + loc;
+			});
+		}
+
+		/// sg85: a medicine order's name and its dose in one line («Paracetamol 500 mg»). The name of a stocked item often holds the
+		/// strength already, so the dose is left out ONLY when every «number + unit» of the dose is also in the name, compared on the
+		/// unit's key (so «1 جم» in the name equals «1 g» in the dose, while «500 mcg» never equals «500 mg»), and nothing but white
+		/// space is left of the dose once they are taken away. «500 mg x2», «500 mg PRN», «2 × 500 mg» are shown in full.
+		public static string DrugDose(string? drug, string? dose, Func<string, string> t)
+		{
+			string name = LatinDigits(drug), d = LatinDigits(dose);
+			if (string.IsNullOrWhiteSpace(d)) return name;
+			var inName = new HashSet<string>(Pairs(name, t).Select(x => x.Pair));
+			var rest = d;
+			foreach (var x in Pairs(d, t).OrderByDescending(x => x.Index))
+			{
+				if (!inName.Contains(x.Pair)) return Join(name, DoseText(d, t));
+				rest = rest.Remove(x.Index, x.Length);
+			}
+			return string.IsNullOrWhiteSpace(rest) ? name : Join(name, DoseText(d, t));
+		}
+
+		static string Join(string name, string dose) => string.IsNullOrWhiteSpace(name) ? dose : name + " " + dose;
+
+		// a number: 1,000 / 1000 / 0.5 / .5, optionally a range «250-500»; not the tail of a longer number or word
+		const string NumPat = @"(?<![\p{L}\d.,/])(?<n>(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|\.\d+)(?:\s*[-–]\s*(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|\.\d+))?)\s*";
+		// a unit is whole: no letter, digit or «/» may follow it (so «mL/h» and «mg/kg» never match as mL or mg)
+		const string UnitEnd = @"(?![\p{L}\d/])";
+		static readonly System.Text.RegularExpressions.Regex DoseRx = new(NumPat + "(?<u>" + string.Join("|",
+			CrossBuy.Models.Context.Hospital.HospitalStrengthUnit.All.Append("ml").OrderByDescending(u => u.Length).Select(System.Text.RegularExpressions.Regex.Escape)) + ")" + UnitEnd);
+		static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (System.Text.RegularExpressions.Regex Rx, Dictionary<string, string> Key)> LocalRx = new();
+
+		/// Every «number + unit» of a text, as «number|unit key», with where it stands: the English unit names, and the screen
+		/// language's names of the same units (the su:* values).
+		static IEnumerable<(string Pair, int Index, int Length)> Pairs(string text, Func<string, string> t)
+		{
+			var hits = new List<(string, int, int)>();
+			foreach (System.Text.RegularExpressions.Match m in DoseRx.Matches(text))
+				hits.Add((Num(m.Groups["n"].Value) + "|" + (m.Groups["u"].Value == "ml" ? "mL" : m.Groups["u"].Value), m.Index, m.Length));
+			var locs = CrossBuy.Models.Context.Hospital.HospitalStrengthUnit.All.Select(u => (u, loc: t("su:" + u)))
+				.Where(x => !string.IsNullOrEmpty(x.loc) && x.loc != "su:" + x.u && x.loc != x.u).ToList();
+			if (locs.Count > 0)
+			{
+				var lr = LocalRx.GetOrAdd(string.Join("\u0001", locs.Select(x => x.loc)), _ => (new System.Text.RegularExpressions.Regex(NumPat + "(?<u>" +
+					string.Join("|", locs.Select(x => x.loc).OrderByDescending(l => l.Length).Select(System.Text.RegularExpressions.Regex.Escape)) + ")" + UnitEnd),
+					locs.GroupBy(x => x.loc).ToDictionary(g => g.Key, g => g.First().u)));
+				foreach (System.Text.RegularExpressions.Match m in lr.Rx.Matches(text))
+					if (!hits.Any(h => m.Index < h.Item2 + h.Item3 && h.Item2 < m.Index + m.Length))
+						hits.Add((Num(m.Groups["n"].Value) + "|" + lr.Key[m.Groups["u"].Value], m.Index, m.Length));
+			}
+			return hits;
+		}
+
+		/// a number in one spelling: no thousands commas, no trailing zeros, «.5» as «0.5»; a range as «a-b»
+		static string Num(string n) => string.Join("-", System.Text.RegularExpressions.Regex.Split(n, @"\s*[-–]\s*").Select(p =>
+			decimal.TryParse(p.Replace(",", ""), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var v)
+				? v.ToString("0.############", System.Globalization.CultureInfo.InvariantCulture) : p));
+
 		/// The cashier desk as the reader's language names it. The shift stores the name as typed, and the open form
 		/// prefills the DEFAULT desk in the opener's language, so an English screen showed "خزينة العيادات". The default
 		/// in any of its three spellings is shown translated; a desk somebody named is shown as written.

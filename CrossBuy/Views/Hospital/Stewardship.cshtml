@@ -74,7 +74,7 @@
                                 {
                                     <tr>
                                         <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Order.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-7 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
-                                        <td><div class="fw-bold text-gray-800" dir="ltr">@D(r.Order.ID, r.Order.Drug)</div><div class="text-muted fs-7 hp-num" dir="ltr">@r.Order.Dose · @r.Order.Route@if (r.Restricted) {<span class="badge badge-light-danger fs-8 ms-2">@T["Restricted"]</span>}</div></td>
+                                        <td><div class="fw-bold text-gray-800" dir="ltr">@D(r.Order.ID, r.Order.Drug)</div><div class="text-muted fs-7"><bdi>@CrossBuy.BL.Hospital.HospitalUi.DoseText(r.Order.Dose, k => T[k].Value)</bdi> · @r.Order.Route@if (r.Restricted) {<span class="badge badge-light-danger fs-8 ms-2">@T["Restricted"]</span>}</div></td>
                                         <td class="hp-num" dir="ltr">@((r.Hours / 24).ToString("0.0", inv)) @T["d"]</td>
                                         <td><span class="badge badge-light-@Tone(r.State) fs-7 fw-bold">@T["abx:" + r.State]</span>
                                             @if (r.LastReview is { } lr) {<div class="text-muted fs-8 mt-1">@T["abxd:" + lr.Decision]@if (lr.Note != null) {<text> — <span dir="auto">@lr.Note</span></text>}</div>}</td>

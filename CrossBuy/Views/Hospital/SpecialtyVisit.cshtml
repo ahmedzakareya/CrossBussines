@@ -635,7 +635,7 @@
                                 <div class="fs-6 fw-semibold text-gray-800 mb-4">@T["“{0}” proposes:", primary == null ? Nm(os.Set.Name, os.Set.NameEn) : Nm(primary.Name, primary.NameEn)] <span class="text-gray-500 fs-7 d-block">@Nm(os.Set.Name, os.Set.NameEn)</span></div>
                                 @foreach (var it in os.Items)
                                 {
-                                    string title = it.Kind == HospitalOrderSetItemKind.Medication ? string.Join(" ", new[] { it.Drug, it.Dose, it.Note }.Where(x => !string.IsNullOrWhiteSpace(x)))
+                                    string title = it.Kind == HospitalOrderSetItemKind.Medication ? string.Join(" ", new[] { CrossBuy.BL.Hospital.HospitalUi.DrugDose(it.Drug, it.Dose, k => T[k].Value), it.Note }.Where(x => !string.IsNullOrWhiteSpace(x)))
                                         : it.ServiceId is int sid && Model.Services.TryGetValue(sid, out var svcRow) ? Nm(svcRow.Name, svcRow.NameEn) : Nm(it.TitleAr ?? it.TitleEn ?? "", it.TitleEn);
                                     <label class="form-check form-check-custom form-check-solid form-check-sm py-2"><input type="checkbox" class="form-check-input" data-item="@it.ID" checked="@it.Preselected" @(canEdit ? "" : "disabled") /><span class="form-check-label text-gray-700 fw-semibold fs-7">@title</span></label>
                                 }

@@ -30,7 +30,7 @@
     var undecidedOrders = m.OpenOrders.Where(o => !inpatient.Any(l => l.MedOrderId == o.ID)).ToList();
     string DecisionBadge(string? d) => d switch { HospitalMedDecision.Continue => "badge-light-primary", HospitalMedDecision.Stop => "badge-light-danger", null => "badge-light", _ => "badge-light-primary" };
     // batch 2a: the route is said in the reader's language («بالفم», not «PO»); a route typed outside the list stays as typed
-    string Med(string drug, string? dose, string? route, string? freq) => string.Join(" · ", new[] { dose, route != null && HospitalDrugRoute.All.Contains(route) ? T["route:" + route].Value : route, freq }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    string Med(string drug, string? dose, string? route, string? freq) => string.Join(" · ", new[] { CrossBuy.BL.Hospital.HospitalUi.DoseText(dose, k => T[k].Value), route != null && HospitalDrugRoute.All.Contains(route) ? T["route:" + route].Value : route, freq }.Where(x => !string.IsNullOrWhiteSpace(x)));
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
