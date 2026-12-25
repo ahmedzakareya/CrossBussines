@@ -61,7 +61,7 @@ AR = '''
   <p>لكل عمل في عيادة الأسنان ملاحظته: الحشوة، وعلاج العصب، والجراحة، واللثة، والتركيبات، والزراعة، والوقاية. تُضاف القوالب السبعة مرة واحدة من <b>الأسنان ← جدول الكراسي</b> بزر <b>قوالب ملاحظات الأسنان</b>، ويظهر الزر للمدير ما دامت القوالب غير موجودة. فإذا وصل المريض أو جلس على الكرسي، ظهر على موعده زر <b>ملاحظة الزيارة</b>، فيسأل النظام قبل أن يفتح الزيارة، ثم يفتحها على قالب الإجراء المحجوز وحده: حشوة السنّ تفتح ملاحظة الحشوة، وما سواها من القوالب يبقى في قائمة <b>إضافة نموذج</b> لمن احتاجه.</p>
   <p>والحقول المطلوبة في كل قالب عليها نجمة حمراء، ويُرفض حفظ الملاحظة من دونها، ويظهر السبب تحت الحقل نفسه. ولا يظهر الزر على موعد لم يصل صاحبه بعد، ولا على زيارة انتهت.</p>
   <aside class="values"><h4>القيم المستعملة</h4><dl>
-    <dt>الموعد</dt><dd>محمود سعيد عثمان (بيانات اختبار) · الكرسي <span class="ltr">1</span> · د. أحمد زكريا · <span class="ltr">2026-12-16 21:30</span></dd>
+    <dt>الموعد</dt><dd>محمود سعيد عثمان (بيانات اختبار) · الكرسي <span class="ltr">1</span> · طبيب الأسنان المناوب · <span class="ltr">2026-12-16 21:30</span></dd>
     <dt>الإجراء</dt><dd>حشوة تجميلية من سطحين للسنّ <span class="ltr">24</span></dd>
     <dt>الملاحظة</dt><dd>ملاحظة الحشوة: التخدير الموضعي، والعزل، وعمق التسوس، ومادة الحشو، وفحص الإطباق</dd>
   </dl></aside>
@@ -166,7 +166,7 @@ EN = '''
   <p>Each kind of dental work has its own note: restoration, root canal, oral surgery, periodontal, prosthetic, implant and preventive. The seven templates are added once, under <b>Dentistry › Chair schedule</b>, with the <b>Dental note templates</b> button, which a manager sees only while the templates are missing. Once the patient has arrived or is in the chair, their appointment shows a <b>Visit note</b> button. The system asks before opening the visit, then opens it on the booked procedure's template alone: a filling opens the restoration note, and the other templates stay in the <b>Add a template</b> list for whoever needs them.</p>
   <p>Required fields carry a red star; the note is not saved without them, and the reason shows under the field itself. The button does not show on an appointment whose patient has not arrived, nor on a finished visit.</p>
   <aside class="values"><h4>The values used</h4><dl>
-    <dt>The appointment</dt><dd>Mahmoud Saeed Osman (test data) · chair 1 · Dr Ahmed Zakarya · 2026-12-16 21:30</dd>
+    <dt>The appointment</dt><dd>Mahmoud Saeed Osman (test data) · chair 1 · the dentist on duty · 2026-12-16 21:30</dd>
     <dt>The procedure</dt><dd>two-surface composite filling, tooth 24</dd>
     <dt>The note</dt><dd>Restoration note: local anaesthesia, isolation, caries depth, filling material, occlusion checked</dd>
   </dl></aside>

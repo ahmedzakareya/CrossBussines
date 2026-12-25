@@ -31,7 +31,7 @@ AR = '''
     <li>والقياس الذي وصل من قبل لا يُسجَّل مرة ثانية.</li>
   </ul>
   <aside class="values"><h4>القيم المستخدمة</h4><dl>
-    <dt>محلل ASTM</dt><dd>ASTM-XN-1 «محلل الدم XN-350 (ASTM)» · المنفذ 2576 (محلي)</dd>
+    <dt>محلل ASTM</dt><dd>ASTM-HEM-1 «محلل الدم (ASTM)» · المنفذ 2576 (محلي)</dd>
     <dt>طلبات ASTM</dt><dd>LAB-000034 و LAB-000035 · صورة دم كاملة</dd>
     <dt>جهاز السكر</dt><dd>POCT-GLU-1 «أجهزة قياس السكر بجانب السرير (POCT1-A)» · المنفذ 2577 (محلي)</dd>
     <dt>التحليل</dt><dd>LAB-POCGLU · سكر الدم الشعري (نقطة الرعاية) · 2.500 د.ك · GLU mmol/L 3.9–7.8</dd>
@@ -64,7 +64,7 @@ EN = '''
     <li>A measurement that arrived before is not filed a second time.</li>
   </ul>
   <aside class="values"><h4>Values used</h4><dl>
-    <dt>ASTM analyser</dt><dd>ASTM-XN-1 · port 2576 (local)</dd>
+    <dt>ASTM analyser</dt><dd>ASTM-HEM-1 «محلل الدم (ASTM)» · port 2576 (local)</dd>
     <dt>ASTM orders</dt><dd>LAB-000034 and LAB-000035 · complete blood count</dd>
     <dt>Glucose meter</dt><dd>POCT-GLU-1 · port 2577 (local)</dd>
     <dt>Test</dt><dd>LAB-POCGLU · capillary blood glucose (point of care) · 2.500 KWD · GLU mmol/L 3.9–7.8</dd>
