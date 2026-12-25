@@ -13357,4 +13357,49 @@
   <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>المستهدف بالدقائق بين ٠ و١٤٤٠</value></data>
   <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>يحتاج مستهدف هذا المؤشر إلى تثبيت hospital_quality_accreditation.sql (SQL-158) أولاً</value></data>
   <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>يحتاج نوع الحادثة هذا إلى تثبيت hospital_quality_accreditation.sql (SQL-158) أولاً</value></data>
+  <data name="Earlier studies at the image archive" xml:space="preserve">
+    <value>الفحوص السابقة في أرشيف الصور</value>
+  </data>
+  <data name="Asked by the patient's record number only; nothing is copied into this system" xml:space="preserve">
+    <value>يُسأل الأرشيف برقم ملف المريض وحده، ولا يُنسخ منه شيء إلى هذا النظام</value>
+  </data>
+  <data name="Ask the archive" xml:space="preserve">
+    <value>اسأل الأرشيف</value>
+  </data>
+  <data name="Asking the archive…" xml:space="preserve">
+    <value>جارٍ سؤال الأرشيف…</value>
+  </data>
+  <data name="The archive holds no earlier study of this patient" xml:space="preserve">
+    <value>لا يحفظ الأرشيف فحصًا سابقًا لهذا المريض</value>
+  </data>
+  <data name="Accession" xml:space="preserve">
+    <value>رقم الفحص</value>
+  </data>
+  <data name="Within the repeat window" xml:space="preserve">
+    <value>ضمن نافذة التكرار</value>
+  </data>
+  <data name="Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again." xml:space="preserve">
+    <value>فحوص من النوع نفسه ضمن نافذة التكرار (بالأيام: {0})، عددها {1}. راجِعها قبل إعادة الفحص.</value>
+  </data>
+  <data name="No image archive is set up to be asked" xml:space="preserve">
+    <value>لم يُضبط أرشيف صور لسؤاله</value>
+  </data>
+  <data name="The patient has no record number to ask the archive by" xml:space="preserve">
+    <value>ليس للمريض رقم ملف يُسأل به الأرشيف</value>
+  </data>
+  <data name="The image archive did not answer within {0} seconds" xml:space="preserve">
+    <value>لم يُجب أرشيف الصور خلال المهلة (بالثواني): {0}</value>
+  </data>
+  <data name="The image archive could not be reached" xml:space="preserve">
+    <value>تعذّر الوصول إلى أرشيف الصور</value>
+  </data>
+  <data name="You do not have permission to see this" xml:space="preserve">
+    <value>ليست لديك صلاحية الاطلاع على هذا</value>
+  </data>
+  <data name="The imaging order was not found" xml:space="preserve">
+    <value>لم يُعثر على طلب الأشعة</value>
+  </data>
+  <data name="The image archive refused the question" xml:space="preserve">
+    <value>رفض أرشيف الصور السؤال</value>
+  </data>
 </root>

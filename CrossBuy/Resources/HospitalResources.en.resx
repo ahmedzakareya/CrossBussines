@@ -13208,4 +13208,49 @@
   <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>A minutes target is between 0 and 1440</value></data>
   <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first</value></data>
   <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>This incident type needs hospital_quality_accreditation.sql (SQL-158) first</value></data>
+  <data name="Earlier studies at the image archive" xml:space="preserve">
+    <value>Earlier studies at the image archive</value>
+  </data>
+  <data name="Asked by the patient's record number only; nothing is copied into this system" xml:space="preserve">
+    <value>Asked by the patient's record number only; nothing is copied into this system</value>
+  </data>
+  <data name="Ask the archive" xml:space="preserve">
+    <value>Ask the archive</value>
+  </data>
+  <data name="Asking the archive…" xml:space="preserve">
+    <value>Asking the archive…</value>
+  </data>
+  <data name="The archive holds no earlier study of this patient" xml:space="preserve">
+    <value>The archive holds no earlier study of this patient</value>
+  </data>
+  <data name="Accession" xml:space="preserve">
+    <value>Accession</value>
+  </data>
+  <data name="Within the repeat window" xml:space="preserve">
+    <value>Within the repeat window</value>
+  </data>
+  <data name="Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again." xml:space="preserve">
+    <value>Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again.</value>
+  </data>
+  <data name="No image archive is set up to be asked" xml:space="preserve">
+    <value>No image archive is set up to be asked</value>
+  </data>
+  <data name="The patient has no record number to ask the archive by" xml:space="preserve">
+    <value>The patient has no record number to ask the archive by</value>
+  </data>
+  <data name="The image archive did not answer within {0} seconds" xml:space="preserve">
+    <value>The image archive did not answer within {0} seconds</value>
+  </data>
+  <data name="The image archive could not be reached" xml:space="preserve">
+    <value>The image archive could not be reached</value>
+  </data>
+  <data name="You do not have permission to see this" xml:space="preserve">
+    <value>You do not have permission to see this</value>
+  </data>
+  <data name="The imaging order was not found" xml:space="preserve">
+    <value>The imaging order was not found</value>
+  </data>
+  <data name="The image archive refused the question" xml:space="preserve">
+    <value>The image archive refused the question</value>
+  </data>
 </root>

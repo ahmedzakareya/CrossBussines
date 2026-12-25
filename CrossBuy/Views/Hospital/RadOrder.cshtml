@@ -176,6 +176,21 @@
                         }
                     </div>
                 </div>
+                @* p102: the patient's earlier studies at the hospital's image archive, asked by record number on demand; a refusal in red in the card *@
+                <div class="card card-flush mb-5" data-priors="@o.ID">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column">
+                            <span class="card-label fw-bold text-gray-800">@T["Earlier studies at the image archive"] <span class="badge badge-light-primary fs-7 fw-bold hp-num ms-1 d-none" data-priors-count></span></span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Asked by the patient's record number only; nothing is copied into this system"]</span>
+                        </h3>
+                        <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-priors-ask><i class="ki-outline ki-magnifier fs-4"></i>@T["Ask the archive"]</button></div>
+                    </div>
+                    <div class="card-body pt-2">
+                        <div data-priors-at data-refusal-at></div>
+                        <div class="notice bg-light-primary rounded border-primary border border-dashed p-4 mb-4 fs-7 fw-semibold text-gray-800 d-none" data-priors-repeat></div>
+                        <div data-priors-list></div>
+                    </div>
+                </div>
                 @* H31: the pictures — on this page, in the dentist's chart, and to the patient once released *@
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5">
@@ -465,6 +480,51 @@
                 if (t.hasAttribute('data-priority')) { post('Priority', { priority: t.getAttribute('data-priority') }).then(done(t)); return; }
                 var step = t.getAttribute('data-step'), room = document.querySelector('[data-room]');
                 post(step, step === 'Arrive' ? { roomId: room && room.value ? +room.value : null } : null).then(done(t));
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            // p102: ask the image archive for the patient's earlier studies; the answer, or its reason in red, stays in the card
+            var card = document.querySelector('[data-priors]');
+            if (!card) return;
+            var W = { asking: @Json.Serialize(T["Asking the archive…"].Value), none: @Json.Serialize(T["The archive holds no earlier study of this patient"].Value),
+                date: @Json.Serialize(T["Date"].Value), kind: @Json.Serialize(T["Kind"].Value), desc: @Json.Serialize(T["Description"].Value), acc: @Json.Serialize(T["Accession"].Value),
+                images: @Json.Serialize(T["Images"].Value), open: @Json.Serialize(T["Open"].Value), win: @Json.Serialize(T["Within the repeat window"].Value),
+                repeat: @Json.Serialize(T["Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again."].Value) };
+            var btn = card.querySelector('[data-priors-ask]'), body = card.querySelector('.card-body'), at = card.querySelector('[data-priors-at]'), list = card.querySelector('[data-priors-list]'),
+                rep = card.querySelector('[data-priors-repeat]'), count = card.querySelector('[data-priors-count]');
+            function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+            // a refusal in red in the card through the shared helper, never a toast
+            function fail(res) { list.innerHTML = ''; cbFieldError.refusal(body, res, { at: at, failed: @Json.Serialize(T["The image archive could not be reached"].Value) }); }
+            btn.addEventListener('click', function () {
+                cbFieldError.clear(body); rep.classList.add('d-none'); count.classList.add('d-none');
+                btn.disabled = true; list.innerHTML = '<div class="text-gray-500 fs-7 py-3">' + esc(W.asking) + '</div>';
+                fetch(@Json.Serialize(Url.Content("~/Hospital/Radiology/")) + card.getAttribute('data-priors') + '/Priors', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    // a refused or missing order answers with its status, not a body to read: name it, never «could not be reached»
+                    .then(function (r) {
+                        if (r.status === 403) return { ok: false, error: @Json.Serialize(T["You do not have permission to see this"].Value) };
+                        if (r.status === 404) return { ok: false, error: @Json.Serialize(T["The imaging order was not found"].Value) };
+                        return r.json();
+                    })
+                    .then(function (r) {
+                        if (!r || !r.ok) { fail(r); return; }
+                        count.textContent = r.studies.length; count.classList.remove('d-none');
+                        if (!r.studies.length) { list.innerHTML = '<div class="text-gray-600 fs-6 fw-semibold py-3">' + esc(W.none) + '</div>'; return; }
+                        var n = r.studies.filter(function (x) { return x.repeat; }).length;
+                        if (n) { rep.textContent = W.repeat.replace('{0}', r.days).replace('{1}', n); rep.classList.remove('d-none'); }
+                        list.innerHTML = '<div class="table-responsive"><table class="table table-row-dashed align-middle fs-7 gy-3 mb-0"><thead><tr class="text-gray-500 fw-bold text-uppercase fs-8">'
+                            + '<th>' + esc(W.date) + '</th><th>' + esc(W.kind) + '</th><th>' + esc(W.desc) + '</th><th>' + esc(W.acc) + '</th><th class="text-end">' + esc(W.images) + '</th><th></th></tr></thead><tbody>'
+                            + r.studies.map(function (x) {
+                                return '<tr data-prior-row' + (x.repeat ? ' data-prior-repeat' : '') + '><td class="hp-num text-nowrap" dir="ltr">' + esc(x.date || '—') + '</td>'
+                                    + '<td><span class="badge badge-light-primary">' + esc(x.modalities || '—') + '</span>' + (x.repeat ? ' <span class="badge badge-primary">' + esc(W.win) + '</span>' : '') + '</td>'
+                                    + '<td class="text-gray-800 fw-semibold">' + esc(x.description || '—') + '</td><td class="hp-num" dir="ltr">' + esc(x.accession || '—') + '</td>'
+                                    + '<td class="text-end hp-num">' + esc(x.images == null ? '—' : x.images) + '</td>'
+                                    + '<td class="text-end">' + (x.link && /^https?:\/\//i.test(x.link) ? '<a class="btn btn-sm btn-light-primary py-1" target="_blank" rel="noopener noreferrer" href="' + esc(x.link) + '">' + esc(W.open) + '</a>' : '') + '</td></tr>';
+                            }).join('') + '</tbody></table></div>';
+                    })
+                    .catch(function () { fail(null); })
+                    .finally(function () { btn.disabled = false; });
             });
         })();
     </script>

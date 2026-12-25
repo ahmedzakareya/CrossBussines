@@ -13184,4 +13184,49 @@
   <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>Une cible en minutes est entre 0 et 1440</value></data>
   <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>La cible de cet indicateur nécessite d'abord hospital_quality_accreditation.sql (SQL-158)</value></data>
   <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>Ce type d'incident nécessite d'abord hospital_quality_accreditation.sql (SQL-158)</value></data>
+  <data name="Earlier studies at the image archive" xml:space="preserve">
+    <value>Examens antérieurs dans l'archive d'images</value>
+  </data>
+  <data name="Asked by the patient's record number only; nothing is copied into this system" xml:space="preserve">
+    <value>L'archive est interrogée par le seul numéro de dossier du patient ; rien n'est copié dans ce système</value>
+  </data>
+  <data name="Ask the archive" xml:space="preserve">
+    <value>Interroger l'archive</value>
+  </data>
+  <data name="Asking the archive…" xml:space="preserve">
+    <value>Interrogation de l'archive…</value>
+  </data>
+  <data name="The archive holds no earlier study of this patient" xml:space="preserve">
+    <value>L'archive ne contient aucun examen antérieur de ce patient</value>
+  </data>
+  <data name="Accession" xml:space="preserve">
+    <value>N° d'accession</value>
+  </data>
+  <data name="Within the repeat window" xml:space="preserve">
+    <value>Dans la fenêtre de répétition</value>
+  </data>
+  <data name="Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again." xml:space="preserve">
+    <value>Examens du même type dans la fenêtre de répétition ({0} jours) : {1}. Vérifiez-les avant de refaire l'examen.</value>
+  </data>
+  <data name="No image archive is set up to be asked" xml:space="preserve">
+    <value>Aucune archive d'images n'est configurée pour être interrogée</value>
+  </data>
+  <data name="The patient has no record number to ask the archive by" xml:space="preserve">
+    <value>Le patient n'a pas de numéro de dossier pour interroger l'archive</value>
+  </data>
+  <data name="The image archive did not answer within {0} seconds" xml:space="preserve">
+    <value>L'archive d'images n'a pas répondu en {0} secondes</value>
+  </data>
+  <data name="The image archive could not be reached" xml:space="preserve">
+    <value>L'archive d'images est injoignable</value>
+  </data>
+  <data name="You do not have permission to see this" xml:space="preserve">
+    <value>Vous n'avez pas l'autorisation de voir ceci</value>
+  </data>
+  <data name="The imaging order was not found" xml:space="preserve">
+    <value>La demande d'imagerie est introuvable</value>
+  </data>
+  <data name="The image archive refused the question" xml:space="preserve">
+    <value>L'archive d'images a refusé la requête</value>
+  </data>
 </root>
