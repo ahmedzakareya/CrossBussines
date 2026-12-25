@@ -212,6 +212,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// own files, grouped the way the order shows them (one tile per DICOM series).
 			// p110: EARLIER STUDIES FROM THE IMAGE ARCHIVE - before the pictures, because «أرشيف الصور» says «الصور».
 			// Read from what was brought; the archive itself is never asked from here (no record number leaves).
+			// p116: WHAT THE MACHINE SAID - before the archive and the pictures: «حفظ صوره» says «صور».
+			if (AsksMachine(question))
+				return await MachineAsync(question, ctx, isAr, ct);
+
 			if (AsksPriors(question))
 				return await PriorsAsync(question, ctx, isAr, ct);
 
@@ -349,6 +353,141 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		{
 			var words = ArabicText.Words(question).Select(w => w.ToLowerInvariant()).ToList();
 			return Has(words, ArchiveWords) || (Has(words, EarlierWords) && Has(words, StudyWords));
+		}
+
+		// ---- p116: WHAT THE MACHINE SAID about an exam - its reports (MPPS) and its question whether its pictures are
+		// kept (Storage Commitment). The radiology permission, as the order's cards; one named order also opens its
+		// patient's file through the same gate as the order screen (HospitalRecord), logged as the assistant's read.
+
+		private static readonly HashSet<string> MachineWords = new(StringComparer.Ordinal) { "جهاز", "الجهاز", "اجهزه", "الاجهزه", "machine", "machines", "modality", "device" };
+		private static readonly HashSet<string> MachineTalkWords = new(StringComparer.Ordinal)
+		{
+			"ابلغ", "بلغ", "بلاغ", "البلاغ", "بلاغات", "البلاغات", "حفظ", "حفظت", "تاكيد", "اكد", "يحفظ",
+			"reported", "report", "reports", "kept", "keep", "confirm", "confirmed",
+		};
+		private static readonly HashSet<string> MachineAloneWords = new(StringComparer.Ordinal) { "mpps", "commitment" };
+
+		/// <summary>Does the sentence ask what the imaging machine reported or whether its pictures are kept? Exposed for the tests.</summary>
+		/// The machine named with what it said («أبلغ», «حفظ», «تأكيد»), or MPPS / commitment by name; the machine alone
+		/// («غرفة الجهاز») is not enough.
+		public static bool AsksMachine(string? question)
+		{
+			var words = ArabicText.Words(question).Select(w => w.ToLowerInvariant()).ToList();
+			return Has(words, MachineAloneWords) || (Has(words, MachineWords) && Has(words, MachineTalkWords));
+		}
+
+		public static readonly PageSay.ArNoun Reports = new("لا بلاغات", "بلاغ واحد", "بلاغان", "بلاغات", "بلاغًا");
+		public static readonly PageSay.ArNoun Questions = new("لا أسئلة", "سؤال واحد", "سؤالان", "أسئلة", "سؤالًا");
+		/// after «عن» or «حفظ»: the dual is genitive
+		public static readonly PageSay.ArNoun PicturesOf = new("أي صورة", "صورة واحدة", "صورتين", "صور", "صورةً");
+		public static readonly PageSay.ArNoun Answers = new("لا ردود", "رد واحد", "ردان", "ردود", "ردًّا");
+
+		private static string Clock(DateTime? utc) => utc is DateTime t
+			? "\u2066" + HospitalNursingService.UtcToWard(DateTime.SpecifyKind(t, DateTimeKind.Utc)).ToString("HH:mm", CultureInfo.InvariantCulture) + "\u2069" : "—";
+
+		private static AskText StepState(string st) => st switch
+		{
+			HospitalRadMppsState.InProgress => AskText.Of("جارٍ", "in progress"),
+			HospitalRadMppsState.Completed => AskText.Of("اكتمل", "completed"),
+			HospitalRadMppsState.Discontinued => AskText.Of("أُوقف", "stopped"),
+			HospitalRadMppsState.Refused => AskText.Of("رُفض البلاغ", "report refused"),
+			_ => AskText.Of(st, st),
+		};
+
+		private static AskText AnswerState(string st) => st switch
+		{
+			HospitalRadCommitState.Queued => AskText.Of("في انتظار الرد", "waiting to answer"),
+			HospitalRadCommitState.Sent => AskText.Of("أُرسل الرد", "answered"),
+			HospitalRadCommitState.Unreachable => AskText.Of("لم يصل الرد", "not delivered"),
+			HospitalRadCommitState.Refused => AskText.Of("رُفض الطلب", "refused"),
+			_ => AskText.Of(st, st),
+		};
+
+		/// Why an answer did not arrive, in the reader's language; a machine's own status is a code, never translated.
+		private static AskText AnswerWhy(string refusal)
+		{
+			var (key, arg) = HospitalDicomCommitRules.Shown(refusal);
+			return key switch
+			{
+				HospitalDicomCommitRules.Unreachable => AskText.Of("تعذّر الوصول إلى الجهاز", "the machine could not be reached"),
+				HospitalDicomCommitRules.NoAddress => AskText.Of("لا عنوان مسجَّل لهذا الجهاز لاستلام الرد", "no address is configured for the machine to hear the answer"),
+				HospitalDicomCommitRules.Declined => AskText.Of($"رفض الجهاز الرد (⁦{arg}⁩)", $"the machine refused the answer ({arg})"),
+				HospitalDicomCommitRules.TooMany => AskText.Of("أكثر من 500 صورة في طلب واحد", "more than 500 pictures in one request"),
+				_ => AskText.Of("انظر بطاقة الطلب", "see the order's card"),
+			};
+		}
+
+		private async Task<PageAnswer> MachineAsync(string question, CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
+		{
+			var how = AskText.Of(
+				"التفاصيل في الطلب: بطاقة «ما أبلغ به جهاز الأشعة» وبطاقة «طلب الجهاز تأكيد حفظ صوره». والرد الذي لم يصل يُعاد من البطاقة بزر «أعد الإبلاغ».",
+				"The details are on the order: the «Reported by the imaging machine» card and the «The machine asked to confirm its pictures are kept» card. An answer that was not delivered is sent again from the card with «Send the answer again».");
+			// the same permission as the cards on the order
+			if (!await _sp.GetRequiredService<CrossBuy.BL.IHospitalAccessService>().CanAsync(ctx, CrossBuy.BL.HospitalActions.Rad, null, ct))
+				return AccSay.Say(AskText.Of("ما يُبلغ به جهاز الأشعة يحتاج صلاحية الأشعة.", "What the imaging machine reports needs the radiology permission."));
+			var db = _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+			int co = ctx.CompanyId;
+
+			// ONE ORDER, NAMED
+			if (await OrderNamedAsync(_sp, ctx, question, ct) is var (id, no, _))
+			{
+				int patientId = await db.HospitalRadOrders.AsNoTracking().Where(r => r.ID == id && r.CompanyId == co).Select(r => r.PatientId).FirstAsync(ct);
+				// the order screen's own gate (HospitalRecord): a file that does not open is refused and the refusal logged
+				if (!await CrossBuy.BL.Reporting.HospitalDocumentGate.OpensAsync(_sp, db, ctx, patientId, ct))
+				{
+					await HospitalAccessTrail.RefusedAsync(db, co, ctx.EmployeeId, patientId, HospitalRecordKind.RadOrder, id, AssistantScreen, DateTime.UtcNow, ct);
+					return AccSay.Say(AskText.Of($"ملف مريض الطلب ⁦{no}⁩ مقيَّد، ولا يُقرأ من هنا.", $"The file of the patient of {no} is restricted and is not read from here."));
+				}
+				// a patient's exam is read: the same line the order screen writes, marked as read through the assistant
+				await HospitalAccessTrail.ReadAsync(db, co, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen);
+				var steps = await db.Set<HospitalRadPerformedStep>().AsNoTracking().Where(x => x.CompanyId == co && x.RadOrderId == id).OrderBy(x => x.ID).ToListAsync(ct);
+				var asks = await db.Set<HospitalRadCommitRequest>().AsNoTracking().Where(x => x.CompanyId == co && x.RadOrderId == id).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.ID).Take(20).ToListAsync(ct);
+				int arrived = await db.Set<HospitalRadImage>().AsNoTracking().CountAsync(x => x.CompanyId == co && x.RadOrderId == id && x.PriorStudyId == null && x.DicomSopInstanceUid != null, ct);
+				var facts = new List<string>();
+				foreach (var s in steps)
+					facts.Add("• " + s.CallingAe + " — " + (isAr
+						? $"بلاغ: {StepState(s.State).Ar}، البدء {Clock(s.StartedAt)}" + (s.EndedAt != null ? $"، الانتهاء {Clock(s.EndedAt)}" : "") + (s.ImageCount is int n ? $"، ذكر الجهاز {PageSay.Ar(n, PicturesOf)} ووصل على الطلب ⁦{arrived}⁩" : "")
+						: $"report: {StepState(s.State).En}, started {Clock(s.StartedAt)}" + (s.EndedAt != null ? $", ended {Clock(s.EndedAt)}" : "") + (s.ImageCount is int m ? $", the machine reported {PageSay.En(m, "picture", "pictures")} and {arrived} arrived on the order" : "")));
+				foreach (var q in asks)
+					facts.Add("• " + q.CallingAe + " — " + (isAr
+						? $"سؤال عن حفظ {PageSay.Ar(q.RequestedCount, PicturesOf)} ({Clock(q.CreatedAt)}): {AnswerState(q.State).Ar}" + (q.CommittedCount is int k ? $"، أكّد النظام حفظ {(k == 0 ? "لا شيء منها" : PageSay.Ar(k, PicturesOf))}" + (q.FailedCount > 0 ? $"، ولم تُحفظ {PageSay.Ar(q.FailedCount.Value, PicturesOf)}" : "") : "") + (q.Refusal != null && q.State != HospitalRadCommitState.Sent ? "، " + AnswerWhy(q.Refusal).Ar : "")
+						: $"asked about {PageSay.En(q.RequestedCount, "picture", "pictures")} ({Clock(q.CreatedAt)}): {AnswerState(q.State).En}" + (q.CommittedCount is int j ? $", the system confirmed keeping {j} of {q.RequestedCount}" : "") + (q.Refusal != null && q.State != HospitalRadCommitState.Sent ? ", " + AnswerWhy(q.Refusal).En : "")));
+				var last = asks.FirstOrDefault();
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = steps.Count == 0 && asks.Count == 0
+						? AskText.Of($"لم يُبلغ جهاز الأشعة عن الطلب ⁦{no}⁩ بشيء، ولم يسأل عن حفظ صوره.", $"No imaging machine has reported on {no} or asked whether its pictures are kept.")
+						: AskText.Of(
+							$"الطلب ⁦{no}⁩: بلاغات الجهاز {PageSay.Ar(steps.Count, Reports)}، وأسئلته عن حفظ الصور {PageSay.Ar(asks.Count, Questions)}" + (last?.CommittedCount is int lk ? $"؛ وفي آخر سؤال أكّد النظام حفظ ⁦{lk}⁩ من ⁦{last.RequestedCount}⁩، والرد {AnswerState(last.State).Ar}" : "") + ".",
+							$"{no}: the machine sent {PageSay.En(steps.Count, "report", "reports")} and asked {PageSay.En(asks.Count, "time", "times")} whether its pictures are kept" + (last?.CommittedCount is int le ? $"; in the latest question the system confirmed keeping {le} of {last.RequestedCount}, answer {AnswerState(last.State).En}" : "") + "."),
+					Facts = facts,
+					Notes = how,
+				};
+			}
+
+			// THE DEPARTMENT: answers that did not reach their machine. Accession, machine and time only - no patient is named.
+			List<HospitalRadCommitRequest> undelivered;
+			try
+			{
+				undelivered = await db.Set<HospitalRadCommitRequest>().AsNoTracking().Where(x => x.CompanyId == co && x.State == HospitalRadCommitState.Unreachable)
+					.OrderByDescending(x => x.UpdatedAt).ThenByDescending(x => x.ID).Take(25).ToListAsync(ct);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				return AccSay.Say(AskText.Of("تعذّرت قراءة أسئلة أجهزة الأشعة الآن.", "The imaging machines' questions could not be read just now."));
+			}
+			var ids = undelivered.Where(x => x.RadOrderId != null).Select(x => x.RadOrderId!.Value).Distinct().ToList();
+			var accs = await db.HospitalRadOrders.AsNoTracking().Where(r => r.CompanyId == co && ids.Contains(r.ID)).Select(r => new { r.ID, r.AccessionNo }).ToDictionaryAsync(r => r.ID, r => r.AccessionNo, ct);
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = undelivered.Count == 0
+					? AskText.Of("لا رد عالقًا: كل ما سألت عنه أجهزة الأشعة أُجيب أو ينتظر دوره.", "No answer is stuck: everything the imaging machines asked was answered or is waiting its turn.")
+					: AskText.Of($"ردود لم تصل إلى أجهزة الأشعة: {PageSay.Ar(undelivered.Count, Answers)}.", $"Answers that did not reach the imaging machines: {PageSay.En(undelivered.Count, "answer", "answers")}."),
+				Facts = undelivered.Select(x => "• " + (x.RadOrderId is int o && accs.TryGetValue(o, out var acc) ? "\u2066" + acc + "\u2069 " : "") + x.CallingAe + " — " + (isAr ? AnswerWhy(x.Refusal ?? "").Ar : AnswerWhy(x.Refusal ?? "").En) + " (" + Clock(x.UpdatedAt) + ")").ToList(),
+				Notes = how,
+			};
 		}
 
 		/// The company's earlier studies that need a hand: failed within seven days, and waiting for another try.

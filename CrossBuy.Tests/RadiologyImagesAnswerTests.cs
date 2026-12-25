@@ -108,6 +108,60 @@ namespace CrossBuy.Tests
 			}
 		}
 
+		// p116: what the imaging machine said - its reports (MPPS) and its question whether its pictures are kept
+		[Theory]
+		[InlineData("ماذا أبلغ الجهاز عن RAD-000011؟", true)]
+		[InlineData("هل أكّد النظام حفظ صور الجهاز في RAD-000011؟", true)]
+		[InlineData("بلاغات الجهاز اليوم", true)]
+		[InlineData("what did the machine report for RAD-000011", true)]
+		[InlineData("storage commitment answers not delivered", true)]
+		[InlineData("MPPS of RAD-000016", true)]
+		[InlineData("غرفة الجهاز فاضية؟", false)]
+		[InlineData("كم صورة في RAD-000010؟", false)]
+		[InlineData("الفحوص السابقة في أرشيف الصور", false)]
+		[InlineData("كام واحد تحت التصوير؟", false)]
+		[InlineData("مين النتائج الحرجة؟", false)]
+		public void Only_a_question_about_what_the_machine_said_is_answered_with_it(string text, bool machine)
+			=> Assert.Equal(machine, RadiologyPage.AsksMachine(text));
+
+		[Fact]
+		public void What_the_machine_said_is_read_under_the_radiology_permission_and_the_order_screens_record_gate()
+		{
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			// asked before the archive and the pictures: «حفظ صوره» says «صور»
+			int ask = src.IndexOf("if (AsksMachine(question))", StringComparison.Ordinal);
+			Assert.True(ask > 0 && ask < src.IndexOf("if (AsksPriors(question))", StringComparison.Ordinal) && ask < src.IndexOf("if (AsksImages(question))", StringComparison.Ordinal));
+			int a = src.IndexOf("private async Task<PageAnswer> MachineAsync(", StringComparison.Ordinal);
+			var body = src[a..src.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			int perm = body.IndexOf(".CanAsync(ctx, CrossBuy.BL.HospitalActions.Rad, null, ct)", StringComparison.Ordinal);
+			int named = body.IndexOf("OrderNamedAsync(_sp, ctx, question, ct)", StringComparison.Ordinal);
+			int gate = body.IndexOf("HospitalDocumentGate.OpensAsync(_sp, db, ctx, patientId, ct)", StringComparison.Ordinal);
+			int refused = body.IndexOf("HospitalAccessTrail.RefusedAsync(db, co, ctx.EmployeeId, patientId, HospitalRecordKind.RadOrder, id, AssistantScreen, DateTime.UtcNow, ct)", StringComparison.Ordinal);
+			int log = body.IndexOf("HospitalAccessTrail.ReadAsync(db, co, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen)", StringComparison.Ordinal);
+			int read = body.IndexOf("db.Set<HospitalRadPerformedStep>()", StringComparison.Ordinal);
+			Assert.True(perm > 0 && named > perm && gate > named && refused > gate && log > refused && read > log, "permission, then the record gate (a refusal logged), then the read logged, then the read");
+			// every read names the company and the order
+			foreach (var set in new[] { "HospitalRadPerformedStep", "HospitalRadCommitRequest", "HospitalRadImage" })
+				foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(body, @"db\.Set<" + set + @">\(\)[^;]*"))
+					Assert.Contains("x.CompanyId == co", m.Value);
+			Assert.DoesNotContain("SopInstanceUid", body.Replace("x.DicomSopInstanceUid != null", ""));   // counts, never the UIDs
+			Assert.DoesNotContain("TransactionUid", body);
+			// the department's list names no patient
+			var dept = body[body.IndexOf("// THE DEPARTMENT:", StringComparison.Ordinal)..];
+			foreach (var forbidden in new[] { "Patient", "Mrn", "Name" })
+				Assert.DoesNotContain(forbidden, dept);
+		}
+
+		[Fact]
+		public void The_machines_counts_read_in_fusha()
+		{
+			Assert.Equal("بلاغان", CrossBuy.BL.Platform.Ai.PageSay.Ar(2, RadiologyPage.Reports));
+			Assert.Equal("3 أسئلة", CrossBuy.BL.Platform.Ai.PageSay.Ar(3, RadiologyPage.Questions));
+			Assert.Equal("صورتين", CrossBuy.BL.Platform.Ai.PageSay.Ar(2, RadiologyPage.PicturesOf));   // after «عن» / «حفظ»: genitive
+			Assert.Equal("11 صورةً", CrossBuy.BL.Platform.Ai.PageSay.Ar(11, RadiologyPage.PicturesOf));
+			Assert.Equal("رد واحد", CrossBuy.BL.Platform.Ai.PageSay.Ar(1, RadiologyPage.Answers));
+		}
+
 		static string Root()
 		{
 			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
