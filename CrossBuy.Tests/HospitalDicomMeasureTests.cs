@@ -288,5 +288,112 @@ namespace CrossBuy.Tests
 			Assert.Equal("[Applied] = 1", ix["UX_HospitalRadMeasureReports_Order_Applied"].GetFilter());
 			Assert.Contains("ON dbo.HospitalRadMeasureReports (CompanyId, RadOrderId) WHERE Applied = 1;", s);
 		}
+
+		// ---- B2: the card and the report's draft ----
+		[Theory]
+		[InlineData(0, "لا فرق")]
+		[InlineData(1, "يوم واحد")]
+		[InlineData(2, "يومان")]
+		[InlineData(-2, "يومان")]
+		[InlineData(3, "3 أيام")]
+		[InlineData(10, "10 أيام")]
+		[InlineData(11, "11 يومًا")]
+		[InlineData(99, "99 يومًا")]
+		[InlineData(100, "100 يوم")]
+		[InlineData(101, "101 يوم")]
+		[InlineData(102, "102 يوم")]
+		[InlineData(103, "103 أيام")]
+		[InlineData(111, "111 يومًا")]
+		[InlineData(267, "267 يومًا")]
+		public void Days_are_counted_in_fusha(int n, string said) => Assert.Equal(said, HospitalRadMeasureText.DaysAr(n));
+
+		[Fact]
+		public void Days_in_english_and_french_and_by_the_screens_language()
+		{
+			Assert.Equal("no difference|1 day|2 days", string.Join("|", new[] { 0, 1, -2 }.Select(HospitalRadMeasureText.DaysEn)));
+			Assert.Equal("aucune différence|1 jour|2 jours", string.Join("|", new[] { 0, 1, -2 }.Select(HospitalRadMeasureText.DaysFr)));
+			Assert.Equal("يومان|2 jours|2 days", string.Join("|", new[] { "ar", "fr", "en" }.Select(l => HospitalRadMeasureText.Days(2, l))));
+		}
+
+		static readonly HospitalUsMeasureRead[] One =
+		{
+			new("1", "BPD", 92.4m), new("1", "HC", 335.2m), new("1", "AC", 338.0m), new("1", "FL", 72.1m), new("1", "EFW", 3215m), new("1", "GA", 267m),
+		};
+
+		[Fact]
+		public void The_block_names_the_machines_report_and_writes_one_line_per_fetus()
+		{
+			var day = new DateTime(2026, 12, 25, 15, 49, 0);
+			Assert.Equal("قياسات جهاز الموجات فوق الصوتية — تقرير الجهاز رقم 1 (CT-ROOM-1، 25/12/2026):\nالجنين 1: BPD 92.4 mm، HC 335.2 mm، AC 338.0 mm، FL 72.1 mm، EFW 3215 g، GA 38+1",
+				HospitalRadMeasureText.Block(1, "CT-ROOM-1", day, One, true));
+			var twins = new[] { new HospitalUsMeasureRead("A", "BPD", 92.4m), new HospitalUsMeasureRead("B", "BPD", 90m) };
+			Assert.Equal("Ultrasound machine measurements — machine report 7 (US-2, 25/12/2026):\nFetus A: BPD 92.4 mm\nFetus B: BPD 90.0 mm",
+				HospitalRadMeasureText.Block(7, "US-2", day, twins, false));
+		}
+
+		[Fact]
+		public void The_block_is_added_after_what_the_doctor_wrote_never_in_its_place_and_never_twice()
+		{
+			var h = HospitalRadMeasureText.Header(1, true);
+			var block = h + " (CT-ROOM-1، 25/12/2026):\nالجنين 1: BPD 92.4 mm";
+			Assert.Equal((block, (string?)null), HospitalRadMeasureText.Appended(null, block, h));
+			Assert.Equal((block, (string?)null), HospitalRadMeasureText.Appended("  ", block, h));
+			var (t, why) = HospitalRadMeasureText.Appended("رأس الجنين لأسفل.  \n", block, h);
+			Assert.Null(why);
+			Assert.Equal("رأس الجنين لأسفل.\n\n" + block, t);
+			Assert.Equal((null, HospitalRadMeasureText.Already), HospitalRadMeasureText.Appended(t, block, h));
+			// another report of the machine (an amendment) is added beside the first, which the doctor may remove
+			Assert.Null(HospitalRadMeasureText.Appended(t, HospitalRadMeasureText.Header(2, true) + ":", HospitalRadMeasureText.Header(2, true)).Refusal);
+			var full = new string('x', HospitalRadMeasureText.FindingsMax - block.Length - 1);
+			Assert.Equal((null, HospitalRadMeasureText.NoRoom), HospitalRadMeasureText.Appended(full, block, h));
+			Assert.Equal(4000, HospitalRadMeasureText.FindingsMax);
+		}
+
+		[Fact]
+		public void A_measure_is_written_at_its_own_precision()
+		{
+			Assert.Equal("92.4 mm|338.0 mm|3215 g|38+1", string.Join("|", new[] { One[0], One[2], One[4], One[5] }.Select(HospitalRadMeasureText.Value)));
+		}
+
+		[Fact]
+		public void A_kept_reports_refusal_is_shown_from_its_template_with_its_numbers()
+		{
+			var said = string.Format(HospitalDicomMeasureRules.OutOfRange, "BPD", "1", "5", "140", "mm");
+			var (k, a) = HospitalRadMeasureText.Shown(said);
+			Assert.Equal(HospitalDicomMeasureRules.OutOfRange, k);
+			Assert.Equal(new[] { "BPD", "1", "5", "140", "mm" }, a);
+			Assert.Equal((HospitalDicomMeasureRules.Another, 0), (HospitalRadMeasureText.Shown(HospitalDicomMeasureRules.Another).Key, HospitalRadMeasureText.Shown(HospitalDicomMeasureRules.Another).Args.Length));
+			Assert.Equal(new[] { "[in_i]" }, HospitalRadMeasureText.Shown(string.Format(HospitalDicomMeasureRules.UnknownUnit, "[in_i]")).Args);
+			Assert.Equal("something else", HospitalRadMeasureText.Shown("something else").Key);
+			Assert.Equal(HospitalRadMeasureText.Templates.Count, HospitalRadMeasureText.Templates.Distinct().Count());
+		}
+
+		static string Root()
+		{
+			for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+				if (Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "deploy", "sql"))) return d.FullName;
+			throw new InvalidOperationException("the repository root was not found");
+		}
+
+		static string Src(string rel) => File.ReadAllText(Path.Combine(Root(), rel)).Replace("\r\n", "\n");
+
+		[Fact]
+		public void The_insert_carries_the_reports_right_and_the_button_shows_only_to_who_holds_it()
+		{
+			// the POST: the report's own right (RadReport), as Report and Sign carry it
+			Assert.Contains("[HttpPost(\"Radiology/{id:int}/Measurements/Insert\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.RadReport)]\n\t\t[HospitalRecord(HospitalRecordKind.RadOrder, \"id\")]\n\t\tpublic async Task<IActionResult> RadMeasureInsert(int id, CancellationToken ct = default)",
+				Src("CrossBuy/Controllers/HospitalController.RadMeasure.cs"));
+			Assert.Contains("ViewBag.CanReport = await _access.CanAsync(ctx, HospitalActions.RadReport, null, ct);", Src("CrossBuy/Controllers/HospitalController.Radiology.cs"));
+			// the button and its script: only with that right, while the report is written, and once
+			var v = Src("CrossBuy/Views/Hospital/_RadMeasure.cshtml");
+			Assert.Contains("bool canInsert = canReport && o.Status == HospitalRadStatus.Reporting && a != null && !Model.Inserted;", v);
+			Assert.Contains("@if (canInsert) {<div class=\"card-toolbar\"><button type=\"button\" class=\"btn btn-sm btn-light-primary\" data-rm-insert>", v);
+			Assert.Contains("@if (canInsert)\n{\n    <script>", v);
+			Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(v, "data-rm-insert>").Count);
+			Assert.Contains("<partial name=\"_RadMeasure\" model=\"rm\" />", Src("CrossBuy/Views/Hospital/RadOrder.cshtml"));
+			// a judgement colour never marks the difference of the ages: numbers only
+			var diff = v.Split('\n').Single(l => l.Contains("By the pregnancy's dates", StringComparison.Ordinal));
+			Assert.DoesNotContain("danger", diff); Assert.DoesNotContain("success", diff); Assert.DoesNotContain("warning", diff);
+		}
 	}
 }

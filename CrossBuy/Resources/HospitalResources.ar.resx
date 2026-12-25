@@ -13807,4 +13807,106 @@
   <data name="Enter at least one dose value" xml:space="preserve">
     <value>أدخل قيمة جرعة واحدة على الأقل</value>
   </data>
+  <data name="Machine measurements" xml:space="preserve">
+    <value>قياسات الجهاز</value>
+  </data>
+  <data name="From the ultrasound machine&#x27;s own report" xml:space="preserve">
+    <value>من تقرير جهاز الموجات فوق الصوتية نفسه</value>
+  </data>
+  <data name="Insert into the report" xml:space="preserve">
+    <value>أدرج في التقرير</value>
+  </data>
+  <data name="No measurements from the machine yet." xml:space="preserve">
+    <value>لم تصل قياسات من الجهاز بعد.</value>
+  </data>
+  <data name="From the machine {0} on {1}; its report is kept in the File Manager." xml:space="preserve">
+    <value>من الجهاز {0} في {1}؛ وتقريره محفوظ في مدير الملفات.</value>
+  </data>
+  <data name="Fetus {0}" xml:space="preserve">
+    <value>الجنين {0}</value>
+  </data>
+  <data name="um:BPD" xml:space="preserve">
+    <value>القطر بين الجداريين (BPD)</value>
+  </data>
+  <data name="um:HC" xml:space="preserve">
+    <value>محيط الرأس (HC)</value>
+  </data>
+  <data name="um:AC" xml:space="preserve">
+    <value>محيط البطن (AC)</value>
+  </data>
+  <data name="um:FL" xml:space="preserve">
+    <value>طول عظم الفخذ (FL)</value>
+  </data>
+  <data name="um:CRL" xml:space="preserve">
+    <value>الطول من الرأس إلى العجز (CRL)</value>
+  </data>
+  <data name="um:EFW" xml:space="preserve">
+    <value>الوزن المقدَّر للجنين (EFW)</value>
+  </data>
+  <data name="um:GA" xml:space="preserve">
+    <value>عمر الحمل عند الجهاز (GA)</value>
+  </data>
+  <data name="By the pregnancy&#x27;s dates: {0} ({1}); the difference: {2}." xml:space="preserve">
+    <value>وبحسب تواريخ الحمل: {0} ({1})؛ والفرق: {2}.</value>
+  </data>
+  <data name="The measurements are in the report." xml:space="preserve">
+    <value>القياسات مدرجة في التقرير.</value>
+  </data>
+  <data name="A measurement report from the machine was kept but not applied:" xml:space="preserve">
+    <value>حُفظ تقرير قياسات من الجهاز ولم يُطبَّق:</value>
+  </data>
+  <data name="Add the machine&#x27;s measurements to the report of {0}?" xml:space="preserve">
+    <value>أتضيف قياسات الجهاز إلى تقرير {0}؟</value>
+  </data>
+  <data name="A measurement has no UCUM unit" xml:space="preserve">
+    <value>قياس بلا وحدة UCUM</value>
+  </data>
+  <data name="A measurement is in a unit that is not read ({0})" xml:space="preserve">
+    <value>قياس بوحدة لا يقرؤها النظام ({0})</value>
+  </data>
+  <data name="A measurement cannot be read as a number" xml:space="preserve">
+    <value>قياس لا يُقرأ رقمًا</value>
+  </data>
+  <data name="The {0} of {1} is outside what a fetus can measure ({2} to {3} {4})" xml:space="preserve">
+    <value>قيمة {0} للجنين {1} خارج ما يمكن أن يقيسه جنين (من {2} إلى {3} {4})</value>
+  </data>
+  <data name="The report gives several {0} values for fetus {1} and does not say which one it chose" xml:space="preserve">
+    <value>يذكر التقرير عدة قيم لـ {0} للجنين {1} ولا يبيّن أيها اختار</value>
+  </data>
+  <data name="The report has more than one fetus and a measurement names none" xml:space="preserve">
+    <value>في التقرير أكثر من جنين، وفيه قياس لا يذكر جنينه</value>
+  </data>
+  <data name="A fetus ID is longer than 16 characters" xml:space="preserve">
+    <value>رقم تعريف جنين أطول من 16 حرفًا</value>
+  </data>
+  <data name="The report has more than 8 fetuses" xml:space="preserve">
+    <value>في التقرير أكثر من 8 أجنة</value>
+  </data>
+  <data name="The report gives none of the measurements read (BPD, HC, AC, FL, CRL, EFW, GA)" xml:space="preserve">
+    <value>لا يذكر التقرير أيًّا من القياسات التي تُقرأ (BPD وHC وAC وFL وCRL وEFW وGA)</value>
+  </data>
+  <data name="Another measurement report arrived for this order and was not applied; the first is kept" xml:space="preserve">
+    <value>وصل تقرير قياسات آخر لهذا الطلب ولم يُطبَّق؛ والأول باقٍ</value>
+  </data>
+  <data name="This is not an obstetric ultrasound report (TID 5000)" xml:space="preserve">
+    <value>هذا ليس تقرير موجات فوق صوتية للحمل (TID 5000)</value>
+  </data>
+  <data name="The machine&#x27;s measurements are already in the report" xml:space="preserve">
+    <value>قياسات الجهاز مدرجة في التقرير من قبل</value>
+  </data>
+  <data name="The report has no room left for the measurements (4000 characters)" xml:space="preserve">
+    <value>لا يتسع التقرير لإضافة القياسات (4000 حرف)</value>
+  </data>
+  <data name="There are no measurements from the machine to insert" xml:space="preserve">
+    <value>لا توجد قياسات من الجهاز لإدراجها</value>
+  </data>
+  <data name="This order is cancelled" xml:space="preserve">
+    <value>هذا الطلب ملغى</value>
+  </data>
+  <data name="Save what you wrote in the report first" xml:space="preserve">
+    <value>احفظ ما كتبته في التقرير أولًا</value>
+  </data>
+  <data name="The ultrasound measurement tables are not installed yet (hospital_rad_us_measure.sql)" xml:space="preserve">
+    <value>جداول قياسات الموجات فوق الصوتية غير مثبتة بعد (hospital_rad_us_measure.sql)</value>
+  </data>
 </root>

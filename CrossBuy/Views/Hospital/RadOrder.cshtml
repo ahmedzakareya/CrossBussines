@@ -381,6 +381,7 @@
                     </div>
                 </div>
                 @if (ViewBag.RadQuality is HospitalRadQualityPanel rq) { ViewData["RadOrder"] = o; ViewData["CanRad"] = canRad; ViewData["CanReport"] = canReport; <partial name="_RadQuality" model="rq" /> }
+                @if (ViewBag.RadMeasure is HospitalRadMeasurePanel rm) { ViewData["RadOrder"] = o; ViewData["CanReport"] = canReport; <partial name="_RadMeasure" model="rm" /> }
                 @if (canRad && !signed)
                 {
                     <div class="card card-flush mb-5">

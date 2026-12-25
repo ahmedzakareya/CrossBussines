@@ -57,6 +57,8 @@ namespace CrossBuy.Controllers
 			ViewBag.DentalKind = (await HospitalDentalImageKind.OfOrdersAsync(_db, ctx.CompanyId, new[] { id }, ct)).GetValueOrDefault(id);   // dental phase 2a
 			ViewBag.PacsLink = HospitalPacsRules.ViewerLink((await PacsSvc.GetAsync(ctx, ct)).ViewerUrl, v.Order.AccessionNo, v.Patient.Mrn);   // H199
 			ViewBag.RadQuality = await RadQSvc.PanelAsync(ctx, id, v.Patient.ID, DateTime.UtcNow, ct);   // H243
+			// p118 B2: an ultrasound machine's own measurements on the order
+			ViewBag.RadMeasure = v.Order.Modality == HospitalRadModality.Ultrasound ? await RadMeasureSvc.PanelAsync(ctx, v.Order, DisplayName.Of(v.Patient.Name, v.Patient.NameEn), ct) : null;
 			// p114 B2: what the imaging machine itself reported for this exam (DICOM MPPS)
 			var mppsSvc = ActivatorUtilities.CreateInstance<HospitalRadMppsService>(HttpContext.RequestServices, _rad);
 			ViewBag.MppsSteps = await mppsSvc.OfOrderAsync(ctx.CompanyId, id, ct);

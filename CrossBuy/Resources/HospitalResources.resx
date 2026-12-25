@@ -13632,4 +13632,106 @@
   <data name="Enter at least one dose value" xml:space="preserve">
     <value>Enter at least one dose value</value>
   </data>
+  <data name="Machine measurements" xml:space="preserve">
+    <value>Machine measurements</value>
+  </data>
+  <data name="From the ultrasound machine&#x27;s own report" xml:space="preserve">
+    <value>From the ultrasound machine's own report</value>
+  </data>
+  <data name="Insert into the report" xml:space="preserve">
+    <value>Insert into the report</value>
+  </data>
+  <data name="No measurements from the machine yet." xml:space="preserve">
+    <value>No measurements from the machine yet.</value>
+  </data>
+  <data name="From the machine {0} on {1}; its report is kept in the File Manager." xml:space="preserve">
+    <value>From the machine {0} on {1}; its report is kept in the File Manager.</value>
+  </data>
+  <data name="Fetus {0}" xml:space="preserve">
+    <value>Fetus {0}</value>
+  </data>
+  <data name="um:BPD" xml:space="preserve">
+    <value>Biparietal diameter (BPD)</value>
+  </data>
+  <data name="um:HC" xml:space="preserve">
+    <value>Head circumference (HC)</value>
+  </data>
+  <data name="um:AC" xml:space="preserve">
+    <value>Abdominal circumference (AC)</value>
+  </data>
+  <data name="um:FL" xml:space="preserve">
+    <value>Femur length (FL)</value>
+  </data>
+  <data name="um:CRL" xml:space="preserve">
+    <value>Crown-rump length (CRL)</value>
+  </data>
+  <data name="um:EFW" xml:space="preserve">
+    <value>Estimated fetal weight (EFW)</value>
+  </data>
+  <data name="um:GA" xml:space="preserve">
+    <value>Gestational age by the machine (GA)</value>
+  </data>
+  <data name="By the pregnancy&#x27;s dates: {0} ({1}); the difference: {2}." xml:space="preserve">
+    <value>By the pregnancy's dates: {0} ({1}); the difference: {2}.</value>
+  </data>
+  <data name="The measurements are in the report." xml:space="preserve">
+    <value>The measurements are in the report.</value>
+  </data>
+  <data name="A measurement report from the machine was kept but not applied:" xml:space="preserve">
+    <value>A measurement report from the machine was kept but not applied:</value>
+  </data>
+  <data name="Add the machine&#x27;s measurements to the report of {0}?" xml:space="preserve">
+    <value>Add the machine's measurements to the report of {0}?</value>
+  </data>
+  <data name="A measurement has no UCUM unit" xml:space="preserve">
+    <value>A measurement has no UCUM unit</value>
+  </data>
+  <data name="A measurement is in a unit that is not read ({0})" xml:space="preserve">
+    <value>A measurement is in a unit that is not read ({0})</value>
+  </data>
+  <data name="A measurement cannot be read as a number" xml:space="preserve">
+    <value>A measurement cannot be read as a number</value>
+  </data>
+  <data name="The {0} of {1} is outside what a fetus can measure ({2} to {3} {4})" xml:space="preserve">
+    <value>The {0} of {1} is outside what a fetus can measure ({2} to {3} {4})</value>
+  </data>
+  <data name="The report gives several {0} values for fetus {1} and does not say which one it chose" xml:space="preserve">
+    <value>The report gives several {0} values for fetus {1} and does not say which one it chose</value>
+  </data>
+  <data name="The report has more than one fetus and a measurement names none" xml:space="preserve">
+    <value>The report has more than one fetus and a measurement names none</value>
+  </data>
+  <data name="A fetus ID is longer than 16 characters" xml:space="preserve">
+    <value>A fetus ID is longer than 16 characters</value>
+  </data>
+  <data name="The report has more than 8 fetuses" xml:space="preserve">
+    <value>The report has more than 8 fetuses</value>
+  </data>
+  <data name="The report gives none of the measurements read (BPD, HC, AC, FL, CRL, EFW, GA)" xml:space="preserve">
+    <value>The report gives none of the measurements read (BPD, HC, AC, FL, CRL, EFW, GA)</value>
+  </data>
+  <data name="Another measurement report arrived for this order and was not applied; the first is kept" xml:space="preserve">
+    <value>Another measurement report arrived for this order and was not applied; the first is kept</value>
+  </data>
+  <data name="This is not an obstetric ultrasound report (TID 5000)" xml:space="preserve">
+    <value>This is not an obstetric ultrasound report (TID 5000)</value>
+  </data>
+  <data name="The machine&#x27;s measurements are already in the report" xml:space="preserve">
+    <value>The machine's measurements are already in the report</value>
+  </data>
+  <data name="The report has no room left for the measurements (4000 characters)" xml:space="preserve">
+    <value>The report has no room left for the measurements (4000 characters)</value>
+  </data>
+  <data name="There are no measurements from the machine to insert" xml:space="preserve">
+    <value>There are no measurements from the machine to insert</value>
+  </data>
+  <data name="This order is cancelled" xml:space="preserve">
+    <value>This order is cancelled</value>
+  </data>
+  <data name="Save what you wrote in the report first" xml:space="preserve">
+    <value>Save what you wrote in the report first</value>
+  </data>
+  <data name="The ultrasound measurement tables are not installed yet (hospital_rad_us_measure.sql)" xml:space="preserve">
+    <value>The ultrasound measurement tables are not installed yet (hospital_rad_us_measure.sql)</value>
+  </data>
 </root>
