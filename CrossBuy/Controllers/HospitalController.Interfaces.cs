@@ -99,6 +99,16 @@ namespace CrossBuy.Controllers
 			return Result(await IfSvc.SetQuietAsync(ctx, id, input?.Hours, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		// p122 B2: the patient's name to an analyser asking for its orders, sent or not
+		[HttpPost("Interfaces/{id:int}/PatientName"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
+		public async Task<IActionResult> InterfacePatientName(int id, [FromBody] HospitalInterfaceNameInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await IfSvc.SetSendsNameAsync(ctx, id, input?.Sends == true, ct));
+		}
+
 		[HttpPost("Interfaces/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
 		[NotAPatientRecord("a device interface")]
 		public async Task<IActionResult> InterfaceToggle(int id, CancellationToken ct = default)

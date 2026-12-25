@@ -14,6 +14,7 @@
     string q = ViewBag.Q as string ?? "", status = ViewBag.Status as string ?? "";
     int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages, total = (int)ViewBag.Total;
     bool ready = ViewBag.Ready == true;
+    var missing = ViewBag.MissingCodes as IReadOnlyList<HospitalMissingCode> ?? Array.Empty<HospitalMissingCode>();   // p122 B2
     string Tone(string s) => s switch { HospitalDeviceMessageStatus.Accepted => "primary", HospitalDeviceMessageStatus.Partial => "info", HospitalDeviceMessageStatus.Refused => "danger", _ => "secondary" };
     string Link(int p) => Url.Action("LabDevices", new { q, status, page = p })!;
     // the stored detail is the service's own words: a whole refusal is a resource key; a list names each code with why
@@ -55,6 +56,28 @@
         @if (!ready)
         {
             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5"><div class="fs-6 text-gray-700 fw-semibold">@T["The analysers' tables are not created yet (hospital_h198_lab_devices.sql)."]</div></div>
+        }
+        @* p122 B2: an analyte an analyser has no code for is never sent to it when it asks for its orders *@
+        @if (missing.Count > 0)
+        {
+            <div class="card card-flush mb-5 border border-dashed border-danger" data-missing-codes>
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column">
+                        <span class="card-label fw-bold text-danger">@T["Tests the analysers have no code for"]</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["When an analyser asks for a specimen's tests, an analyte without its code is not sent; link its code here."]</span>
+                    </h3>
+                </div>
+                <div class="card-body pt-2"><div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 mb-0">
+                    <thead><tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase"><th>@T["Analyser"]</th><th>@T["Test"]</th><th>@T["Analyte"]</th><th class="text-end"></th></tr></thead>
+                    <tbody>
+                    @foreach (var m in missing)
+                    {
+                        <tr><td><bdi class="hp-num" dir="ltr">@m.Device</bdi></td><td><bdi class="hp-num" dir="ltr">@m.Test</bdi></td>
+                            <td><span class="fw-semibold text-gray-800">@DisplayName.Of(m.Name, m.NameEn)</span> <bdi class="text-muted fs-8 hp-num" dir="ltr">@m.Code</bdi></td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-dv-link data-device="@m.Device" data-analyte="@m.AnalyteId" data-label="@DisplayName.Of(m.Name, m.NameEn) (@m.Code)"><i class="ki-outline ki-fasten fs-4"></i>@T["Link its code"]</button></td></tr>
+                    }
+                    </tbody></table></div></div>
+            </div>
         }
         <div class="card card-flush mb-5">
             <div class="card-header pt-5">
@@ -143,7 +166,9 @@
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                linkAsk: @Json.Serialize(T["The code of {0} on the analyser {1}"].Value), linkTitle: @Json.Serialize(T["Link its code"].Value),
+                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
             var dv = document.getElementById('dvModal'), mm = document.getElementById('mapModal'), mapping = null;
@@ -156,6 +181,18 @@
                     '<div class="text-muted fs-8 mt-3">' + esc(W.ack) + '</div><pre class="fs-8 mb-0 mt-1" dir="ltr" style="white-space:pre-wrap">' + esc(res.ack) + '</pre></div></div>';
             }
             document.addEventListener('click', function (e) {
+                var lk = e.target.closest('[data-dv-link]');
+                if (lk) {   // p122 B2: the analyser's code for an analyte it has none for
+                    var dev = lk.getAttribute('data-device'), lab = lk.getAttribute('data-label');
+                    cbPrompt(W.linkAsk.replace('{0}', lab).replace('{1}', dev), { title: W.linkTitle, check: function (v) { v = (v || '').trim(); return v.length > 0 && v.length <= 40 ? null : W.linkRule; } }).then(function (v) {
+                        if (v == null) return; v = v.trim();
+                        cbConfirm(W.linkSave.replace('{0}', v).replace('{1}', dev).replace('{2}', lab)).then(function (ok) {
+                            if (!ok) return; lk.disabled = true;
+                            post(@Json.Serialize(Url.Action("LabDeviceMap")), { device: dev, code: v, analyteId: +lk.getAttribute('data-analyte') }).then(function (res) { lk.disabled = false; if (!res.ok) { refuse(lk, res); return; } location.reload(); });
+                        });
+                    });
+                    return;
+                }
                 var t = e.target.closest('[data-dv-open],[data-dv-send],[data-dv-again],[data-dv-map],[data-map-save]'); if (!t) return;
                 if (t.hasAttribute('data-dv-open')) { dv.querySelector('[data-dv-raw]').value = ''; dv.querySelector('[data-dv-file]').value = ''; dv.querySelector('[data-dv-result]').classList.add('d-none'); bootstrap.Modal.getOrCreateInstance(dv).show(); return; }
                 if (t.hasAttribute('data-dv-send')) { t.disabled = true; post(@Json.Serialize(Url.Action("LabDeviceReceive")), { raw: dv.querySelector('[data-dv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } show(res); dv.addEventListener('hidden.bs.modal', function () { location.reload(); }, { once: true }); }); return; }

@@ -19,8 +19,28 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalDeviceReceipt(int MessageId, string Status, int Applied, string? Detail, string Ack);
 	public sealed record HospitalDeviceMessageRow(HospitalDeviceMessage Message, string? Patient, string? PatientEn, string? Test, string? TestEn);
 
+	/// p122 B2: an analyte an analyser has no code for, while it has codes for other analytes of the same test.
+	public sealed record HospitalMissingCode(string Device, int AnalyteId, string Code, string Name, string NameEn, string Test);
+
 	public static class HospitalLabDeviceRules
 	{
+		/// p122 B2: for each analyser with codes, the active analytes of the tests it has codes in that it has no code for
+		/// itself (an analyser asking for that test is never sent them). Only this company's maps and analytes count.
+		public static List<(string Device, HospitalLabAnalyte Analyte)> Missing(int companyId, IEnumerable<HospitalDeviceCodeMap> maps, IEnumerable<HospitalLabAnalyte> analytes)
+		{
+			var mine = analytes.Where(a => a.CompanyId == companyId && a.IsActive).ToList();
+			var byId = mine.ToDictionary(a => a.ID);
+			var result = new List<(string, HospitalLabAnalyte)>();
+			foreach (var d in maps.Where(m => m.CompanyId == companyId && byId.ContainsKey(m.AnalyteId)).GroupBy(m => m.Device, StringComparer.OrdinalIgnoreCase).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+			{
+				var have = d.Select(m => m.AnalyteId).ToHashSet();
+				var tests = have.Select(id => byId[id].ServiceId).ToHashSet();
+				foreach (var a in mine.Where(a => tests.Contains(a.ServiceId) && !have.Contains(a.ID)).OrderBy(a => a.ServiceId).ThenBy(a => a.SortOrder).ThenBy(a => a.ID))
+					result.Add((d.First().Device, a));
+			}
+			return result;
+		}
+
 		public static string Status(int applied, int skipped) =>
 			applied == 0 ? HospitalDeviceMessageStatus.Refused : skipped == 0 ? HospitalDeviceMessageStatus.Accepted : HospitalDeviceMessageStatus.Partial;
 
@@ -167,6 +187,53 @@ namespace CrossBuy.BL.Hospital
 				return (rows.Select(x => new HospitalDeviceMessageRow(x.m, x.p?.Name == null ? null : mask.Name(x.p.ID, x.p.Name), x.p?.NameEn == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.o?.Name, x.o?.NameEn)).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalDeviceMessageRow>(), 0, false); }
+		}
+
+		/// p122 B2: what the analysers were told about this specimen when they asked (the interface log, latest first, at
+		/// most five), and whether each answer was taken. Codes and outcomes only: the log holds nothing else.
+		public async Task<IReadOnlyList<HospitalAstmAsk>> AsksAsync(BusinessContext ctx, string? accession, CancellationToken ct = default)
+		{
+			if (string.IsNullOrWhiteSpace(accession)) return Array.Empty<HospitalAstmAsk>();
+			string key = accession + ": "; int co = ctx.CompanyId;
+			try
+			{
+				var rows = await (from m in _db.Set<HospitalInterfaceMessage>().AsNoTracking()
+								  join i in _db.Set<HospitalInterface>().AsNoTracking() on m.InterfaceId equals i.ID
+								  where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm && m.MessageId != null && m.MessageId.StartsWith("Q-") && m.Detail != null && m.Detail.Contains(key)
+								  orderby m.ID descending
+								  select new { m.ID, m.ReceivedAt, m.MessageId, m.Detail, i.Name }).Take(5).ToListAsync(ct);
+				if (rows.Count == 0) return Array.Empty<HospitalAstmAsk>();
+				var ids = rows.Select(r => r.MessageId).Distinct().ToList(); long from = rows.Min(r => r.ID);
+				var after = await _db.Set<HospitalInterfaceMessage>().AsNoTracking().Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))
+					.OrderBy(m => m.ID).Select(m => new { m.ID, m.MessageId, m.Detail }).ToListAsync(ct);
+				var list = new List<HospitalAstmAsk>();
+				foreach (var r in rows)
+				{
+					var seg = HospitalAstmQuery.Segment(r.Detail, accession);
+					if (seg == null) continue;
+					// lost: the next line of the same query after this one is the listener's «not taken»
+					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
+					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail == HospitalAstmQuery.LostText));
+				}
+				return list;
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalAstmAsk>(); }
+		}
+
+		/// p122 B2: the analytes the analysers have no code for (HospitalLabDeviceRules.Missing), named with their test.
+		public async Task<IReadOnlyList<HospitalMissingCode>> MissingCodesAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try
+			{
+				var maps = await Maps(ctx).AsNoTracking().ToListAsync(ct);
+				if (maps.Count == 0) return Array.Empty<HospitalMissingCode>();
+				var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.IsActive).ToListAsync(ct);
+				var svcIds = analytes.Select(a => a.ServiceId).Distinct().ToList();
+				var tests = await _db.HospitalServices.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId && svcIds.Contains(s.ID)).ToDictionaryAsync(s => s.ID, s => s.Code, ct);
+				return HospitalLabDeviceRules.Missing(ctx.CompanyId, maps, analytes)
+					.Select(x => new HospitalMissingCode(x.Device, x.Analyte.ID, x.Analyte.Code, x.Analyte.Name, x.Analyte.NameEn, tests.GetValueOrDefault(x.Analyte.ServiceId) ?? "")).ToList();
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalMissingCode>(); }
 		}
 
 		public async Task<IReadOnlyList<(int Id, string Code, string Name, string NameEn, string Test)>> AnalytesAsync(BusinessContext ctx, CancellationToken ct = default) =>

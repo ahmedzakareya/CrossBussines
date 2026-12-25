@@ -32,10 +32,19 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalAstmQueryAnswer(IReadOnlyList<HospitalAstmQueryOrder> Orders, IReadOnlyList<string> Log);
 
+	/// p122 B2: what one query told the analyser about one specimen, read back from the interface's log for the lab order:
+	/// the codes sent, the analytes it has no code for, the reason when nothing was sent, and whether the answer was lost.
+	public sealed record HospitalAstmAsk(DateTime At, string Interface, IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason, bool Lost);
+
 	public static class HospitalAstmQuery
 	{
 		public const int MaxSpecimens = 50;
 		public const string Sender = "CROSSBUSINESS";
+		/// The reasons the log gives when nothing was sent (the screen shows each in the reader's language).
+		public const string NoOrder = "no such order", NotCollected = "not collected", Locked = "resulted or verified", NothingToAsk = "nothing to ask";
+		public static readonly IReadOnlyList<string> Reasons = new[] { NoOrder, NotCollected, Locked, NothingToAsk };
+		/// The log line of an answer the analyser never took (the listener writes it).
+		public const string LostText = "The analyser did not take the answer (no ACK)";
 
 		/// A host query: the header, then a Q record (a results message never carries one).
 		public static bool Looks(string? raw)
@@ -94,13 +103,13 @@ namespace CrossBuy.BL.Hospital
 			var answered = new List<HospitalAstmQueryOrder>(); var log = new List<string>();
 			foreach (var s in q.Specimens)
 			{
-				if (!byAcc.TryGetValue(s, out var o) || !people.TryGetValue(o.PatientId, out var p)) { log.Add(s + ": no information (no such order)"); continue; }
-				if (o.Status is not (HospitalLabStatus.Collected or HospitalLabStatus.Received)) { log.Add(s + ": no information (" + (o.Status == HospitalLabStatus.Ordered ? "not collected" : "resulted or verified") + ")"); continue; }
+				if (!byAcc.TryGetValue(s, out var o) || !people.TryGetValue(o.PatientId, out var p)) { log.Add(s + ": no information (" + NoOrder + ")"); continue; }
+				if (o.Status is not (HospitalLabStatus.Collected or HospitalLabStatus.Received)) { log.Add(s + ": no information (" + (o.Status == HospitalLabStatus.Ordered ? NotCollected : Locked) + ")"); continue; }
 				var wanted = (bySvc.GetValueOrDefault(o.ServiceId) ?? new()).Where(a => !done.Contains((o.ID, a.ID))).ToList();
 				var sent = wanted.Where(a => code.ContainsKey(a.ID)).Select(a => code[a.ID]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 				var missing = wanted.Where(a => !code.ContainsKey(a.ID)).Select(a => a.Code).ToList();
 				string miss = missing.Count == 0 ? "" : "; not mapped: " + string.Join(", ", missing);
-				if (sent.Count == 0) { log.Add(s + ": no information (nothing to ask" + miss + ")"); continue; }
+				if (sent.Count == 0) { log.Add(s + ": no information (" + NothingToAsk + miss + ")"); continue; }
 				answered.Add(new HospitalAstmQueryOrder(s, p.Mrn, sendsName && !restricted.Contains(p.ID) ? (string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn) : null,
 					p.BirthDate, p.Sex, o.Priority == HospitalLabPriority.Routine ? "R" : "S", o.CollectedAt, sent));
 				log.Add(s + ": sent " + string.Join(", ", sent) + miss);
@@ -113,6 +122,31 @@ namespace CrossBuy.BL.Hospital
 		{
 			var s = q.Specimens.Count == 0 ? "Asked for no specimen" : "Asked " + q.Specimens.Count + ": " + string.Join("; ", a.Log);
 			return s.Length <= 500 ? s : s[..497] + "...";
+		}
+
+		/// p122 B2: one specimen's part of a log line (LogLine's own words), or null when the line does not name it.
+		public static (IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason)? Segment(string? detail, string specimen)
+		{
+			if (string.IsNullOrEmpty(detail) || string.IsNullOrEmpty(specimen)) return null;
+			var body = System.Text.RegularExpressions.Regex.Replace(detail, @"^Asked \d+: ", "");
+			foreach (var seg in System.Text.RegularExpressions.Regex.Split(body, @"; (?=[^;:\s]+: (?:sent |no information \())"))
+			{
+				if (!seg.StartsWith(specimen + ": ", StringComparison.Ordinal)) continue;
+				var rest = seg[(specimen.Length + 2)..].TrimEnd('.');
+				static List<string> Codes(string s) => s.Split(", ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+				const string nm = "; not mapped: ";
+				if (rest.StartsWith("sent ", StringComparison.Ordinal))
+				{
+					var x = rest[5..]; int k = x.IndexOf(nm, StringComparison.Ordinal);
+					return k < 0 ? (Codes(x), new List<string>(), null) : (Codes(x[..k]), Codes(x[(k + nm.Length)..]), null);
+				}
+				if (rest.StartsWith("no information (", StringComparison.Ordinal))
+				{
+					var x = rest["no information (".Length..].TrimEnd(')'); int k = x.IndexOf(nm, StringComparison.Ordinal);
+					return k < 0 ? (new List<string>(), new List<string>(), x) : (new List<string>(), Codes(x[(k + nm.Length)..]), x[..k]);
+				}
+			}
+			return null;
 		}
 
 		/// The answer the analyser is told: H, then P and O for each specimen ordered, then L. Nothing to order: H and

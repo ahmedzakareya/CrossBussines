@@ -13807,4 +13807,76 @@
   <data name="from the visit form" xml:space="preserve"><value>from the visit form</value></data>
   <data name="older than {0} days" xml:space="preserve"><value>older than {0} days</value></data>
   <data name="Record a return" xml:space="preserve"><value>Record a return</value></data>
+  <data name="Patient name to the analyser" xml:space="preserve">
+    <value>Patient name to the analyser</value>
+  </data>
+  <data name="is sent" xml:space="preserve">
+    <value>is sent</value>
+  </data>
+  <data name="is not sent" xml:space="preserve">
+    <value>is not sent</value>
+  </data>
+  <data name="Stop sending the name" xml:space="preserve">
+    <value>Stop sending the name</value>
+  </data>
+  <data name="Send the name" xml:space="preserve">
+    <value>Send the name</value>
+  </data>
+  <data name="Stop sending the patient&#x27;s name to {0}? The analyser still gets the file number, sex and date of birth." xml:space="preserve">
+    <value>Stop sending the patient's name to {0}? The analyser still gets the file number, sex and date of birth.</value>
+  </data>
+  <data name="Send the patient&#x27;s name to {0} when it asks for its orders? A restricted file never sends it." xml:space="preserve">
+    <value>Send the patient's name to {0} when it asks for its orders? A restricted file never sends it.</value>
+  </data>
+  <data name="The analyser {0} did not take the order" xml:space="preserve">
+    <value>The analyser {0} did not take the order</value>
+  </data>
+  <data name="Sent to the analyser {0}" xml:space="preserve">
+    <value>Sent to the analyser {0}</value>
+  </data>
+  <data name="The analyser {0} asked; nothing was sent" xml:space="preserve">
+    <value>The analyser {0} asked; nothing was sent</value>
+  </data>
+  <data name="Tests sent" xml:space="preserve">
+    <value>Tests sent</value>
+  </data>
+  <data name="aq:no such order" xml:space="preserve">
+    <value>No order has this specimen</value>
+  </data>
+  <data name="aq:not collected" xml:space="preserve">
+    <value>The specimen is not collected yet</value>
+  </data>
+  <data name="aq:resulted or verified" xml:space="preserve">
+    <value>The specimen is resulted or verified</value>
+  </data>
+  <data name="aq:nothing to ask" xml:space="preserve">
+    <value>No test is left for the analyser</value>
+  </data>
+  <data name="No code on the analyser" xml:space="preserve">
+    <value>No code on the analyser</value>
+  </data>
+  <data name="Tests the analysers have no code for" xml:space="preserve">
+    <value>Tests the analysers have no code for</value>
+  </data>
+  <data name="When an analyser asks for a specimen&#x27;s tests, an analyte without its code is not sent; link its code here." xml:space="preserve">
+    <value>When an analyser asks for a specimen's tests, an analyte without its code is not sent; link its code here.</value>
+  </data>
+  <data name="Analyser" xml:space="preserve">
+    <value>Analyser</value>
+  </data>
+  <data name="Link its code" xml:space="preserve">
+    <value>Link its code</value>
+  </data>
+  <data name="The code of {0} on the analyser {1}" xml:space="preserve">
+    <value>The code of {0} on the analyser {1}</value>
+  </data>
+  <data name="Link the code {0} on {1} to {2}?" xml:space="preserve">
+    <value>Link the code {0} on {1} to {2}?</value>
+  </data>
+  <data name="Write the analyser&#x27;s code (up to 40 characters)" xml:space="preserve">
+    <value>Write the analyser's code (up to 40 characters)</value>
+  </data>
+  <data name="Only a laboratory interface answers an analyser" xml:space="preserve">
+    <value>Only a laboratory interface answers an analyser</value>
+  </data>
 </root>

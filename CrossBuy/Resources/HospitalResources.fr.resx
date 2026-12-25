@@ -13783,4 +13783,76 @@
   <data name="from the visit form" xml:space="preserve"><value>du formulaire de visite</value></data>
   <data name="older than {0} days" xml:space="preserve"><value>plus ancien que {0} jours</value></data>
   <data name="Record a return" xml:space="preserve"><value>Enregistrer un retour</value></data>
+  <data name="Patient name to the analyser" xml:space="preserve">
+    <value>Nom du patient vers l'analyseur</value>
+  </data>
+  <data name="is sent" xml:space="preserve">
+    <value>envoyé</value>
+  </data>
+  <data name="is not sent" xml:space="preserve">
+    <value>non envoyé</value>
+  </data>
+  <data name="Stop sending the name" xml:space="preserve">
+    <value>Ne plus envoyer le nom</value>
+  </data>
+  <data name="Send the name" xml:space="preserve">
+    <value>Envoyer le nom</value>
+  </data>
+  <data name="Stop sending the patient&#x27;s name to {0}? The analyser still gets the file number, sex and date of birth." xml:space="preserve">
+    <value>Ne plus envoyer le nom du patient à {0} ? L'analyseur reçoit toujours le numéro de dossier, le sexe et la date de naissance.</value>
+  </data>
+  <data name="Send the patient&#x27;s name to {0} when it asks for its orders? A restricted file never sends it." xml:space="preserve">
+    <value>Envoyer le nom du patient à {0} lorsqu'il demande ses demandes ? Un dossier restreint ne l'envoie jamais.</value>
+  </data>
+  <data name="The analyser {0} did not take the order" xml:space="preserve">
+    <value>L'analyseur {0} n'a pas pris la demande</value>
+  </data>
+  <data name="Sent to the analyser {0}" xml:space="preserve">
+    <value>Envoyé à l'analyseur {0}</value>
+  </data>
+  <data name="The analyser {0} asked; nothing was sent" xml:space="preserve">
+    <value>L'analyseur {0} a demandé ; rien n'a été envoyé</value>
+  </data>
+  <data name="Tests sent" xml:space="preserve">
+    <value>Analyses envoyées</value>
+  </data>
+  <data name="aq:no such order" xml:space="preserve">
+    <value>Aucune demande pour cet échantillon</value>
+  </data>
+  <data name="aq:not collected" xml:space="preserve">
+    <value>L'échantillon n'est pas encore prélevé</value>
+  </data>
+  <data name="aq:resulted or verified" xml:space="preserve">
+    <value>L'échantillon a des résultats ou est validé</value>
+  </data>
+  <data name="aq:nothing to ask" xml:space="preserve">
+    <value>Aucune analyse restante pour l'analyseur</value>
+  </data>
+  <data name="No code on the analyser" xml:space="preserve">
+    <value>Sans code sur l'analyseur</value>
+  </data>
+  <data name="Tests the analysers have no code for" xml:space="preserve">
+    <value>Analyses sans code sur les analyseurs</value>
+  </data>
+  <data name="When an analyser asks for a specimen&#x27;s tests, an analyte without its code is not sent; link its code here." xml:space="preserve">
+    <value>Quand un analyseur demande les analyses d'un échantillon, un paramètre sans code n'est pas envoyé ; liez son code ici.</value>
+  </data>
+  <data name="Analyser" xml:space="preserve">
+    <value>Analyseur</value>
+  </data>
+  <data name="Link its code" xml:space="preserve">
+    <value>Lier son code</value>
+  </data>
+  <data name="The code of {0} on the analyser {1}" xml:space="preserve">
+    <value>Le code de {0} sur l'analyseur {1}</value>
+  </data>
+  <data name="Link the code {0} on {1} to {2}?" xml:space="preserve">
+    <value>Lier le code {0} sur {1} à {2} ?</value>
+  </data>
+  <data name="Write the analyser&#x27;s code (up to 40 characters)" xml:space="preserve">
+    <value>Saisissez le code de l'analyseur (40 caractères au plus)</value>
+  </data>
+  <data name="Only a laboratory interface answers an analyser" xml:space="preserve">
+    <value>Seule une interface de laboratoire répond à un analyseur</value>
+  </data>
 </root>

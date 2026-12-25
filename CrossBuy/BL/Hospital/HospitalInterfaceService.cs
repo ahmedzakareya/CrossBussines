@@ -37,6 +37,7 @@ namespace CrossBuy.BL.Hospital
 		DateTime? ProblemAt, string? ProblemAck, string? Problem, int? QuietAfterHours, string State);
 
 	public sealed class HospitalInterfaceQuietInput { public int? Hours { get; set; } }
+	public sealed class HospitalInterfaceNameInput { public bool Sends { get; set; } }   // p122 B2
 
 	public static class HospitalInterfaceHealthState
 	{
@@ -285,6 +286,20 @@ namespace CrossBuy.BL.Hospital
 			i.KeyHash = HospitalInterfaceRules.Hash(key); i.KeyHint = key[^4..];
 			await _db.SaveChangesAsync(ct);
 			return (HospitalResult.Success(i.ID), key);
+		}
+
+		/// p122 B2 (SQL-172): whether an analyser asking for its orders is told the patient's name; a laboratory interface
+		/// only (the one kind that answers an analyser). The file number, sex and birth date go whatever the choice.
+		public const string NameOnlyLab = "Only a laboratory interface answers an analyser";
+		public async Task<HospitalResult> SetSendsNameAsync(BusinessContext ctx, int id, bool sends, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			var i = await Interfaces(ctx.CompanyId).FirstOrDefaultAsync(x => x.ID == id, ct);
+			if (i == null) return HospitalResult.Fail("not_found");
+			if (i.Kind != HospitalInterfaceKind.LabResults) return HospitalResult.Fail(NameOnlyLab);
+			i.SendsPatientName = sends;
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(i.ID);
 		}
 
 		public async Task<HospitalResult> ToggleAsync(BusinessContext ctx, int id, CancellationToken ct = default)

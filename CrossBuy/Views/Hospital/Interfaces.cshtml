@@ -145,7 +145,9 @@
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
                                     <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}
-                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Pump gateway"]: @if (gateways.TryGetValue(i.ID, out var gw)) {<bdi class="hp-num" dir="ltr">@gw</bdi>} else {<span class="text-danger">@T["not set"]</span>}</span>}</td>
+                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Pump gateway"]: @if (gateways.TryGetValue(i.ID, out var gw)) {<bdi class="hp-num" dir="ltr">@gw</bdi>} else {<span class="text-danger">@T["not set"]</span>}</span>}
+                                        @* p122 B2 (SQL-172): an analyser asking for its orders is told the patient's name, or not *@
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Patient name to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsPatientName != false ? T["is sent"] : T["is not sent"])</span></span>}</td>
                                     @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
                                     <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
@@ -177,6 +179,7 @@
                                     <td class="pe-4"><div class="d-flex justify-content-end align-items-center gap-2"><div class="d-flex flex-column gap-1">
                                         @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
                                         @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-gw="@i.ID" data-name="@i.Name" data-gw="@(gateways.TryGetValue(i.ID, out var gv) ? gv : "")"><i class="ki-outline ki-send fs-4"></i>@T["Pump gateway"]</button>}
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-pname="@i.ID" data-name="@i.Name" data-on="@(i.SendsPatientName != false ? "1" : "0")"><i class="ki-outline ki-profile-user fs-4"></i>@(i.SendsPatientName != false ? T["Stop sending the name"] : T["Send the name"])</button>}
                                         <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button></div>
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button></div>
                                     </td>
@@ -259,6 +262,8 @@
             function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
+                pnOff: @Json.Serialize(T["Stop sending the patient's name to {0}? The analyser still gets the file number, sex and date of birth."].Value),
+                pnOn: @Json.Serialize(T["Send the patient's name to {0} when it asks for its orders? A restricted file never sends it."].Value),
                 addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
                 codeRule: @Json.Serialize(T["Write a code of letters, digits and dashes"].Value), nameRule: @Json.Serialize(T["Write the interface's name"].Value),
                 kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
@@ -315,6 +320,15 @@
                             if (!ok) return;
                             post(root + '/' + tg.getAttribute('data-if-gw') + '/PumpGateway', { gateway: v }).then(function (res) { if (!res.ok) { refuse(tg, res); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
                         });
+                    });
+                    return;
+                }
+                var pn = e.target.closest('[data-if-pname]');
+                if (pn) {   // p122 B2: the patient's name to an analyser asking for its orders
+                    var on = pn.getAttribute('data-on') === '1';
+                    cbConfirm((on ? W.pnOff : W.pnOn).replace('{0}', pn.getAttribute('data-name'))).then(function (ok) {
+                        if (!ok) return; pn.disabled = true;
+                        post(root + '/' + pn.getAttribute('data-if-pname') + '/PatientName', { sends: !on }).then(function (res) { pn.disabled = false; if (!res.ok) { refuse(pn, res); return; } location.reload(); });
                     });
                     return;
                 }

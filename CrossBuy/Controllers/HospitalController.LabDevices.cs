@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 			var (rows, total, ready) = await DeviceSvc.ListAsync(ctx, q, status, page, size, ct);
 			ViewBag.Q = q; ViewBag.Status = status; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size); ViewBag.Total = total; ViewBag.Ready = ready;
 			ViewBag.Analytes = await DeviceSvc.AnalytesAsync(ctx, ct);
+			ViewBag.MissingCodes = await DeviceSvc.MissingCodesAsync(ctx, ct);   // p122 B2
 			return View(rows);
 		}
 

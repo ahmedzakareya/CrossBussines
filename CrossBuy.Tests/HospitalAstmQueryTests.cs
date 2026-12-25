@@ -304,6 +304,87 @@ namespace CrossBuy.Tests
 			}) Assert.Contains(pin, src);
 		}
 
+		// ---- p122 B2: the order screen reads the log back; the analyser page lists codes missing ----
+
+		[Fact]
+		public void Each_specimen_reads_back_its_own_part_of_the_log_line()
+		{
+			var q = HospitalAstmQuery.Parse(Query("^LAB-000101\\^LAB-000102\\^LAB-00010")).Request!;
+			var a = HospitalAstmQuery.Build(1, q, new[] { Ord(5, "LAB-000101", HospitalLabStatus.Received), Ord(7, "LAB-000102", HospitalLabStatus.Ordered, patient: 41) },
+				new[] { Pat(40), Pat(41) }, Array.Empty<int>(), Analytes, Array.Empty<HospitalLabResult>(), Maps, true);
+			var line = HospitalAstmQuery.LogLine(q, a);
+			var one = HospitalAstmQuery.Segment(line, "LAB-000101")!.Value;
+			Assert.Equal(new[] { "HB", "WBC#" }, one.Sent); Assert.Equal(new[] { "PLT" }, one.NotMapped); Assert.Null(one.Reason);
+			var two = HospitalAstmQuery.Segment(line, "LAB-000102")!.Value;
+			Assert.Empty(two.Sent); Assert.Empty(two.NotMapped); Assert.Equal(HospitalAstmQuery.NotCollected, two.Reason);
+			var three = HospitalAstmQuery.Segment(line, "LAB-00010")!.Value;   // a shorter number is its own specimen, never the longer one's part
+			Assert.Equal(HospitalAstmQuery.NoOrder, three.Reason);
+			Assert.Null(HospitalAstmQuery.Segment(line, "LAB-0001"));
+			Assert.Null(HospitalAstmQuery.Segment("Asked for no specimen", "LAB-000101"));
+			Assert.Null(HospitalAstmQuery.Segment(null, "LAB-000101"));
+			// nothing mapped at all: no information, and the codes it lacks are still named
+			var n = HospitalAstmQuery.Segment("Asked 1: LAB-9: no information (nothing to ask; not mapped: PLT, K)", "LAB-9")!.Value;
+			Assert.Equal(HospitalAstmQuery.NothingToAsk, n.Reason); Assert.Equal(new[] { "PLT", "K" }, n.NotMapped);
+		}
+
+		[Fact]
+		public void Every_reason_the_log_writes_has_its_words_on_screen_in_all_four_languages()
+		{
+			var res = new[] { "", ".en", ".ar", ".fr" }.Select(s => Src("Resources", "HospitalResources" + s + ".resx")).ToArray();
+			foreach (var key in HospitalAstmQuery.Reasons.Select(r => "aq:" + r).Concat(new[] { HospitalInterfaceService.NameOnlyLab, "Link its code", "Tests the analysers have no code for",
+				"Patient name to the analyser", "is sent", "is not sent", "Sent to the analyser {0}", "The analyser {0} did not take the order", "The analyser {0} asked; nothing was sent" }))
+				Assert.All(res, r => Assert.Contains("<data name=\"" + System.Net.WebUtility.HtmlEncode(key).Replace("&#39;", "'") + "\"", r));
+			Assert.All(res, r => Assert.DoesNotContain("<data name=\"sent\"", r));   // "Sent" exists: a key differing only by case is dropped
+			// the reasons are the very words Build writes
+			var src = Src("BL", "Hospital", "HospitalAstmQuery.cs");
+			foreach (var pin in new[] { "\": no information (\" + NoOrder + \")\"", "(o.Status == HospitalLabStatus.Ordered ? NotCollected : Locked)", "\": no information (\" + NothingToAsk + miss + \")\"" })
+				Assert.Contains(pin, src);
+		}
+
+		[Fact]
+		public void The_lost_answer_the_listener_writes_is_the_one_the_order_screen_looks_for()
+		{
+			Assert.Contains("\"" + HospitalAstmQuery.LostText + "\"", Src("BL", "Hospital", "HospitalMllpListener.cs"));
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			Assert.Contains("next?.Detail == HospitalAstmQuery.LostText", svc);
+			Assert.Contains("where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm", svc);
+			Assert.Contains("Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))", svc);
+		}
+
+		[Fact]
+		public void An_analyser_lacks_a_code_only_in_a_test_it_has_codes_in_and_only_in_its_own_company()
+		{
+			var miss = HospitalLabDeviceRules.Missing(1, Maps, Analytes);
+			// the analyser has HGB and WBC of test 7: PLT is missing (OLD is not active); OTHER-ANALYSER has PLT: HGB and WBC missing
+			Assert.Equal(new[] { (Dev, "PLT"), ("OTHER-ANALYSER", "HGB"), ("OTHER-ANALYSER", "WBC") }.OrderBy(x => x.Item1, StringComparer.OrdinalIgnoreCase).ToArray(),
+				miss.Select(m => (m.Device, m.Analyte.Code)).ToArray());
+			Assert.All(miss, m => Assert.Equal(1, m.Analyte.CompanyId));
+			// company 2 has HGB mapped and nothing else: nothing missing, and company 1's maps never count for it
+			Assert.Empty(HospitalLabDeviceRules.Missing(2, Maps, Analytes));
+			var two = Analytes.Append(new HospitalLabAnalyte { ID = 12, CompanyId = 2, ServiceId = 7, Code = "WBC", SortOrder = 2, IsActive = true }).ToArray();
+			Assert.Equal(new[] { (Dev, "WBC") }, HospitalLabDeviceRules.Missing(2, Maps, two).Select(m => (m.Device, m.Analyte.Code)).ToArray());
+			Assert.Empty(HospitalLabDeviceRules.Missing(1, Array.Empty<HospitalDeviceCodeMap>(), Analytes));
+		}
+
+		[Fact]
+		public void The_name_choice_is_a_managed_post_on_a_laboratory_interface_and_the_screens_are_wired()
+		{
+			var svc = Src("BL", "Hospital", "HospitalInterfaceService.cs");
+			Assert.Contains("if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail(\"forbidden\");\n\t\t\tvar i = await Interfaces(ctx.CompanyId).FirstOrDefaultAsync(x => x.ID == id, ct);", svc);
+			Assert.Contains("if (i.Kind != HospitalInterfaceKind.LabResults) return HospitalResult.Fail(NameOnlyLab);", svc);
+			var ctl = Src("Controllers", "HospitalController.Interfaces.cs");
+			Assert.Contains("[HttpPost(\"Interfaces/{id:int}/PatientName\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]", ctl);
+			Assert.Contains("ViewBag.AnalyserAsks = await DeviceSvc.AsksAsync(ctx, v.Order.AccessionNo, ct);", Src("Controllers", "HospitalController.Lab.cs"));
+			Assert.Contains("ViewBag.MissingCodes = await DeviceSvc.MissingCodesAsync(ctx, ct);", Src("Controllers", "HospitalController.LabDevices.cs"));
+			var ifv = Src("Views", "Hospital", "Interfaces.cshtml");
+			Assert.Contains("data-if-pname=\"@i.ID\"", ifv); Assert.Contains("cbConfirm((on ? W.pnOff : W.pnOn)", ifv); Assert.Contains("'/PatientName', { sends: !on }", ifv);
+			var lo = Src("Views", "Hospital", "LabOrder.cshtml");
+			Assert.Contains("ViewBag.AnalyserAsks as IReadOnlyList<HospitalAstmAsk>", lo); Assert.Contains("@T[\"aq:\" + a.Reason]", lo);
+			Assert.DoesNotContain("toastr", lo.Substring(lo.IndexOf("data-analyser-ask", StringComparison.Ordinal), 200));
+			var ld = Src("Views", "Hospital", "LabDevices.cshtml");
+			Assert.Contains("data-dv-link", ld); Assert.Contains("cbPrompt(W.linkAsk", ld); Assert.Contains("cbConfirm(W.linkSave", ld); Assert.Contains("<partial name=\"_HospitalPrompt\" />", ld);
+		}
+
 		[Fact]
 		public void The_slice_adds_one_nullable_bit_and_reads_it_back()
 		{
