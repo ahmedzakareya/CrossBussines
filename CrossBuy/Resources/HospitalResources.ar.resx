@@ -335,7 +335,7 @@
   <data name="Employee" xml:space="preserve"><value>الموظف</value></data>
   <data name="Engagement" xml:space="preserve"><value>نوع التعاقد</value></data>
   <data name="Expired" xml:space="preserve"><value>منتهي</value></data>
-  <data name="Expires in {0} days" xml:space="preserve"><value>ينتهي خلال {0} يوم</value></data>
+  <data name="Expires in {0} days" xml:space="preserve"><value>ينتهي بعد أيام عددها: {0}</value></data>
   <data name="Expiry" xml:space="preserve"><value>الانتهاء</value></data>
   <data name="Finish" xml:space="preserve"><value>إنهاء</value></data>
   <data name="Finish the visit" xml:space="preserve"><value>إنهاء الزيارة</value></data>
@@ -440,7 +440,7 @@
   <data name="visit:Video" xml:space="preserve"><value>مرئي عن بعد</value></data>
   <data name="visits finished" xml:space="preserve"><value>زيارات انتهت</value></data>
   <data name="with a doctor now: {0}" xml:space="preserve"><value>عند الطبيب الآن: {0}</value></data>
-  <data name="{0} days" xml:space="preserve"><value>{0} يوم</value></data>
+  <data name="{0} days" xml:space="preserve"><value>الأيام: {0}</value></data>
   <data name="1 month" xml:space="preserve"><value>شهر</value></data>
   <data name="1 week" xml:space="preserve"><value>أسبوع</value></data>
   <data name="2 weeks" xml:space="preserve"><value>أسبوعين</value></data>
@@ -1034,7 +1034,7 @@
   <data name="Critical value — act now" xml:space="preserve"><value>قيمة حرجة — تحتاج تصرفاً الآن</value></data>
   <data name="Escalated to you — {0} did not acknowledge it" xml:space="preserve"><value>صُعّد إليك — لم يستلمه {0}</value></data>
   <data name="Escalated to {0}" xml:space="preserve"><value>صُعّد إلى {0}</value></data>
-  <data name="Escalation after {0} minutes" xml:space="preserve"><value>تصعيد بعد {0} دقائق</value></data>
+  <data name="Escalation after {0} minutes" xml:space="preserve"><value>التصعيد بعد (بالدقائق): {0}</value></data>
   <data name="Following it up" xml:space="preserve"><value>متابعة الإبلاغ</value></data>
   <data name="From the laboratory" xml:space="preserve"><value>من المختبر</value></data>
   <data name="How" xml:space="preserve"><value>طريقة الإبلاغ</value></data>
@@ -1085,7 +1085,7 @@
   <data name="the alert sounded again on his screen" xml:space="preserve"><value>عاد التنبيه بصوت على شاشته</value></data>
   <data name="the doctor acknowledged it." xml:space="preserve"><value>استلمها الطبيب.</value></data>
   <data name="to {0} — same department" xml:space="preserve"><value>إلى {0} — نفس القسم</value></data>
-  <data name="{0} min ago" xml:space="preserve"><value>منذ {0} دقيقة</value></data>
+  <data name="{0} min ago" xml:space="preserve"><value>مضى بالدقائق: {0}</value></data>
   <data name="An alert to this doctor is already waiting" xml:space="preserve"><value>يوجد تنبيه لهذا الطبيب بانتظار الاستلام</value></data>
   <data name="The doctor already acknowledged this critical value" xml:space="preserve"><value>الطبيب استلم هذه القيمة الحرجة بالفعل</value></data>
   <data name="The value you typed is not the value sent. Read it again" xml:space="preserve"><value>القيمة التي كتبتها ليست القيمة المرسلة. اقرأها مرة أخرى</value></data>
@@ -1245,7 +1245,7 @@
   <data name="rx:Dispensed" xml:space="preserve"><value>صُرفت</value></data>
   <data name="rx:New" xml:space="preserve"><value>جديدة</value></data>
   <data name="rx:Verified" xml:space="preserve"><value>راجعها الصيدلي</value></data>
-  <data name="within {0} days" xml:space="preserve"><value>خلال {0} يوماً</value></data>
+  <data name="within {0} days" xml:space="preserve"><value>خلال (بالأيام): {0}</value></data>
   <data name="{0} is not stocked — the patient buys it outside; it is not charged" xml:space="preserve"><value>{0} غير متوفر بالصيدلية — يشتريه المريض من الخارج ولا يُحتسب</value></data>
   <data name="{0} is prescribed twice" xml:space="preserve"><value>{0} موصوف مرتين</value></data>
   <data name="{0} — the file records an allergy it mentions: {1}" xml:space="preserve"><value>{0} — ملف المريض يسجّل حساسية منه: {1}</value></data>
@@ -1594,9 +1594,9 @@
   <data name="shift:Night" xml:space="preserve"><value>المناوبة الليلية (23:00–07:00)</value></data>
   <data name="the procedure the payer approves" xml:space="preserve"><value>الإجراء الذي توافق عليه الجهة الدافعة</value></data>
   <data name="today · target 30 min" xml:space="preserve"><value>اليوم · الهدف ٣٠ دقيقة</value></data>
-  <data name="valid {0} days" xml:space="preserve"><value>صالح {0} يوماً</value></data>
+  <data name="valid {0} days" xml:space="preserve"><value>مدة الصلاحية (بالأيام): {0}</value></data>
   <data name="within the next hour" xml:space="preserve"><value>خلال الساعة القادمة</value></data>
-  <data name="within {0} minutes of their hour" xml:space="preserve"><value>خلال {0} دقيقة من موعدها</value></data>
+  <data name="within {0} minutes of their hour" xml:space="preserve"><value>قبل موعدها أو بعده بما لا يزيد (بالدقائق) على: {0}</value></data>
   <data name="zone:Acute" xml:space="preserve"><value>حادة</value></data>
   <data name="zone:Minor" xml:space="preserve"><value>بسيطة</value></data>
   <data name="zone:Resus" xml:space="preserve"><value>إنعاش</value></data>
@@ -2270,7 +2270,7 @@
   <data name="Send a medication" xml:space="preserve"><value>توجيه دواء</value></data>
   <data name="Send {0}?" xml:space="preserve"><value>توجيه {0}؟</value></data>
   <data name="Stamp this step with your name and the time?" xml:space="preserve"><value>تسجيل هذه الخطوة باسمك والوقت الآن؟</value></data>
-  <data name="Target {0} minutes" xml:space="preserve"><value>الهدف {0} دقيقة</value></data>
+  <data name="Target {0} minutes" xml:space="preserve"><value>الهدف (بالدقائق): {0}</value></data>
   <data name="That is more than one delivery carries" xml:space="preserve"><value>هذا أكثر مما يحمله توجيه واحد</value></data>
   <data name="The cabinet issues from the pharmacy store until it is a store of its own" xml:space="preserve"><value>الخزانة تصرف من مستودع الصيدلية حتى تصبح مستودعاً مستقلاً</value></data>
   <data name="The dose is recorded on the medication administration record." xml:space="preserve"><value>تُسجَّل الجرعة في سجل إعطاء الأدوية.</value></data>
@@ -2449,7 +2449,7 @@
   <data name="Book one in a minute" xml:space="preserve"><value>احجز موعدك في دقيقة</value></data>
   <data name="Booking window" xml:space="preserve"><value>أقصى مدة للحجز</value></data>
   <data name="Cancel online up to" xml:space="preserve"><value>الإلغاء أونلاين قبل الموعد بـ</value></data>
-  <data name="Cancel or move it online up to {0} hours before; after that, call us." xml:space="preserve"><value>الإلغاء أو التعديل أونلاين متاح حتى {0} ساعة قبل الموعد؛ بعدها اتصل بنا.</value></data>
+  <data name="Cancel or move it online up to {0} hours before; after that, call us." xml:space="preserve"><value>يُلغى الموعد أو يُعدَّل أونلاين حتى قبل موعده بساعات عددها: {0}؛ وبعدها اتصل بنا.</value></data>
   <data name="Cancel this appointment?" xml:space="preserve"><value>إلغاء هذا الموعد؟</value></data>
   <data name="Choose" xml:space="preserve"><value>اختيار</value></data>
   <data name="Choose a password" xml:space="preserve"><value>اختر كلمة مرور</value></data>
@@ -2468,7 +2468,7 @@
   <data name="Evening" xml:space="preserve"><value>مساءً</value></data>
   <data name="Hello" xml:space="preserve"><value>مرحباً</value></data>
   <data name="Home" xml:space="preserve"><value>الرئيسية</value></data>
-  <data name="Less than {0} hours away: call us to change it" xml:space="preserve"><value>أقل من {0} ساعة: للتعديل اتصل بنا</value></data>
+  <data name="Less than {0} hours away: call us to change it" xml:space="preserve"><value>بقي على الموعد أقل من (بالساعات): {0}؛ للتعديل اتصل بنا</value></data>
   <data name="Morning" xml:space="preserve"><value>صباحاً</value></data>
   <data name="My appointments" xml:space="preserve"><value>مواعيدي</value></data>
   <data name="My requests" xml:space="preserve"><value>طلباتي</value></data>
@@ -3264,19 +3264,19 @@
   <data name="place:Theatre" xml:space="preserve"><value>العمليات</value></data>
   <data name="{0} last month" xml:space="preserve"><value>{0} الشهر الماضي</value></data>
   <data name="rca:due" xml:space="preserve"><value>الموعد النهائي</value></data>
-  <data name="A link works for {0} minutes and only once" xml:space="preserve"><value>الرابط يعمل {0} دقيقة ومرة واحدة فقط</value></data>
+  <data name="A link works for {0} minutes and only once" xml:space="preserve"><value>الرابط يعمل مرة واحدة فقط، ومدته (بالدقائق): {0}</value></data>
   <data name="Ask for a new link" xml:space="preserve"><value>اطلب رابطاً جديداً</value></data>
   <data name="At least 6 characters with a capital letter, a small letter, a digit and a symbol" xml:space="preserve"><value>٦ أحرف على الأقل، فيها حرف كبير وحرف صغير ورقم ورمز</value></data>
   <data name="Back to sign in" xml:space="preserve"><value>العودة لتسجيل الدخول</value></data>
   <data name="Check your email" xml:space="preserve"><value>افحص بريدك</value></data>
   <data name="Forgot your password?" xml:space="preserve"><value>نسيت كلمة المرور؟</value></data>
-  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once." xml:space="preserve"><value>إن كان هناك حساب بهذا الاسم أو البريد، فقد أرسلنا له رابطاً لتعيين كلمة مرور جديدة. الرابط يعمل {0} دقيقة ومرة واحدة.</value></data>
+  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once." xml:space="preserve"><value>إن كان هناك حساب بهذا الاسم أو البريد، فقد أرسلنا له رابطاً لتعيين كلمة مرور جديدة. الرابط يعمل مرة واحدة، ومدته (بالدقائق): {0}.</value></data>
   <data name="New password" xml:space="preserve"><value>كلمة المرور الجديدة</value></data>
   <data name="Reset your patient portal password" xml:space="preserve"><value>تعيين كلمة مرور بوابة المريض</value></data>
   <data name="Save the password" xml:space="preserve"><value>حفظ كلمة المرور</value></data>
   <data name="Send the link" xml:space="preserve"><value>أرسل الرابط</value></data>
   <data name="Set a new password" xml:space="preserve"><value>كلمة مرور جديدة</value></data>
-  <data name="The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>الرابط يعمل {0} دقيقة ومرة واحدة. إن لم تطلبه فتجاهل هذا البريد: كلمة مرورك تبقى كما هي.</value></data>
+  <data name="The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>الرابط يعمل مرة واحدة، ومدته (بالدقائق): {0}. إن لم تطلبه فتجاهل هذا البريد: كلمة مرورك تبقى كما هي.</value></data>
   <data name="The password of your patient portal account was just changed, and every other device was signed out." xml:space="preserve"><value>تم الآن تغيير كلمة مرور حسابك في بوابة المريض، وخرجنا من حسابك على كل الأجهزة الأخرى.</value></data>
   <data name="The portal password tables are not created yet (hospital_h46_portal_password.sql)" xml:space="preserve"><value>جداول كلمات مرور البوابة لم تُنشأ بعد (hospital_h46_portal_password.sql)</value></data>
   <data name="The two passwords are not the same" xml:space="preserve"><value>كلمتا المرور غير متطابقتين</value></data>
@@ -3291,7 +3291,7 @@
   <data name="Your password is changed" xml:space="preserve"><value>تم تغيير كلمة المرور</value></data>
   <data name="Your patient portal password was changed" xml:space="preserve"><value>تم تغيير كلمة مرور بوابة المريض</value></data>
   <data name="&quot;Forgot password&quot; answers the same whether the account exists or not" xml:space="preserve"><value>"نسيت كلمة المرور" يرد بنفس الرسالة سواء وُجد الحساب أم لا</value></data>
-  <data name="A link to set the password, valid {0} hours, single use" xml:space="preserve"><value>رابط لوضع كلمة المرور، صالح {0} ساعة، يُستخدم مرة واحدة</value></data>
+  <data name="A link to set the password, valid {0} hours, single use" xml:space="preserve"><value>رابط لوضع كلمة المرور، يُستخدم مرة واحدة، ومدة صلاحيته (بالساعات): {0}</value></data>
   <data name="A user name is letters, digits, dots and dashes" xml:space="preserve"><value>اسم المستخدم حروف إنجليزية وأرقام ونقاط وشرطات فقط</value></data>
   <data name="Account invitation" xml:space="preserve"><value>دعوة فتح الحساب</value></data>
   <data name="Account protection" xml:space="preserve"><value>حماية الحساب</value></data>
@@ -3306,7 +3306,7 @@
   <data name="Forgot-password link" xml:space="preserve"><value>رابط نسيت كلمة المرور</value></data>
   <data name="Invitations waiting" xml:space="preserve"><value>دعوات بانتظار التفعيل</value></data>
   <data name="Last sign-in" xml:space="preserve"><value>آخر دخول</value></data>
-  <data name="Link valid {0} hours" xml:space="preserve"><value>صلاحية الرابط {0} ساعة</value></data>
+  <data name="Link valid {0} hours" xml:space="preserve"><value>صلاحية الرابط (بالساعات): {0}</value></data>
   <data name="Locked accounts" xml:space="preserve"><value>حسابات مقفلة</value></data>
   <data name="Never signed in" xml:space="preserve"><value>لم يدخل بعد</value></data>
   <data name="No email" xml:space="preserve"><value>بلا بريد</value></data>
@@ -3336,8 +3336,8 @@
   <data name="The email could not be sent: check the mail settings" xml:space="preserve"><value>تعذر إرسال البريد: راجع إعدادات البريد</value></data>
   <data name="The email was sent" xml:space="preserve"><value>أُرسل البريد</value></data>
   <data name="The hospital opened a patient portal account for you. Your user name is" xml:space="preserve"><value>فتح لك المستشفى حساباً في بوابة المريض. اسم المستخدم الخاص بك</value></data>
-  <data name="The link works for {0} hours, once." xml:space="preserve"><value>الرابط يعمل {0} ساعة ومرة واحدة.</value></data>
-  <data name="The patient gets an email invitation with a link to set their password (valid {0} hours). No password is typed here." xml:space="preserve"><value>تصل للمريض دعوة بالبريد فيها رابط يضع منه كلمة مروره (صالح {0} ساعة). لا تُكتب كلمة مرور هنا.</value></data>
+  <data name="The link works for {0} hours, once." xml:space="preserve"><value>الرابط يعمل مرة واحدة، ومدته (بالساعات): {0}.</value></data>
+  <data name="The patient gets an email invitation with a link to set their password (valid {0} hours). No password is typed here." xml:space="preserve"><value>تصل للمريض دعوة بالبريد فيها رابط يضع منه كلمة مروره (مدة صلاحيته بالساعات: {0}). لا تُكتب كلمة مرور هنا.</value></data>
   <data name="The patient's email" xml:space="preserve"><value>بريد المريض</value></data>
   <data name="The user name the patient will sign in with" xml:space="preserve"><value>اسم المستخدم الذي سيدخل به المريض</value></data>
   <data name="This account is disabled" xml:space="preserve"><value>هذا الحساب موقوف</value></data>
@@ -3345,10 +3345,10 @@
   <data name="This patient has no password yet: send the invitation instead" xml:space="preserve"><value>لم يضع المريض كلمة مرور بعد: أرسل الدعوة بدلاً من ذلك</value></data>
   <data name="Three links were sent this hour: wait before sending another" xml:space="preserve"><value>أُرسلت ثلاثة روابط هذه الساعة: انتظر قبل إرسال غيرها</value></data>
   <data name="Unlock" xml:space="preserve"><value>فك القفل</value></data>
-  <data name="Unlock by themselves after {0} minutes" xml:space="preserve"><value>تُفتح تلقائياً بعد {0} دقيقة</value></data>
+  <data name="Unlock by themselves after {0} minutes" xml:space="preserve"><value>تُفتح تلقائياً بعد (بالدقائق): {0}</value></data>
   <data name="Unlock {0}'s account now?" xml:space="preserve"><value>فك قفل حساب {0} الآن؟</value></data>
   <data name="User name &amp; email" xml:space="preserve"><value>اسم المستخدم والبريد</value></data>
-  <data name="Valid {0} minutes, single use; signs out every open session once changed" xml:space="preserve"><value>صالح {0} دقيقة، مرة واحدة؛ ويُخرج من كل الجلسات المفتوحة بعد التغيير</value></data>
+  <data name="Valid {0} minutes, single use; signs out every open session once changed" xml:space="preserve"><value>يُستخدم مرة واحدة، ومدة صلاحيته (بالدقائق): {0}؛ ويُخرج من كل الجلسات المفتوحة بعد التغيير</value></data>
   <data name="What the patient receives" xml:space="preserve"><value>ماذا يصل المريض</value></data>
   <data name="Your patient portal account is ready" xml:space="preserve"><value>حسابك في بوابة المريض جاهز</value></data>
   <data name="pa:Active" xml:space="preserve"><value>نشط</value></data>
@@ -3359,7 +3359,7 @@
   <data name="pa:NoSignIn" xml:space="preserve"><value>بلا دخول بعد</value></data>
   <data name="pa:Unverified" xml:space="preserve"><value>غير مطابق لملف</value></data>
   <data name="until" xml:space="preserve"><value>حتى</value></data>
-  <data name="{0} wrong attempts lock the account for {1} minutes" xml:space="preserve"><value>{0} محاولات خاطئة تقفل الحساب {1} دقيقة</value></data>
+  <data name="{0} wrong attempts lock the account for {1} minutes" xml:space="preserve"><value>عدد المحاولات الخاطئة التي تقفل الحساب: {0}، ومدة القفل (بالدقائق): {1}</value></data>
   <data name="(first in line)" xml:space="preserve"><value>(الأول في الترتيب)</value></data>
   <data name="A slot freed up? It is offered by email, in turn" xml:space="preserve"><value>موعد فرغ؟ يُعرض بالبريد بالترتيب</value></data>
   <data name="An earlier appointment is free" xml:space="preserve"><value>يوجد موعد أقرب متاح</value></data>
@@ -3370,14 +3370,14 @@
   <data name="Average days gained" xml:space="preserve"><value>متوسط الأيام الموفَّرة</value></data>
   <data name="Clinic &amp; doctor" xml:space="preserve"><value>العيادة والطبيب</value></data>
   <data name="Current appointment" xml:space="preserve"><value>موعده الحالي</value></data>
-  <data name="Each held {0} minutes" xml:space="preserve"><value>كل عرض محجوز {0} دقيقة</value></data>
+  <data name="Each held {0} minutes" xml:space="preserve"><value>مدة حجز كل عرض (بالدقائق): {0}</value></data>
   <data name="Earlier-slot offer held (minutes)" xml:space="preserve"><value>عرض الموعد الأقرب محجوز (دقيقة)</value></data>
-  <data name="Email me if an earlier slot frees up (the offer is held for me {0} minutes)" xml:space="preserve"><value>أبلغني بالبريد إذا فرغ موعد أقرب (يُحجز لي العرض {0} دقيقة)</value></data>
+  <data name="Email me if an earlier slot frees up (the offer is held for me {0} minutes)" xml:space="preserve"><value>أبلغني بالبريد إذا فرغ موعد أقرب (مدة حجز العرض لي بالدقائق: {0})</value></data>
   <data name="Email {0} the earliest free earlier time now?" xml:space="preserve"><value>إرسال أقرب موعد فارغ بالبريد إلى {0} الآن؟</value></data>
   <data name="End {0}'s offer and send it to the next in line?" xml:space="preserve"><value>إنهاء العرض المرسل إلى {0} وإرساله للتالي في الترتيب؟</value></data>
-  <data name="Gained {0} days" xml:space="preserve"><value>وفّر {0} يوم</value></data>
-  <data name="Held for you for {0} more minutes" xml:space="preserve"><value>محجوز لك {0} دقيقة أخرى</value></data>
-  <data name="It is held for you for {0} minutes. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>الموعد محجوز لك {0} دقيقة. إن أخذته يُلغى موعدك الأبعد تلقائياً، وإن لم ترد ينتقل للمريض التالي في الانتظار.</value></data>
+  <data name="Gained {0} days" xml:space="preserve"><value>الأيام التي وفّرها: {0}</value></data>
+  <data name="Held for you for {0} more minutes" xml:space="preserve"><value>محجوز لك، وما بقي (بالدقائق): {0}</value></data>
+  <data name="It is held for you for {0} minutes. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>الموعد محجوز لك، ومدة الحجز (بالدقائق): {0}. إن أخذته يُلغى موعدك الأبعد تلقائياً، وإن لم ترد ينتقل للمريض التالي في الانتظار.</value></data>
   <data name="It was answered, or its time ran out and it went to the next patient waiting. Your appointment stays as it is." xml:space="preserve"><value>تم الرد عليه، أو انتهى وقته وانتقل للمريض التالي في الانتظار. موعدك باقٍ كما هو.</value></data>
   <data name="Keep your appointment and let the earlier time go to the next patient?" xml:space="preserve"><value>الاحتفاظ بموعدك وترك الموعد الأقرب للمريض التالي؟</value></data>
   <data name="No earlier free time with this doctor right now" xml:space="preserve"><value>لا يوجد موعد أقرب فارغ مع هذا الطبيب الآن</value></data>
@@ -3388,7 +3388,7 @@
   <data name="Offer emailed" xml:space="preserve"><value>أُرسل العرض بالبريد</value></data>
   <data name="Offer emailed to {0}" xml:space="preserve"><value>أُرسل العرض بالبريد إلى {0}</value></data>
   <data name="Offer lapsed" xml:space="preserve"><value>انتهى العرض دون رد</value></data>
-  <data name="Offer lapses in {0} min" xml:space="preserve"><value>ينتهي العرض خلال {0} دقيقة</value></data>
+  <data name="Offer lapses in {0} min" xml:space="preserve"><value>ينتهي العرض بعد (بالدقائق): {0}</value></data>
   <data name="Offer sent" xml:space="preserve"><value>عُرض عليه موعد</value></data>
   <data name="Offers open now" xml:space="preserve"><value>عروض مفتوحة الآن</value></data>
   <data name="Pass to the next" xml:space="preserve"><value>أعد العرض للتالي</value></data>
@@ -3410,7 +3410,7 @@
   <data name="Waiting for an earlier slot" xml:space="preserve"><value>ينتظرون موعداً أقرب</value></data>
   <data name="Waitlist" xml:space="preserve"><value>قائمة الانتظار</value></data>
   <data name="Wants" xml:space="preserve"><value>يريد</value></data>
-  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>عند إلغاء موعد، يرسل النظام بريداً لأول مريض في الانتظار لنفس الطبيب يناسبه الوقت. العرض محجوز له {0} دقيقة: إن قبل أخذ الموعد وأُلغي موعده الأبعد تلقائياً، وإن لم يرد ينتقل العرض للتالي. بالبريد فقط.</value></data>
+  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>عند إلغاء موعد، يرسل النظام بريداً لأول مريض في الانتظار لنفس الطبيب يناسبه الوقت. مدة حجز العرض له (بالدقائق): {0}؛ إن قبل أخذ الموعد وأُلغي موعده الأبعد تلقائياً، وإن لم يرد ينتقل العرض للتالي. بالبريد فقط.</value></data>
   <data name="When an earlier slot frees up an email goes out in turn, each offer held for a set number of minutes" xml:space="preserve"><value>لو فرغ موعد أقرب يصل بريد إلكتروني بالترتيب، والعرض محجوز دقائق محددة لكل مريض</value></data>
   <data name="You are now booked on {0}, and your later appointment is released." xml:space="preserve"><value>حُجز لك موعد في {0}، وأُلغي موعدك الأبعد.</value></data>
   <data name="You kept your appointment" xml:space="preserve"><value>احتفظت بموعدك</value></data>
@@ -3435,7 +3435,7 @@
   <data name="Bed occupancy" xml:space="preserve"><value>إشغال الأسرة</value></data>
   <data name="Collected {0}" xml:space="preserve"><value>المحصّل {0}</value></data>
   <data name="Doctors on duty" xml:space="preserve"><value>الأطباء المناوبون</value></data>
-  <data name="Door-to-doctor avg {0} min" xml:space="preserve"><value>متوسط الوصول للطبيب {0} دقيقة</value></data>
+  <data name="Door-to-doctor avg {0} min" xml:space="preserve"><value>متوسط الوصول للطبيب (بالدقائق): {0}</value></data>
   <data name="ER board" xml:space="preserve"><value>لوحة الطوارئ</value></data>
   <data name="ER — waiting" xml:space="preserve"><value>الطوارئ — في الانتظار</value></data>
   <data name="Emergency queue" xml:space="preserve"><value>قائمة الطوارئ</value></data>
@@ -3519,16 +3519,16 @@
   <data name="dc:Stable" xml:space="preserve"><value>مستقر</value></data>
   <data name="dc:Unchanged" xml:space="preserve"><value>دون تغيير</value></data>
   <data name="ds:admitted" xml:space="preserve"><value>تاريخ الدخول</value></data>
-  <data name="A sick leave cannot start more than {0} days ago" xml:space="preserve"><value>لا يمكن أن تبدأ الإجازة المرضية قبل أكثر من {0} أيام</value></data>
+  <data name="A sick leave cannot start more than {0} days ago" xml:space="preserve"><value>لا يمكن أن تبدأ الإجازة المرضية قبل اليوم بأكثر من أيام عددها: {0}</value></data>
   <data name="Certificate" xml:space="preserve"><value>الشهادة</value></data>
   <data name="Choose rest, light duty or in hospital" xml:space="preserve"><value>اختر راحة تامة أو عمل خفيف أو منوّم</value></data>
   <data name="First day" xml:space="preserve"><value>أول يوم</value></data>
   <data name="Give the first and the last day" xml:space="preserve"><value>حدد أول يوم وآخر يوم</value></data>
-  <data name="Issue a sick leave of {0} days for this patient?" xml:space="preserve"><value>إصدار إجازة مرضية لمدة {0} يوم لهذا المريض؟</value></data>
+  <data name="Issue a sick leave of {0} days for this patient?" xml:space="preserve"><value>إصدار إجازة مرضية لهذا المريض، مدتها (بالأيام): {0}؟</value></data>
   <data name="Last day" xml:space="preserve"><value>آخر يوم</value></data>
   <data name="New sick leave" xml:space="preserve"><value>إجازة مرضية جديدة</value></data>
   <data name="No sick leave yet." xml:space="preserve"><value>لا توجد إجازات مرضية بعد.</value></data>
-  <data name="One certificate covers at most {0} days" xml:space="preserve"><value>الشهادة الواحدة تغطي {0} يوماً على الأكثر</value></data>
+  <data name="One certificate covers at most {0} days" xml:space="preserve"><value>أقصى ما تغطيه الشهادة الواحدة (بالأيام): {0}</value></data>
   <data name="Print the diagnosis on the certificate" xml:space="preserve"><value>طباعة التشخيص على الشهادة</value></data>
   <data name="Recommendation" xml:space="preserve"><value>التوصية</value></data>
   <data name="Sick leave" xml:space="preserve"><value>الإجازات المرضية</value></data>
@@ -3629,7 +3629,7 @@
   <data name="dupwhy:SamePhoneAndName" xml:space="preserve"><value>نفس الموبايل والاسم</value></data>
   <data name="records moved" xml:space="preserve"><value>السجلات المنقولة</value></data>
   <data name="suspected pairs" xml:space="preserve"><value>زوج مشتبه به</value></data>
-  <data name="A birth older than {0} days is registered with the civil registry" xml:space="preserve"><value>الولادة الأقدم من {0} يوماً تُسجّل في السجل المدني</value></data>
+  <data name="A birth older than {0} days is registered with the civil registry" xml:space="preserve"><value>الولادة التي مضى عليها أكثر من أيام عددها {0} تُسجّل في السجل المدني</value></data>
   <data name="A live birth opens the newborn's own file, linked to the mother." xml:space="preserve"><value>المولود الحي يُفتح له ملف خاص مرتبط بأمه.</value></data>
   <data name="A measure is out of range" xml:space="preserve"><value>أحد القياسات خارج المدى</value></data>
   <data name="An Apgar score is 0 to 10" xml:space="preserve"><value>درجة أبجار من 0 إلى 10</value></data>
@@ -3680,7 +3680,7 @@
   <data name="(b) Due to" xml:space="preserve"><value>(ب) ناتج عن</value></data>
   <data name="(c) Due to" xml:space="preserve"><value>(ج) ناتج عن</value></data>
   <data name="(d) Due to (underlying cause)" xml:space="preserve"><value>(د) ناتج عن (السبب الأساسي)</value></data>
-  <data name="A death older than {0} days is certified with the civil registry" xml:space="preserve"><value>الوفاة الأقدم من {0} يوماً تُسجّل في السجل المدني</value></data>
+  <data name="A death older than {0} days is certified with the civil registry" xml:space="preserve"><value>الوفاة التي مضى عليها أكثر من أيام عددها {0} تُسجّل في السجل المدني</value></data>
   <data name="Autopsy requested" xml:space="preserve"><value>طُلب تشريح</value></data>
   <data name="Both files have a death certificate: void one first" xml:space="preserve"><value>للملفين شهادة وفاة: ألغِ إحداهما أولاً</value></data>
   <data name="Cause of death" xml:space="preserve"><value>سبب الوفاة</value></data>
@@ -3823,7 +3823,7 @@
   <data name="A line has no service code: {0}" xml:space="preserve"><value>بند بدون كود خدمة: {0}</value></data>
   <data name="Claim check: nothing stops this batch" xml:space="preserve"><value>فحص المطالبات: لا شيء يمنع رفع هذه الدفعة</value></data>
   <data name="Claim check: {0} claims have errors that stop the submission" xml:space="preserve"><value>فحص المطالبات: {0} مطالبات بها أخطاء تمنع الرفع</value></data>
-  <data name="Closed more than {0} days ago: it may be past the payer's submission window" xml:space="preserve"><value>أُغلقت منذ أكثر من {0} يوماً: قد تكون تجاوزت مهلة الرفع لدى شركة التأمين</value></data>
+  <data name="Closed more than {0} days ago: it may be past the payer's submission window" xml:space="preserve"><value>مضى على إغلاقها أكثر من أيام عددها {0}: قد تكون تجاوزت مهلة الرفع لدى شركة التأمين</value></data>
   <data name="Every claim has its approvals, cover, member number, codes and diagnosis." xml:space="preserve"><value>كل مطالبة لها موافقاتها وتغطيتها ورقم المؤمَّن والأكواد والتشخيص.</value></data>
   <data name="Fix or hold the {0} claims with errors before submitting" xml:space="preserve"><value>أصلح أو علّق المطالبات التي بها أخطاء ({0}) قبل الرفع</value></data>
   <data name="Hold the claim" xml:space="preserve"><value>تعليق المطالبة</value></data>
@@ -3912,7 +3912,7 @@
   <data name="Someone else reviews your own opening" xml:space="preserve"><value>يراجع فتحك شخص آخر غيرك</value></data>
   <data name="Supply &amp; quality" xml:space="preserve"><value>الإمداد والجودة</value></data>
   <data name="The emergency that needs this file" xml:space="preserve"><value>الحالة الطارئة التي تحتاج هذا الملف</value></data>
-  <data name="The file opens to you for {0} minutes." xml:space="preserve"><value>يُفتح لك الملف لمدة {0} دقيقة.</value></data>
+  <data name="The file opens to you for {0} minutes." xml:space="preserve"><value>يُفتح لك الملف، ومدة الفتح (بالدقائق): {0}.</value></data>
   <data name="This file is already restricted" xml:space="preserve"><value>هذا الملف مقيّد بالفعل</value></data>
   <data name="This file is not restricted" xml:space="preserve"><value>هذا الملف غير مقيّد</value></data>
   <data name="This file is restricted" xml:space="preserve"><value>هذا الملف مقيّد</value></data>
@@ -3934,7 +3934,7 @@
   <data name="bg:why" xml:space="preserve"><value>السبب</value></data>
   <data name="e.g. the patient arrived unconscious in the emergency department and needs their allergies and medicines" xml:space="preserve"><value>مثال: وصل المريض فاقد الوعي إلى الطوارئ ونحتاج معرفة الحساسية والأدوية</value></data>
   <data name="the opening is reviewed by the hospital administrator." xml:space="preserve"><value>ويراجع مدير المستشفى هذا الفتح.</value></data>
-  <data name="A visit, stay or emergency visit of the last {0} days, not surveyed yet. Hand the tablet to the patient." xml:space="preserve"><value>زيارة أو إقامة أو زيارة طوارئ خلال آخر {0} يوماً ولم يُقيَّم بعد. سلّم الجهاز اللوحي للمريض.</value></data>
+  <data name="A visit, stay or emergency visit of the last {0} days, not surveyed yet. Hand the tablet to the patient." xml:space="preserve"><value>زيارة أو إقامة أو زيارة طوارئ لم يُقيَّم بعد، في الأيام الأخيرة وعددها: {0}. سلّم الجهاز اللوحي للمريض.</value></data>
   <data name="Add the standard questions" xml:space="preserve"><value>إضافة الأسئلة القياسية</value></data>
   <data name="Add the standard survey questions? You can change them afterwards." xml:space="preserve"><value>إضافة أسئلة الاستبيان القياسية؟ يمكنك تعديلها بعد ذلك.</value></data>
   <data name="Another question has this code" xml:space="preserve"><value>يوجد سؤال آخر بهذا الرمز</value></data>
@@ -3971,7 +3971,7 @@
   <data name="Take a survey" xml:space="preserve"><value>بدء استبيان</value></data>
   <data name="Thank you for helping us improve" xml:space="preserve"><value>شكراً لمساعدتنا على التحسن</value></data>
   <data name="Thank you — your answers were received" xml:space="preserve"><value>شكراً لك — وصلتنا إجاباتك</value></data>
-  <data name="The last {0} days" xml:space="preserve"><value>آخر {0} يوماً</value></data>
+  <data name="The last {0} days" xml:space="preserve"><value>الأيام الأخيرة: {0}</value></data>
   <data name="The questions" xml:space="preserve"><value>الأسئلة</value></data>
   <data name="There are no questions for this kind of care yet" xml:space="preserve"><value>لا توجد أسئلة لهذا النوع من الرعاية بعد</value></data>
   <data name="This survey has no open follow-up" xml:space="preserve"><value>هذا الاستبيان ليس له متابعة مفتوحة</value></data>
@@ -4466,7 +4466,7 @@
   <data name="Choose medicine or nursing task" xml:space="preserve"><value>اختر دواء أو مهمة تمريض</value></data>
   <data name="Choose the order set" xml:space="preserve"><value>اختر مجموعة الأوامر</value></data>
   <data name="Due after (hours)" xml:space="preserve"><value>الموعد بعد (ساعات)</value></data>
-  <data name="Due {0} hours after placing" xml:space="preserve"><value>مستحقة بعد {0} ساعة من الطلب</value></data>
+  <data name="Due {0} hours after placing" xml:space="preserve"><value>مستحقة بعد الطلب (بالساعات): {0}</value></data>
   <data name="Lines" xml:space="preserve"><value>البنود</value></data>
   <data name="New order set" xml:space="preserve"><value>مجموعة أوامر جديدة</value></data>
   <data name="No order sets yet." xml:space="preserve"><value>لا توجد مجموعات أوامر بعد.</value></data>
@@ -4807,7 +4807,7 @@
   <data name="owner:Consultant" xml:space="preserve"><value>الاستشاري</value></data>
   <data name="owner:InfectionControl" xml:space="preserve"><value>مكافحة العدوى</value></data>
   <data name="owner:Ward" xml:space="preserve"><value>الجناح</value></data>
-  <data name="{0} days ago" xml:space="preserve"><value>منذ {0} يوم</value></data>
+  <data name="{0} days ago" xml:space="preserve"><value>مضى بالأيام: {0}</value></data>
   <data name="A percentage target is between 0 and 100" xml:space="preserve"><value>المستهدف النسبي بين 0 و100</value></data>
   <data name="A satisfaction target is between 1 and 5" xml:space="preserve"><value>مستهدف الرضا بين 1 و5</value></data>
   <data name="An NPS target is between -100 and 100" xml:space="preserve"><value>مستهدف NPS بين -100 و100</value></data>
@@ -4946,9 +4946,9 @@
   <data name="vxs:Given" xml:space="preserve"><value>أُعطيت</value></data>
   <data name="vxs:Overdue" xml:space="preserve"><value>متأخرة</value></data>
   <data name="vxs:Upcoming" xml:space="preserve"><value>قادمة</value></data>
-  <data name="{0} days late" xml:space="preserve"><value>متأخرة {0} يوم</value></data>
-  <data name="{0} month(s)" xml:space="preserve"><value>{0} شهر</value></data>
-  <data name="{0} year(s)" xml:space="preserve"><value>{0} سنة</value></data>
+  <data name="{0} days late" xml:space="preserve"><value>متأخرة (بالأيام): {0}</value></data>
+  <data name="{0} month(s)" xml:space="preserve"><value>الأشهر: {0}</value></data>
+  <data name="{0} year(s)" xml:space="preserve"><value>السنوات: {0}</value></data>
   <data name="37 weeks or more" xml:space="preserve"><value>37 أسبوعاً فأكثر</value></data>
   <data name="A pregnancy is opened on a female patient's file" xml:space="preserve"><value>يُفتح الحمل على ملف مريضة أنثى</value></data>
   <data name="Abortions" xml:space="preserve"><value>الإجهاض</value></data>
@@ -5079,7 +5079,7 @@
   <data name="liq:C" xml:space="preserve"><value>صافٍ</value></data>
   <data name="liq:I" xml:space="preserve"><value>الأغشية سليمة</value></data>
   <data name="liq:M" xml:space="preserve"><value>عِقي</value></data>
-  <data name="{0} min since the last look" xml:space="preserve"><value>{0} دقيقة منذ آخر قراءة</value></data>
+  <data name="{0} min since the last look" xml:space="preserve"><value>منذ آخر قراءة (بالدقائق): {0}</value></data>
   <data name="Labour started at (empty means now)" xml:space="preserve"><value>بدأ المخاض في (فارغ = الآن)</value></data>
   <data name="The labour's start can be written back a day at most" xml:space="preserve"><value>يمكن تسجيل بداية المخاض بأثر رجعي ليوم واحد فقط</value></data>
   <data name="Write at least one measure or a note" xml:space="preserve">
@@ -5233,7 +5233,7 @@
   <data name="dxw:LowUrr" xml:space="preserve"><value>URR أقل من 65٪</value></data>
   <data name="dxw:Short" xml:space="preserve"><value>جلسة أقصر من المقرر</value></data>
   <data name="{0} h" xml:space="preserve"><value>{0} س</value></data>
-  <data name="{0} of {1} min" xml:space="preserve"><value>{0} من {1} دقيقة</value></data>
+  <data name="{0} of {1} min" xml:space="preserve"><value>الدقائق: {0} من {1}</value></data>
   <data name="A check stops this cycle: write the reason to give it anyway" xml:space="preserve"><value>يوجد فحص يمنع هذه الدورة: اكتب سبب إعطائها رغم ذلك</value></data>
   <data name="A count is not plausible" xml:space="preserve"><value>قيمة في العدّ الدموي غير منطقية</value></data>
   <data name="A cycle is recorded on its day, or up to three days back" xml:space="preserve"><value>تُسجَّل الدورة في يومها أو بأثر رجعي حتى ثلاثة أيام</value></data>
@@ -5273,7 +5273,7 @@
   <data name="Drugs" xml:space="preserve"><value>الأدوية</value></data>
   <data name="Due within a week" xml:space="preserve"><value>مستحقة خلال أسبوع</value></data>
   <data name="Each drug needs a dose above zero" xml:space="preserve"><value>كل دواء يحتاج جرعة أكبر من صفر</value></data>
-  <data name="Every {0} days" xml:space="preserve"><value>كل {0} يومًا</value></data>
+  <data name="Every {0} days" xml:space="preserve"><value>كل أيام عددها: {0}</value></data>
   <data name="First cycle on" xml:space="preserve"><value>موعد الدورة الأولى</value></data>
   <data name="Give cycle {0}" xml:space="preserve"><value>إعطاء الدورة {0}</value></data>
   <data name="Give this cycle with these doses?" xml:space="preserve"><value>إعطاء هذه الدورة بهذه الجرعات؟</value></data>
@@ -5368,7 +5368,7 @@
   <data name="cin:Neoadjuvant" xml:space="preserve"><value>قبل الجراحة</value></data>
   <data name="cin:Palliative" xml:space="preserve"><value>تلطيفي</value></data>
   <data name="{0} cycles" xml:space="preserve"><value>{0} دورات</value></data>
-  <data name="{0} years" xml:space="preserve"><value>{0} سنة</value></data>
+  <data name="{0} years" xml:space="preserve"><value>السنوات: {0}</value></data>
   <data name="A change of {0} or more is one the patient notices; the dashed line marks it." xml:space="preserve"><value>التغيّر بمقدار {0} أو أكثر يشعر به المريض فعلًا؛ الخط المتقطع يحدده.</value></data>
   <data name="A goal is 300 characters at most" xml:space="preserve"><value>الهدف 300 حرف بحد أقصى</value></data>
   <data name="A missed session has no treatment to record" xml:space="preserve"><value>الجلسة الفائتة ليس لها علاج يُسجَّل</value></data>
@@ -5502,7 +5502,7 @@
   <data name="rhw:TwoNoShows" xml:space="preserve"><value>غياب مرتين متتاليتين</value></data>
   <data name="rhw:Unassessed" xml:space="preserve"><value>بانتظار التقييم أكثر من 3 أيام</value></data>
   <data name="rhw:Worse" xml:space="preserve"><value>أسوأ من البداية</value></data>
-  <data name="{0} min" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="{0} min" xml:space="preserve"><value>الدقائق: {0}</value></data>
   <data name="{0} sessions, {1} a week" xml:space="preserve"><value>{0} جلسات، {1} في الأسبوع</value></data>
   <data name="A certificate whose manner is not natural becomes a police case, and its autopsy request carries over." xml:space="preserve"><value>شهادة الوفاة غير الطبيعية تصبح قضية شرطة، وطلب التشريح فيها ينتقل تلقائيًا.</value></data>
   <data name="A range like A1-A6, or codes separated by commas." xml:space="preserve"><value>مدى مثل A1-A6، أو رموز تفصلها فواصل.</value></data>
@@ -5734,7 +5734,7 @@
   <data name="sex:F" xml:space="preserve"><value>أنثى</value></data>
   <data name="sex:M" xml:space="preserve"><value>ذكر</value></data>
   <data name="A patient who cannot say who they are gets a real file at once, under a temporary name, so tests, medicines, blood and an admission can start without waiting. When identified, the file becomes theirs, or joins the file they already had." xml:space="preserve"><value>المريض الذي لا يستطيع التعريف بنفسه يُفتح له ملف حقيقي فورًا باسم مؤقت، لتبدأ التحاليل والأدوية والدم والتنويم دون انتظار. وعند التعرّف عليه يصبح الملف باسمه، أو يُدمج في ملفه السابق.</value></data>
-  <data name="About {0} years" xml:space="preserve"><value>حوالي {0} سنة</value></data>
+  <data name="About {0} years" xml:space="preserve"><value>العمر التقريبي بالسنوات: {0}</value></data>
   <data name="Ambulance, police, a passer-by…" xml:space="preserve"><value>الإسعاف، الشرطة، أحد المارة…</value></data>
   <data name="Brought by" xml:space="preserve"><value>أحضره</value></data>
   <data name="Build, height, hair, marks or tattoos, clothing, where found…" xml:space="preserve"><value>البنية، الطول، الشعر، العلامات أو الوشم، الملابس، مكان العثور…</value></data>
@@ -5830,7 +5830,7 @@
   <data name="From the last lab result" xml:space="preserve"><value>من آخر نتيجة مختبر</value></data>
   <data name="How the doctor sees the form" xml:space="preserve"><value>كما يراه الطبيب في الزيارة</value></data>
   <data name="Lab analyte code" xml:space="preserve"><value>كود التحليل في المختبر</value></data>
-  <data name="Last lab result within {0} days, typed when none" xml:space="preserve"><value>آخر نتيجة مختبر خلال {0} يوماً، ويُكتب يدوياً إن لم توجد</value></data>
+  <data name="Last lab result within {0} days, typed when none" xml:space="preserve"><value>آخر نتيجة مختبر خلال (بالأيام): {0}، ويُكتب يدوياً إن لم توجد</value></data>
   <data name="Left" xml:space="preserve"><value>يسار</value></data>
   <data name="List the codes the calculator reads" xml:space="preserve"><value>اكتب الأكواد التي تقرأها الحاسبة</value></data>
   <data name="Look back (days)" xml:space="preserve"><value>المدة للخلف (يوم)</value></data>
@@ -5974,7 +5974,7 @@
   <data name="kdigo:VeryHigh" xml:space="preserve"><value>خطر مرتفع جداً: متابعة كل ١–٣ أشهر وتحويل لطبيب الكلى.</value></data>
   <data name="shown because {0} &gt; {1}" xml:space="preserve"><value>ظهر لأن {0} &gt; {1}</value></data>
   <data name="{0} done {1}" xml:space="preserve"><value>{0} تم {1}</value></data>
-  <data name="{0} overdue {1} days" xml:space="preserve"><value>{0} متأخر {1} يوماً</value></data>
+  <data name="{0} overdue {1} days" xml:space="preserve"><value>{0} متأخر (بالأيام): {1}</value></data>
   <data name="{0} — follow-up visit" xml:space="preserve"><value>عيادة {0} — زيارة متابعة</value></data>
   <data name="{0}: never recorded" xml:space="preserve"><value>{0}: لم يُسجّل أبداً</value></data>
   <data name="“{0}” proposes:" xml:space="preserve"><value>تشخيص «{0}» يقترح:</value></data>
@@ -5990,10 +5990,10 @@
   <data name="Capped at the adult single dose of {0} mg." xml:space="preserve"><value>قُصرت على جرعة الكبار الواحدة {0} مجم.</value></data>
   <data name="Computed dose" xml:space="preserve"><value>الجرعة المحسوبة</value></data>
   <data name="Computed from the child's last weight and never above the single limit." xml:space="preserve"><value>تُحسب من آخر وزن للطفل ولا تتجاوز حد الجرعة الواحدة أبداً.</value></data>
-  <data name="Development — age {0}" xml:space="preserve"><value>التطور — عمر {0} سنوات</value></data>
+  <data name="Development — age {0}" xml:space="preserve"><value>التطور — العمر بالسنوات: {0}</value></data>
   <data name="Dose per kg" xml:space="preserve"><value>الجرعة لكل كجم</value></data>
   <data name="Every (hours)" xml:space="preserve"><value>كل (ساعة)</value></data>
-  <data name="Every {0} hours, at most {1} doses a day." xml:space="preserve"><value>كل {0} ساعات، بحد أقصى {1} جرعات يومياً.</value></data>
+  <data name="Every {0} hours, at most {1} doses a day." xml:space="preserve"><value>الفاصل (بالساعات): {0}، والحد الأقصى للجرعات يومياً: {1}.</value></data>
   <data name="From P{0} at age {1} to P{2} today — a gradual fall that needs a nutrition review and a cause." xml:space="preserve"><value>من P{0} عند عمر {1} إلى P{2} اليوم — انحدار تدريجي يحتاج تقييم تغذية وسبب.</value></data>
   <data name="From P{0} at age {1} to P{2} today — a gradual rise that needs a nutrition review and a cause." xml:space="preserve"><value>من P{0} عند عمر {1} إلى P{2} اليوم — صعود تدريجي يحتاج تقييم تغذية وسبب.</value></data>
   <data name="Growth chart — WHO" xml:space="preserve"><value>منحنى النمو — منظمة الصحة العالمية</value></data>
@@ -6068,7 +6068,7 @@
   <data name="No course yet: start one with the extract the skin test shows." xml:space="preserve"><value>لا يوجد كورس بعد: ابدأه بالمستخلص الذي أظهره اختبار الجلد.</value></data>
   <data name="Note (required for a systemic reaction: what happened and its treatment)" xml:space="preserve"><value>ملاحظة (إلزامية لرد الفعل الجهازي: ما حدث وعلاجه)</value></data>
   <data name="Observation over" xml:space="preserve"><value>انتهت الملاحظة</value></data>
-  <data name="Observation: {0} min left" xml:space="preserve"><value>الملاحظة: باقي {0} دقيقة</value></data>
+  <data name="Observation: {0} min left" xml:space="preserve"><value>الملاحظة: باقٍ بالدقائق: {0}</value></data>
   <data name="Only a held course is resumed" xml:space="preserve"><value>لا يُستأنف إلا كورس معلّق</value></data>
   <data name="Positive" xml:space="preserve"><value>موجب</value></data>
   <data name="Positive = wheal 3 mm or more above the negative control — computed" xml:space="preserve"><value>الموجب = انتفاخ أعلى من الضابط السالب بـ ٣ مم فأكثر — يُحسب تلقائياً</value></data>
@@ -6562,7 +6562,7 @@
   <data name="to under" xml:space="preserve"><value>إلى أقل من</value></data>
   <data name="under {0}" xml:space="preserve"><value>أقل من {0}</value></data>
   <data name="years" xml:space="preserve"><value>سنوات</value></data>
-  <data name="{0} months" xml:space="preserve"><value>{0} شهر</value></data>
+  <data name="{0} months" xml:space="preserve"><value>الأشهر: {0}</value></data>
   <data name="Alert outside her normal range while she is pregnant" xml:space="preserve"><value>نبّه خارج مداها الطبيعي أثناء الحمل</value></data>
   <data name="Also alert outside the patient's normal range" xml:space="preserve"><value>نبّه أيضًا خارج المدى الطبيعي للمريض</value></data>
   <data name="An alert on the patient's range needs a measured number" xml:space="preserve"><value>التنبيه على مدى المريض يحتاج قياسًا رقميًا</value></data>
@@ -8278,7 +8278,7 @@
   <data name="Remove the saved secret" xml:space="preserve"><value>حذف الكلمة السرية المحفوظة</value></data>
   <data name="Call options" xml:space="preserve"><value>خيارات المكالمة</value></data>
   <data name="Ring time before it counts as missed" xml:space="preserve"><value>مدة الرنين قبل اعتبارها فائتة</value></data>
-  <data name="{0} seconds" xml:space="preserve"><value>{0} ثانية</value></data>
+  <data name="{0} seconds" xml:space="preserve"><value>الثواني: {0}</value></data>
   <data name="Highest video quality" xml:space="preserve"><value>أعلى جودة للفيديو</value></data>
   <data name="Who may call whom" xml:space="preserve"><value>من يتصل بمن</value></data>
   <data name="Row = caller, column = the person called. Patients never reach internal calls." xml:space="preserve"><value>الصف = المتصل، والعمود = من يُتصل به. المريض لا يدخل الاتصال الداخلي أبدًا.</value></data>
@@ -8323,7 +8323,7 @@
   <data name="Voice only" xml:space="preserve"><value>رد بالصوت فقط</value></data>
   <data name="One minute, I will call you back" xml:space="preserve"><value>دقيقة واحدة وسأتصل بك</value></data>
   <data name="I am in a procedure, send a message" xml:space="preserve"><value>أنا في إجراء طبي، أرسل رسالة</value></data>
-  <data name="{0} seconds, then it is recorded as a missed call" xml:space="preserve"><value>{0} ثانية ثم تُسجَّل مكالمة فائتة</value></data>
+  <data name="{0} seconds, then it is recorded as a missed call" xml:space="preserve"><value>بعد ثوانٍ عددها {0} تُسجَّل مكالمة فائتة</value></data>
   <data name="Your reply was sent to {0}" xml:space="preserve"><value>أُرسل ردك إلى {0}</value></data>
   <data name="Calling…" xml:space="preserve"><value>جارٍ الاتصال…</value></data>
   <data name="You" xml:space="preserve"><value>أنت</value></data>
@@ -8536,7 +8536,7 @@
   <data name="the file of {0}" xml:space="preserve"><value>ملف المريض {0}</value></data>
   <data name="Who can see it" xml:space="preserve"><value>من يراه</value></data>
   <data name="The two of you and the hospital&#x27;s administrators; every opening is logged" xml:space="preserve"><value>أنتما فقط ومسؤولو المستشفى، ويُسجَّل كل من يفتحه</value></data>
-  <data name="{0} days, then deleted automatically" xml:space="preserve"><value>{0} يومًا ثم يُحذف تلقائيًا</value></data>
+  <data name="{0} days, then deleted automatically" xml:space="preserve"><value>مدة الحفظ (بالأيام): {0}، ثم يُحذف تلقائيًا</value></data>
   <data name="Do not record" xml:space="preserve"><value>لا أوافق</value></data>
   <data name="I agree to record" xml:space="preserve"><value>أوافق على التسجيل</value></data>
   <data name="Your consent is kept with your name and time, and you can stop the recording at any moment." xml:space="preserve"><value>تُحفظ موافقتك باسمك ووقتك، ويمكنك إيقاف التسجيل في أي لحظة.</value></data>
@@ -8748,7 +8748,7 @@
   <data name="peri:Mucositis" xml:space="preserve"><value>التهاب الغشاء المخاطي حول الغرسة</value></data>
   <data name="peri:Periimplantitis" xml:space="preserve"><value>التهاب ما حول الغرسة</value></data>
   <data name="Bleeds on probing" xml:space="preserve"><value>نزف عند السبر</value></data>
-  <data name="{0} days (retention)" xml:space="preserve"><value>{0} يومًا</value></data>
+  <data name="{0} days (retention)" xml:space="preserve"><value>الأيام: {0}</value></data>
   <data name="A conventional impression leaves for the lab only disinfected; the disinfectant is recorded when it is sent." xml:space="preserve"><value>لا تُرسل الطبعة التقليدية إلى المعمل إلا بعد تطهيرها، ويُسجَّل المطهّر عند الإرسال.</value></data>
   <data name="Check the work" xml:space="preserve"><value>فحص العمل</value></data>
   <data name="Checked on receipt" xml:space="preserve"><value>فُحص عند الاستلام</value></data>
@@ -8791,8 +8791,8 @@
   <data name="ptsh:High" xml:space="preserve"><value>أعلى من مدى الحمل (4.0): قصور درقي يستلزم التصرف — افحص أجسام TPO المضادة وابدأ الليفوثيروكسين حسب التقييم.</value></data>
   <data name="ptsh:InRange" xml:space="preserve"><value>ضمن مدى الحمل (0.1–4.0).</value></data>
   <data name="ptsh:Low" xml:space="preserve"><value>أقل من مدى الحمل (0.1): قيّم فرط نشاط الغدة (FT4 وأجسام TRAb) وفرّقه عن تغيّر الحمل الطبيعي.</value></data>
-  <data name="{0} days followed, {1} readings; the last INR {2} on {3}." xml:space="preserve"><value>{0} يومًا من المتابعة، وعدد القياسات {1}؛ آخر INR ‏{2} بتاريخ {3}.</value></data>
-  <data name="{0} weeks" xml:space="preserve"><value>{0} أسبوعًا</value></data>
+  <data name="{0} days followed, {1} readings; the last INR {2} on {3}." xml:space="preserve"><value>أيام المتابعة: {0}، وعدد القياسات: {1}؛ آخر INR ‏{2} بتاريخ {3}.</value></data>
+  <data name="{0} weeks" xml:space="preserve"><value>الأسابيع: {0}</value></data>
   <data name="the left ear" xml:space="preserve"><value>الأذن اليسرى</value></data>
   <data name="the right ear" xml:space="preserve"><value>الأذن اليمنى</value></data>
   <data name="This calculator reads its eleven items" xml:space="preserve"><value>تقرأ هذه الحاسبة بنودها الأحد عشر</value></data>
@@ -9078,9 +9078,9 @@
   <data name="Enter the unit" xml:space="preserve"><value>أدخل الوحدة</value></data>
   <data name="EtCO₂ must be 0 to 100 mmHg" xml:space="preserve"><value>يجب أن يكون EtCO₂ بين 0 و100 ملم زئبق</value></data>
   <data name="Fasting is complete" xml:space="preserve"><value>الصيام مكتمل</value></data>
-  <data name="Fasting is not complete: breast milk {0} h ago, 4 h needed" xml:space="preserve"><value>الصيام غير مكتمل: آخر رضاعة قبل {0} ساعة، والمطلوب 4 ساعات</value></data>
-  <data name="Fasting is not complete: clear fluids {0} h ago, 2 h needed" xml:space="preserve"><value>الصيام غير مكتمل: آخر سوائل صافية قبل {0} ساعة، والمطلوب ساعتان</value></data>
-  <data name="Fasting is not complete: solids {0} h ago, 6 h needed" xml:space="preserve"><value>الصيام غير مكتمل: آخر طعام صلب قبل {0} ساعة، والمطلوب 6 ساعات</value></data>
+  <data name="Fasting is not complete: breast milk {0} h ago, 4 h needed" xml:space="preserve"><value>الصيام غير مكتمل: مضى على آخر رضاعة (بالساعات): {0}، والمطلوب أربع ساعات</value></data>
+  <data name="Fasting is not complete: clear fluids {0} h ago, 2 h needed" xml:space="preserve"><value>الصيام غير مكتمل: مضى على آخر سوائل صافية (بالساعات): {0}، والمطلوب ساعتان</value></data>
+  <data name="Fasting is not complete: solids {0} h ago, 6 h needed" xml:space="preserve"><value>الصيام غير مكتمل: مضى على آخر طعام صلب (بالساعات): {0}، والمطلوب ست ساعات</value></data>
   <data name="Induction is refused until it is written" xml:space="preserve"><value>لا يبدأ التخدير قبل كتابته</value></data>
   <data name="Last breast milk" xml:space="preserve"><value>آخر رضاعة طبيعية</value></data>
   <data name="Last clear fluids" xml:space="preserve"><value>آخر سوائل صافية</value></data>
@@ -9424,7 +9424,7 @@
   <data name="Record a check" xml:space="preserve"><value>تسجيل فحص</value></data>
   <data name="Renew the order for 24 hours" xml:space="preserve"><value>تجديد الطلب 24 ساعة</value></data>
   <data name="Renew this order for another 24 hours?" xml:space="preserve"><value>تجديد هذا الطلب 24 ساعة أخرى؟</value></data>
-  <data name="Renewed {0} times" xml:space="preserve"><value>جُدّد {0} مرات</value></data>
+  <data name="Renewed {0} times" xml:space="preserve"><value>مرات التجديد: {0}</value></data>
   <data name="Restraint and seclusion" xml:space="preserve"><value>التقييد والعزل الانفرادي</value></data>
   <data name="Restraint order" xml:space="preserve"><value>أمر التقييد</value></data>
   <data name="Skin intact" xml:space="preserve"><value>الجلد سليم</value></data>
@@ -9501,7 +9501,7 @@
   <data name="ifk:ImagingWorklist" xml:space="preserve"><value>قائمة عمل الأشعة</value></data>
   <data name="ifk:LabResults" xml:space="preserve"><value>نتائج المختبر (HL7)</value></data>
   <data name="{0} interfaces" xml:space="preserve"><value>{0} واجهات</value></data>
-  <data name="{0} uses" xml:space="preserve"><value>{0} مرات</value></data>
+  <data name="{0} uses" xml:space="preserve"><value>مرات الاستخدام: {0}</value></data>
   <data name="Amend" xml:space="preserve"><value>تعديل</value></data>
   <data name="Amend the report" xml:space="preserve"><value>تعديل التقرير</value></data>
   <data name="Amendment" xml:space="preserve"><value>تعديل</value></data>
@@ -9599,7 +9599,7 @@
   <data name="This scope has no reprocessing cycle: reprocess it before use" xml:space="preserve"><value>لا توجد لهذا المنظار دورة تعقيم: أعد تعقيمه قبل الاستخدام</value></data>
   <data name="This serial number is already registered" xml:space="preserve"><value>هذا الرقم التسلسلي مسجل</value></data>
   <data name="Withdrawal time (minutes)" xml:space="preserve"><value>زمن السحب (دقائق)</value></data>
-  <data name="Withdrawal {0} min" xml:space="preserve"><value>السحب {0} دقيقة</value></data>
+  <data name="Withdrawal {0} min" xml:space="preserve"><value>السحب (بالدقائق): {0}</value></data>
   <data name="Write the Boston bowel preparation score (0 to 9)" xml:space="preserve"><value>اكتب درجة بوسطن لتحضير الأمعاء (0 إلى 9)</value></data>
   <data name="Write the disinfectant used" xml:space="preserve"><value>اكتب المطهر المستخدم</value></data>
   <data name="Write the disinfection time in minutes" xml:space="preserve"><value>اكتب زمن التطهير بالدقائق</value></data>
@@ -9992,7 +9992,7 @@
   <data name="Most overridden alerts" xml:space="preserve"><value>أكثر التنبيهات تجاوزًا</value></data>
   <data name="Needed and ignored, or noise to tune: the committee decides" xml:space="preserve"><value>تنبيه ضروري يُتجاهل، أو تنبيه زائد يحتاج إلى ضبط: تقرر اللجنة</value></data>
   <data name="Who overrides most" xml:space="preserve"><value>الأكثر تجاوزًا</value></data>
-  <data name="{0} overrides in {1} days" xml:space="preserve"><value>{0} تجاوزًا خلال {1} يومًا</value></data>
+  <data name="{0} overrides in {1} days" xml:space="preserve"><value>التجاوزات: {0}، خلال (بالأيام): {1}</value></data>
   <data name="Ambulance / unit" xml:space="preserve"><value>سيارة الإسعاف / الوحدة</value></data>
   <data name="Ambulances on the way" xml:space="preserve"><value>سيارات إسعاف في الطريق</value></data>
   <data name="Cancel this pre-alert?" xml:space="preserve"><value>هل تريد إلغاء هذا الإنذار المسبق؟</value></data>
@@ -10748,7 +10748,7 @@
   <data name="Update" xml:space="preserve"><value>تحديث</value></data>
   <data name="entries" xml:space="preserve"><value>سجلًا</value></data>
   <data name="files" xml:space="preserve"><value>ملفًا</value></data>
-  <data name="in {0} days" xml:space="preserve"><value>بعد {0} يومًا</value></data>
+  <data name="in {0} days" xml:space="preserve"><value>بعد (بالأيام): {0}</value></data>
   <data name="members of staff" xml:space="preserve"><value>موظفًا</value></data>
   <data name="pal:open" xml:space="preserve"><value>فتح الملف</value></data>
   <data name="pal:create" xml:space="preserve"><value>إنشاء الملف</value></data>
@@ -10980,7 +10980,7 @@
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>اختر شركة التأمين أو العقد</value></data>
   <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>تسجيل التحقق من التأمين: {0}، والتحقق عن طريق {1}؟</value></data>
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>طلب موافقة شركة التأمين على {0}؟</value></data>
-  <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>إضافة فترة يوم {0}، من {1} إلى {2}، {3} دقيقة لكل مريض؟</value></data>
+  <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>إضافة فترة يوم {0}، من {1} إلى {2}، ولكل مريض (بالدقائق): {3}؟</value></data>
   <data name="Appointments this day" xml:space="preserve"><value>مواعيد هذا اليوم</value></data>
   <data name="Journey step: preauth" xml:space="preserve"><value>طلب موافقة شركة التأمين</value></data>
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>انتظار رد شركة التأمين</value></data>
@@ -11164,7 +11164,7 @@
   <data name="discounts given {0}" xml:space="preserve"><value>خصومات ممنوحة {0}</value></data>
   <data name="no discount given" xml:space="preserve"><value>لا خصومات ممنوحة</value></data>
   <data name="{0} accepted · {1} declined" xml:space="preserve"><value>{0} مقبولة · {1} مرفوضة</value></data>
-  <data name="{0} booked on {1} chairs over {2} days" xml:space="preserve"><value>{0} محجوزة على {1} كراسٍ خلال {2} أيام</value></data>
+  <data name="{0} booked on {1} chairs over {2} days" xml:space="preserve"><value>المحجوز: {0}، وعدد الكراسي: {1}، وعدد الأيام: {2}</value></data>
   <data name="{0} missed of {1} visits due" xml:space="preserve"><value>{0} غياب من {1} زيارة مستحقة</value></data>
   <data name="{0} of {1} proposed" xml:space="preserve"><value>{0} من {1} معروضة</value></data>
   <data name="{0} preventive visits done · {1} overdue" xml:space="preserve"><value>{0} زيارة وقائية منجزة · {1} متأخرة</value></data>
@@ -11574,7 +11574,7 @@
   <data name="Access" xml:space="preserve"><value>الإتاحة</value></data>
   <data name="Access for (days)" xml:space="preserve"><value>مدة الإتاحة (بالأيام)</value></data>
   <data name="Add a consultant" xml:space="preserve"><value>إضافة استشاري</value></data>
-  <data name="At most {0} days" xml:space="preserve"><value>{0} يومًا على الأكثر</value></data>
+  <data name="At most {0} days" xml:space="preserve"><value>الحد الأقصى (بالأيام): {0}</value></data>
   <data name="Choose the consultant" xml:space="preserve"><value>اختر الاستشاري</value></data>
   <data name="Choose who gave the consent" xml:space="preserve"><value>اختر صفة من أعطى الموافقة</value></data>
   <data name="Consent given by" xml:space="preserve"><value>أعطى الموافقة</value></data>
@@ -11634,7 +11634,7 @@
   <data name="Send your opinion to the treating doctor? It cannot be changed after it is sent." xml:space="preserve"><value>إرسال رأيك إلى الطبيب المعالج؟ لا يمكن تعديله بعد الإرسال.</value></data>
   <data name="Share a patient" xml:space="preserve"><value>مشاركة مريض</value></data>
   <data name="Share a patient with a consultant" xml:space="preserve"><value>مشاركة مريض مع استشاري</value></data>
-  <data name="Share this patient's record with the consultant for {0} days?" xml:space="preserve"><value>مشاركة ملف هذا المريض مع الاستشاري لمدة {0} يومًا؟</value></data>
+  <data name="Share this patient's record with the consultant for {0} days?" xml:space="preserve"><value>مشاركة ملف هذا المريض مع الاستشاري، ومدة المشاركة (بالأيام): {0}؟</value></data>
   <data name="Shared now" xml:space="preserve"><value>المشارَكون الآن</value></data>
   <data name="Shared patients" xml:space="preserve"><value>المرضى المشارَكون</value></data>
   <data name="Shared with consent, for a limited time, read-only" xml:space="preserve"><value>مشاركة بموافقة، لمدة محددة، للقراءة فقط</value></data>
@@ -11642,14 +11642,14 @@
   <data name="Sign-in" xml:space="preserve"><value>الدخول</value></data>
   <data name="Stop {0}? They can no longer sign in to the consultant portal." xml:space="preserve"><value>إيقاف {0}؟ لن يتمكن من الدخول إلى بوابة الاستشاريين.</value></data>
   <data name="Temp." xml:space="preserve"><value>الحرارة</value></data>
-  <data name="The access lasts between 1 and {0} days" xml:space="preserve"><value>مدة الإتاحة بين يوم واحد و{0} يومًا</value></data>
+  <data name="The access lasts between 1 and {0} days" xml:space="preserve"><value>مدة الإتاحة بالأيام بين يوم واحد و{0}</value></data>
   <data name="The consultant reads the patient's record from abroad through their own portal: vital signs, clinic visits, verified results and signed imaging reports. Nothing is copied out of the hospital, every opening is kept, and the access ends by itself or when the doctor ends it." xml:space="preserve"><value>يقرأ الاستشاري ملف المريض من الخارج عبر بوابته الخاصة: العلامات الحيوية وزيارات العيادات والنتائج المعتمدة وتقارير الأشعة الموقَّعة. لا يُنسخ شيء خارج المستشفى، ويُسجَّل كل فتح للملف، وتنتهي الإتاحة من تلقاء نفسها أو حين ينهيها الطبيب.</value></data>
   <data name="The consultant's opinion" xml:space="preserve"><value>رأي الاستشاري</value></data>
   <data name="The doctor's note" xml:space="preserve"><value>ملاحظة الطبيب</value></data>
   <data name="The external consultants tables are not created yet (hospital_external_consult.sql)" xml:space="preserve"><value>جداول الاستشاريين من الخارج لم تُنشأ بعد (hospital_external_consult.sql)</value></data>
   <data name="The external doctors this hospital works with" xml:space="preserve"><value>الأطباء من الخارج الذين يتعامل معهم المستشفى</value></data>
   <data name="The fee is between 0 and 1,000,000" xml:space="preserve"><value>الأجر بين 0 و1,000,000</value></data>
-  <data name="The longest access is between 1 and {0} days" xml:space="preserve"><value>أطول مدة إتاحة بين يوم واحد و{0} يومًا</value></data>
+  <data name="The longest access is between 1 and {0} days" xml:space="preserve"><value>أطول مدة إتاحة بالأيام بين يوم واحد و{0}</value></data>
   <data name="The name is longer than 200 characters" xml:space="preserve"><value>الاسم أطول من 200 حرف</value></data>
   <data name="The note is longer than 400 characters" xml:space="preserve"><value>الملاحظة أطول من 400 حرف</value></data>
   <data name="The opinion is longer than 4000 characters" xml:space="preserve"><value>الرأي أطول من 4000 حرف</value></data>
@@ -11688,7 +11688,7 @@
   <data name="Your reading of the record and your advice to the treating doctor" xml:space="preserve"><value>قراءتك للملف ونصيحتك للطبيب المعالج</value></data>
   <data name="Your sign-in is given by the hospital that asks for your opinion. Every record you open is recorded." xml:space="preserve"><value>يمنحك بيانات الدخول المستشفى الذي يطلب رأيك، ويُسجَّل كل ملف تفتحه.</value></data>
   <data name="no sign-in yet" xml:space="preserve"><value>بلا بيانات دخول بعد</value></data>
-  <data name="Read {0} times" xml:space="preserve"><value>{0} مرة</value></data>
+  <data name="Read {0} times" xml:space="preserve"><value>مرات القراءة: {0}</value></data>
   <data name="{0} opinion(s)" xml:space="preserve"><value>{0} رأي</value></data>
   <data name="consent:self" xml:space="preserve"><value>المريض نفسه</value></data>
   <data name="consent:parent" xml:space="preserve"><value>أحد الوالدين</value></data>
@@ -11783,11 +11783,11 @@
   <data name="From a monitor ({0})" xml:space="preserve"><value>من جهاز المراقبة: {0}</value></data>
   <data name="Entered by hand ({0})" xml:space="preserve"><value>أُدخلت يدويًا: {0}</value></data>
   <data name="Link health" xml:space="preserve"><value>حالة الربط</value></data>
-  <data name="Silent: no message for more than {0} h" xml:space="preserve"><value>صامت: لم تصل رسالة منذ أكثر من {0} ساعة</value></data>
+  <data name="Silent: no message for more than {0} h" xml:space="preserve"><value>صامت: لم تصل رسالة منذ ساعات تزيد على: {0}</value></data>
   <data name="Every message today was refused" xml:space="preserve"><value>رُفضت كل رسائل اليوم</value></data>
   <data name="No message yet" xml:space="preserve"><value>لم تصل رسالة بعد</value></data>
   <data name="Silence alarm" xml:space="preserve"><value>تنبيه الصمت</value></data>
-  <data name="Alarm after {0} h" xml:space="preserve"><value>التنبيه بعد {0} ساعة</value></data>
+  <data name="Alarm after {0} h" xml:space="preserve"><value>التنبيه بعد (بالساعات): {0}</value></data>
   <data name="Today: {0} · partly read: {1} · refused: {2}" xml:space="preserve"><value>اليوم: {0} · قُرئت جزئيًا: {1} · مرفوضة: {2}</value></data>
   <data name="A device link needs attention" xml:space="preserve"><value>ربط جهاز يحتاج إلى متابعة</value></data>
   <data name="Flag {0} when no message has come for this many hours (0 switches the alarm off):" xml:space="preserve"><value>نبّه على {0} إذا لم تصل منه رسالة خلال هذا العدد من الساعات (0 يوقف التنبيه):</value></data>
@@ -11934,12 +11934,12 @@
   <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>تعذّر إرسال رمز الدخول: حاول بعد قليل، أو اتصل بالمستشفى</value></data>
   <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>انتهت صلاحية هذا الرمز: سجّل الدخول من جديد ليصلك رمز جديد</value></data>
   <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>أُدخلت رموز خاطئة كثيرة: سجّل الدخول من جديد ليصلك رمز جديد</value></data>
-  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>الرمز صالح لمدة {0} دقائق ولمرة واحدة. إن لم تحاول الدخول فغيّر كلمة المرور: فهناك من يعرفها.</value></data>
+  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>الرمز يعمل مرة واحدة، ومدته (بالدقائق): {0}. إن لم تحاول الدخول فغيّر كلمة المرور: فهناك من يعرفها.</value></data>
   <data name="Your patient portal sign-in code" xml:space="preserve"><value>رمز دخولك إلى بوابة المريض</value></data>
   <data name="Your sign-in code is" xml:space="preserve"><value>رمز دخولك هو</value></data>
   <data name="Enter the code we emailed you" xml:space="preserve"><value>أدخل الرمز الذي أرسلناه إلى بريدك</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>أرسلنا رمزًا من ستة أرقام إلى</value></data>
-  <data name="It works for {0} minutes." xml:space="preserve"><value>صالح لمدة {0} دقائق.</value></data>
+  <data name="It works for {0} minutes." xml:space="preserve"><value>مدة صلاحيته (بالدقائق): {0}.</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>لم يصلك الرمز؟ سجّل الدخول من جديد ليصلك رمز جديد</value></data>
   <data name="A code by email at sign-in" xml:space="preserve"><value>رمز بالبريد الإلكتروني عند الدخول</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض رمزًا من ستة أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
@@ -12154,7 +12154,7 @@
   <data name="{0} leaves recovery now?" xml:space="preserve"><value>هل يغادر {0} الإفاقة الآن؟</value></data>
   <data name="Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited." xml:space="preserve"><value>هل تسجّل موافقة {0} الموقّعة على {1}؟ التسجيل نهائي: الموافقة تُسحب ولا تُعدَّل.</value></data>
   <data name="Record the signed refusal of {0} for {1}? It is final and stays on the patient's file." xml:space="preserve"><value>هل تسجّل رفض {0} الموقّع لـ{1}؟ التسجيل نهائي ويبقى في ملف المريض.</value></data>
-  <data name="Register the set {0} — {1}, sterile for {2} days?" xml:space="preserve"><value>هل تسجّل الطقم {0} — {1}، ومدة صلاحية تعقيمه {2} يومًا؟</value></data>
+  <data name="Register the set {0} — {1}, sterile for {2} days?" xml:space="preserve"><value>هل تسجّل الطقم {0} — {1}، ومدة صلاحية تعقيمه (بالأيام): {2}؟</value></data>
   <data name="Load {0} into {1} and start the cycle?" xml:space="preserve"><value>هل تحمّل {0} في {1} وتبدأ الدورة؟</value></data>
   <data name="Record {0} as washed and packed?" xml:space="preserve"><value>هل تسجّل أن {0} غُسل وغُلف؟</value></data>
   <data name="Record {0} as returned from the case?" xml:space="preserve"><value>هل تسجّل أن {0} عاد من العملية؟</value></data>
@@ -12460,7 +12460,7 @@
     <value>هذا الأمر ليس أمرًا وريديًّا ساريًا لهذا المريض</value>
   </data>
   <data name="A programme sent to this pump is still waiting for its reading: wait {0} minutes or check the pump" xml:space="preserve">
-    <value>برنامج أُرسل إلى هذه المضخة ما زال ينتظر قراءتها: انتظر {0} دقيقة أو راجع المضخة</value>
+    <value>برنامج أُرسل إلى هذه المضخة ما زال ينتظر قراءتها: انتظر دقائق عددها {0}، أو راجع المضخة</value>
   </data>
   <data name="No pump gateway is set: set where the programmes go in Interfaces" xml:space="preserve">
     <value>لم تُحدَّد بوابة المضخات: حدِّد في الواجهات أين تُرسل البرامج</value>
@@ -12920,7 +12920,7 @@
     <value>المدة من دقيقة واحدة إلى 7 أيام</value>
   </data>
   <data name="Volume, rate and duration do not agree: {0} mL/h for {1} min gives {2} mL" xml:space="preserve">
-    <value>الحجم والمعدّل والمدة غير متوافقة: {0} مل/ساعة لمدة {1} دقيقة تعطي {2} مل</value>
+    <value>الحجم والمعدّل والمدة غير متوافقة: {0} مل/ساعة، لمدة (بالدقائق): {1}، تعطي {2} مل</value>
   </data>
   <data name="The order has no infusion rate: the doctor writes it as a continuous infusion, with its rate and unit" xml:space="preserve">
     <value>الأمر بلا معدّل تسريب: يكتبه الطبيب تسريبًا مستمرًا بمعدّله ووحدته</value>
@@ -13058,7 +13058,7 @@
     <value>اختر سبب إيقاف التسريب مؤقتًا</value>
   </data>
   <data name="The bag has hung for more than {0} hours: end the infusion and start a new bag" xml:space="preserve">
-    <value>الكيس معلّق منذ أكثر من {0} ساعة: أنهِ التسريب وابدأ كيسًا جديدًا</value>
+    <value>مضى على تعليق الكيس أكثر من (بالساعات): {0}؛ أنهِ التسريب وابدأ كيسًا جديدًا</value>
   </data>
   <data name="A bag hangs at most (hours)" xml:space="preserve">
     <value>أقصى مدة لتعليق الكيس (بالساعات)</value>
