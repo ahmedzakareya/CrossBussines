@@ -501,7 +501,7 @@
                 repeat: @Json.Serialize(T["Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again."].Value),
                 // p103 B2: bringing a study into the patient's file
                 bring: @Json.Serialize(T["Bring the study"].Value), confirm: @Json.Serialize(T["Bring the study {1} from the image archive into the file of {0}?"].Value),
-                who: @Json.Serialize(name + " (\u2066" + p.Mrn + "\u2069)"),   // the file number kept left-to-right inside the Arabic sentence
+                who: @Json.Serialize(name), mrn: @Json.Serialize(p.Mrn),   // the confirm writes the file number left-to-right and unbroken (below)
                 coming: @Json.Serialize(T["Being brought: {0} of {1}"].Value), asked: @Json.Serialize(T["Asked for; waiting for the archive"].Value),
                 pictures: @Json.Serialize(T["Pictures: {0}"].Value), notSent: @Json.Serialize(T["Not sent by the archive: {0}"].Value), again: @Json.Serialize(T["Try again"].Value),
                 failedBring: @Json.Serialize(T["The study could not be brought"].Value),
@@ -599,7 +599,12 @@
                 var uid = t.getAttribute('data-prior-bring'), c = cell(uid);
                 // the confirm names the patient and the study (the owner's rule)
                 var x0 = shown[uid], what = '\u2066' + (x0.description || x0.modalities || x0.accession || '') + (x0.date ? ' — ' + x0.date : '') + '\u2069';
-                cbConfirm(W.confirm.replace('{0}', W.who).replace('{1}', what)).then(function (ok) {
+                // as text for the plain dialog, and as HTML (every piece escaped: the description comes from the archive) so the file
+                // number keeps its real hyphen yet never breaks across lines
+                // (function replacers: a name or a description holding $& or $' is written as it is)
+                var plain = W.confirm.replace('{0}', function () { return W.who + ' (\u2066' + W.mrn + '\u2069)'; }).replace('{1}', function () { return what; });
+                var html = esc(W.confirm).replace('{0}', function () { return esc(W.who) + ' (<span class="text-nowrap">\u2066' + esc(W.mrn) + '\u2069</span>)'; }).replace('{1}', function () { return esc(what); });
+                cbConfirm(plain, { html: html }).then(function (ok) {
                     if (!ok) return;
                     t.disabled = true; cbFieldError.clear(c);
                     fetch(url + '/Retrieve', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ studyUid: uid }) })

@@ -373,7 +373,9 @@ namespace CrossBuy.Tests
 			Assert.True(sentences.Count >= 16, sentences.Count.ToString());
 			// the page fills exactly these placeholders: a translation that drops one would show «{1}»
 			var page = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
-			Assert.Contains("W.confirm.replace('{0}', W.who).replace('{1}', what)", page);
+			Assert.Contains("W.confirm.replace('{0}', function () { return W.who + ' (\\u2066' + W.mrn + '\\u2069)'; }).replace('{1}', function () { return what; })", page);
+			Assert.Contains("esc(W.confirm).replace('{0}', function () { return esc(W.who)", page);   // the HTML form escapes what it inserts
+			Assert.Contains(".replace('{1}', function () { return esc(what); })", page);
 			var dir = Path.Combine(Root(), "CrossBuy", "Resources");
 			foreach (var suffix in new[] { "", ".ar", ".en", ".fr" })
 			{
