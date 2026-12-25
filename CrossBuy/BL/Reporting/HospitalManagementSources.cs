@@ -289,6 +289,44 @@ namespace CrossBuy.BL.Reporting
         };
     }
 
+    /// sg34: the quality screen's indicators, month by month - HospitalQualityService.MonthValuesAsync, the screen's own
+    /// computation, never a second query. Names and units come from the hospital's resources (qi:, qu:, qs:).
+    public sealed class HospitalQualityIndicatorsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
+    {
+        public const int MaxMonths = 12;
+        private static readonly System.Resources.ResourceManager Strings = new("CrossBuy.Resources.HospitalResources", typeof(CrossBuy.HospitalResources).Assembly);
+        public override string Key => HospitalReportCodes.QualityIndicators;
+
+        /// The months of [from, toExclusive) up to the current one, oldest first, at most twelve (the last twelve).
+        public static List<DateTime> Months(DateTime from, DateTime toExclusive, DateTime today)
+        {
+            var last = toExclusive.AddDays(-1);
+            if (last > today) last = today;
+            var list = new List<DateTime>();
+            for (var m = new DateTime(from.Year, from.Month, 1); m <= last; m = m.AddMonths(1)) list.Add(m);
+            return list.Skip(Math.Max(0, list.Count - MaxMonths)).ToList();
+        }
+
+        protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(ar ? "ar" : "en");
+            string S(string key) => Strings.GetString(key, culture) ?? key;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var svc = new HospitalQualityService(Db);
+            var now = DateTime.UtcNow;
+            var rows = new List<Dictionary<string, object?>>(); int order = 0;
+            foreach (var m in Months(q.From, q.ToExclusive, HospitalNursingService.UtcToWard(now).Date))
+                foreach (var v in await svc.MonthValuesAsync(ctx, m.Year, m.Month, now, ct))
+                {
+                    var r = Row(); r["Order"] = ++order; r["Month"] = m.ToString("yyyy-MM", inv); r["Indicator"] = S("qi:" + v.Code);
+                    r["Value"] = v.Value; r["Unit"] = v.Unit == "%" ? "%" : S("qu:" + v.Unit); r["Numerator"] = v.Numerator; r["Denominator"] = v.Denominator;
+                    r["Target"] = (v.LowerBetter ? "≤ " : "≥ ") + v.Target.ToString("0.##", inv); r["Status"] = S("qs:" + v.Status);
+                    rows.Add(r);
+                }
+            return rows;
+        }
+    }
+
     public sealed class HospitalCriticalValuesSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.CriticalValues;

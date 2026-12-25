@@ -44,6 +44,34 @@ namespace CrossBuy.BL.Hospital
 		public static bool Readmitted(DateTime dischargedAt, IEnumerable<DateTime> laterAdmissions) =>
 			laterAdmissions.Any(a => a > dischargedAt && a <= dischargedAt.AddDays(30));
 
+		/// sg34: the middle of the values (the mean of the two middle ones for an even count); null with none. The
+		/// door-to-doctor median reads only the visits a doctor saw: a visit with no doctor time is not a zero.
+		public static decimal? Median(IReadOnlyList<decimal> values)
+		{
+			if (values.Count == 0) return null;
+			var s = values.OrderBy(x => x).ToList();
+			int m = s.Count / 2;
+			return Math.Round(s.Count % 2 == 1 ? s[m] : (s[m - 1] + s[m]) / 2m, 1);
+		}
+
+		/// sg34: an early warning answered on time: answered, and no later than the time it had to be answered by.
+		public static bool AnsweredOnTime(DateTime? answeredAt, DateTime dueAt) => answeredAt is DateTime a && a <= dueAt;
+
+		/// sg34: a restraint whose every check came within its interval - from the start to the first check, from check to
+		/// check, and from the last check to the end. Checks after the end are not counted. Exact: the interval is the
+		/// episode's own (HospitalRestraint.CheckEveryMinutes) and the next check is due a full interval after the last.
+		public static bool RestraintChecksOnTime(DateTime startedAt, DateTime endedAt, int everyMinutes, IEnumerable<DateTime> checks)
+		{
+			var limit = TimeSpan.FromMinutes(everyMinutes);
+			var last = startedAt;
+			foreach (var c in checks.Where(c => c >= startedAt && c <= endedAt).OrderBy(c => c))
+			{
+				if (c - last > limit) return false;
+				last = c;
+			}
+			return endedAt - last <= limit;
+		}
+
 		public static string? TargetRefusal(string? code, decimal? target)
 		{
 			if (code == null || !HospitalQualityIndicator.Known(code)) return "not_found";
@@ -53,6 +81,7 @@ namespace CrossBuy.BL.Hospital
 			if (unit is "of5" && (target < 1 || target > 5)) return "A satisfaction target is between 1 and 5";
 			if (unit is "score" && (target < -100 || target > 100)) return "An NPS target is between -100 and 100";
 			if (unit is "days" or "per1000" && (target < 0 || target > 1000)) return "The target is out of range";
+			if (unit is "min" && (target < 0 || target > 1440)) return "A minutes target is between 0 and 1440";
 			return null;
 		}
 	}
@@ -60,8 +89,10 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalQualityService
 	{
 		private readonly CrossDbContext _db;
-		private readonly IHospitalAccessService _access;
-		public HospitalQualityService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly IHospitalAccessService? _access;
+		/// The access service guards the target only; the Report Studio pack (HospitalQualityIndicatorsSource) reads the
+		/// values without it, behind the report's own permission.
+		public HospitalQualityService(CrossDbContext db, IHospitalAccessService? access = null) { _db = db; _access = access; }
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
 		private static DateTime Utc(DateTime local) => HospitalNursingService.WardToUtc(local);
 
@@ -109,10 +140,49 @@ namespace CrossBuy.BL.Hospital
 			var hai = await SafeCountAsync(() => _db.Set<HospitalInfectionCase>().AsNoTracking().CountAsync(x => x.CompanyId == c && x.Status == HospitalInfectionStatus.Confirmed && x.HospitalAcquired && x.OnsetDate >= fromDate && x.OnsetDate <= toDate, ct));
 			r[HospitalQualityIndicator.Hai] = hai is int h ? (HospitalQualityRules.Per1000(h, patientDays), h, (int)Math.Round(patientDays)) : (null, null, null);
 
-			var inc = await SafeAsync(() => _db.Set<HospitalIncident>().AsNoTracking().Where(x => x.CompanyId == c && x.ReportedAt >= fromUtc && x.ReportedAt < toUtc && (x.Kind == HospitalIncidentKind.Fall || x.Kind == HospitalIncidentKind.MedicationError))
+			var inc = await SafeAsync(() => _db.Set<HospitalIncident>().AsNoTracking().Where(x => x.CompanyId == c && x.ReportedAt >= fromUtc && x.ReportedAt < toUtc && (x.Kind == HospitalIncidentKind.Fall || x.Kind == HospitalIncidentKind.MedicationError || x.Kind == HospitalIncidentKind.PressureInjury))
 				.Select(x => x.Kind).ToListAsync(ct));
 			r[HospitalQualityIndicator.Falls] = inc == null ? (null, null, null) : (HospitalQualityRules.Per1000(inc.Count(k => k == HospitalIncidentKind.Fall), patientDays), inc.Count(k => k == HospitalIncidentKind.Fall), (int)Math.Round(patientDays));
 			r[HospitalQualityIndicator.MedErrors] = inc == null ? (null, null, null) : (HospitalQualityRules.Per1000(inc.Count(k => k == HospitalIncidentKind.MedicationError), patientDays), inc.Count(k => k == HospitalIncidentKind.MedicationError), (int)Math.Round(patientDays));
+			// sg34: hospital-acquired pressure injuries reported in the month, per 1,000 patient-days
+			r[HospitalQualityIndicator.PressureInjury] = inc == null ? (null, null, null) : (HospitalQualityRules.Per1000(inc.Count(k => k == HospitalIncidentKind.PressureInjury), patientDays), inc.Count(k => k == HospitalIncidentKind.PressureInjury), (int)Math.Round(patientDays));
+
+			// sg34: early warnings whose answer was due this month (and is due by now), answered by that time
+			var ews = await SafeAsync(() => _db.Set<HospitalEwsAlert>().AsNoTracking().Where(x => x.CompanyId == c && x.ResponseDueAt >= fromUtc && x.ResponseDueAt < toUtc)
+				.Select(x => new { x.AnsweredAt, x.ResponseDueAt }).ToListAsync(ct));
+			if (ews != null) { int ok = ews.Count(x => HospitalQualityRules.AnsweredOnTime(x.AnsweredAt, x.ResponseDueAt)); r[HospitalQualityIndicator.EwsOnTime] = (HospitalQualityRules.Pct(ok, ews.Count), ok, ews.Count); }
+
+			// sg34: the emergency department - door to doctor (the median of the visits a doctor saw, of those who arrived this
+			// month: N seen of D arrived) and the visits closed this month as left without being seen
+			var er = await SafeAsync(() => _db.Set<HospitalErVisit>().AsNoTracking().Where(x => x.CompanyId == c && ((x.ArrivedAt >= fromUtc && x.ArrivedAt < toUtc) || (x.ClosedAt >= fromUtc && x.ClosedAt < toUtc)))
+				.Select(x => new { x.ArrivedAt, x.SeenAt, x.ClosedAt, x.Outcome }).ToListAsync(ct));
+			if (er != null)
+			{
+				var arrived = er.Where(x => x.ArrivedAt >= fromUtc && x.ArrivedAt < toUtc).ToList();
+				var minutes = arrived.Where(x => x.SeenAt != null && x.SeenAt >= x.ArrivedAt).Select(x => (decimal)(x.SeenAt!.Value - x.ArrivedAt).TotalMinutes).ToList();
+				r[HospitalQualityIndicator.EdDoorToDoctor] = (HospitalQualityRules.Median(minutes), minutes.Count, arrived.Count);
+				var closed = er.Where(x => x.ClosedAt >= fromUtc && x.ClosedAt < toUtc).ToList();
+				int lwbs = closed.Count(x => x.Outcome == HospitalErOutcome.LeftWithoutBeingSeen);
+				r[HospitalQualityIndicator.EdLwbs] = (HospitalQualityRules.Pct(lwbs, closed.Count), lwbs, closed.Count);
+			}
+
+			// sg34: restraint and seclusion - episodes begun per 1,000 patient-days, and of the episodes ended this month the
+			// share whose every check came within its interval
+			var res = await SafeAsync(() => _db.Set<HospitalRestraint>().AsNoTracking().Where(x => x.CompanyId == c && ((x.StartedAt >= fromUtc && x.StartedAt < toUtc) || (x.EndedAt >= fromUtc && x.EndedAt < toUtc)))
+				.Select(x => new { x.ID, x.StartedAt, x.EndedAt, x.CheckEveryMinutes }).ToListAsync(ct));
+			if (res != null)
+			{
+				int begun = res.Count(x => x.StartedAt >= fromUtc && x.StartedAt < toUtc);
+				r[HospitalQualityIndicator.Restraint] = (HospitalQualityRules.Per1000(begun, patientDays), begun, (int)Math.Round(patientDays));
+				var ended = res.Where(x => x.EndedAt >= fromUtc && x.EndedAt < toUtc).ToList();
+				var endedIds = ended.Select(x => x.ID).ToList();
+				var checks = await SafeAsync(() => _db.Set<HospitalRestraintCheck>().AsNoTracking().Where(x => x.CompanyId == c && endedIds.Contains(x.RestraintId)).Select(x => new { x.RestraintId, x.At }).ToListAsync(ct));
+				if (checks != null)
+				{
+					int ok = ended.Count(x => HospitalQualityRules.RestraintChecksOnTime(x.StartedAt, x.EndedAt!.Value, x.CheckEveryMinutes, checks.Where(k => k.RestraintId == x.ID).Select(k => k.At)));
+					r[HospitalQualityIndicator.RestraintChecks] = (HospitalQualityRules.Pct(ok, ended.Count), ok, ended.Count);
+				}
+			}
 
 			// admission reconciliation within 24 hours, of the stays admitted this month (and at least a day old)
 			var admitted = stays.Where(s => s.AdmittedAt >= fromUtc && s.AdmittedAt < toUtc && s.AdmittedAt <= nowUtc.AddHours(-24)).ToList();
@@ -144,29 +214,46 @@ namespace CrossBuy.BL.Hospital
 			return r;
 		}
 
+		public const string NoAccreditationSlice = "This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first";
+
+		/// sg34: one month's values with their targets, no trend - what the Report Studio pack prints. The same numbers as
+		/// the screen: one computation (MonthAsync), never a second query.
+		public async Task<IReadOnlyList<HospitalQualityValue>> MonthValuesAsync(BusinessContext ctx, int year, int month, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var cur = await MonthAsync(ctx, new DateTime(year, month, 1), nowUtc, ct);
+			var (targets, _) = await TargetsAsync(ctx, ct);
+			return Values(cur, targets, null);
+		}
+
+		private async Task<(Dictionary<string, decimal> Targets, bool Ready)> TargetsAsync(BusinessContext ctx, CancellationToken ct)
+		{
+			try { return (await _db.Set<HospitalQualityTarget>().AsNoTracking().Where(t => t.CompanyId == ctx.CompanyId).ToDictionaryAsync(t => t.Indicator, t => t.Target, ct), true); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (new(), false); }
+		}
+
+		private static List<HospitalQualityValue> Values(Dictionary<string, (decimal? V, int? N, int? D)> cur, Dictionary<string, decimal> targets, List<Dictionary<string, (decimal? V, int? N, int? D)>>? trend) =>
+			HospitalQualityIndicator.All.Select(i =>
+			{
+				cur.TryGetValue(i.Code, out var v);
+				bool own = targets.TryGetValue(i.Code, out var t);
+				return new HospitalQualityValue(i.Code, i.Unit, i.LowerBetter, own ? t : i.Default, !own, v.V, v.N, v.D,
+					trend == null ? Array.Empty<decimal?>() : trend.Select(d => d.TryGetValue(i.Code, out var x) ? x.V : null).ToList());
+			}).ToList();
+
 		public async Task<HospitalQualityPage> PageAsync(BusinessContext ctx, int year, int month, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var sel = new DateTime(year, month, 1);
 			var months = Enumerable.Range(0, 6).Select(i => sel.AddMonths(i - 5)).ToList();
 			var data = new List<Dictionary<string, (decimal? V, int? N, int? D)>>();
 			foreach (var m in months) data.Add(await MonthAsync(ctx, m, nowUtc, ct));
-			Dictionary<string, decimal> targets; bool ready = true;
-			try { targets = await _db.Set<HospitalQualityTarget>().AsNoTracking().Where(t => t.CompanyId == ctx.CompanyId).ToDictionaryAsync(t => t.Indicator, t => t.Target, ct); }
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { targets = new(); ready = false; }
-			var cur = data[^1];
-			var values = HospitalQualityIndicator.All.Select(i =>
-			{
-				cur.TryGetValue(i.Code, out var v);
-				bool own = targets.TryGetValue(i.Code, out var t);
-				return new HospitalQualityValue(i.Code, i.Unit, i.LowerBetter, own ? t : i.Default, !own, v.V, v.N, v.D,
-					data.Select(d => d.TryGetValue(i.Code, out var x) ? x.V : null).ToList());
-			}).ToList();
+			var (targets, ready) = await TargetsAsync(ctx, ct);
+			var values = Values(data[^1], targets, data);
 			return new HospitalQualityPage(year, month, values, months.Select(m => (m.Year, m.Month)).ToList(), ready);
 		}
 
 		public async Task<HospitalResult> SetTargetAsync(BusinessContext ctx, string? code, decimal? target, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
-			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			if (_access == null || !await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			if (HospitalQualityRules.TargetRefusal(code, target) is string why) return HospitalResult.Fail(why);
 			try
 			{
@@ -177,6 +264,8 @@ namespace CrossBuy.BL.Hospital
 				return HospitalResult.Success(row.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail("Quality targets are not installed yet (hospital_h81_quality_targets.sql)."); }
+			// sg34: a new indicator's target before SQL-158 widened the targets' check
+			catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 547 } s && s.Message.Contains("CK_HospitalQualityTargets_Indicator", StringComparison.Ordinal)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoAccreditationSlice); }
 		}
 	}
 }

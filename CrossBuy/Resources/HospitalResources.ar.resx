@@ -13339,4 +13339,22 @@
   <data name="Choose an active doctor" xml:space="preserve"><value>اختر طبيبًا مفعّلًا</value></data>
   <data name="An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department." xml:space="preserve"><value>يُرسَل إنذار الجهاز أو الإنذار المبكر لهذا المريض إن لم يُجَب عنه إلى هذا الطبيب أولًا، ثم إلى الطبيب المناوب في قسمه.</value></data>
   <data name="Make {1} the attending doctor of {0}?" xml:space="preserve"><value>هل يُعيَّن {1} طبيبًا معالجًا للمريض {0}؟</value></data>
+  <data name="qi:EwsOnTime" xml:space="preserve"><value>الإنذارات المبكرة التي أُجيب عنها في وقتها</value></data>
+  <data name="qd:EwsOnTime" xml:space="preserve"><value>إنذارات الإنذار المبكر المستحقة هذا الشهر التي أُجيب عنها قبل موعدها</value></data>
+  <data name="qi:EdDoorToDoctor" xml:space="preserve"><value>الطوارئ: من الباب إلى الطبيب (الوسيط)</value></data>
+  <data name="qd:EdDoorToDoctor" xml:space="preserve"><value>وسيط الدقائق من الوصول إلى الطبيب، على الزيارات التي رآها طبيب (من كُشف عليهم من الواصلين)</value></data>
+  <data name="qi:EdLwbs" xml:space="preserve"><value>مغادرة الطوارئ قبل الكشف</value></data>
+  <data name="qd:EdLwbs" xml:space="preserve"><value>زيارات الطوارئ المغلقة هذا الشهر التي غادرت قبل أن يراها طبيب</value></data>
+  <data name="qi:Restraint" xml:space="preserve"><value>التقييد والعزل</value></data>
+  <data name="qd:Restraint" xml:space="preserve"><value>حالات التقييد التي بدأت لكل ١٠٠٠ يوم إقامة</value></data>
+  <data name="qi:RestraintChecks" xml:space="preserve"><value>فحوص التقييد في وقتها</value></data>
+  <data name="qd:RestraintChecks" xml:space="preserve"><value>حالات التقييد المنتهية هذا الشهر التي جاء كل فحص فيها خلال فترته</value></data>
+  <data name="qi:PressureInjury" xml:space="preserve"><value>إصابات الضغط المكتسبة في المستشفى</value></data>
+  <data name="qd:PressureInjury" xml:space="preserve"><value>إصابات الضغط المبلّغ عنها كحوادث لكل ١٠٠٠ يوم إقامة</value></data>
+  <data name="qu:min" xml:space="preserve"><value>دقيقة</value></data>
+  <data name="kind:PressureInjury" xml:space="preserve"><value>إصابة ضغط مكتسبة في المستشفى</value></data>
+  <data name="kind:PressureInjury:help" xml:space="preserve"><value>إصابة ضغط بدأت في المستشفى. أما الموجودة عند الدخول فتُسجَّل عند الدخول وليست هذه الحادثة.</value></data>
+  <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>المستهدف بالدقائق بين ٠ و١٤٤٠</value></data>
+  <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>يحتاج مستهدف هذا المؤشر إلى تثبيت hospital_quality_accreditation.sql (SQL-158) أولاً</value></data>
+  <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>يحتاج نوع الحادثة هذا إلى تثبيت hospital_quality_accreditation.sql (SQL-158) أولاً</value></data>
 </root>

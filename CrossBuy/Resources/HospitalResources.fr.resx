@@ -13166,4 +13166,22 @@
   <data name="Choose an active doctor" xml:space="preserve"><value>Choisissez un médecin actif</value></data>
   <data name="An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department." xml:space="preserve"><value>Une alarme d'appareil ou une alerte précoce sans réponse de ce patient va d'abord à ce médecin, puis au médecin de garde de son service.</value></data>
   <data name="Make {1} the attending doctor of {0}?" xml:space="preserve"><value>Désigner {1} comme médecin traitant de {0} ?</value></data>
+  <data name="qi:EwsOnTime" xml:space="preserve"><value>Alertes précoces traitées à temps</value></data>
+  <data name="qd:EwsOnTime" xml:space="preserve"><value>Alertes précoces dues ce mois-ci traitées avant leur échéance</value></data>
+  <data name="qi:EdDoorToDoctor" xml:space="preserve"><value>Urgences : de la porte au médecin (médiane)</value></data>
+  <data name="qd:EdDoorToDoctor" xml:space="preserve"><value>Minutes médianes de l'arrivée au médecin, sur les visites vues (vues sur arrivées)</value></data>
+  <data name="qi:EdLwbs" xml:space="preserve"><value>Départs des urgences sans être vu</value></data>
+  <data name="qd:EdLwbs" xml:space="preserve"><value>Visites aux urgences clôturées ce mois-ci parties avant d'être vues</value></data>
+  <data name="qi:Restraint" xml:space="preserve"><value>Contention et isolement</value></data>
+  <data name="qd:Restraint" xml:space="preserve"><value>Épisodes de contention débutés pour 1 000 journées-patient</value></data>
+  <data name="qi:RestraintChecks" xml:space="preserve"><value>Contrôles de contention à temps</value></data>
+  <data name="qd:RestraintChecks" xml:space="preserve"><value>Contentions terminées ce mois-ci dont chaque contrôle est venu dans son intervalle</value></data>
+  <data name="qi:PressureInjury" xml:space="preserve"><value>Lésions de pression acquises à l'hôpital</value></data>
+  <data name="qd:PressureInjury" xml:space="preserve"><value>Lésions de pression déclarées comme incidents pour 1 000 journées-patient</value></data>
+  <data name="qu:min" xml:space="preserve"><value>minutes</value></data>
+  <data name="kind:PressureInjury" xml:space="preserve"><value>Lésion de pression acquise à l'hôpital</value></data>
+  <data name="kind:PressureInjury:help" xml:space="preserve"><value>Une lésion de pression apparue à l'hôpital. Celle présente à l'admission est notée à l'admission et n'est pas cet incident.</value></data>
+  <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>Une cible en minutes est entre 0 et 1440</value></data>
+  <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>La cible de cet indicateur nécessite d'abord hospital_quality_accreditation.sql (SQL-158)</value></data>
+  <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>Ce type d'incident nécessite d'abord hospital_quality_accreditation.sql (SQL-158)</value></data>
 </root>

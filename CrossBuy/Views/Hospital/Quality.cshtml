@@ -31,7 +31,11 @@
             <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Quality indicators"]</h1>
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted">@T["Computed from the hospital's own records"]</li></ul>
         </div>
-        <input type="month" id="f_month" class="form-control form-control-solid form-control-sm w-175px" dir="ltr" value="@($"{Model.Year:0000}-{Model.Month:00}")" />
+        <div class="d-flex align-items-center gap-2">
+            <input type="month" id="f_month" class="form-control form-control-solid form-control-sm w-175px" dir="ltr" value="@($"{Model.Year:0000}-{Model.Month:00}")" />
+            @* sg34: printing only through Report Studio - the same month, the same numbers *@
+            <a data-quality-print href="@Url.Action("Viewer", "Reports", new { id = CrossBuy.BL.Reporting.HospitalReportCodes.QualityIndicators, run = true, From = $"{Model.Year:0000}-{Model.Month:00}-01", To = new DateTime(Model.Year, Model.Month, 1).AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd", inv) })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-4"></i>@T["Print"]</a>
+        </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (!Model.TargetsReady)

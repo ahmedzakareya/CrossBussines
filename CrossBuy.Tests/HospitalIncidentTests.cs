@@ -70,7 +70,10 @@ namespace CrossBuy.Tests
 		{
 			HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalIncident), "HospitalIncidents");
 			HospitalSliceParity.ColumnsMatch(Model(), Slice(), typeof(HospitalIncident), "HospitalIncidents");
-			foreach (var v in HospitalIncidentKind.All.Concat(HospitalIncidentHarm.All).Concat(HospitalIncidentStatus.All).Concat(HospitalIncidentPlace.All)) Assert.Contains($"N'{v}'", Slice());
+			// sg34: PressureInjury joins the kind check in SQL-158 (hospital_quality_accreditation.sql), which re-creates it with every kind
+			var widened = HospitalSliceParity.Slice("hospital_quality_accreditation.sql");
+			foreach (var v in HospitalIncidentHarm.All.Concat(HospitalIncidentStatus.All).Concat(HospitalIncidentPlace.All)) Assert.Contains($"N'{v}'", Slice());
+			foreach (var v in HospitalIncidentKind.All) { Assert.Contains($"N'{v}'", widened); if (v != HospitalIncidentKind.PressureInjury) Assert.Contains($"N'{v}'", Slice()); }
 			Assert.Contains("Anonymous = 0 OR ReporterEmployeeId IS NULL", Slice());
 			Assert.Contains("Harm NOT IN (N'Moderate', N'Severe') OR Status IN (N'Rca', N'Closed')", Slice());
 			Assert.Equal(new[] { "HospitalPatients", "HospitalWards" }, HospitalSliceParity.CheckedPrerequisites(Slice()).OrderBy(x => x));

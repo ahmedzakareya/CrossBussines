@@ -1488,6 +1488,16 @@
       "gatesCorePath": "No: one new settings table. No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "SOFT - every read of HospitalEscalationSettings catches 207/208 and reads as no fallback department (= the chain as before sg33, nobody for a patient with no attending doctor); saving the setting answers the 'not created yet' refusal. Needs the hospital departments slice first.",
       "note": "Creates dbo.HospitalEscalationSettings (CompanyId PK, NoAttendingDepartmentId int NULL FK WITH CHECK to HospitalDepartments, UpdatedAt, UpdatedByEmployeeId). Guard THROW 53582 (HospitalDepartments missing); read-back THROW 53583 (four columns and the trusted key)."
+    },
+    {
+      "sliceId": "SQL-158",
+      "slice": "hospital_quality_accreditation.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the accreditation indicators: early warnings answered on time, ED door to doctor, left without being seen, restraint, restraint checks on time and hospital-acquired pressure injuries join the quality screen; the incident register gains the PressureInjury kind; Primary 2026-12-25, sg34)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S ., -I, run twice: idempotent; both checks trusted). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a target for RestraintChecks inserted; an unknown indicator refused (547); after the rollback both checks were back to their earlier definitions. sha256 04a81e579bc14a3b1420a0bfcdce1aed47af3e4791c8268c8534c5681c098b5f, 3676 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: two CHECK constraints re-created with longer lists (WITH CHECK, so every existing row is proven). No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "SOFT - without it the six indicators still compute and show (targets fall back to their defaults); saving a target for one of them answers 'needs SQL-158 first' (547 on CK_HospitalQualityTargets_Indicator), and reporting a PressureInjury incident answers the same (547 on CK_HospitalIncidents_Kind), never a retry. Needs hospital_h45_incidents.sql and hospital_h81_quality_targets.sql first.",
+      "note": "Drops and re-adds CK_HospitalIncidents_Kind (+ N'PressureInjury') and CK_HospitalQualityTargets_Indicator (+ EwsOnTime, EdDoorToDoctor, EdLwbs, Restraint, RestraintChecks, PressureInjury), each only when it does not already name the new values. Guard THROW 53584 (either table missing); read-back THROW 53585 (both checks name the new values, trusted and enabled)."
     }
   ]
 }

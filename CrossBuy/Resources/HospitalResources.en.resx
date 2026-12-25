@@ -13190,4 +13190,22 @@
   <data name="Choose an active doctor" xml:space="preserve"><value>Choose an active doctor</value></data>
   <data name="An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department." xml:space="preserve"><value>An unanswered device alarm or early warning of this patient goes to this doctor first, then to the on-call doctor of their department.</value></data>
   <data name="Make {1} the attending doctor of {0}?" xml:space="preserve"><value>Make {1} the attending doctor of {0}?</value></data>
+  <data name="qi:EwsOnTime" xml:space="preserve"><value>Early warnings answered on time</value></data>
+  <data name="qd:EwsOnTime" xml:space="preserve"><value>Early-warning alerts due this month that were answered by their due time</value></data>
+  <data name="qi:EdDoorToDoctor" xml:space="preserve"><value>Emergency door to doctor (median)</value></data>
+  <data name="qd:EdDoorToDoctor" xml:space="preserve"><value>Median minutes from arrival to the doctor, over the visits a doctor saw (seen of arrived)</value></data>
+  <data name="qi:EdLwbs" xml:space="preserve"><value>Left the emergency department without being seen</value></data>
+  <data name="qd:EdLwbs" xml:space="preserve"><value>Emergency visits closed this month that left before a doctor saw them</value></data>
+  <data name="qi:Restraint" xml:space="preserve"><value>Restraint and seclusion</value></data>
+  <data name="qd:Restraint" xml:space="preserve"><value>Restraint episodes started per 1,000 patient-days</value></data>
+  <data name="qi:RestraintChecks" xml:space="preserve"><value>Restraint checks on time</value></data>
+  <data name="qd:RestraintChecks" xml:space="preserve"><value>Restraints ended this month whose every check came within its interval</value></data>
+  <data name="qi:PressureInjury" xml:space="preserve"><value>Hospital-acquired pressure injuries</value></data>
+  <data name="qd:PressureInjury" xml:space="preserve"><value>Pressure injuries reported as incidents per 1,000 patient-days</value></data>
+  <data name="qu:min" xml:space="preserve"><value>minutes</value></data>
+  <data name="kind:PressureInjury" xml:space="preserve"><value>Hospital-acquired pressure injury</value></data>
+  <data name="kind:PressureInjury:help" xml:space="preserve"><value>A pressure injury that began in the hospital. One present on admission is recorded at admission and is not this incident.</value></data>
+  <data name="A minutes target is between 0 and 1440" xml:space="preserve"><value>A minutes target is between 0 and 1440</value></data>
+  <data name="This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>This indicator's target needs hospital_quality_accreditation.sql (SQL-158) first</value></data>
+  <data name="This incident type needs hospital_quality_accreditation.sql (SQL-158) first" xml:space="preserve"><value>This incident type needs hospital_quality_accreditation.sql (SQL-158) first</value></data>
 </root>

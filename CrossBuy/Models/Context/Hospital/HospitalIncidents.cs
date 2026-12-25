@@ -17,8 +17,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string WrongPatient = "WrongPatient";
 		public const string EquipmentFailure = "EquipmentFailure";
 		public const string Infection = "Infection";
+		/// sg34: a pressure injury that began in the hospital (one present on admission is recorded at admission, not here).
+		public const string PressureInjury = "PressureInjury";
 		public const string Other = "Other";
-		public static readonly IReadOnlyList<string> All = new[] { MedicationError, Fall, WrongPatient, EquipmentFailure, Infection, Other };
+		public static readonly IReadOnlyList<string> All = new[] { MedicationError, Fall, WrongPatient, EquipmentFailure, Infection, PressureInjury, Other };
 	}
 
 	public static class HospitalIncidentHarm

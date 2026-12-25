@@ -184,7 +184,8 @@
                 <div class="card-body pt-2">
                     <div class="row g-5">
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Incident type"]</label>
-                            <select class="form-select form-select-solid" data-control="select2" data-f="kind"><option value="">—</option>@foreach (var k in HospitalIncidentKind.All) { <option value="@k">@T["kind:" + k]</option> }</select></div>
+                            <select class="form-select form-select-solid" data-control="select2" data-f="kind"><option value="">—</option>@foreach (var k in HospitalIncidentKind.All) { <option value="@k">@T["kind:" + k]</option> }</select>
+                            <div class="form-text">@T["kind:PressureInjury:help"]</div></div>
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Harm level"]</label>
                             <select class="form-select form-select-solid" data-control="select2" data-f="harm"><option value="">—</option>@foreach (var h in HospitalIncidentHarm.All) { <option value="@h">@T["harm:" + h]</option> }</select></div>
                         <div class="col-md-6 col-xl-12"><label class="fs-6 fw-semibold mb-2 required">@T["Location"]</label>

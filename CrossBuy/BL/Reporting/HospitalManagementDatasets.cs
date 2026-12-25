@@ -32,6 +32,7 @@ namespace CrossBuy.BL.Reporting
         public const string PendingApprovals = "Hospital.PendingApprovals";
         public const string PayerPerformance = "Hospital.PayerPerformance";
         public const string HimssEvidence = "Hospital.HimssEvidence";   // the HIMSS EMRAM evidence (scans and CPOE over four months)
+        public const string QualityIndicators = "Hospital.QualityIndicators";   // sg34: the quality and accreditation indicators, month by month
     }
 
     public static class HospitalReportGroups
@@ -157,6 +158,18 @@ namespace CrossBuy.BL.Reporting
                     F("RatePct", "النسبة ٪", "Rate %", ReportFieldType.Decimal, 18), F("TargetPct", "المستهدف ٪", "Target %", ReportFieldType.Decimal, 18),
                     F("MeetsTarget", "يحقق المستهدف", "Meets the target", width: 20),
                 }, FourMonths()), "Order"),
+            new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.QualityIndicators, C,
+                "مؤشرات الجودة والاعتماد", "Quality and accreditation indicators",
+                "لكل شهر في الفترة صف لكل مؤشر من شاشة مؤشرات الجودة (المستشفى ← مؤشرات الجودة) بالحساب نفسه: القيمة والبسط والمقام والمستهدف وهل تحقق. منها مؤشرات الاعتماد: الاستجابة للإنذار المبكر في وقتها، ومن الباب إلى الطبيب في الطوارئ (الوسيط)، والمغادرة قبل الكشف، والتقييد، وفحوص التقييد في وقتها، وإصابات الضغط المكتسبة في المستشفى. أشهر الفترة حتى اثني عشر شهراً.",
+                "For each month of the period, a row for every indicator on the quality screen (Hospital → Quality indicators), computed the same way: the value, numerator, denominator, target and whether it was met. They include the accreditation measures: early warnings answered on time, ED door to doctor (median), left without being seen, restraint, restraint checks on time and hospital-acquired pressure injuries. Up to twelve months.",
+                new[]
+                {
+                    F("Order", "الترتيب", "Order", ReportFieldType.Integer, 12, visible: false),
+                    F("Month", "الشهر", "Month", width: 18), F("Indicator", "المؤشر", "Indicator", width: 60),
+                    F("Value", "القيمة", "Value", ReportFieldType.Decimal, 16), F("Unit", "الوحدة", "Unit", width: 18),
+                    F("Numerator", "البسط", "Numerator", ReportFieldType.Integer, 16), F("Denominator", "المقام", "Denominator", ReportFieldType.Integer, 16),
+                    F("Target", "المستهدف", "Target", width: 16), F("Status", "الحالة", "Status", width: 18),
+                }), "Order"),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.CriticalValues, C,
                 "القيم الحرجة وزمن الإبلاغ", "Critical values and call time",
                 "كل تنبيه بقيمة حرجة في الفترة: لمن أُرسل، ومتى أكّد الطبيب استلامه، وهل صُعّد.",

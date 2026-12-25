@@ -87,6 +87,10 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalIncidentService
 	{
 		public const string NoTables = "The incident tables are not created yet (hospital_h45_incidents.sql)";
+		public const string KindNotInstalled = "This incident type needs hospital_quality_accreditation.sql (SQL-158) first";
+		/// The kind check (CK_HospitalIncidents_Kind) refused the row: a CHECK violation (547) naming that constraint.
+		internal static bool KindRefused(DbUpdateException ex) =>
+			ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 547 } s && s.Message.Contains("CK_HospitalIncidents_Kind", StringComparison.Ordinal);
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 
@@ -219,10 +223,12 @@ namespace CrossBuy.BL.Hospital
 					};
 					_db.Add(i);
 					try { await _db.SaveChangesAsync(ct); return HospitalResult.Success(i.ID); }
-					catch (DbUpdateException) when (attempt < 3) { _db.ChangeTracker.Clear(); }   // two reports took the same number: the next one
+					catch (DbUpdateException ex) when (attempt < 3 && !KindRefused(ex)) { _db.ChangeTracker.Clear(); }   // two reports took the same number: the next one
 				}
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTables); }
+			// sg34: the database's kind check refused the kind (PressureInjury before SQL-158) - say so, never a retry
+			catch (DbUpdateException ex) when (KindRefused(ex)) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(KindNotInstalled); }
 			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalNursingService.ConcurrentChange); }
 		}
 

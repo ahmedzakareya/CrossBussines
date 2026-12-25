@@ -23,8 +23,16 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string ChartOnTime = "ChartOnTime";
 		public const string Satisfaction = "Satisfaction";
 		public const string Nps = "Nps";
+		// sg34 — the accreditation set (JCI / CBAHI): the early-warning response, the emergency department, restraint and
+		// hospital-acquired pressure injuries
+		public const string EwsOnTime = "EwsOnTime";
+		public const string EdDoorToDoctor = "EdDoorToDoctor";
+		public const string EdLwbs = "EdLwbs";
+		public const string Restraint = "Restraint";
+		public const string RestraintChecks = "RestraintChecks";
+		public const string PressureInjury = "PressureInjury";
 
-		/// Code, unit ("days", "%", "per1000", "of5", "score"), whether lower is better, and the default target.
+		/// Code, unit ("days", "%", "per1000", "of5", "score", "min"), whether lower is better, and the default target.
 		public static readonly IReadOnlyList<(string Code, string Unit, bool LowerBetter, decimal Default)> All = new[]
 		{
 			(Alos, "days", true, 5.0m),
@@ -39,6 +47,12 @@ namespace CrossBuy.Models.Context.Hospital
 			(ChartOnTime, "%", false, 90m),
 			(Satisfaction, "of5", false, 4.0m),
 			(Nps, "score", false, 30m),
+			(EwsOnTime, "%", false, 90m),
+			(EdDoorToDoctor, "min", true, 30m),
+			(EdLwbs, "%", true, 2m),
+			(Restraint, "per1000", true, 5m),
+			(RestraintChecks, "%", false, 90m),
+			(PressureInjury, "per1000", true, 1m),
 		};
 
 		public static bool Known(string code) => All.Any(i => i.Code == code);
