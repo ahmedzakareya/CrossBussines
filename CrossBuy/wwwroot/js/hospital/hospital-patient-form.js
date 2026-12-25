@@ -62,7 +62,8 @@
 		if (nka && nka.checked) return words.nka;
 		var rows = [].map.call(box.querySelectorAll('[data-ap-row]'), function (r) {
 			var code = r.querySelector('[data-ap-snomed]'), c = code ? code.value.trim() : '';   // sg49: the confirm names the code saved
-			return [].map.call(r.querySelectorAll('select'), function (s) { return s.value ? (s.options[s.selectedIndex] || {}).text : ''; }).concat(c ? ['SNOMED CT ' + c] : []).filter(Boolean).join(' · ');
+			return [].map.call(r.querySelectorAll('select'), function (s) { return s.value ? (s.options[s.selectedIndex] || {}).text : ''; }).concat(c ? ['SNOMED\u00a0CT\u00a0' + c] : []).filter(Boolean)
+				.map(function (p) { return '\u2068' + p + '\u2069'; }).join(' · ');   // sg49b: each piece isolated, so an Arabic name beside a Latin code keeps its order in either language
 		}).filter(Boolean);
 		return rows.length ? rows.join('، ') : '—';
 	}

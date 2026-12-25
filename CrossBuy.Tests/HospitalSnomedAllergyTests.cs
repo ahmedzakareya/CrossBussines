@@ -250,7 +250,8 @@ namespace CrossBuy.Tests
 
 			var form = Src("wwwroot", "js", "hospital", "hospital-patient-form.js");
 			Assert.Contains("root.querySelector('[data-allergy-picker] [data-ap-row=\"' + m[1] + '\"] [data-ap-snomed]')", form);
-			Assert.Contains("concat(c ? ['SNOMED CT ' + c] : [])", form);   // the edit page's confirm names the code
+			Assert.Contains("concat(c ? ['SNOMED\\u00a0CT\\u00a0' + c] : [])", form);   // the edit page's confirm names the code
+			Assert.Contains(".map(function (p) { return '\\u2068' + p + '\\u2069'; }).join(' · ');", form);   // sg49b: an Arabic name beside a Latin code keeps its order
 			foreach (var key in new[] { HospitalSnomed.BadShape, HospitalSnomed.NotConcept, HospitalSnomed.BadCheck })
 				Assert.Contains("\"" + key + "\": 'allergy'", form);   // the fallback map holds the service's exact keys
 
