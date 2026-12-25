@@ -28,6 +28,30 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_pregnant_patients_ultrasound_lists_the_obstetric_templates_first_and_chooses_none()
+		{
+			// sg71: the standard set has an obstetric ultrasound template, whole by the same rule as any other
+			var ob = HospitalRadReportingRules.Standard.Single(s => s.Code == HospitalRadReportingRules.ObstetricPrefix);
+			Assert.Equal(HospitalRadModality.Ultrasound, ob.Modality);
+			Assert.Equal("الموجات فوق الصوتية للحمل", ob.Name);
+			Assert.Null(HospitalRadReportingRules.Refusal(ob.Code, ob.Name, ob.NameEn, ob.Modality, ob.Sections));
+			Assert.Contains(ob.Sections, s => s.HeadingEn == "Fetal biometry" && s.Required);
+			var list = new[] { "US-ABD", "US-OB", "US-PELVIS", "us-ob-twins" }.Select((c, i) => new HospitalRadTemplate { ID = i + 1, Code = c }).ToList();
+			Assert.Equal(new[] { "US-OB", "us-ob-twins", "US-ABD", "US-PELVIS" }, HospitalRadReportingRules.PregnantFirst(list, true).Select(t => t.Code));
+			Assert.Same(list, HospitalRadReportingRules.PregnantFirst(list, false));
+			// the screen orders and says; it never picks: no option is marked selected by the pregnancy
+			var root = new DirectoryInfo(AppContext.BaseDirectory);
+			while (root != null && !File.Exists(Path.Combine(root.FullName, "CrossBuy", "CrossBuy.csproj"))) root = root.Parent;
+			var view = File.ReadAllText(Path.Combine(root!.FullName, "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			Assert.Contains("<option value=\"@t.ID\" selected=\"@(used == t.ID)\">", view);
+			Assert.Contains("@if (ViewBag.RadPregnancy is ValueTuple<string, DateTime?> preg) {<span class=\"badge badge-light text-gray-700 fs-8 py-2\" data-rt-pregnant>", view);
+			var ctl = File.ReadAllText(Path.Combine(root.FullName, "CrossBuy", "Controllers", "HospitalController.Radiology.cs"));
+			Assert.Contains("HospitalRadReportingRules.PregnantFirst(await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct), radPregnancy != null)", ctl);
+			var svc = File.ReadAllText(Path.Combine(root.FullName, "CrossBuy", "BL", "Hospital", "HospitalRadReportingService.cs"));
+			Assert.Contains("x.Status == HospitalPregnancyStatus.Active && x.EndedAt == null", svc);
+		}
+
+		[Fact]
 		public void The_skeleton_alone_leaves_every_required_section_missing()
 		{
 			var ar = HospitalRadReportingRules.Skeleton(Cxr, false);

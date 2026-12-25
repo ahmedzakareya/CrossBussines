@@ -93,6 +93,21 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return Array.Empty<HospitalRadTemplate>(); }
 		}
 
+		/// sg71: the patient's active pregnancy, for the template picker's note; null when none is active (delivered, lost or
+		/// ended) or the antenatal tables are not installed.
+		public async Task<(string PregnancyNo, DateTime? Edd)?> ActivePregnancyAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
+		{
+			try
+			{
+				var p = await _db.Set<HospitalPregnancy>().AsNoTracking()
+					.Where(x => x.CompanyId == ctx.CompanyId && x.PatientId == patientId && x.Status == HospitalPregnancyStatus.Active && x.EndedAt == null)
+					.OrderByDescending(x => x.ID).Select(x => new { x.PregnancyNo, x.Lmp, x.UltrasoundEdd }).FirstOrDefaultAsync(ct);
+				if (p == null) return null;
+				return (p.PregnancyNo, p.Lmp != null || p.UltrasoundEdd != null ? HospitalAntenatalRules.Edd(p.Lmp, p.UltrasoundEdd) : null);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return null; }
+		}
+
 		public async Task<int?> UsedTemplateAsync(BusinessContext ctx, int orderId, CancellationToken ct = default)
 		{
 			try { return await _db.Set<HospitalRadTemplateUse>().AsNoTracking().Where(u => u.CompanyId == ctx.CompanyId && u.OrderId == orderId).Select(u => (int?)u.TemplateId).FirstOrDefaultAsync(ct); }

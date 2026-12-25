@@ -99,6 +99,18 @@ namespace CrossBuy.BL.Hospital
 				{ S("دواعي الفحص", "Indication", false), S("الكبد", "Liver"), S("المرارة والقنوات الصفراوية", "Gallbladder and bile ducts"), S("البنكرياس", "Pancreas", false), S("الطحال", "Spleen"), S("الكليتان", "Kidneys"), S("سوائل حرة", "Free fluid", false) }),
 			new HospitalRadStandardTemplate("MR-BRAIN", "رنين مغناطيسي للدماغ", "MRI brain", HospitalRadModality.MRI, new[]
 				{ S("دواعي الفحص", "Indication", false), S("التقنية", "Technique"), S("نسيج الدماغ", "Brain parenchyma"), S("الانتشار", "Diffusion"), S("البطينات", "Ventricles"), S("الأوعية", "Vessels", false) }),
+			// sg71: a pregnant patient's ultrasound had only the pelvic text to start from
+			new HospitalRadStandardTemplate(ObstetricPrefix, "الموجات فوق الصوتية للحمل", "Obstetric ultrasound", HospitalRadModality.Ultrasound, new[]
+				{ S("دواعي الفحص", "Indication", false), S("عدد الأجنة ونبض القلب", "Number of fetuses and heartbeat"), S("المجيء", "Presentation", false), S("القياسات الحيوية للجنين", "Fetal biometry"), S("المشيمة", "Placenta"), S("السائل الأمنيوسي", "Amniotic fluid"), S("تشريح الجنين", "Fetal anatomy", false) }),
 		};
+
+		/// sg71: a template whose code begins with this is an obstetric one (the standard US-OB, or a company's own US-OB-…).
+		public const string ObstetricPrefix = "US-OB";
+
+		/// sg71: for a patient with an active pregnancy the obstetric templates come first in the picker; the order of the rest is
+		/// kept, and nothing is chosen for the reader. Not pregnant: the list as it was.
+		public static IReadOnlyList<HospitalRadTemplate> PregnantFirst(IReadOnlyList<HospitalRadTemplate> templates, bool pregnant)
+			=> !pregnant ? templates : templates.Where(t => (t.Code ?? "").StartsWith(ObstetricPrefix, StringComparison.OrdinalIgnoreCase))
+				.Concat(templates.Where(t => !(t.Code ?? "").StartsWith(ObstetricPrefix, StringComparison.OrdinalIgnoreCase))).ToList();
 	}
 }

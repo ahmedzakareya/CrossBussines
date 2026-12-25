@@ -151,6 +151,8 @@
                                         <select class="form-select form-select-solid" data-rt-pick>@foreach (var t in rts) {<option value="@t.ID" selected="@(used == t.ID)">@DisplayName.Of(t.Name, t.NameEn)</option>}</select></div>
                                     <button type="button" class="btn btn-light-primary" data-rt-apply><i class="ki-outline ki-row-horizontal fs-4"></i>@T["Apply the template"]</button>
                                     @if (used != null) {<span class="badge badge-light-primary fs-8 py-2">@T["Required sections are checked before signing"]</span>}
+                                    @* sg71: a statement of fact, no colour of judgement; the obstetric templates are listed first, none is chosen *@
+                                    @if (ViewBag.RadPregnancy is ValueTuple<string, DateTime?> preg) {<span class="badge badge-light text-gray-700 fs-8 py-2" data-rt-pregnant>@(preg.Item2 is DateTime edd ? T["The patient is pregnant: {0}, expected delivery {1}", preg.Item1, edd.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)] : T["The patient is pregnant: {0}", preg.Item1])</span>}
                                 </div>
                             }
                             @* H33: the patient reads the report in their language — both are written; English is optional *@

@@ -11382,6 +11382,8 @@
   <data name="{0} teeth" xml:space="preserve"><value>{0} سنًّا</value></data>
   <data name="The comparison could not be loaded" xml:space="preserve"><value>تعذّر تحميل المقارنة</value></data>
   <data name="The root canal record could not be loaded" xml:space="preserve"><value>تعذّر تحميل سجل علاج العصب</value></data>
+  <data name="The patient is pregnant: {0}, expected delivery {1}" xml:space="preserve"><value>المريضة حامل: {0}، موعد الولادة المتوقع {1}</value></data>
+  <data name="The patient is pregnant: {0}" xml:space="preserve"><value>المريضة حامل: {0}</value></data>
   <data name="Choose two perio exams of this patient" xml:space="preserve"><value>اختر فحصين للثة من فحوص هذا المريض</value></data>
   <data name="Choose two different perio exams" xml:space="preserve"><value>اختر فحصين مختلفين للثة</value></data>
   <data name="The earlier exam must come before the later one" xml:space="preserve"><value>يجب أن يسبق الفحص الأقدم الفحص الأحدث</value></data>

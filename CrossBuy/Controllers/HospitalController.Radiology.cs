@@ -69,7 +69,10 @@ namespace CrossBuy.Controllers
 			ViewBag.CommitAsks = await ActivatorUtilities.CreateInstance<HospitalRadCommitService>(HttpContext.RequestServices).OfOrderAsync(ctx.CompanyId, id, ct);
 			ViewBag.CommitAnswerable = commitStore == null ? Array.Empty<string>() : HospitalDicomCommitRules.Answerable(commitStore);
 			ViewBag.CommitTries = HospitalDicomRetrieveRules.RetrySchedule(commitConfig?[HospitalDicomCommitRules.RetryKey]).Count + 1;
-			ViewBag.RadTemplates = await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct);   // H259
+			// sg71: an ultrasound for a patient with an active pregnancy lists the obstetric templates first, and says so
+			var radPregnancy = v.Order.Modality == HospitalRadModality.Ultrasound ? await RadRepSvc.ActivePregnancyAsync(ctx, v.Patient.ID, ct) : null;
+			ViewBag.RadTemplates = HospitalRadReportingRules.PregnantFirst(await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct), radPregnancy != null);   // H259
+			ViewBag.RadPregnancy = radPregnancy;
 			ViewBag.RadTemplateUsed = await RadRepSvc.UsedTemplateAsync(ctx, id, ct);
 			if (v.Order.OrderedByEmployeeId is int byEmp) ViewBag.OrderedByPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { byEmp }, ct)).GetValueOrDefault(byEmp);   // the requesting doctor shows by photo
 			return View(v);
