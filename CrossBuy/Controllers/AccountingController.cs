@@ -2689,20 +2689,22 @@ namespace CrossBuy.Controllers
 			// currency-override guard: issuing a document in a non-functional currency needs the permission
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(NewPurchaseInvoice)); }
+			{ FormRefusal.Write(TempData, "purchase", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(NewPurchaseInvoice)); }
 			// THE SAME SUPPLIER INVOICE TWICE IS REFUSED (the form already says so under its field; this is the
 			// server's own check, for a form that skipped it).
 			var memory = HttpContext.RequestServices.GetService(typeof(CrossBuy.BL.Platform.Ai.InvoiceReadingMemory)) as CrossBuy.BL.Platform.Ai.InvoiceReadingMemory;
 			if (memory != null && await memory.FindDuplicateAsync(co, vendorId, vendorInvoiceNo) is { } dup)
 			{
-				TempData["AccErr"] = string.Format(L["This supplier invoice is already recorded as {0} on {1}"].Value, dup.InvoiceNo, dup.InvoiceDate.ToString("yyyy-MM-dd"));
+				// sg58: under the supplier's invoice number, the earlier invoice's number and date isolated (the date invariant)
+				FormRefusal.Write(TempData, "purchase", "vendorInvoiceNo", L["This supplier invoice is already recorded as {0} on {1}",
+					"\u2066" + dup.InvoiceNo + "\u2069", "\u2066" + dup.InvoiceDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\u2069"].Value, null);
 				return RedirectToAction(nameof(NewPurchaseInvoice));
 			}
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(NewPurchaseInvoice));
 			var (ok, err, created) = await _ap.CreatePurchaseInvoiceAsync(co, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
 			if (ok && created != null && memory != null)
 				await AfterReadInvoiceSavedAsync(memory, co, created, vendorId, vendorInvoiceNo, aiPictureToken, aiLinesJson);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase invoice was recorded and posted"].Value : err;
+			if (ok) TempData["AccMsg"] = L["The purchase invoice was recorded and posted"].Value; else RefuseDocument("purchase", err);
 			return ok ? RedirectToAction(nameof(PurchaseInvoices)) : RedirectToAction(nameof(NewPurchaseInvoice));
 		}
 
@@ -2824,10 +2826,10 @@ namespace CrossBuy.Controllers
 			try { lines = JsonSerializer.Deserialize<List<PurchaseLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(EditPurchaseInvoice), new { id }); }
+			{ FormRefusal.Write(TempData, "purchase", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(EditPurchaseInvoice), new { id }); }
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(EditPurchaseInvoice), new { id });
 			var (ok, err, _) = await _ap.EditPurchaseInvoiceAsync(co, id, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase invoice was updated"].Value : err;
+			if (ok) TempData["AccMsg"] = L["The purchase invoice was updated"].Value; else RefuseDocument("purchase", err);
 			return ok ? RedirectToAction(nameof(PurchaseInvoices)) : RedirectToAction(nameof(EditPurchaseInvoice), new { id });
 		}
 
@@ -2854,6 +2856,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> CreatePurchaseReturn(int vendorId, int? originalInvoiceId, DateTime returnDate, string? notes, string? linesJson)
 		{
 			var co = await CompanyIdAsync();
@@ -2862,9 +2865,9 @@ namespace CrossBuy.Controllers
 			try { lines = JsonSerializer.Deserialize<List<PurchaseLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			// Gaps §13 0.2: a purchase return is always against an invoice of this supplier (its cap, and its cost when the
 			// company chose invoice cost, come from it).
-			if (originalInvoiceId == null) { TempData["AccErr"] = L["Choose the original invoice"].Value; return RedirectToAction(nameof(NewPurchaseReturn)); }
+			if (originalInvoiceId == null) { FormRefusal.Write(TempData, "return", "originalInvoiceId", L["Choose the original invoice"].Value, null); return RedirectToAction(nameof(NewPurchaseReturn)); }
 			var (ok, err, _) = await _ap.CreatePurchaseReturnAsync(co, vendorId, originalInvoiceId, returnDate, lines, notes, null);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was recorded and a debit note issued"].Value : L[err ?? ""].Value;
+			if (ok) TempData["AccMsg"] = L["The purchase return was recorded and a debit note issued"].Value; else RefuseDocument("return", err);
 			return ok ? RedirectToAction(nameof(PurchaseReturns)) : RedirectToAction(nameof(NewPurchaseReturn));
 		}
 
@@ -2888,15 +2891,16 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 		[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> UpdatePurchaseReturn(int id, int vendorId, int? originalInvoiceId, DateTime returnDate, string? notes, string? linesJson)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			List<PurchaseLineInput> lines;
 			try { lines = JsonSerializer.Deserialize<List<PurchaseLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
-			if (originalInvoiceId == null) { TempData["AccErr"] = L["Choose the original invoice"].Value; return RedirectToAction(nameof(EditPurchaseReturn), new { id }); }
+			if (originalInvoiceId == null) { FormRefusal.Write(TempData, "return", "originalInvoiceId", L["Choose the original invoice"].Value, null); return RedirectToAction(nameof(EditPurchaseReturn), new { id }); }
 			var (ok, err, _) = await _ap.EditPurchaseReturnAsync(co, id, vendorId, originalInvoiceId, returnDate, lines, notes, null);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was updated"].Value : L[err ?? ""].Value;
+			if (ok) TempData["AccMsg"] = L["The purchase return was updated"].Value; else RefuseDocument("return", err);
 			return ok ? RedirectToAction(nameof(PurchaseReturns)) : RedirectToAction(nameof(EditPurchaseReturn), new { id });
 		}
 

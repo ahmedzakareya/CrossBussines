@@ -11020,4 +11020,10 @@
   <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
     <value>حساب فروق العملة المحققة (4902/5902) غير مُهيّأ</value>
   </data>
+  <data name="The invoices-not-received account (210203) does not exist" xml:space="preserve">
+    <value>حساب البضاعة المستلمة غير المفوترة (210203) غير موجود</value>
+  </data>
+  <data name="A return that is not posted cannot be edited" xml:space="preserve">
+    <value>لا يُعدَّل مرتجعٌ غير مُرحَّل</value>
+  </data>
 </root>

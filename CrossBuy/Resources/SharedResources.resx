@@ -2934,4 +2934,10 @@
   <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
     <value>The realised exchange-difference account (4902/5902) is not configured</value>
   </data>
+  <data name="The invoices-not-received account (210203) does not exist" xml:space="preserve">
+    <value>The invoices-not-received account (210203) does not exist</value>
+  </data>
+  <data name="A return that is not posted cannot be edited" xml:space="preserve">
+    <value>A return that is not posted cannot be edited</value>
+  </data>
 </root>

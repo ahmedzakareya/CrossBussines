@@ -9160,4 +9160,10 @@
   <data name="The realised exchange-difference account (4902/5902) is not configured" xml:space="preserve">
     <value>Le compte des écarts de change réalisés (4902/5902) n'est pas configuré</value>
   </data>
+  <data name="The invoices-not-received account (210203) does not exist" xml:space="preserve">
+    <value>Le compte des marchandises reçues non facturées (210203) n'existe pas</value>
+  </data>
+  <data name="A return that is not posted cannot be edited" xml:space="preserve">
+    <value>Un retour non comptabilisé ne peut pas être modifié</value>
+  </data>
 </root>

@@ -14,14 +14,19 @@ namespace CrossBuy.Controllers
 			FormRefusal.Write(TempData, form, r.Field, L[r.Message, args].Value, typed);
 		}
 
-		// sg58: the receipt and payment services answer in English keys; these four belong to a field of the dialog,
-		// any other is said at the top of it. The dialog reopens with what was typed (KeepFormOnRefusal).
+		// sg58: the receipt, payment, purchase invoice and purchase return services answer in English keys; these belong
+		// to a field of the form, any other is said at the top of it. The form comes back with what was typed
+		// (KeepFormOnRefusal).
 		private static readonly Dictionary<string, string> DocumentFieldRefusals = new()
 		{
 			["Customer not found"] = "customerId",
 			["Supplier not found"] = "vendorId",
 			["The amount must be greater than zero"] = "amount",
 			["Invalid withholding and collection rate"] = "whtRate",
+			// purchase returns (the original invoice it is made against)
+			["The original invoice was not found"] = "originalInvoiceId",
+			["The original invoice belongs to another supplier"] = "originalInvoiceId",
+			["The original invoice is not posted"] = "originalInvoiceId",
 		};
 
 		private void RefuseDocument(string form, string? err)

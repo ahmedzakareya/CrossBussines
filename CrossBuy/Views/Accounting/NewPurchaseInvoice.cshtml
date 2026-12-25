@@ -15,6 +15,10 @@
     int funcCur = (int)(ViewBag.FunctionalCurrencyId ?? 0);
     var edit = ViewBag.EditInvoice as PurchaseInvoice;   // P3: edit mode reuses this screen
     bool isEdit = edit != null;
+    // sg58: a refused save comes back with what was typed (_DocumentBranchField); the refusal is red under its field
+    // (vendor, currency, the supplier's invoice number) or at the top of the form
+    var rf = FormRefusal.From(TempData);
+    var eVendorInv = rf.For("purchase", "vendorInvoiceNo");
     var itemBc = ViewBag.ItemBarcodes as Dictionary<int, string> ?? new();
     var editLines = isEdit ? edit!.Lines.OrderBy(l => l.LineNo).Select(l => new {
         itemId = l.ItemId, name = l.ItemDescription, wh = l.WarehouseId, bin = l.BinLocationId, d = l.ItemDescription,
@@ -53,16 +57,18 @@
         <div class="d-flex gap-2"><a href="@Url.Action("PurchaseInvoices","Accounting")" class="btn btn-light">@SR["Cancel"]</a><button type="button" class="btn btn-primary" id="save"><i class="ki-outline ki-check fs-2"></i>@(isEdit ? SR["Save changes"].Value : Localizer["Record & post"].Value)</button></div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-            <div class="card mb-5"><div class="card-body"><div class="row g-5">
+            <div class="card mb-5"><div class="card-body">
+                @if (rf.FormLevel("purchase") is string eTop) { <div class="text-danger fs-6 fw-semibold mb-5" id="purchaseFormError">@eTop</div> }
+                <div class="row g-5">
                 <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Vendor"]</label>
-                    <select name="vendorId" class="form-select form-select-solid" required><option value="">@Localizer["Select vendor"]</option>
+                    <select name="vendorId" class="form-select form-select-solid @rf.Invalid("purchase", "vendorId")" required><option value="">@Localizer["Select vendor"]</option>
                         @foreach (var v in vendors) { <option value="@v.ID" selected="@(isEdit && edit!.VendorId == v.ID)">@(isAr ? v.Name : (v.NameEn ?? v.Name))</option> }
-                    </select></div>
-                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@(isEdit ? edit!.InvoiceDate.ToString("yyyy-MM-dd") : "2026-05-01")" required /></div>
+                    </select>@if (rf.For("purchase", "vendorId") is string e_vendorId) { <div class="text-danger fs-7 mt-1">@e_vendorId</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@((isEdit ? edit!.InvoiceDate : DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" required /></div>
                 <div class="col-md-2"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label>
-                    <select name="currencyId" id="curSel" class="form-select form-select-solid">
+                    <select name="currencyId" id="curSel" class="form-select form-select-solid @rf.Invalid("purchase", "currencyId")">
                         @foreach (var c in currencies) { <option value="@c.ID" selected="@(isEdit ? edit!.CurrencyId == c.ID : c.ID == funcCur)">@c.Code</option> }
-                    </select></div>
+                    </select>@if (rf.For("purchase", "currencyId") is string e_currencyId) { <div class="text-danger fs-7 mt-1">@e_currencyId</div> }</div>
                 <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@Localizer["Project"]</label><select name="projectId" class="form-select form-select-solid" data-control="select2" data-placeholder="@Localizer["None"]"><option value="">@Localizer["None"]</option>@foreach (var p in (ViewBag.Projects as List<(int id, string text)> ?? new())) { <option value="@p.id" selected="@(isEdit && edit!.ProjectId == p.id)">@p.text</option> }</select></div>
                 @await Html.PartialAsync("_DocumentBranchField", ((int?)edit?.BranchId, "col-md-3", true))
                 @if (!isEdit)
@@ -70,8 +76,8 @@
                     @* THE SUPPLIER'S OWN NUMBER (not ours): what the duplicate check looks up. The rule shows in red under
                        it, never as a toast - _InvoiceReader.cshtml runs the check. *@
                     <div class="col-md-3"><label class="fw-semibold fs-6 mb-2" for="vendorInvoiceNo">@Localizer["Supplier invoice no."]</label>
-                        <input name="vendorInvoiceNo" id="vendorInvoiceNo" maxlength="60" class="form-control form-control-solid" autocomplete="off" />
-                        <div id="vendorInvoiceNoErr" class="text-danger fs-7 fw-semibold mt-1 d-none"></div>
+                        <input name="vendorInvoiceNo" id="vendorInvoiceNo" maxlength="60" class="form-control form-control-solid @(eVendorInv != null ? "is-invalid" : "")" autocomplete="off" />
+                        <div id="vendorInvoiceNoErr" class="text-danger fs-7 fw-semibold mt-1 @(eVendorInv == null ? "d-none" : "")">@eVendorInv</div>
                         <input type="hidden" name="aiPictureToken" id="aiPictureToken" />
                         <input type="hidden" name="aiLinesJson" id="aiLinesJson" /></div>
                 }

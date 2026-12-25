@@ -15,6 +15,36 @@
         itemId = l.ItemId, name = l.ItemDescription, wh = l.WarehouseId, q = l.Qty, tax = l.TaxRate,
         barcode = (itemBc.ContainsKey(l.ItemId)) ? itemBc[l.ItemId] : ""
     }).ToList<object>() : new List<object>();
+    // sg58: a refused save comes back with what was typed (the controller's KeepFormOnRefusal, TempData "CbKeptForm"):
+    // the header goes back into its fields and the lines through the same prefill the edit uses. The refusal is red
+    // under its field (vendor, original invoice) or at the top of the form.
+    var rf = FormRefusal.From(TempData);
+    Dictionary<string, string>? kept = null;
+    if (TempData["CbKeptForm"] is string keptJson)
+    {
+        try { kept = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(keptJson); } catch (System.Text.Json.JsonException) { }
+    }
+    string? KV(string name) => kept != null && kept.TryGetValue(name, out var v) ? v : null;
+    var keptVendor = KV("vendorId") ?? (isEdit ? edit!.VendorId.ToString() : null);
+    if (KV("linesJson") is string kl)
+    {
+        Dictionary<string, string> names = new();
+        try { names = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(KV("__itemNames") ?? "{}") ?? new(); } catch (System.Text.Json.JsonException) { }
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(kl);
+            var back = new List<object>();
+            foreach (var l in doc.RootElement.EnumerateArray())
+            {
+                int? N(string p) => l.TryGetProperty(p, out var x) && x.ValueKind == System.Text.Json.JsonValueKind.Number && x.TryGetInt32(out var n) ? n : null;
+                decimal D(string p) => l.TryGetProperty(p, out var x) && x.ValueKind == System.Text.Json.JsonValueKind.Number ? x.GetDecimal() : 0m;
+                var item = N("itemId");
+                back.Add(new { itemId = item, name = item != null && names.TryGetValue(item.Value.ToString(), out var nm) ? nm : "", wh = N("warehouseId"), q = D("qty"), tax = D("taxRate"), barcode = "" });
+            }
+            if (back.Count > 0) editLines = back;
+        }
+        catch (System.Text.Json.JsonException) { }
+    }
 }
 <form asp-action="@(isEdit ? "UpdatePurchaseReturn" : "CreatePurchaseReturn")" method="post" id="f" class="d-flex flex-column flex-column-fluid">@Html.AntiForgeryToken()
     @if (isEdit) { <input type="hidden" name="id" value="@edit!.ID" /> }
@@ -26,12 +56,14 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="alert alert-light-warning border border-warning d-flex align-items-center mb-5"><i class="ki-outline ki-information fs-2 text-warning me-3"></i>@Localizer["Issues goods out, reverses the vendor payable & input VAT. Value is computed at the item's cost."]</div>
-            <div class="card mb-5"><div class="card-body"><div class="row g-5">
+            <div class="card mb-5"><div class="card-body">
+                @if (rf.FormLevel("return") is string eTop) { <div class="text-danger fs-6 fw-semibold mb-5" id="returnFormError">@eTop</div> }
+                <div class="row g-5">
                 <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Vendor"]</label>
-                    <select name="vendorId" class="form-select form-select-solid" required><option value="">@Localizer["Select vendor"]</option>@foreach (var v in vendors) { <option value="@v.ID" selected="@(isEdit && edit!.VendorId == v.ID)">@(isAr ? v.Name : (v.NameEn ?? v.Name))</option> }</select></div>
-                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="returnDate" class="form-control form-control-solid" value="@(isEdit ? edit!.ReturnDate.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd"))" required /></div>
-                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Original inv."]</label><input type="number" name="originalInvoiceId" required min="1" class="form-control form-control-solid" placeholder="#" value="@(isEdit ? edit!.OriginalInvoiceId?.ToString() : "")" /></div>
-                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Notes"]</label><input name="notes" class="form-control form-control-solid" value="@(isEdit ? edit!.Notes : "")" /></div>
+                    <select name="vendorId" class="form-select form-select-solid @rf.Invalid("return", "vendorId")" required><option value="">@Localizer["Select vendor"]</option>@foreach (var v in vendors) { <option value="@v.ID" selected="@(keptVendor == v.ID.ToString())">@(isAr ? v.Name : (v.NameEn ?? v.Name))</option> }</select>@if (rf.For("return", "vendorId") is string e_vendorId) { <div class="text-danger fs-7 mt-1">@e_vendorId</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="returnDate" class="form-control form-control-solid" value="@(KV("returnDate") ?? (isEdit ? edit!.ReturnDate.ToString("yyyy-MM-dd") : DateTime.Today.ToString("yyyy-MM-dd")))" required /></div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Original inv."]</label><input type="number" name="originalInvoiceId" required min="1" class="form-control form-control-solid @rf.Invalid("return", "originalInvoiceId")" placeholder="#" value="@(KV("originalInvoiceId") ?? (isEdit ? edit!.OriginalInvoiceId?.ToString() : ""))" />@if (rf.For("return", "originalInvoiceId") is string e_originalInvoiceId) { <div class="text-danger fs-7 mt-1">@e_originalInvoiceId</div> }</div>
+                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Notes"]</label><input name="notes" class="form-control form-control-solid" value="@(KV("notes") ?? (isEdit ? edit!.Notes : ""))" /></div>
             </div></div></div>
             <div class="card"><div class="card-header"><h3 class="card-title fw-bold">@Localizer["Lines (items)"]</h3><div class="card-toolbar d-flex gap-2"><button type="button" class="btn btn-sm btn-light-primary" id="newItem"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["New item"]</button><button type="button" class="btn btn-sm btn-light-primary" id="add"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add line"]</button></div></div>
             <div class="card-body"><div class="table-responsive"><table class="table align-middle cb-2row"><thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0" style="border-bottom:2px solid #0E4A9E;">
