@@ -100,7 +100,7 @@
                             var net = p?.NetResult ?? 0;
                             <tr>
                                 <td class="ps-9"><span class="symbol symbol-35px me-3"><span class="symbol-label" style="background:#E7F0FF;"><i class="ki-outline ki-calendar fs-5" style="color:#0E4A9E;"></i></span></span><span class="fw-bold text-gray-900">@y.Name</span></td>
-                                <td class="text-muted">@y.StartDate.ToString("yyyy/MM/dd") &mdash; @y.EndDate.ToString("yyyy/MM/dd")</td>
+                                <td class="text-muted">@y.StartDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) &mdash; @y.EndDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                 <td class="text-end text-gray-800">@(p?.TotalRevenue.ToString(Fmt.N) ?? "—")</td>
                                 <td class="text-end fw-bold text-danger">@(p?.TotalExpense.ToString(Fmt.N) ?? "—")</td>
                                 <td class="text-end fw-bold @(net >= 0 ? "" : "text-danger")" style="@(net >= 0 ? "color:#0E4A9E" : "")">@(p?.NetResult.ToString(Fmt.N) ?? "—")</td>
@@ -162,7 +162,7 @@
                         @foreach (var c in closings)
                         {
                             <tr>
-                                <td class="ps-9 fw-bold text-gray-900">@c.CloseDate.ToString("yyyy/MM/dd")</td>
+                                <td class="ps-9 fw-bold text-gray-900">@c.CloseDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                 <td class="text-end text-gray-800">@c.TotalRevenue.ToString(Fmt.N)</td>
                                 <td class="text-end fw-bold text-danger">@c.TotalExpense.ToString(Fmt.N)</td>
                                 <td class="text-end fw-bold @(c.NetResult >= 0 ? "" : "text-danger")" style="@(c.NetResult >= 0 ? "color:#0E4A9E" : "")">@c.NetResult.ToString(Fmt.N)</td>

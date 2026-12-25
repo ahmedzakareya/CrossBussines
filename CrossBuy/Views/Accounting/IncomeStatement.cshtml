@@ -54,10 +54,10 @@
         <div class="card mb-5 mb-xl-10">
             <div class="card-body py-10">
                 <h2 class="mb-2">@Localizer["Income Statement"]</h2>
-                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["For the period"] @from.ToString("yyyy/MM/dd") &mdash; @Localizer["to"] @to.ToString("yyyy/MM/dd")</p>
+                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["For the period"] @from.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) &mdash; @Localizer["to"] @to.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</p>
                 @if (cmp)
                 {
-                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @(((DateTime)ViewBag.PriorFrom).ToString("yyyy/MM/dd")) &mdash; @(((DateTime)ViewBag.PriorTo).ToString("yyyy/MM/dd"))</p>
+                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @(((DateTime)ViewBag.PriorFrom).ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)) &mdash; @(((DateTime)ViewBag.PriorTo).ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture))</p>
                 }
 
                 @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }

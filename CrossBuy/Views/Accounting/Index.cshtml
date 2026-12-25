@@ -174,7 +174,7 @@
                                                     <span class="fs-7 text-muted fw-semibold text-truncate d-block mw-250px">@e.Description</span>
                                                 </div>
                                             </td>
-                                            <td class="text-muted fw-semibold">@e.Date.ToString("yyyy/MM/dd")</td>
+                                            <td class="text-muted fw-semibold">@e.Date.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                             <td class="text-end fw-bold text-gray-800">@Money(e.Amount)</td>
                                             <td class="text-center"><span class="badge badge-light-@bc">@TypeText(e.JournalType)</span></td>
                                         </tr>

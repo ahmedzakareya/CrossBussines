@@ -55,10 +55,10 @@
         <div class="card mb-5 mb-xl-10">
             <div class="card-body py-10">
                 <h2 class="mb-2">@Localizer["Balance Sheet"]</h2>
-                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["As of"] @asOf.ToString("yyyy/MM/dd")</p>
+                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["As of"] @asOf.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</p>
                 @if (cmp)
                 {
-                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @Localizer["As of"] @(((DateTime)ViewBag.PriorAsOf).ToString("yyyy/MM/dd"))</p>
+                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @Localizer["As of"] @(((DateTime)ViewBag.PriorAsOf).ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture))</p>
                 }
 
                 @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }

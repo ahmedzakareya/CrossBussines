@@ -10,8 +10,8 @@
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
-        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Depreciation"] @Model.PeriodDate.ToString("yyyy/MM")</h1>
-        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("DepreciationRuns","Accounting")" class="text-muted">@Localizer["Monthly Depreciation"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Model.PeriodDate.ToString("yyyy/MM")</li></ul></div>
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Depreciation"] @Model.PeriodDate.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("DepreciationRuns","Accounting")" class="text-muted">@Localizer["Monthly Depreciation"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Model.PeriodDate.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)</li></ul></div>
         <div class="d-flex gap-2">
             <a href="@Url.Action("DepreciationRuns","Accounting")" class="btn btn-sm btn-light">@SR["Back"]</a>
             @if (Model.JournalEntryId.HasValue) { <a href="@Url.Action("JournalEntry","Accounting", new { id = Model.JournalEntryId })" class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;"><i class="ki-outline ki-document fs-5" style="color:#0E4A9E;"></i>@Localizer["Depreciation JV"]</a> }
@@ -19,8 +19,8 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="card mb-5"><div class="card-body py-5"><div class="row g-5">
-            <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Period"]</div><div class="fw-bold fs-4">@Model.PeriodDate.ToString("yyyy/MM")</div></div>
-            <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Run date"]</div><div class="fw-bold fs-4">@Model.RunDate.ToString("yyyy/MM/dd")</div></div>
+            <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Period"]</div><div class="fw-bold fs-4">@Model.PeriodDate.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)</div></div>
+            <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Run date"]</div><div class="fw-bold fs-4">@Model.RunDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</div></div>
             <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Assets"]</div><div class="fw-bold fs-4">@Model.AssetCount</div></div>
             <div class="col-md-3"><div class="fs-7 text-muted">@SR["Total"]</div><div class="fw-bold fs-4" style="color:#0E4A9E;">@Model.TotalAmount.ToString(Fmt.N)</div></div>
         </div></div></div>

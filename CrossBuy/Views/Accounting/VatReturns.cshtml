@@ -21,8 +21,8 @@
                 <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Period"]</th><th class="text-end">@Localizer["Output VAT"]</th><th class="text-end">@Localizer["Input VAT"]</th><th class="text-end">@Localizer["Net due"]</th><th class="text-center">@SR["Status"]</th><th class="text-center">@Localizer["Open"]</th></tr></thead>
                 <tbody>
                 @foreach (var r in Model) {
-                    <tr class="r" data-s="@r.PeriodStart.ToString("yyyy/MM/dd") @r.PeriodEnd.ToString("yyyy/MM/dd")">
-                        <td class="fw-bold text-gray-900">@r.PeriodStart.ToString("yyyy/MM/dd") — @r.PeriodEnd.ToString("yyyy/MM/dd")</td>
+                    <tr class="r" data-s="@r.PeriodStart.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) @r.PeriodEnd.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)">
+                        <td class="fw-bold text-gray-900">@r.PeriodStart.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) — @r.PeriodEnd.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                         <td class="text-end fw-bold text-gray-900">@r.OutputVat.ToString(Fmt.N)</td>
                         <td class="text-end text-muted">@r.InputVat.ToString(Fmt.N)</td>
                         <td class="text-end fw-bold @(r.NetDue>=0?"text-danger":"text-primary")">@r.NetDue.ToString(Fmt.N)</td>

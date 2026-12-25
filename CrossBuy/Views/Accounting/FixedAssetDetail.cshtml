@@ -76,7 +76,7 @@
             <div class="progress h-8px" style="background:#E7F0FF;"><div class="progress-bar" style="width:@pct%;background:#0E4A9E;"></div></div>
             <div class="row g-5 mt-3">
                 <div class="col-md-3"><div class="fs-7 text-muted">@SR["Number"]</div><div class="fw-bold">@Model.AssetNo</div></div>
-                <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Acquired"]</div><div class="fw-bold">@Model.AcquisitionDate.ToString("yyyy/MM/dd")</div></div>
+                <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Acquired"]</div><div class="fw-bold">@Model.AcquisitionDate.ToString("yyyy/MM/dd", inv)</div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Useful life"]</div><div class="fw-bold">@Model.UsefulLifeMonths @Localizer["mo"]</div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@SR["Status"]</div><div><span class="badge fw-bold" style="@StatusStyle(Model.Status)">@StatusName(Model.Status)</span></div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Salvage value"]</div><div class="fw-bold">@Model.SalvageValue.ToString(Fmt.N)</div></div>
@@ -89,7 +89,7 @@
                 @if (Model.AccumulatedImpairment > 0) { <div class="col-md-3"><div class="fs-7 text-muted">@SR["Accumulated impairment"]</div><div class="fw-bold">@Model.AccumulatedImpairment.ToString(Fmt.N)</div></div> }
                 @if (Model.RevaluationSurplus > 0) { <div class="col-md-3"><div class="fs-7 text-muted">@SR["Revaluation surplus"]</div><div class="fw-bold">@Model.RevaluationSurplus.ToString(Fmt.N)</div></div> }
                 @if (Model.Status == "Disposed") {
-                    <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Disposed on"]</div><div class="fw-bold">@(Model.DisposalDate?.ToString("yyyy/MM/dd"))</div></div>
+                    <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Disposed on"]</div><div class="fw-bold">@(Model.DisposalDate?.ToString("yyyy/MM/dd", inv))</div></div>
                     <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Proceeds"]</div><div class="fw-bold">@(Model.DisposalProceeds?.ToString(Fmt.N))</div></div>
                     @if (Model.DisposalJournalEntryId.HasValue) { <div class="col-md-3 d-flex align-items-end"><a href="@Url.Action("JournalEntry","Accounting", new { id = Model.DisposalJournalEntryId })" class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;">@Localizer["Disposal JV"]</a></div> }
                 }

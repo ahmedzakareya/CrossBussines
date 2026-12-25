@@ -70,7 +70,7 @@
                                 <tr>
                                     <td class="text-center"><div class="form-check form-check-custom form-check-solid form-check-sm d-inline-flex"><input type="checkbox" class="form-check-input clr" name="clearedLineIds" value="@l.LineId" data-amt="@((l.Debit - l.Credit).ToString(System.Globalization.CultureInfo.InvariantCulture))" @(l.Cleared ? "checked" : "") /></div></td>
                                     <td><span class="badge fs-8 fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@l.EntryNo</span></td>
-                                    <td class="text-muted">@l.Date.ToString("yyyy/MM/dd")</td>
+                                    <td class="text-muted">@l.Date.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                     <td class="text-gray-700">@l.Description</td>
                                     <td class="text-end @(l.Debit>0?"fw-bold":"text-muted")">@l.Debit.ToString(Fmt.N)</td>
                                     <td class="text-end @(l.Credit>0?"fw-bold":"text-muted")">@l.Credit.ToString(Fmt.N)</td>

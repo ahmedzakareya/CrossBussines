@@ -51,7 +51,7 @@
                                 @foreach (var l in Model.Lines)
                                 {
                                     <tr>
-                                        <td class="text-muted">@l.Date.ToString("yyyy/MM/dd")</td>
+                                        <td class="text-muted">@l.Date.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                         <td class="fw-bold text-gray-800">@l.EntryNo</td>
                                         <td class="text-gray-700">@l.Description</td>
                                         <td class="text-end @(l.Debit > 0 ? "fw-bold" : "text-muted")">@l.Debit.ToString(Fmt.N)</td>

@@ -68,7 +68,7 @@
         <div class="title">
             <h1>@Localizer["TAX INVOICE"]</h1>
             <div class="no">@Model.InvoiceNo</div>
-            <div class="dt">@Model.InvoiceDate.ToString("yyyy/MM/dd") · @ccy</div>
+            <div class="dt">@Model.InvoiceDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) · @ccy</div>
         </div>
     </div>
 

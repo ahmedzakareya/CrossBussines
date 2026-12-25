@@ -45,12 +45,12 @@
                 <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">
                     @if (from.HasValue || to.HasValue)
                     {
-                        <span>@SR["From"] @(from?.ToString("yyyy/MM/dd") ?? "—") &mdash; @SR["To"] @(to?.ToString("yyyy/MM/dd") ?? "—")</span>
+                        <span>@SR["From"] @(from?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—") &mdash; @SR["To"] @(to?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</span>
                     }
                 </p>
                 @if (cmp)
                 {
-                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @SR["From"] @(priorFrom?.ToString("yyyy/MM/dd") ?? "—") &mdash; @SR["To"] @(priorTo?.ToString("yyyy/MM/dd") ?? "—")</p>
+                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @SR["From"] @(priorFrom?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—") &mdash; @SR["To"] @(priorTo?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</p>
                 }
                 @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }
                 <div class="row mt-6">

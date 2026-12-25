@@ -65,7 +65,7 @@
                         <td class="ps-4 fw-bold text-gray-800">@a.AssetNo</td>
                         <td class="fw-semibold text-gray-800">@(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</td>
                         <td class="text-muted fs-7">@MethodName(a.DepreciationMethod)</td>
-                        <td class="text-muted">@a.AcquisitionDate.ToString("yyyy/MM/dd")</td>
+                        <td class="text-muted">@a.AcquisitionDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                         <td class="text-end fw-bold">@a.Cost.ToString(Fmt.N)</td>
                         <td class="text-end text-muted">@a.AccumulatedDepreciation.ToString(Fmt.N)</td>
                         <td class="text-end fw-bold" style="color:#0E4A9E;">@a.NetBookValue.ToString(Fmt.N)</td>

@@ -47,7 +47,7 @@
             <div class="card-header">
                 <div class="card-title flex-column">
                     <h3 class="fw-bold m-0">@SR["Income statement by branch"]</h3>
-                    <span class="fs-7 text-gray-600 mt-1">@Model.From.ToString("yyyy/MM/dd") &mdash; @Model.To.ToString("yyyy/MM/dd")</span>
+                    <span class="fs-7 text-gray-600 mt-1">@Model.From.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) &mdash; @Model.To.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</span>
                 </div>
             </div>
             <div class="card-body pt-4">

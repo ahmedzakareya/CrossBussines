@@ -63,8 +63,8 @@
                                     <tr class="p-row" data-search="@p.YearName @p.PeriodNo @(Txt(p.Status))">
                                         <td class="fw-bold text-gray-900">@p.YearName</td>
                                         <td>@(p.PeriodNo <= 12 ? Localizer["Period {0}", p.PeriodNo] : Localizer["Adjustment (13)"])</td>
-                                        <td class="text-muted">@p.StartDate.ToString("yyyy/MM/dd")</td>
-                                        <td class="text-muted">@p.EndDate.ToString("yyyy/MM/dd")</td>
+                                        <td class="text-muted">@p.StartDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                        <td class="text-muted">@p.EndDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                         <td class="text-center"><span class="badge fw-bold" style="@BadgeStyle(p.Status)">@Txt(p.Status)</span></td>
                                         <td class="text-center">
                                             <div class="d-flex gap-2 justify-content-center">

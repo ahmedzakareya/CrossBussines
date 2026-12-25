@@ -21,9 +21,9 @@
                 <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Period"]</th><th>@Localizer["Run date"]</th><th class="text-center">@Localizer["Assets"]</th><th class="text-end">@SR["Total"]</th><th class="text-center">@SR["Status"]</th><th class="text-center">@Localizer["Open"]</th></tr></thead>
                 <tbody>
                 @foreach (var r in Model) {
-                    <tr class="r" data-s="@r.PeriodDate.ToString("yyyy/MM")">
-                        <td class="fw-bold text-gray-800">@r.PeriodDate.ToString("yyyy/MM")</td>
-                        <td class="text-muted">@r.RunDate.ToString("yyyy/MM/dd")</td>
+                    <tr class="r" data-s="@r.PeriodDate.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)">
+                        <td class="fw-bold text-gray-800">@r.PeriodDate.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        <td class="text-muted">@r.RunDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                         <td class="text-center">@r.AssetCount</td>
                         <td class="text-end fw-bold">@r.TotalAmount.ToString(Fmt.N)</td>
                         <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@r.Status</span></td>
