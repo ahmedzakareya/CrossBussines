@@ -99,6 +99,31 @@ namespace CrossBuy.BL.Hospital
 			return hits;
 		}
 
+		/// SQL-159: the recorded allergies a drug meets BY CODE (SNOMED CT) — the allergy's code is the drug's substance, or
+		/// the hospital's map (HospitalSnomedAllergenMembers) says the substance falls under the allergy's code. It only ADDS
+		/// to Hits: a words match fires whatever the codes say, and a missing or different code never takes a warning away.
+		/// `allergies` are the active rows as written (the text shown) with their code; `members` the company's pairs.
+		public static IReadOnlyList<string> CodedHits(string? drugSubstance, IEnumerable<(string Written, string? Code)> allergies,
+			IEnumerable<(string AllergenCode, string MemberCode)> members)
+		{
+			var drug = HospitalSnomed.Clean(drugSubstance);
+			if (drug == null) return Array.Empty<string>();
+			var under = members.Where(m => m.MemberCode == drug).Select(m => m.AllergenCode).ToHashSet(StringComparer.Ordinal);
+			var hits = new List<string>();
+			foreach (var (written, code) in allergies)
+			{
+				var c = HospitalSnomed.Clean(code);
+				if (c == null || string.IsNullOrWhiteSpace(written)) continue;
+				if ((c == drug || under.Contains(c)) && !hits.Contains(written.Trim(), StringComparer.OrdinalIgnoreCase)) hits.Add(written.Trim());
+			}
+			return hits;
+		}
+
+		/// SQL-159: the coded hits the words did not already find — each is shown with "matched by code", so the pharmacist
+		/// sees why a drug whose name shares nothing with the allergy was stopped.
+		public static IReadOnlyList<string> ByCodeOnly(IReadOnlyList<string> wordHits, IReadOnlyList<string> codedHits)
+			=> codedHits.Where(c => !wordHits.Any(w => Fold(w) == Fold(c))).ToList();
+
 		/// The allergy is the family itself ("Penicillin", "حساسية البنسلين", "sulfa drugs") or one of its members
 		/// ("Amoxicillin" — an allergy to one penicillin is an allergy to them all).
 		private static bool NamesFamily(string entry, (string Key, string[] Names, string[] Members) f)

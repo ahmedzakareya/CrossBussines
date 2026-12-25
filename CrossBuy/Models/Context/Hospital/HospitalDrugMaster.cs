@@ -84,6 +84,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Routes { get; set; }
 		/// WHO ATC code (A02BC01), at any level from the anatomical group down.
 		public string? Atc { get; set; }
+		/// SQL-159: the active substance's SNOMED CT concept id, so an allergy coded the same (or one it falls under, in the
+		/// hospital's HospitalSnomedAllergenMembers) is met by code as well as by words. NULL when not coded.
+		public string? SnomedSubstance { get; set; }
 		public string? TherapeuticClass { get; set; }
 		public string FormularyStatus { get; set; } = HospitalFormularyStatus.Formulary;
 		/// Who may prescribe a restricted drug, or why it is off the list.
@@ -132,6 +135,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Form).HasMaxLength(20);
 				e.Property(x => x.Routes).HasMaxLength(60);
 				e.Property(x => x.Atc).HasMaxLength(10);
+				e.Property(x => x.SnomedSubstance).HasMaxLength(18).IsUnicode(false);   // SQL-159
 				e.Property(x => x.TherapeuticClass).HasMaxLength(120);
 				e.Property(x => x.FormularyStatus).HasMaxLength(20);
 				e.Property(x => x.RestrictionNote).HasMaxLength(300);

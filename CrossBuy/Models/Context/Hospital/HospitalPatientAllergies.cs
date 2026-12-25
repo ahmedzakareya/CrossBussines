@@ -20,6 +20,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int CompanyId { get; set; }
 		public int PatientId { get; set; }
 		public string? AllergenCode { get; set; }
+		/// SQL-159: the allergen's SNOMED CT concept id, from the hospital's own map (HospitalSnomedAllergenCodes) or written by
+		/// the clinician; NULL when not coded. A code only ADDS a match to the words match (HospitalAllergyMatch.CodedHits).
+		public string? SnomedCode { get; set; }
 		public string? Text { get; set; }
 		public string? Reaction { get; set; }
 		public string? Severity { get; set; }
@@ -37,11 +40,13 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalPatientAllergies");   // no DbSet: it names its table
 				e.Property(x => x.AllergenCode).HasMaxLength(20);
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);   // SQL-159
 				e.Property(x => x.Text).HasMaxLength(100);
 				e.Property(x => x.Reaction).HasMaxLength(20);
 				e.Property(x => x.Severity).HasMaxLength(10);
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
 			});
+			HospitalSnomedAllergyModel.Configure(b);   // SQL-159: the hospital's SNOMED CT allergen map
 		}
 	}
 }

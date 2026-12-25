@@ -1,0 +1,60 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace CrossBuy.Models.Context.Hospital
+{
+	// ==========================================================================================
+	// SQL-159 — SNOMED CT for allergies (Primary 2026-12-25, §4). The hospital's own map, entered under ITS OWN SNOMED
+	// licence: the product ships no SNOMED term, code or map (IsTest marks a test row, shown as such). Per company, like
+	// HospitalConcepts: each hospital's licence and edition differ. Neither table carries PatientId.
+	//   · HospitalSnomedAllergenCode   — an allergen list item (HospitalAllergenCatalog code, e.g. DRUG-PEN) -> its concept id,
+	//                                    so a coded pick at the desk carries the code with no retyping;
+	//   · HospitalSnomedAllergenMember — a substance (MemberCode) falls under an allergen (AllergenCode): penicillin ->
+	//                                    amoxicillin. A code never falls under itself.
+	// CrossBuy/deploy/sql/hospital_snomed_allergy.sql builds both tables.
+	// ==========================================================================================
+	public class HospitalSnomedAllergenCode
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public string AllergenCode { get; set; } = "";
+		public string SnomedCode { get; set; } = "";
+		public bool IsTest { get; set; }
+		public DateTime UpdatedAt { get; set; }
+		public int? UpdatedByEmployeeId { get; set; }
+	}
+
+	public class HospitalSnomedAllergenMember
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public string AllergenCode { get; set; } = "";
+		public string MemberCode { get; set; } = "";
+		public string? Term { get; set; }
+		public bool IsTest { get; set; }
+		public DateTime UpdatedAt { get; set; }
+		public int? UpdatedByEmployeeId { get; set; }
+	}
+
+	public static class HospitalSnomedAllergyModel
+	{
+		public static void Configure(ModelBuilder b)
+		{
+			b.Entity<HospitalSnomedAllergenCode>(e =>
+			{
+				e.ToTable("HospitalSnomedAllergenCodes");   // no DbSet: it names its table
+				e.Property(x => x.AllergenCode).HasMaxLength(20);
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);
+				e.HasIndex(x => new { x.CompanyId, x.AllergenCode }).IsUnique();
+			});
+			b.Entity<HospitalSnomedAllergenMember>(e =>
+			{
+				e.ToTable("HospitalSnomedAllergenMembers");   // no DbSet: it names its table
+				e.Property(x => x.AllergenCode).HasMaxLength(18).IsUnicode(false);
+				e.Property(x => x.MemberCode).HasMaxLength(18).IsUnicode(false);
+				e.Property(x => x.Term).HasMaxLength(200);
+				e.HasIndex(x => new { x.CompanyId, x.AllergenCode, x.MemberCode }).IsUnique();
+				e.HasIndex(x => new { x.CompanyId, x.MemberCode });
+			});
+		}
+	}
+}

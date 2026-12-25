@@ -1,0 +1,101 @@
+using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Hospital;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// ==========================================================================================
+	// SQL-159 — SNOMED CT for allergies (Primary 2026-12-25, §4). The codes below are MADE UP for the test, with a valid
+	// check digit: item 9999999x, namespace 9999999 — not real concept ids (the product ships no SNOMED code).
+	// A code only ADDS an allergy match; a words match fires whatever the codes say.
+	// ==========================================================================================
+	public class HospitalSnomedAllergyTests
+	{
+		private const string TestPenicillin = "999999919999999104";   // test only: "penicillin" in this file
+		private const string TestAmoxicillin = "999999929999999106";  // test only: "amoxicillin"
+		private const string TestOther = "999999939999999108";        // test only: an unrelated substance
+
+		[Theory]
+		[InlineData(TestPenicillin)]
+		[InlineData(TestAmoxicillin)]
+		[InlineData(TestOther)]
+		[InlineData(" 9999999199 99999104 ")]   // spaces as copied are taken out
+		public void A_well_formed_concept_id_passes(string code) => Assert.True(HospitalSnomed.IsConceptId(code));
+
+		[Theory]
+		[InlineData("999999919999999105", HospitalSnomed.BadCheck)]    // the last digit changed
+		[InlineData("999999919999999014", HospitalSnomed.NotConcept)]  // the partition is 01 (a description id)
+		[InlineData("999999919999999115", HospitalSnomed.NotConcept)]  // a long description id (11), its own check digit valid
+		[InlineData("999999992999999106", HospitalSnomed.BadCheck)]    // two neighbouring digits swapped (…29… -> …92…)
+		[InlineData("12345", HospitalSnomed.BadShape)]                 // too short
+		[InlineData("0999999199999991041", HospitalSnomed.BadShape)]  // too long, and a leading 0
+		[InlineData("09999991999999910", HospitalSnomed.BadShape)]     // a leading 0
+		[InlineData("99999a919999999104", HospitalSnomed.BadShape)]    // a letter
+		public void A_bad_code_is_refused_with_its_reason(string code, string reason) => Assert.Equal(reason, HospitalSnomed.Refusal(HospitalSnomed.Clean(code)!));
+
+		[Fact]
+		public void An_empty_code_is_allowed_where_the_code_is_optional()
+		{
+			Assert.Null(HospitalSnomed.Clean(null)); Assert.Null(HospitalSnomed.Clean("  ")); Assert.False(HospitalSnomed.IsConceptId(""));
+		}
+
+		private static readonly (string, string)[] Members = { (TestPenicillin, TestAmoxicillin) };
+
+		[Fact]
+		public void A_code_adds_a_match_the_words_cannot_see()
+		{
+			// the allergy is written in words the drug's name shares nothing with; only the codes meet
+			var allergies = new[] { ("حساسية دواء البنسلين", (string?)TestPenicillin) };
+			Assert.Empty(HospitalAllergyMatch.Hits("Brand X 500 mg", "حساسية دواء البنسلين"));
+			Assert.Equal(new[] { "حساسية دواء البنسلين" }, HospitalAllergyMatch.CodedHits(TestAmoxicillin, allergies, Members));   // falls under it
+			Assert.Equal(new[] { "حساسية دواء البنسلين" }, HospitalAllergyMatch.CodedHits(TestPenicillin, allergies, Members));    // the same substance
+			Assert.Empty(HospitalAllergyMatch.CodedHits(TestOther, allergies, Members));
+			Assert.Empty(HospitalAllergyMatch.CodedHits(TestPenicillin, new[] { ("Amoxicillin", (string?)TestAmoxicillin) }, Members));   // membership has a direction
+		}
+
+		[Fact]
+		public void A_words_match_still_fires_when_the_codes_differ_or_are_missing()
+		{
+			// the words meet (penicillin -> amoxicillin); the codes say nothing, or say something else: the warning stays
+			Assert.Equal(new[] { "Penicillin" }, HospitalAllergyMatch.Hits("Amoxicillin 500 mg", "Penicillin"));
+			var differ = HospitalAllergyMatch.CodedHits(TestOther, new[] { ("Penicillin", (string?)TestPenicillin) }, Members);
+			var missing = HospitalAllergyMatch.CodedHits(null, new[] { ("Penicillin", (string?)null) }, Members);
+			Assert.Empty(differ); Assert.Empty(missing);
+			var words = HospitalAllergyMatch.Hits("Amoxicillin 500 mg", "Penicillin");
+			Assert.Equal(new[] { "Penicillin" }, words.Concat(HospitalAllergyMatch.ByCodeOnly(words, differ)).ToArray());   // never fewer than the words
+		}
+
+		[Fact]
+		public void A_hit_found_by_both_is_shown_once_and_only_a_code_only_hit_says_by_code()
+		{
+			var words = HospitalAllergyMatch.Hits("Amoxicillin 500 mg", "Penicillin\nحساسية دواء ق");
+			var coded = HospitalAllergyMatch.CodedHits(TestAmoxicillin, new[] { ("Penicillin", (string?)TestPenicillin), ("حساسية دواء ق", (string?)TestPenicillin) }, Members);
+			Assert.Equal(new[] { "Penicillin" }, words);
+			Assert.Equal(new[] { "حساسية دواء ق" }, HospitalAllergyMatch.ByCodeOnly(words, coded));
+		}
+
+		[Fact]
+		public void The_map_tables_carry_no_patient_and_the_coded_allergy_follows_a_merge()
+		{
+			Assert.Null(typeof(HospitalSnomedAllergenCode).GetProperty("PatientId"));
+			Assert.Null(typeof(HospitalSnomedAllergenMember).GetProperty("PatientId"));
+			Assert.Contains(HospitalPatientMergeRules.PatientTables, t => t.Entity == typeof(HospitalPatientAllergy) && t.Table == "HospitalPatientAllergies");
+		}
+
+		[Fact]
+		public void The_model_maps_the_slice_as_written()
+		{
+			var mb = new ModelBuilder();
+			HospitalPatientAllergyModel.Configure(mb); HospitalDrugModel.Configure(mb);
+			var m = mb.FinalizeModel();
+			var allergy = m.FindEntityType(typeof(HospitalPatientAllergy))!.FindProperty(nameof(HospitalPatientAllergy.SnomedCode))!;
+			var drug = m.FindEntityType(typeof(HospitalDrug))!.FindProperty(nameof(HospitalDrug.SnomedSubstance))!;
+			Assert.Equal(18, allergy.GetMaxLength()); Assert.False(allergy.IsUnicode());
+			Assert.Equal(18, drug.GetMaxLength()); Assert.False(drug.IsUnicode());
+			Assert.Equal("HospitalSnomedAllergenCodes", m.FindEntityType(typeof(HospitalSnomedAllergenCode))!.GetTableName());
+			Assert.Equal("HospitalSnomedAllergenMembers", m.FindEntityType(typeof(HospitalSnomedAllergenMember))!.GetTableName());
+			Assert.Contains(m.FindEntityType(typeof(HospitalSnomedAllergenMember))!.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "CompanyId", "AllergenCode", "MemberCode" }));
+		}
+	}
+}
