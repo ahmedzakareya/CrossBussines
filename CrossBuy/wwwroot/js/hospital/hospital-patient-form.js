@@ -11,13 +11,21 @@
 		'Enter a valid mobile number': 'phone', 'Enter a real date of birth': 'birthDate', 'Choose the sex': 'sex',
 		'Unknown nationality': 'nationalityId', 'Unknown blood group': 'bloodGroup',
 		'Unknown allergen': 'allergy', 'Choose the allergy in every row, or remove the row': 'allergy',
+		// sg49: a free-text allergy's SNOMED CT code; the server names the row in res.field, and this is the fallback
+		"A SNOMED CT code is the concept's number: 6 to 18 digits, not starting with 0": 'allergy',
+		"This SNOMED CT number is not a concept id (a description or relationship id?): copy the concept's own id": 'allergy',
+		"The SNOMED CT code's last digit does not check: a digit is wrong, or two are swapped": 'allergy',
 		'Choose an approved price list': 'priceListId'
 	};
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 	// The red line itself is the shared one (cbFieldError, crossbuy-field-errors.js, loaded by the hospital layout); these forms add only their own
 	// field map and the allergy picker, whose line goes under the picker itself.
 	var OWN = {
-		find: function (root, name) { return name === 'allergy' ? root.querySelector('[data-allergy-picker]') : root.querySelector('[name="' + name + '"], [data-reg-f="' + name + '"]'); },
+		find: function (root, name) {
+			var m = /^allergySnomed:(\d+)$/.exec(name || '');   // sg49: the code box of the picker's row n
+			if (m) return root.querySelector('[data-allergy-picker] [data-ap-row="' + m[1] + '"] [data-ap-snomed]');
+			return name === 'allergy' ? root.querySelector('[data-allergy-picker]') : root.querySelector('[name="' + name + '"], [data-reg-f="' + name + '"]');
+		},
 		holder: function (el) { return el.matches('[data-allergy-picker]') ? el : null; }
 	};
 	function field(root, name) { return OWN.find(root, name); }
@@ -32,7 +40,7 @@
 	function error(root, name, message) { return window.cbFieldError.error(root, name, message, OWN); }
 	/// A refusal of the save: under its field when the key names one; false when it does not.
 	function refusal(root, res) {
-		var name = FIELD[res && res.key];
+		var name = res && res.field && /^allergySnomed:\d+$/.test(res.field) && field(root, res.field) ? res.field : FIELD[res && res.key];
 		if (!name) return false;
 		return error(root, name, res.error || res.key);
 	}
@@ -53,7 +61,8 @@
 		var nka = box.querySelector('[data-ap-nka]');
 		if (nka && nka.checked) return words.nka;
 		var rows = [].map.call(box.querySelectorAll('[data-ap-row]'), function (r) {
-			return [].map.call(r.querySelectorAll('select'), function (s) { return s.value ? (s.options[s.selectedIndex] || {}).text : ''; }).filter(Boolean).join(' · ');
+			var code = r.querySelector('[data-ap-snomed]'), c = code ? code.value.trim() : '';   // sg49: the confirm names the code saved
+			return [].map.call(r.querySelectorAll('select'), function (s) { return s.value ? (s.options[s.selectedIndex] || {}).text : ''; }).concat(c ? ['SNOMED CT ' + c] : []).filter(Boolean).join(' · ');
 		}).filter(Boolean);
 		return rows.length ? rows.join('، ') : '—';
 	}

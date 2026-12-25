@@ -205,6 +205,9 @@ namespace CrossBuy.BL.Hospital
 				allergyItems = HospitalAllergenCatalog.Parse(input.AllergyItemsJson);
 				if (allergyItems == null) return HospitalResult.Fail("Unknown allergen");
 				if (HospitalAllergenCatalog.Refusal(allergyItems) is string allergyWhy) return HospitalResult.Fail(allergyWhy);
+				// sg49: a free-text allergy's SNOMED CT code, refused in red under its row's box
+				if (HospitalAllergenCatalog.SnomedRefusal(allergyItems) is { } badCode)
+					return HospitalResult.FailAt(HospitalAllergenCatalog.SnomedField(allergyItems, badCode.Row), badCode.Key);
 			}
 
 			if (input.PriceListId is int plid && !await _db.HospitalPriceLists.AnyAsync(l => l.ID == plid && l.CompanyId == ctx.CompanyId && l.Status == HospitalPriceListStatus.Active, ct))
@@ -271,9 +274,10 @@ namespace CrossBuy.BL.Hospital
 			foreach (var i in items)
 			{
 				var have = active.FirstOrDefault(a => !kept.Contains(a.ID) && KeyOf(a) == HospitalAllergenCatalog.Key(i));
-				if (have != null) { have.Reaction = i.Reaction; have.Severity = i.Severity; kept.Add(have.ID); continue; }
+				var code = i.Code == null ? i.Snomed : null;   // sg49: only a free-text allergy keeps its own SNOMED CT code
+				if (have != null) { have.Reaction = i.Reaction; have.Severity = i.Severity; have.SnomedCode = code; kept.Add(have.ID); continue; }
 				_db.Set<HospitalPatientAllergy>().Add(new HospitalPatientAllergy { CompanyId = ctx.CompanyId, PatientId = patientId, AllergenCode = i.Code, Text = i.Text,
-					Reaction = i.Reaction, Severity = i.Severity, RecordedAt = now, RecordedByEmployeeId = employeeId });
+					Reaction = i.Reaction, Severity = i.Severity, SnomedCode = code, RecordedAt = now, RecordedByEmployeeId = employeeId });
 			}
 			foreach (var a in active.Where(a => !kept.Contains(a.ID))) { a.RemovedAt = now; a.RemovedByEmployeeId = employeeId; }
 		}

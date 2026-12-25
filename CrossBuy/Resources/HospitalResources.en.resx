@@ -13349,4 +13349,5 @@
   <data name="What falls under each allergen" xml:space="preserve"><value>What falls under each allergen</value></data>
   <data name="Your hospital's own SNOMED CT licence" xml:space="preserve"><value>Your hospital's own SNOMED CT licence</value></data>
   <data name="e.g. Amoxicillin under Penicillin" xml:space="preserve"><value>e.g. Amoxicillin under Penicillin</value></data>
+  <data name="Optional, from your SNOMED CT release" xml:space="preserve"><value>Optional, from your SNOMED CT release</value></data>
 </root>

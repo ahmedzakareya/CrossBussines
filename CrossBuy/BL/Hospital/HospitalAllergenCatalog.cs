@@ -12,6 +12,12 @@ namespace CrossBuy.BL.Hospital
 		public string? Text { get; set; }
 		public string? Reaction { get; set; }
 		public string? Severity { get; set; }
+		/// SNOMED (sg49): the concept id of an allergy written in free text, from the hospital's own licensed release. A list
+		/// item never carries one here: its code is the map's (Pharmacy › Drug formulary › SNOMED CT allergy codes).
+		public string? Snomed { get; set; }
+		/// sg49: the picker's row, sent only so a refusal can stand under that row's box. Never stored, and never used for
+		/// anything but placing the red line: a row the list does not hold once places it under the picker as a whole.
+		public int? Row { get; set; }
 	}
 
 	public sealed record HospitalAllergen(string Code, string Kind, string Ar, string En, string Fr);
@@ -92,15 +98,16 @@ namespace CrossBuy.BL.Hospital
 				i.Text = string.IsNullOrWhiteSpace(i.Text) ? null : i.Text.Trim();
 				i.Reaction = string.IsNullOrWhiteSpace(i.Reaction) ? null : i.Reaction.Trim();
 				i.Severity = string.IsNullOrWhiteSpace(i.Severity) ? null : i.Severity.Trim();
-				if (i.Code != null) i.Text = null;
+				i.Snomed = HospitalSnomed.Clean(i.Snomed);
+				if (i.Code != null) { i.Text = null; i.Snomed = null; }   // sg49: a list item's code is the map's, never typed per patient
 			}
-			if (items.Any(i => i.Code == null && i.Text == null && (i.Reaction != null || i.Severity != null)))
+			if (items.Any(i => i.Code == null && i.Text == null && (i.Reaction != null || i.Severity != null || i.Snomed != null)))
 				return "Choose the allergy in every row, or remove the row";   // H270: a half-filled row is never dropped silently
 			items.RemoveAll(i => i.Code == null && i.Text == null);
 			if (items.Any(i => i.Code == NoKnownAllergy))
 			{
 				if (items.Count > 1) return "No known allergy cannot sit beside an allergy";
-				items[0].Reaction = null; items[0].Severity = null;
+				items[0].Reaction = null; items[0].Severity = null; items[0].Snomed = null;
 				return null;
 			}
 			foreach (var i in items)
@@ -113,6 +120,20 @@ namespace CrossBuy.BL.Hospital
 			if (items.Select(Key).Distinct().Count() != items.Count) return "The same allergy is listed twice";
 			return null;
 		}
+
+		/// sg49: the first free-text allergy whose SNOMED CT code is refused (shape, concept, last digit), and why. Run after
+		/// Refusal, which cleans the list; an empty code is allowed, the code being optional.
+		public static (int? Row, string Key)? SnomedRefusal(IReadOnlyList<HospitalAllergyItem> items)
+		{
+			foreach (var i in items)
+				if (i.Code == null && i.Snomed != null && HospitalSnomed.Refusal(i.Snomed) is string why) return (i.Row, why);
+			return null;
+		}
+
+		/// sg49: where a refused code's red line goes - under its row's box when the row is one, and only one, of the list
+		/// sent; otherwise under the picker. The row index places the line and does nothing else.
+		public static string SnomedField(IReadOnlyList<HospitalAllergyItem> items, int? row) =>
+			row is int r && r >= 0 && items.Count(i => i.Row == r) == 1 ? "allergySnomed:" + r : "allergy";
 
 		/// What makes two entries the same allergy: the code, or the folded free text.
 		public static string Key(HospitalAllergyItem i) => i.Code ?? "t:" + HospitalAllergyMatch.Fold(i.Text ?? "");
@@ -134,7 +155,8 @@ namespace CrossBuy.BL.Hospital
 			if (p == null) return new();
 			var rows = await db.Set<HospitalPatientAllergy>().AsNoTracking().Where(a => a.CompanyId == companyId && a.PatientId == p.ID && a.RemovedAt == null)
 				.OrderBy(a => a.ID).ToListAsync(ct);
-			var items = rows.Select(a => new HospitalAllergyItem { Code = a.AllergenCode, Text = a.Text, Reaction = a.Reaction, Severity = a.Severity })
+			var items = rows.Select(a => new HospitalAllergyItem { Code = a.AllergenCode, Text = a.Text, Reaction = a.Reaction, Severity = a.Severity,
+					Snomed = a.AllergenCode == null ? a.SnomedCode : null })   // sg49: a free-text allergy's own code
 				.GroupBy(HospitalAllergenCatalog.Key).Select(g => g.First()).ToList();
 			var printed = items.Select(HospitalAllergenCatalog.Line).ToHashSet();
 			foreach (var extra in HospitalAllergenCatalog.FromText(p.Allergies))

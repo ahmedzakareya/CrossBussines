@@ -16,7 +16,7 @@
     {
         add = T["Add an allergy"].Value, nka = T["No known allergy"].Value, choose = T["Choose or type an allergy"].Value,
         reaction = T["Reaction"].Value, severity = T["Severity"].Value, notCoded = T["Not in the list"].Value, none = T["No allergy recorded yet"].Value,
-        remove = T["Remove"].Value, allergen = T["Allergy"].Value, nkaOn = T["The patient was asked and has no known allergy"].Value,
+        remove = T["Remove"].Value, allergen = T["Allergy"].Value, snomed = T["SNOMED CT concept id"].Value, snomedHint = T["Optional, from your SNOMED CT release"].Value,   // sg49 nkaOn = T["The patient was asked and has no known allergy"].Value,
         groups = new Dictionary<string, string> { [HospitalAllergenCatalog.Drug] = T["Medicines"].Value, [HospitalAllergenCatalog.Food] = T["Food"].Value, [HospitalAllergenCatalog.Environment] = T["Environment and other"].Value },
         reactions = HospitalAllergenCatalog.Reactions.Select(r => new { code = r.Code, label = lang == "ar" ? r.Ar : lang == "fr" ? r.Fr : r.En }),
         severities = new[] { new { code = HospitalAllergenCatalog.Mild, label = T["Mild"].Value }, new { code = HospitalAllergenCatalog.Moderate, label = T["Moderate"].Value }, new { code = HospitalAllergenCatalog.Severe, label = T["Severe"].Value } },

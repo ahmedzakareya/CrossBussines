@@ -13498,4 +13498,5 @@
   <data name="What falls under each allergen" xml:space="preserve"><value>ما يندرج تحت كل مُسبِّب حساسية</value></data>
   <data name="Your hospital's own SNOMED CT licence" xml:space="preserve"><value>ترخيص SNOMED CT الخاص بمستشفاكم</value></data>
   <data name="e.g. Amoxicillin under Penicillin" xml:space="preserve"><value>مثل: الأموكسيسيلين تحت البنسلين</value></data>
+  <data name="Optional, from your SNOMED CT release" xml:space="preserve"><value>اختياري، من إصدار SNOMED CT لديكم</value></data>
 </root>

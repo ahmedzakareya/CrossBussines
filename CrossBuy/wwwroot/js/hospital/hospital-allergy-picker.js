@@ -31,8 +31,11 @@
 
             function sync() {
                 // a row with a reaction or a severity but no allergen is SENT, so the server refuses it instead of it vanishing
-                var out = nka.checked ? [{ code: 'NKA' }] : items.filter(function (i) { return i.code || (i.text || '').trim() || i.reaction || i.severity; })
-                    .map(function (i) { return { code: i.code || null, text: i.code ? null : (i.text || '').trim(), reaction: i.reaction || null, severity: i.severity || null }; });
+                // sg49: a free-text allergy sends its SNOMED CT code, and every row its drawn index, which only places a refusal's red line
+                var out = nka.checked ? [{ code: 'NKA' }] : items.map(function (i, n) { return { i: i, n: n }; })
+                    .filter(function (x) { var i = x.i; return i.code || (i.text || '').trim() || i.reaction || i.severity || (i.snomed || '').trim(); })
+                    .map(function (x) { var i = x.i; return { code: i.code || null, text: i.code ? null : (i.text || '').trim(), reaction: i.reaction || null, severity: i.severity || null,
+                        snomed: i.code ? null : ((i.snomed || '').trim() || null), row: x.n }; });
                 hidden.value = JSON.stringify(out);
             }
             function options(list, chosen) {
@@ -59,6 +62,8 @@
                     return '<div class="row g-4 align-items-end pb-5 mb-5 border-bottom border-dashed border-gray-300" data-ap-row="' + n + '">' +
                         '<div class="col-12">' + label(W.allergen || '') + '<select class="form-select form-select-solid" data-ap-what data-placeholder="' + esc(W.choose) + '">' + allergenOptions(i) + '</select>' +
                         (!i.code && i.text ? '<span class="badge badge-light-info fs-8 fw-bold mt-2">' + esc(W.notCoded) + '</span>' : '') + '</div>' +
+                        // sg49: an allergy written in free text may carry its SNOMED CT code; a list item's code comes from the map
+                        (!i.code && i.text ? '<div class="col-12">' + label(W.snomed || '') + '<input type="text" class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" maxlength="24" autocomplete="off" data-ap-snomed value="' + esc(i.snomed || '') + '" placeholder="' + esc(W.snomedHint || '') + '" /></div>' : '') +
                         '<div class="col">' + label(W.reaction) + '<select class="form-select form-select-solid" data-ap-reaction title="' + esc(W.reaction) + '" data-placeholder="' + esc(W.reaction) + '">' + options(W.reactions || [], i.reaction) + '</select></div>' +
                         '<div class="col">' + label(W.severity) + '<select class="form-select form-select-solid" data-ap-severity title="' + esc(W.severity) + '" data-placeholder="' + esc(W.severity) + '">' + options(W.severities || [], i.severity) + '</select></div>' +
                         '<div class="col-auto"><button type="button" class="btn btn-icon btn-light btn-active-light-danger w-40px h-40px" data-ap-remove="' + n + '" title="' + esc(W.remove) + '"><i class="ki-outline ki-trash fs-3"></i></button></div></div>';
@@ -82,7 +87,7 @@
                       })
                       .on('change', function () {
                         var i = items[+$s.closest('[data-ap-row]').attr('data-ap-row')], v = $s.val() || '';
-                        if (/^c:/.test(v)) { i.code = v.slice(2); i.text = null; } else { i.code = null; i.text = v.replace(/^t:/, ''); }
+                        if (/^c:/.test(v)) { i.code = v.slice(2); i.text = null; i.snomed = null; } else { i.code = null; i.text = v.replace(/^t:/, ''); }
                         draw();
                       });
                 });
@@ -103,6 +108,12 @@
                 var row = e.target.closest('[data-ap-row]'); if (!row) return; var i = items[+row.getAttribute('data-ap-row')];
                 if (e.target.matches('[data-ap-reaction]')) i.reaction = e.target.value || null;
                 if (e.target.matches('[data-ap-severity]')) i.severity = e.target.value || null;
+                sync();
+            });
+            rowsEl.addEventListener('input', function (e) {   // sg49: the code is kept as it is typed
+                if (!e.target.matches('[data-ap-snomed]')) return;
+                var row = e.target.closest('[data-ap-row]'); if (!row) return;
+                items[+row.getAttribute('data-ap-row')].snomed = e.target.value.trim() || null;
                 sync();
             });
             rowsEl.addEventListener('click', function (e) { var b = e.target.closest('[data-ap-remove]'); if (!b) return; items.splice(+b.getAttribute('data-ap-remove'), 1); draw(); });

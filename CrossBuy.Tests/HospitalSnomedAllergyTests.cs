@@ -184,6 +184,81 @@ namespace CrossBuy.Tests
 			}
 		}
 
+		// ---- sg49: a free-text allergy's own SNOMED CT code -------------------------------------------------------------
+
+		[Fact]
+		public void A_free_text_allergy_keeps_its_cleaned_code_and_a_list_item_never_carries_one()
+		{
+			var items = new List<HospitalAllergyItem>
+			{
+				new() { Text = "Latex test", Snomed = " 9999999199 99999104 ", Row = 0 },
+				new() { Code = "DRUG-PEN", Snomed = TestAmoxicillin, Row = 1 },   // a list item: its code is the map's
+			};
+			Assert.Null(HospitalAllergenCatalog.Refusal(items));
+			Assert.Equal(TestPenicillin, items[0].Snomed);
+			Assert.Null(items[1].Snomed);
+			Assert.Null(HospitalAllergenCatalog.SnomedRefusal(items));
+			// a code with no allergy beside it is refused, never dropped silently
+			Assert.Equal("Choose the allergy in every row, or remove the row",
+				HospitalAllergenCatalog.Refusal(new List<HospitalAllergyItem> { new() { Snomed = TestPenicillin, Row = 0 } }));
+			// "no known allergy" carries no code
+			var nka = new List<HospitalAllergyItem> { new() { Code = HospitalAllergenCatalog.NoKnownAllergy, Snomed = TestPenicillin } };
+			Assert.Null(HospitalAllergenCatalog.Refusal(nka));
+			Assert.Null(nka[0].Snomed);
+		}
+
+		[Theory]
+		[InlineData("999999919999999105", HospitalSnomed.BadCheck)]
+		[InlineData("999999919999999014", HospitalSnomed.NotConcept)]
+		[InlineData("0123456", HospitalSnomed.BadShape)]
+		public void A_bad_code_is_refused_under_its_own_rows_box(string code, string key)
+		{
+			var items = new List<HospitalAllergyItem> { new() { Text = "Latex test", Row = 0 }, new() { Text = "Kiwi test", Snomed = code, Row = 2 } };
+			Assert.Null(HospitalAllergenCatalog.Refusal(items));
+			var bad = HospitalAllergenCatalog.SnomedRefusal(items);
+			Assert.NotNull(bad);
+			Assert.Equal(2, bad!.Value.Row);
+			Assert.Equal(key, bad.Value.Key);
+			Assert.Equal("allergySnomed:2", HospitalAllergenCatalog.SnomedField(items, bad.Value.Row));
+		}
+
+		[Fact]
+		public void A_row_index_only_places_the_red_line_and_a_doubtful_one_falls_back_to_the_picker()
+		{
+			var items = new List<HospitalAllergyItem> { new() { Text = "Latex test", Row = 1 }, new() { Text = "Kiwi test", Row = 1 } };
+			Assert.Equal("allergy", HospitalAllergenCatalog.SnomedField(items, 1));    // two rows claim it
+			Assert.Equal("allergy", HospitalAllergenCatalog.SnomedField(items, 5));    // no row sent it
+			Assert.Equal("allergy", HospitalAllergenCatalog.SnomedField(items, -1));
+			Assert.Equal("allergy", HospitalAllergenCatalog.SnomedField(items, null));
+		}
+
+		[Fact]
+		public void The_code_is_saved_read_back_and_routed_on_both_patient_forms()
+		{
+			var svc = Src("BL", "Hospital", "HospitalPatientService.cs");
+			Assert.Contains("if (HospitalAllergenCatalog.SnomedRefusal(allergyItems) is { } badCode)", svc);
+			Assert.Contains("return HospitalResult.FailAt(HospitalAllergenCatalog.SnomedField(allergyItems, badCode.Row), badCode.Key);", svc);
+			Assert.Contains("var code = i.Code == null ? i.Snomed : null;", svc);
+			Assert.Contains("have.SnomedCode = code;", svc);
+			Assert.Contains("SnomedCode = code, RecordedAt = now", svc);
+			Assert.Contains("Snomed = a.AllergenCode == null ? a.SnomedCode : null", Src("BL", "Hospital", "HospitalAllergenCatalog.cs"));
+
+			var picker = Src("wwwroot", "js", "hospital", "hospital-allergy-picker.js");
+			Assert.Contains("(!i.code && i.text ? '<div class=\"col-12\">' + label(W.snomed || '') + '<input type=\"text\"", picker);   // free text only
+			Assert.Contains("snomed: i.code ? null : ((i.snomed || '').trim() || null), row: x.n", picker);
+			Assert.Contains("if (/^c:/.test(v)) { i.code = v.slice(2); i.text = null; i.snomed = null; }", picker);
+
+			var form = Src("wwwroot", "js", "hospital", "hospital-patient-form.js");
+			Assert.Contains("root.querySelector('[data-allergy-picker] [data-ap-row=\"' + m[1] + '\"] [data-ap-snomed]')", form);
+			Assert.Contains("concat(c ? ['SNOMED CT ' + c] : [])", form);   // the edit page's confirm names the code
+			foreach (var key in new[] { HospitalSnomed.BadShape, HospitalSnomed.NotConcept, HospitalSnomed.BadCheck })
+				Assert.Contains("\"" + key + "\": 'allergy'", form);   // the fallback map holds the service's exact keys
+
+			Assert.Contains("snomed = T[\"SNOMED CT concept id\"].Value, snomedHint = T[\"Optional, from your SNOMED CT release\"].Value", Src("Views", "Hospital", "_AllergyPicker.cshtml"));
+			foreach (var lang in new[] { "", ".ar", ".en", ".fr" })
+				Assert.Contains("<data name=\"Optional, from your SNOMED CT release\"", Src("Resources", "HospitalResources" + lang + ".resx"));
+		}
+
 		[Fact]
 		public void A_test_row_is_badged_as_a_test_row_not_as_a_lab_test()
 		{
