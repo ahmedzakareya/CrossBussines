@@ -153,7 +153,11 @@ namespace CrossBuy.Tests
 		public void Payroll_splits_its_expense_lines_by_the_employees_branch()
 		{
 			var pay = Method(Src("BL", "AccountingPostingService.cs"), "public async Task<(bool ok, string? error, int? entryId)> PostPayrollRunAsync(");
-			Assert.Equal(2, Regex.Matches(pay, @"GroupBy\(x => new \{ x\.CostCenterId, x\.BranchId \}\)").Count);
+			// each of the two expense groupings (salaries, social insurance) keys on the cost centre AND the branch, whatever
+			// else the key carries (093656a3 added the per-employee policy key; a later key must not break this pin)
+			var keys = Regex.Matches(pay, @"GroupBy\(x => new \{([^}]*)\}\)").Select(m => m.Groups[1].Value).ToList();
+			Assert.Equal(2, keys.Count);
+			Assert.All(keys, k => { Assert.Contains("x.CostCenterId", k); Assert.Contains("x.BranchId", k); });
 			Assert.Equal(2, Regex.Matches(pay, @"CostCenterId = g\.Key\.CostCenterId, BranchId = g\.Key\.BranchId").Count);
 			Assert.DoesNotContain("GroupBy(x => x.CostCenterId)", pay);
 			Assert.Contains("BranchId = e.BranchID", Src("BL", "AccountingPostingService.cs"));
