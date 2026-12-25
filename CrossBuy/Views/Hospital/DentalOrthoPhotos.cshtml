@@ -42,7 +42,7 @@
             <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-5">@Nm(Model.Patient.Name, Model.Patient.NameEn)</div>
                 <div class="text-muted fs-7 hp-num">@Model.Patient.Mrn · @c.CaseNo · @T["ortho:" + c.Status]</div></div>
             @if (c.AngleClass != null) { <span class="badge badge-light-primary fs-7">@T["Angle class (dental): {0}", T["angs:" + c.AngleClass].Value]</span> }
-            <span class="badge badge-light fs-7 hp-num" data-op-count>@T["{0} photos in {1} sessions", Model.All.Count(p => p.VoidedAt == null), Model.Sessions.Count]</span>
+            <span class="badge badge-light fs-7 hp-num" data-op-count>@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "orthoPhotosIn", Model.All.Count(p => p.VoidedAt == null), Model.All.Count(p => p.VoidedAt == null), CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "orthoSessions", Model.Sessions.Count))</span>
         </div></div>
 
         @if (Model.Sessions.Count == 0)

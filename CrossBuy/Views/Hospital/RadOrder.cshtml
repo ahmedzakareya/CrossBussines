@@ -257,7 +257,7 @@
                                     </div>
                                     @if (cq.CommittedCount != null)
                                     {
-                                        <div class="fs-7 text-gray-700" data-commit-count>@T.GetString("The system confirmed keeping {0} of {1} pictures for the machine", "\u2066" + cq.CommittedCount + "\u2069", "\u2066" + cq.RequestedCount + "\u2069").Value</div>
+                                        <div class="fs-7 text-gray-700" data-commit-count>@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "radKept", cq.RequestedCount, "\u2066" + cq.CommittedCount + "\u2069", "\u2066" + cq.RequestedCount + "\u2069")</div>
                                         if (cq.FailedCount > 0) { <div class="fs-7 text-danger fw-semibold" data-commit-failed>@T.GetString("Pictures not kept: {0}", "\u2066" + cq.FailedCount + "\u2069").Value</div> }
                                     }
                                     else if (cq.State == HospitalRadCommitState.Queued)
@@ -555,8 +555,8 @@
                 var t = e.target.closest('[data-rad-image-remove]'); if (!t) return;
                 // GAP-1b: a series tile takes all its files with it, one confirmation for the series
                 var ids = t.getAttribute('data-rad-image-remove').split(','), n = ids.length;
-                var askSeries = @Json.Serialize(T["Remove this series ({0} images) from the exam?"].Value), askOne = @Json.Serialize(T["Remove this image from the exam?"].Value);
-                var ask = n > 1 ? askSeries.replace('{0}', n) : askOne;
+                var askSeries = @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "radSeries")), askOne = @Json.Serialize(T["Remove this image from the exam?"].Value);
+                var ask = n > 1 ? cbCountForm(n, askSeries) : askOne;
                 cbConfirm(ask, { kind: 'danger' }).then(function (ok) {
                     if (!ok) return; t.disabled = true;
                     ids.reduce(function (chain, id) {

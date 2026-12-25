@@ -55,7 +55,7 @@
                 </form>
             </div>
             <div class="card-body pt-2">
-                <div class="text-muted fs-7 mb-4">@T["An order lasts 24 hours. Checks every 2 hours (seclusion: every 15 minutes)."] · @T["{0} episodes", total]</div>
+                <div class="text-muted fs-7 mb-4">@T["An order lasts 24 hours. Checks every 2 hours (seclusion: every 15 minutes)."] · @CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "episodes", total)</div>
                 @if (Model.Count == 0)
                 {
                     <div class="text-center py-10"><i class="ki-outline ki-security-user fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No restraint here."]</div></div>

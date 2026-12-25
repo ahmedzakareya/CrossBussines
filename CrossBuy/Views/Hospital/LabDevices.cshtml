@@ -86,7 +86,7 @@
             <div class="card-header pt-5">
                 <h3 class="card-title align-items-start flex-column">
                     <span class="card-label fw-bold text-gray-800">@T["Messages received"]</span>
-                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["{0} messages", total]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "devMessages", total)</span>
                 </h3>
                 <form class="card-toolbar gap-2" method="get" action="@Url.Action("LabDevices")">
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="q" value="@q" class="form-control form-control-solid w-225px ps-12" placeholder="@T["Device, accession, patient"]" /></div>
@@ -116,7 +116,7 @@
                                     <td><span class="text-gray-900 fw-bold d-block fs-7" dir="ltr">@m.Device</span><span class="text-muted fs-8 hp-num" dir="ltr">@m.MessageId</span></td>
                                     <td>@if (m.LabOrderId is int oid) {<a href="@Url.Action("LabOrder", new { id = oid })" class="text-gray-900 fw-bold text-hover-primary d-block fs-7"><bdi class="hp-num">@m.AccessionNo</bdi> · @HospitalUi.Name(r.Test ?? "", r.TestEn)</a><span class="text-muted fs-8">@HospitalUi.Name(r.Patient ?? "", r.PatientEn)</span>}
                                         else {<bdi class="text-muted hp-num">@(m.AccessionNo ?? "—")</bdi>}</td>
-                                    <td><span class="badge badge-light-@Tone(m.Status) fs-7 fw-bold">@T["dev:" + m.Status]</span>@if (m.Applied > 0) {<div class="text-muted fs-8 mt-1">@T["{0} results filed", m.Applied]</div>}</td>
+                                    <td><span class="badge badge-light-@Tone(m.Status) fs-7 fw-bold">@T["dev:" + m.Status]</span>@if (m.Applied > 0) {<div class="text-muted fs-8 mt-1">@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "devFiled", m.Applied)</div>}</td>
                                     <td class="text-gray-700 fs-7">@Why(m.Detail)</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @foreach (var code in unknown.Take(3)) {<button type="button" class="btn btn-sm btn-light-primary ms-1" data-dv-map data-device="@m.Device" data-code="@code"><i class="ki-outline ki-fasten fs-4"></i>@T["Link {0}", code]</button>}
@@ -226,7 +226,7 @@
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 linkAsk: @Json.Serialize(T["The code of {0} on the analyser {1}"].Value), linkTitle: @Json.Serialize(T["Link its code"].Value),
-                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), unlinkAsk: @Json.Serialize(T["Unlink the code {0} on {1} from {2}? Results already filed stay as they are."].Value), unlinkWhy: @Json.Serialize(T["Why is the code unlinked?"].Value), unlinkRule: @Json.Serialize(T["Write why the code is unlinked (5 to 400 characters)"].Value), recvAsk: @Json.Serialize(T["Receive this message and file its results?"].Value), againAsk: @Json.Serialize(T["Apply the message {0} again?"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
+                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "devFiled")), unlinkAsk: @Json.Serialize(T["Unlink the code {0} on {1} from {2}? Results already filed stay as they are."].Value), unlinkWhy: @Json.Serialize(T["Why is the code unlinked?"].Value), unlinkRule: @Json.Serialize(T["Write why the code is unlinked (5 to 400 characters)"].Value), recvAsk: @Json.Serialize(T["Receive this message and file its results?"].Value), againAsk: @Json.Serialize(T["Apply the message {0} again?"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
             var dv = document.getElementById('dvModal'), mm = document.getElementById('mapModal'), mapping = null;
@@ -235,7 +235,7 @@
                 var box = dv.querySelector('[data-dv-result]'); box.classList.remove('d-none');
                 var tone = res.status === 'Accepted' ? 'primary' : res.status === 'Partial' ? 'info' : res.status === 'Duplicate' ? 'secondary' : 'danger';
                 box.innerHTML = '<div class="notice d-flex bg-light-' + tone + ' rounded border-' + tone + ' border border-dashed p-4"><div class="fw-semibold"><span class="badge badge-' + tone + ' me-2">' + esc(res.statusText) + '</span>' +
-                    (res.applied ? esc(W.filed.replace('{0}', res.applied)) : '') + (res.detail ? '<div class="text-gray-700 fs-7 mt-2" dir="ltr">' + esc(res.detail) + '</div>' : '') +
+                    (res.applied ? esc(cbCountForm(res.applied, W.filed)) : '') + (res.detail ? '<div class="text-gray-700 fs-7 mt-2" dir="ltr">' + esc(res.detail) + '</div>' : '') +
                     '<div class="text-muted fs-8 mt-3">' + esc(W.ack) + '</div><pre class="fs-8 mb-0 mt-1" dir="ltr" style="white-space:pre-wrap">' + esc(res.ack) + '</pre></div></div>';
             }
             document.addEventListener('click', function (e) {

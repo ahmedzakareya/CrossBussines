@@ -118,7 +118,7 @@
                         {
                             <div class="py-2 border-bottom border-gray-200 border-bottom-dashed">
                                 <div class="d-flex justify-content-between"><span class="fw-bold text-gray-800 fs-7"><span class="hp-num" dir="ltr">@g.Code</span> · @HospitalUi.Name(g.Name, g.NameEn)</span><span class="hp-num fs-7" dir="ltr">@st.Weight.ToString("0.00", inv)</span></div>
-                                <div class="text-muted fs-8">@T["{0} cases", st.Cases] · <span class="hp-num" dir="ltr">@st.AvgLos.ToString("0.#", inv) @T["d"]</span>@if (st.LosIndex is decimal li) {<span class="badge badge-light-@(li > 1.2m ? "danger" : "primary") fs-9 ms-1 hp-num" dir="ltr">×@li.ToString("0.00", inv)</span>}</div>
+                                <div class="text-muted fs-8">@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "cases", st.Cases) · <span class="hp-num" dir="ltr">@st.AvgLos.ToString("0.#", inv) @T["d"]</span>@if (st.LosIndex is decimal li) {<span class="badge badge-light-@(li > 1.2m ? "danger" : "primary") fs-9 ms-1 hp-num" dir="ltr">×@li.ToString("0.00", inv)</span>}</div>
                             </div>
                         }
                     </div>

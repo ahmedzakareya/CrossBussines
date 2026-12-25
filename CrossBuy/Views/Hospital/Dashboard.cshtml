@@ -74,7 +74,7 @@
             <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                 <div class="mb-3 mb-md-0 fw-semibold pe-5">
                     <h4 class="text-gray-900 fw-bold mb-1">@T["Today's summary"]</h4>
-                    <div class="fs-6 text-gray-700" data-hd-summary>@string.Format(T["{0} critical results not yet acknowledged by the doctor, {1} pre-authorisations waiting for the insurer, and {2} waiting in the ER."].Value, N(V(HospitalKpis.CriticalOpen)), N(V(HospitalKpis.PreauthPending)), N(V(HospitalKpis.ErWaiting)))</div>
+                    <div class="fs-6 text-gray-700" data-hd-summary>@string.Format(T["cnt:hdJoin"].Value, CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "hdCritical", (long)(V(HospitalKpis.CriticalOpen) ?? 0), N(V(HospitalKpis.CriticalOpen))), CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "hdPreauth", (long)(V(HospitalKpis.PreauthPending) ?? 0), N(V(HospitalKpis.PreauthPending))), CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "hdEr", (long)(V(HospitalKpis.ErWaiting) ?? 0), N(V(HospitalKpis.ErWaiting))))</div>
                 </div>
                 <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><bdi class="hp-num" dir="ltr">@Day(m.Today)</bdi></span>
             </div>

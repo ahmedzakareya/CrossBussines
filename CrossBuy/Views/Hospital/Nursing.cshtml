@@ -1363,7 +1363,7 @@
             // batch 2c (21): the same one/two/few/many choice as HospitalUi.CountForm
             function countForm(n) { var h = n % 100; return n === 1 ? 'one' : n === 2 ? 'two' : (h >= 3 && h <= 10) || n === 0 ? 'few' : 'many'; }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Place {0} lines of this set for {1}?"].Value), askF: { one: @Json.Serialize(T["setask:one"].Value), two: @Json.Serialize(T["setask:two"].Value), few: @Json.Serialize(T["setask:few"].Value), many: @Json.Serialize(T["setask:many"].Value) },
-                placed: @Json.Serialize(T["Placed: {0} lines"].Value), none: @Json.Serialize(T["No order sets yet: the administrator writes them under Pharmacy."].Value),
+                placed: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "setPlaced")), none: @Json.Serialize(T["No order sets yet: the administrator writes them under Pharmacy."].Value),
                 why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value),
                 med: @Json.Serialize(T["Medicine"].Value), task: @Json.Serialize(T["Nursing task"].Value) };
             var sets = [], cur = null;
@@ -1400,7 +1400,7 @@
                     }
                     if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
                     (res.warnings || []).forEach(function (a) { toastr.info('[' + a.severityText + '] ' + a.text); });
-                    toastr.success(W.placed.replace('{0}', res.placed));
+                    toastr.success(cbCountForm(res.placed, W.placed));
                     bootstrap.Modal.getOrCreateInstance(sEl).hide();
                     fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                         var f = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content'); if (f) { document.getElementById('kt_app_content').innerHTML = f.innerHTML; if (window.__themeTaskForm) window.__themeTaskForm(); } });

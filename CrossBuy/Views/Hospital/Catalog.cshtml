@@ -142,7 +142,7 @@
     <script>
         // H272: each save here is confirmed first, saying what it saves (the owner: a confirmation before saving)
         hospConfirmFirst({
-            '[data-join-save]': function () { var n = +(document.querySelector('[data-inv-count]') || {}).textContent || 0; return n ? @(Json.Serialize(T["Add the {0} chosen inventory items to the catalogue?"].Value)).replace('{0}', n) : null; },
+            '[data-join-save]': function () { var n = +(document.querySelector('[data-inv-count]') || {}).textContent || 0; return n ? cbCountForm(n, @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "catInv"))) : null; },
             '[data-save-map]': function () { return @(Json.Serialize(T["Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable."].Value)); }
         });
     </script>
@@ -189,7 +189,7 @@
                     var fd = new FormData(); fd.append('__RequestVerificationToken', token);
                     fetch(@Json.Serialize(Url.Action("SeedDefaultServices")), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
                         .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res); return; }
-                            toast('success', res.id ? @(Json.Serialize(T["{0} services added"].Value)).replace('{0}', res.id) : @(Json.Serialize(T["Nothing was missing"].Value))); swap(); });
+                            toast('success', res.id ? cbCountForm(res.id, @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "svcAdded"))) : @(Json.Serialize(T["Nothing was missing"].Value))); swap(); });
                 });
             });
             // Any inventory item joins the catalogue: the same search as a price list's, ticks kept across searches

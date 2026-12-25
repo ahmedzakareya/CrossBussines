@@ -214,7 +214,7 @@ else if (Model.Ready && canRecord)
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(T["Stop the infusion {1} for {0}?"].Value), remove: @Json.Serialize(T["Record {1} of {0} as removed now?"].Value),
                 gcs: @Json.Serialize(T["Record the Glasgow scale of {0}: {1}?"].Value), apache: @Json.Serialize(T["Save the APACHE II score of {0}?"].Value),
                 inf: @Json.Serialize(T["Start the infusion {1} for {0} at {2}?"].Value), tit: @Json.Serialize(T["Change {1} for {0} to {2}?"].Value),
-                dev: @Json.Serialize(T["Record the device {1} for {0}?"].Value), bundle: @Json.Serialize(T["Record the care bundle of {1} for {0}: {2} of {3} items done?"].Value) };
+                dev: @Json.Serialize(T["Record the device {1} for {0}?"].Value), bundle: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "icuBundle")) };
             function who() { var c = document.querySelector('[data-icu]'); return c ? (c.getAttribute('data-icu-who') || '') : ''; }
             function fill(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
             function picked(s) { return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }
@@ -285,7 +285,7 @@ else if (Model.Ready && canRecord)
                 if (t.hasAttribute('data-icc-remove')) { var rowR = t.closest('[data-icc-device]'); ask(fill(W.remove, who(), rowR ? rowR.getAttribute('data-what') : ''), rowR, function () { post('/Devices/' + t.getAttribute('data-icc-remove') + '/Remove').then(done(null, rowR)); }); return; }
                 var box = t.closest('[data-icc-device]'), items = [];
                 box.querySelectorAll('input[type=checkbox]:checked').forEach(function (c) { items.push(c.value); });
-                ask(fill(W.bundle, who(), box.getAttribute('data-what') || '', items.length, box.querySelectorAll('input[type=checkbox]').length), box, function () {
+                ask(fill(cbCountForm(box.querySelectorAll('input[type=checkbox]').length, W.bundle, 3), who(), box.getAttribute('data-what') || '', items.length), box, function () {
                 post('/Devices/' + t.getAttribute('data-icc-bundle') + '/Bundle', { items: items }).then(done(null, box)); });
             });
         })();

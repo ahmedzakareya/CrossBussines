@@ -42,7 +42,7 @@
         <div class="row g-5 mb-5">
             @foreach (var (value, label, sub, tone, icon) in new[]
             {
-                ((Model.OccupancyPct?.ToString("0", inv) ?? "—") + "%", T["Occupancy"].Value, string.Format(T["{0} of {1} beds in service"].Value, Model.Occupied, Model.InService), Tone(Model.OccupancyPct), "chart-pie-simple"),
+                ((Model.OccupancyPct?.ToString("0", inv) ?? "—") + "%", T["Occupancy"].Value, CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "bedsInService", Model.InService, Model.Occupied, Model.InService), Tone(Model.OccupancyPct), "chart-pie-simple"),
                 (Model.Vacant.ToString(inv), T["Vacant beds"].Value, string.Format(T["{0} cleaning · {1} reserved"].Value, Model.Cleaning, Model.Reserved), "primary", "home-2"),
                 (Model.DischargesToday.ToString(inv), T["Expected discharges today"].Value, string.Format(T["{0} tomorrow"].Value, Model.Forecast.Count > 1 ? Model.Forecast[1].Discharges : 0), "primary", "exit-right"),
                 (Model.ErWaiting.ToString(inv), T["Emergency at disposition"].Value, string.Format(T["{0} in the department"].Value, Model.ErInDepartment), Model.ErWaiting > Model.Vacant ? "danger" : "primary", "pulse"),

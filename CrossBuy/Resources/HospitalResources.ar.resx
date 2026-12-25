@@ -14161,7 +14161,160 @@
   <data name="No linked code matches {0}." xml:space="preserve"><value>لا رمز مربوط يطابق ⁨{0}⁩.</value></data>
   <data name="Choose a file" xml:space="preserve"><value>اختر ملفًا</value></data>
   <data name="No file chosen" xml:space="preserve"><value>لم يُختر ملف</value></data>
-  <data name="Rename" xml:space="preserve"><value>إعادة التسمية</value></data>
-  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>الاسم الجديد للواجهة (لا يتغير رمزها):</value></data>
-  <data name="Rename {0} to {1}?" xml:space="preserve"><value>تغيير اسم ⁨{0}⁩ إلى ⁨{1}⁩؟</value></data>
+  <data name="cnt:claimFlagged:one" xml:space="preserve"><value>بند واحد يحتاج موافقة الجهة الدافعة وليس له موافقة</value></data>
+  <data name="cnt:claimFlagged:two" xml:space="preserve"><value>بندان يحتاجان موافقة الجهة الدافعة وليس لهما موافقة</value></data>
+  <data name="cnt:claimFlagged:few" xml:space="preserve"><value>{0} بنود تحتاج موافقة الجهة الدافعة وليس لها موافقة</value></data>
+  <data name="cnt:claimFlagged:many" xml:space="preserve"><value>{0} بندًا تحتاج موافقة الجهة الدافعة وليس لها موافقة</value></data>
+  <data name="cnt:claimFlagged:hundred" xml:space="preserve"><value>{0} بند تحتاج موافقة الجهة الدافعة وليس لها موافقة</value></data>
+  <data name="cnt:waitFreed:one" xml:space="preserve"><value>من أصل موعد واحد فرغ</value></data>
+  <data name="cnt:waitFreed:two" xml:space="preserve"><value>من أصل موعدين فرغا</value></data>
+  <data name="cnt:waitFreed:few" xml:space="preserve"><value>من أصل {0} مواعيد فرغت</value></data>
+  <data name="cnt:waitFreed:many" xml:space="preserve"><value>من أصل {0} موعدًا فرغت</value></data>
+  <data name="cnt:waitFreed:hundred" xml:space="preserve"><value>من أصل {0} موعد فرغت</value></data>
+  <data name="cnt:hdCritical:one" xml:space="preserve"><value>نتيجة حرجة واحدة لم يؤكد الطبيب استلامها بعد</value></data>
+  <data name="cnt:hdCritical:two" xml:space="preserve"><value>نتيجتان حرجتان لم يؤكد الطبيب استلامهما بعد</value></data>
+  <data name="cnt:hdCritical:few" xml:space="preserve"><value>{0} نتائج حرجة لم يؤكد الطبيب استلامها بعد</value></data>
+  <data name="cnt:hdCritical:many" xml:space="preserve"><value>{0} نتيجة حرجة لم يؤكد الطبيب استلامها بعد</value></data>
+  <data name="cnt:hdCritical:hundred" xml:space="preserve"><value>{0} نتيجة حرجة لم يؤكد الطبيب استلامها بعد</value></data>
+  <data name="cnt:hdPreauth:one" xml:space="preserve"><value>موافقة مسبقة واحدة تنتظر رد التأمين</value></data>
+  <data name="cnt:hdPreauth:two" xml:space="preserve"><value>موافقتان مسبقتان تنتظران رد التأمين</value></data>
+  <data name="cnt:hdPreauth:few" xml:space="preserve"><value>{0} موافقات مسبقة تنتظر رد التأمين</value></data>
+  <data name="cnt:hdPreauth:many" xml:space="preserve"><value>{0} موافقة مسبقة تنتظر رد التأمين</value></data>
+  <data name="cnt:hdPreauth:hundred" xml:space="preserve"><value>{0} موافقة مسبقة تنتظر رد التأمين</value></data>
+  <data name="cnt:hdEr:one" xml:space="preserve"><value>مريض واحد في انتظار الطوارئ</value></data>
+  <data name="cnt:hdEr:two" xml:space="preserve"><value>مريضان في انتظار الطوارئ</value></data>
+  <data name="cnt:hdEr:few" xml:space="preserve"><value>{0} مرضى في انتظار الطوارئ</value></data>
+  <data name="cnt:hdEr:many" xml:space="preserve"><value>{0} مريضًا في انتظار الطوارئ</value></data>
+  <data name="cnt:hdEr:hundred" xml:space="preserve"><value>{0} مريض في انتظار الطوارئ</value></data>
+  <data name="cnt:setPlaced:one" xml:space="preserve"><value>تم طلب بند واحد</value></data>
+  <data name="cnt:setPlaced:two" xml:space="preserve"><value>تم طلب بندين</value></data>
+  <data name="cnt:setPlaced:few" xml:space="preserve"><value>تم طلب {0} بنود</value></data>
+  <data name="cnt:setPlaced:many" xml:space="preserve"><value>تم طلب {0} بندًا</value></data>
+  <data name="cnt:setPlaced:hundred" xml:space="preserve"><value>تم طلب {0} بند</value></data>
+  <data name="cnt:visits:one" xml:space="preserve"><value>زيارة واحدة</value></data>
+  <data name="cnt:visits:two" xml:space="preserve"><value>زيارتان</value></data>
+  <data name="cnt:visits:few" xml:space="preserve"><value>{0} زيارات</value></data>
+  <data name="cnt:visits:many" xml:space="preserve"><value>{0} زيارة</value></data>
+  <data name="cnt:visits:hundred" xml:space="preserve"><value>{0} زيارة</value></data>
+  <data name="cnt:builtVisits:one" xml:space="preserve"><value>مبنية: زيارة واحدة</value></data>
+  <data name="cnt:builtVisits:two" xml:space="preserve"><value>مبنية: زيارتان</value></data>
+  <data name="cnt:builtVisits:few" xml:space="preserve"><value>مبنية: {0} زيارات</value></data>
+  <data name="cnt:builtVisits:many" xml:space="preserve"><value>مبنية: {0} زيارة</value></data>
+  <data name="cnt:builtVisits:hundred" xml:space="preserve"><value>مبنية: {0} زيارة</value></data>
+  <data name="cnt:clinicVisits:one" xml:space="preserve"><value>العيادة: زيارة واحدة</value></data>
+  <data name="cnt:clinicVisits:two" xml:space="preserve"><value>العيادة: زيارتان</value></data>
+  <data name="cnt:clinicVisits:few" xml:space="preserve"><value>العيادة: {0} زيارات</value></data>
+  <data name="cnt:clinicVisits:many" xml:space="preserve"><value>العيادة: {0} زيارة</value></data>
+  <data name="cnt:clinicVisits:hundred" xml:space="preserve"><value>العيادة: {0} زيارة</value></data>
+  <data name="cnt:devMessages:one" xml:space="preserve"><value>رسالة واحدة</value></data>
+  <data name="cnt:devMessages:two" xml:space="preserve"><value>رسالتان</value></data>
+  <data name="cnt:devMessages:few" xml:space="preserve"><value>{0} رسائل</value></data>
+  <data name="cnt:devMessages:many" xml:space="preserve"><value>{0} رسالة</value></data>
+  <data name="cnt:devMessages:hundred" xml:space="preserve"><value>{0} رسالة</value></data>
+  <data name="cnt:devFiled:one" xml:space="preserve"><value>سُجّلت نتيجة واحدة</value></data>
+  <data name="cnt:devFiled:two" xml:space="preserve"><value>سُجّلت نتيجتان</value></data>
+  <data name="cnt:devFiled:few" xml:space="preserve"><value>سُجّلت {0} نتائج</value></data>
+  <data name="cnt:devFiled:many" xml:space="preserve"><value>سُجّلت {0} نتيجة</value></data>
+  <data name="cnt:devFiled:hundred" xml:space="preserve"><value>سُجّلت {0} نتيجة</value></data>
+  <data name="cnt:cases:one" xml:space="preserve"><value>حالة واحدة</value></data>
+  <data name="cnt:cases:two" xml:space="preserve"><value>حالتان</value></data>
+  <data name="cnt:cases:few" xml:space="preserve"><value>{0} حالات</value></data>
+  <data name="cnt:cases:many" xml:space="preserve"><value>{0} حالة</value></data>
+  <data name="cnt:cases:hundred" xml:space="preserve"><value>{0} حالة</value></data>
+  <data name="cnt:activeMeds:one" xml:space="preserve"><value>دواء واحد فعال</value></data>
+  <data name="cnt:activeMeds:two" xml:space="preserve"><value>دواءان فعالان</value></data>
+  <data name="cnt:activeMeds:few" xml:space="preserve"><value>{0} أدوية فعالة</value></data>
+  <data name="cnt:activeMeds:many" xml:space="preserve"><value>{0} دواءً فعالًا</value></data>
+  <data name="cnt:activeMeds:hundred" xml:space="preserve"><value>{0} دواء فعال</value></data>
+  <data name="cnt:patientsInBeds:one" xml:space="preserve"><value>مريض واحد في الأسرّة</value></data>
+  <data name="cnt:patientsInBeds:two" xml:space="preserve"><value>مريضان في الأسرّة</value></data>
+  <data name="cnt:patientsInBeds:few" xml:space="preserve"><value>{0} مرضى في الأسرّة</value></data>
+  <data name="cnt:patientsInBeds:many" xml:space="preserve"><value>{0} مريضًا في الأسرّة</value></data>
+  <data name="cnt:patientsInBeds:hundred" xml:space="preserve"><value>{0} مريض في الأسرّة</value></data>
+  <data name="cnt:alerts:one" xml:space="preserve"><value>تنبيه واحد</value></data>
+  <data name="cnt:alerts:two" xml:space="preserve"><value>تنبيهان</value></data>
+  <data name="cnt:alerts:few" xml:space="preserve"><value>{0} تنبيهات</value></data>
+  <data name="cnt:alerts:many" xml:space="preserve"><value>{0} تنبيهًا</value></data>
+  <data name="cnt:alerts:hundred" xml:space="preserve"><value>{0} تنبيه</value></data>
+  <data name="cnt:episodes:one" xml:space="preserve"><value>حالة واحدة</value></data>
+  <data name="cnt:episodes:two" xml:space="preserve"><value>حالتان</value></data>
+  <data name="cnt:episodes:few" xml:space="preserve"><value>{0} حالات</value></data>
+  <data name="cnt:episodes:many" xml:space="preserve"><value>{0} حالة</value></data>
+  <data name="cnt:episodes:hundred" xml:space="preserve"><value>{0} حالة</value></data>
+  <data name="cnt:studies:one" xml:space="preserve"><value>فحص واحد</value></data>
+  <data name="cnt:studies:two" xml:space="preserve"><value>فحصان</value></data>
+  <data name="cnt:studies:few" xml:space="preserve"><value>{0} فحوص</value></data>
+  <data name="cnt:studies:many" xml:space="preserve"><value>{0} فحصًا</value></data>
+  <data name="cnt:studies:hundred" xml:space="preserve"><value>{0} فحص</value></data>
+  <data name="cnt:bedsInService:one" xml:space="preserve"><value>{0} من سرير واحد عامل</value></data>
+  <data name="cnt:bedsInService:two" xml:space="preserve"><value>{0} من سريرين عاملين</value></data>
+  <data name="cnt:bedsInService:few" xml:space="preserve"><value>{0} من {1} أسرّة عاملة</value></data>
+  <data name="cnt:bedsInService:many" xml:space="preserve"><value>{0} من {1} سريرًا عاملًا</value></data>
+  <data name="cnt:bedsInService:hundred" xml:space="preserve"><value>{0} من {1} سرير عامل</value></data>
+  <data name="cnt:filesInDay:one" xml:space="preserve"><value>ملف واحد في اليوم</value></data>
+  <data name="cnt:filesInDay:two" xml:space="preserve"><value>ملفان في اليوم</value></data>
+  <data name="cnt:filesInDay:few" xml:space="preserve"><value>{0} ملفات في اليوم</value></data>
+  <data name="cnt:filesInDay:many" xml:space="preserve"><value>{0} ملفًا في اليوم</value></data>
+  <data name="cnt:filesInDay:hundred" xml:space="preserve"><value>{0} ملف في اليوم</value></data>
+  <data name="cnt:svcAdded:one" xml:space="preserve"><value>أُضيفت خدمة واحدة</value></data>
+  <data name="cnt:svcAdded:two" xml:space="preserve"><value>أُضيفت خدمتان</value></data>
+  <data name="cnt:svcAdded:few" xml:space="preserve"><value>أُضيفت {0} خدمات</value></data>
+  <data name="cnt:svcAdded:many" xml:space="preserve"><value>أُضيفت {0} خدمة</value></data>
+  <data name="cnt:svcAdded:hundred" xml:space="preserve"><value>أُضيفت {0} خدمة</value></data>
+  <data name="cnt:plApprove:one" xml:space="preserve"><value>اعتماد السعر الجديد على بند واحد في {1}؟ تستخدمه فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="cnt:plApprove:two" xml:space="preserve"><value>اعتماد الأسعار الجديدة على بندين في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="cnt:plApprove:few" xml:space="preserve"><value>اعتماد الأسعار الجديدة على {0} بنود في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="cnt:plApprove:many" xml:space="preserve"><value>اعتماد الأسعار الجديدة على {0} بندًا في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="cnt:plApprove:hundred" xml:space="preserve"><value>اعتماد الأسعار الجديدة على {0} بند في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="cnt:plAddAll:one" xml:space="preserve"><value>إضافة بند جديد واحد من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="cnt:plAddAll:two" xml:space="preserve"><value>إضافة بندين جديدين من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="cnt:plAddAll:few" xml:space="preserve"><value>إضافة {0} بنود جديدة من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="cnt:plAddAll:many" xml:space="preserve"><value>إضافة {0} بندًا جديدًا من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="cnt:plAddAll:hundred" xml:space="preserve"><value>إضافة {0} بند جديد من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="cnt:plAddPicked:one" xml:space="preserve"><value>إضافة بند مختار واحد إلى {1}؟</value></data>
+  <data name="cnt:plAddPicked:two" xml:space="preserve"><value>إضافة بندين مختارين إلى {1}؟</value></data>
+  <data name="cnt:plAddPicked:few" xml:space="preserve"><value>إضافة {0} بنود مختارة إلى {1}؟</value></data>
+  <data name="cnt:plAddPicked:many" xml:space="preserve"><value>إضافة {0} بندًا مختارًا إلى {1}؟</value></data>
+  <data name="cnt:plAddPicked:hundred" xml:space="preserve"><value>إضافة {0} بند مختار إلى {1}؟</value></data>
+  <data name="cnt:catInv:one" xml:space="preserve"><value>إضافة صنف مختار واحد من المخزون إلى الدليل؟</value></data>
+  <data name="cnt:catInv:two" xml:space="preserve"><value>إضافة صنفين مختارين من المخزون إلى الدليل؟</value></data>
+  <data name="cnt:catInv:few" xml:space="preserve"><value>إضافة {0} أصناف مختارة من المخزون إلى الدليل؟</value></data>
+  <data name="cnt:catInv:many" xml:space="preserve"><value>إضافة {0} صنفًا مختارًا من المخزون إلى الدليل؟</value></data>
+  <data name="cnt:catInv:hundred" xml:space="preserve"><value>إضافة {0} صنف مختار من المخزون إلى الدليل؟</value></data>
+  <data name="cnt:radSeries:one" xml:space="preserve"><value>حذف هذه السلسلة (صورة واحدة) من الفحص؟</value></data>
+  <data name="cnt:radSeries:two" xml:space="preserve"><value>حذف هذه السلسلة (صورتان) من الفحص؟</value></data>
+  <data name="cnt:radSeries:few" xml:space="preserve"><value>حذف هذه السلسلة ({0} صور) من الفحص؟</value></data>
+  <data name="cnt:radSeries:many" xml:space="preserve"><value>حذف هذه السلسلة ({0} صورة) من الفحص؟</value></data>
+  <data name="cnt:radSeries:hundred" xml:space="preserve"><value>حذف هذه السلسلة ({0} صورة) من الفحص؟</value></data>
+  <data name="cnt:dentMissed:one" xml:space="preserve"><value>{0} غياب من زيارة واحدة مستحقة</value></data>
+  <data name="cnt:dentMissed:two" xml:space="preserve"><value>{0} غياب من زيارتين مستحقتين</value></data>
+  <data name="cnt:dentMissed:few" xml:space="preserve"><value>{0} غياب من {1} زيارات مستحقة</value></data>
+  <data name="cnt:dentMissed:many" xml:space="preserve"><value>{0} غياب من {1} زيارة مستحقة</value></data>
+  <data name="cnt:dentMissed:hundred" xml:space="preserve"><value>{0} غياب من {1} زيارة مستحقة</value></data>
+  <data name="cnt:dentPreventive:one" xml:space="preserve"><value>زيارة وقائية واحدة منجزة · {1} متأخرة</value></data>
+  <data name="cnt:dentPreventive:two" xml:space="preserve"><value>زيارتان وقائيتان منجزتان · {1} متأخرة</value></data>
+  <data name="cnt:dentPreventive:few" xml:space="preserve"><value>{0} زيارات وقائية منجزة · {1} متأخرة</value></data>
+  <data name="cnt:dentPreventive:many" xml:space="preserve"><value>{0} زيارة وقائية منجزة · {1} متأخرة</value></data>
+  <data name="cnt:dentPreventive:hundred" xml:space="preserve"><value>{0} زيارة وقائية منجزة · {1} متأخرة</value></data>
+  <data name="cnt:orthoPhotosIn:one" xml:space="preserve"><value>صورة واحدة في {1}</value></data>
+  <data name="cnt:orthoPhotosIn:two" xml:space="preserve"><value>صورتان في {1}</value></data>
+  <data name="cnt:orthoPhotosIn:few" xml:space="preserve"><value>{0} صور في {1}</value></data>
+  <data name="cnt:orthoPhotosIn:many" xml:space="preserve"><value>{0} صورة في {1}</value></data>
+  <data name="cnt:orthoPhotosIn:hundred" xml:space="preserve"><value>{0} صورة في {1}</value></data>
+  <data name="cnt:orthoSessions:one" xml:space="preserve"><value>جلسة واحدة</value></data>
+  <data name="cnt:orthoSessions:two" xml:space="preserve"><value>جلستين</value></data>
+  <data name="cnt:orthoSessions:few" xml:space="preserve"><value>{0} جلسات</value></data>
+  <data name="cnt:orthoSessions:many" xml:space="preserve"><value>{0} جلسة</value></data>
+  <data name="cnt:orthoSessions:hundred" xml:space="preserve"><value>{0} جلسة</value></data>
+  <data name="cnt:icuBundle:one" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من بند واحد منجز؟</value></data>
+  <data name="cnt:icuBundle:two" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من بندين منجزين؟</value></data>
+  <data name="cnt:icuBundle:few" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من {3} بنود منجزة؟</value></data>
+  <data name="cnt:icuBundle:many" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من {3} بندًا منجزًا؟</value></data>
+  <data name="cnt:icuBundle:hundred" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من {3} بند منجز؟</value></data>
+  <data name="cnt:radKept:one" xml:space="preserve"><value>أكّد النظام حفظ {0} من صورة واحدة للجهاز</value></data>
+  <data name="cnt:radKept:two" xml:space="preserve"><value>أكّد النظام حفظ {0} من صورتين للجهاز</value></data>
+  <data name="cnt:radKept:few" xml:space="preserve"><value>أكّد النظام حفظ {0} من {1} صور للجهاز</value></data>
+  <data name="cnt:radKept:many" xml:space="preserve"><value>أكّد النظام حفظ {0} من {1} صورة للجهاز</value></data>
+  <data name="cnt:radKept:hundred" xml:space="preserve"><value>أكّد النظام حفظ {0} من {1} صورة للجهاز</value></data>
+  <data name="cnt:hdJoin" xml:space="preserve"><value>{0}، و{1}، و{2}.</value></data>
 </root>

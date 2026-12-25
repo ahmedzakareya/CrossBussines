@@ -202,7 +202,7 @@
                         var fd = new FormData(); fd.append('__RequestVerificationToken', token);
                         fetch(urls.seed, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
                             .then(function (res) { seedBtn.disabled = false; if (!res.ok) { refuse(seedBtn, res); return; }
-                                toast('success', res.id ? @(Json.Serialize(T["{0} services added"].Value)).replace('{0}', res.id) : @(Json.Serialize(T["Nothing was missing"].Value))); swap().then(reloadRows); });
+                                toast('success', res.id ? cbCountForm(res.id, @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "svcAdded"))) : @(Json.Serialize(T["Nothing was missing"].Value))); swap().then(reloadRows); });
                     });
                 }
             });

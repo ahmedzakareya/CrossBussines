@@ -126,7 +126,7 @@
         {
             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-6 mb-5">
                 <i class="ki-outline ki-shield-cross fs-2tx text-danger me-4"></i>
-                <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@string.Format(T["{0} lines need the payer's approval and have none"].Value, flagged)</h4>
+                <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "claimFlagged", flagged)</h4>
                     <div class="fs-6 text-gray-700">@T["They go out flagged; the payer is likely to reject them. Request the approval before submitting, or expect to resubmit with a justification."]</div></div>
             </div>
         }

@@ -450,10 +450,10 @@
             // H272: each change of this list's prices is confirmed, saying what it does and to which list
             var listName = @Json.Serialize(HospitalUi.Name(l.Name, l.NameEn));
             var C = {
-                approveAll: @Json.Serialize(T["Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on."].Value),
+                approveAll: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "plApprove")),
                 approveOne: @Json.Serialize(T["Approve the new price of {0}?"].Value),
-                addAll: @Json.Serialize(T["Add the {0} new main-list items to {1}, priced by its rule?"].Value),
-                addPicked: @Json.Serialize(T["Add the {0} chosen items to {1}?"].Value),
+                addAll: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "plAddAll")),
+                addPicked: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "plAddPicked")),
                 saveLine: @Json.Serialize(T["Save the price of {0} on this list?"].Value),
                 saveList: @Json.Serialize(T["Save the list's rules? Every line's price on {0} follows them from now on."].Value)
             };
@@ -461,10 +461,10 @@
             function fill(m, a, b) { return m.replace('{0}', a).replace('{1}', b == null ? '' : b); }
             document.addEventListener('click', function (e) {
                 var t;
-                if ((t = e.target.closest('[data-approve-all]'))) { var ta = t; ask(fill(C.approveAll, t.getAttribute('data-count'), listName), function () { ta.disabled = true; post(base + '/ApproveLines', { ids: null }).then(function (r) { ta.disabled = false; done(r); }); }); }
+                if ((t = e.target.closest('[data-approve-all]'))) { var ta = t; ask(fill(cbCountForm(t.getAttribute('data-count'), C.approveAll), t.getAttribute('data-count'), listName), function () { ta.disabled = true; post(base + '/ApproveLines', { ids: null }).then(function (r) { ta.disabled = false; done(r); }); }); }
                 else if ((t = e.target.closest('[data-approve]'))) { var to = t, ro = rows().filter(function (x) { return x.id === +to.getAttribute('data-approve'); })[0];
                     ask(fill(C.approveOne, ro ? ro.name : ''), function () { to.disabled = true; post(base + '/ApproveLines', { ids: [+to.getAttribute('data-approve')] }).then(function (r) { to.disabled = false; done(r); }); }); }
-                else if ((t = e.target.closest('[data-add-all]'))) { var tl = t; ask(fill(C.addAll, t.getAttribute('data-count'), listName), function () { tl.disabled = true; post(base + '/AddLines', { keys: null }).then(function (r) { tl.disabled = false; done(r); }); }); }
+                else if ((t = e.target.closest('[data-add-all]'))) { var tl = t; ask(fill(cbCountForm(t.getAttribute('data-count'), C.addAll), t.getAttribute('data-count'), listName), function () { tl.disabled = true; post(base + '/AddLines', { keys: null }).then(function (r) { tl.disabled = false; done(r); }); }); }
                 else if ((t = e.target.closest('[data-pick]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('pickModal')).show();
                 else if ((t = e.target.closest('[data-pick-all]'))) document.querySelectorAll('[data-pick-key]').forEach(function (c) { c.checked = t.checked; });
                 else if ((t = e.target.closest('[data-add-picked]'))) {
@@ -472,12 +472,12 @@
                     if (document.getElementById('pick_inv').classList.contains('active')) {
                         var items = Object.keys(inv.picked).map(function (id) { return { itemId: +id, kind: inv.picked[id] }; });
                         if (!items.length) { refuse(t, { error: W.choose }, pm.querySelector('.modal-content') || pm); return; }
-                        var ti = t; ask(fill(C.addPicked, items.length, listName), function () { ti.disabled = true; post(base + '/AddItems', { items: items }).then(function (r) { ti.disabled = false; if (done(r, pm)) { inv.picked = {}; inv.render(); } }); });
+                        var ti = t; ask(fill(cbCountForm(items.length, C.addPicked), items.length, listName), function () { ti.disabled = true; post(base + '/AddItems', { items: items }).then(function (r) { ti.disabled = false; if (done(r, pm)) { inv.picked = {}; inv.render(); } }); });
                         return;
                     }
                     var keys = [].slice.call(document.querySelectorAll('[data-pick-key]:checked')).map(function (c) { return c.getAttribute('data-pick-key'); });
                     if (!keys.length) { refuse(t, { error: W.choose }, pm.querySelector('.modal-content') || pm); return; }
-                    var tk = t; ask(fill(C.addPicked, keys.length, listName), function () { tk.disabled = true; post(base + '/AddLines', { keys: keys }).then(function (r) { tk.disabled = false; done(r, pm); }); });
+                    var tk = t; ask(fill(cbCountForm(keys.length, C.addPicked), keys.length, listName), function () { tk.disabled = true; post(base + '/AddLines', { keys: keys }).then(function (r) { tk.disabled = false; done(r, pm); }); });
                 }
                 else if ((t = e.target.closest('[data-pick-category]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal')).show();
                 else if ((t = e.target.closest('[data-add-category]'))) {

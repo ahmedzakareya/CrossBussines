@@ -53,7 +53,7 @@
             @foreach (var s in new[] {
                 (T["Waiting for an earlier slot"].Value, b?.Waiting.ToString(inv) ?? "0", "", "ki-time", "primary"),
                 (T["Offers open now"].Value, b?.OpenOffers.ToString(inv) ?? "0", string.Format(T["Each held {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(mins), k => T[k].Value)), "ki-sms", "info"),
-                (T["Slots refilled this month"].Value, b?.Refilled.ToString(inv) ?? "0", string.Format(T["of {0} freed up"].Value, b?.Freed ?? 0), "ki-calendar-tick", "primary"),
+                (T["Slots refilled this month"].Value, b?.Refilled.ToString(inv) ?? "0", CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "waitFreed", b?.Freed ?? 0), "ki-calendar-tick", "primary"),
                 (T["Average days gained"].Value, (b?.AverageDaysGained ?? 0).ToString("0.#", inv), "", "ki-rocket", "primary") })
             {
                 <div class="col-sm-6 col-xl-3"><div class="card card-flush h-100">

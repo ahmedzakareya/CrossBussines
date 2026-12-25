@@ -45,7 +45,7 @@
         }
         <div class="card card-flush mb-5">
             <div class="card-header pt-5">
-                <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cases"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7">@T["{0} cases", total]</span></h3>
+                <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cases"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7">@CrossBuy.BL.Hospital.HospitalUi.Count(k => T[k].Value, "cases", total)</span></h3>
                 <form class="card-toolbar gap-2 flex-wrap" method="get" action="@Url.Action("Pathology")">
                     @if (patient != null) {<input type="hidden" name="patient" value="@patient" />}
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="q" value="@q" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Patient, case, specimen"]" /></div>

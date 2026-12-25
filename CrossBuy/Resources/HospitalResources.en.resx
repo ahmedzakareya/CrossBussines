@@ -14012,7 +14012,160 @@
   <data name="No linked code matches {0}." xml:space="preserve"><value>No linked code matches {0}.</value></data>
   <data name="Choose a file" xml:space="preserve"><value>Choose a file</value></data>
   <data name="No file chosen" xml:space="preserve"><value>No file chosen</value></data>
-  <data name="Rename" xml:space="preserve"><value>Rename</value></data>
-  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>The interface's new name (its code does not change):</value></data>
-  <data name="Rename {0} to {1}?" xml:space="preserve"><value>Rename {0} to {1}?</value></data>
+  <data name="cnt:claimFlagged:one" xml:space="preserve"><value>{0} line needs the payer's approval and has none</value></data>
+  <data name="cnt:claimFlagged:two" xml:space="preserve"><value>{0} lines need the payer's approval and have none</value></data>
+  <data name="cnt:claimFlagged:few" xml:space="preserve"><value>{0} lines need the payer's approval and have none</value></data>
+  <data name="cnt:claimFlagged:many" xml:space="preserve"><value>{0} lines need the payer's approval and have none</value></data>
+  <data name="cnt:claimFlagged:hundred" xml:space="preserve"><value>{0} lines need the payer's approval and have none</value></data>
+  <data name="cnt:waitFreed:one" xml:space="preserve"><value>of {0} freed up</value></data>
+  <data name="cnt:waitFreed:two" xml:space="preserve"><value>of {0} freed up</value></data>
+  <data name="cnt:waitFreed:few" xml:space="preserve"><value>of {0} freed up</value></data>
+  <data name="cnt:waitFreed:many" xml:space="preserve"><value>of {0} freed up</value></data>
+  <data name="cnt:waitFreed:hundred" xml:space="preserve"><value>of {0} freed up</value></data>
+  <data name="cnt:hdCritical:one" xml:space="preserve"><value>{0} critical result not yet acknowledged by the doctor</value></data>
+  <data name="cnt:hdCritical:two" xml:space="preserve"><value>{0} critical results not yet acknowledged by the doctor</value></data>
+  <data name="cnt:hdCritical:few" xml:space="preserve"><value>{0} critical results not yet acknowledged by the doctor</value></data>
+  <data name="cnt:hdCritical:many" xml:space="preserve"><value>{0} critical results not yet acknowledged by the doctor</value></data>
+  <data name="cnt:hdCritical:hundred" xml:space="preserve"><value>{0} critical results not yet acknowledged by the doctor</value></data>
+  <data name="cnt:hdPreauth:one" xml:space="preserve"><value>{0} pre-authorisation waiting for the insurer</value></data>
+  <data name="cnt:hdPreauth:two" xml:space="preserve"><value>{0} pre-authorisations waiting for the insurer</value></data>
+  <data name="cnt:hdPreauth:few" xml:space="preserve"><value>{0} pre-authorisations waiting for the insurer</value></data>
+  <data name="cnt:hdPreauth:many" xml:space="preserve"><value>{0} pre-authorisations waiting for the insurer</value></data>
+  <data name="cnt:hdPreauth:hundred" xml:space="preserve"><value>{0} pre-authorisations waiting for the insurer</value></data>
+  <data name="cnt:hdEr:one" xml:space="preserve"><value>{0} waiting in the ER</value></data>
+  <data name="cnt:hdEr:two" xml:space="preserve"><value>{0} waiting in the ER</value></data>
+  <data name="cnt:hdEr:few" xml:space="preserve"><value>{0} waiting in the ER</value></data>
+  <data name="cnt:hdEr:many" xml:space="preserve"><value>{0} waiting in the ER</value></data>
+  <data name="cnt:hdEr:hundred" xml:space="preserve"><value>{0} waiting in the ER</value></data>
+  <data name="cnt:setPlaced:one" xml:space="preserve"><value>Placed: {0} line</value></data>
+  <data name="cnt:setPlaced:two" xml:space="preserve"><value>Placed: {0} lines</value></data>
+  <data name="cnt:setPlaced:few" xml:space="preserve"><value>Placed: {0} lines</value></data>
+  <data name="cnt:setPlaced:many" xml:space="preserve"><value>Placed: {0} lines</value></data>
+  <data name="cnt:setPlaced:hundred" xml:space="preserve"><value>Placed: {0} lines</value></data>
+  <data name="cnt:visits:one" xml:space="preserve"><value>{0} visit</value></data>
+  <data name="cnt:visits:two" xml:space="preserve"><value>{0} visits</value></data>
+  <data name="cnt:visits:few" xml:space="preserve"><value>{0} visits</value></data>
+  <data name="cnt:visits:many" xml:space="preserve"><value>{0} visits</value></data>
+  <data name="cnt:visits:hundred" xml:space="preserve"><value>{0} visits</value></data>
+  <data name="cnt:builtVisits:one" xml:space="preserve"><value>Built: {0} visit</value></data>
+  <data name="cnt:builtVisits:two" xml:space="preserve"><value>Built: {0} visits</value></data>
+  <data name="cnt:builtVisits:few" xml:space="preserve"><value>Built: {0} visits</value></data>
+  <data name="cnt:builtVisits:many" xml:space="preserve"><value>Built: {0} visits</value></data>
+  <data name="cnt:builtVisits:hundred" xml:space="preserve"><value>Built: {0} visits</value></data>
+  <data name="cnt:clinicVisits:one" xml:space="preserve"><value>Clinic: {0} visit</value></data>
+  <data name="cnt:clinicVisits:two" xml:space="preserve"><value>Clinic: {0} visits</value></data>
+  <data name="cnt:clinicVisits:few" xml:space="preserve"><value>Clinic: {0} visits</value></data>
+  <data name="cnt:clinicVisits:many" xml:space="preserve"><value>Clinic: {0} visits</value></data>
+  <data name="cnt:clinicVisits:hundred" xml:space="preserve"><value>Clinic: {0} visits</value></data>
+  <data name="cnt:devMessages:one" xml:space="preserve"><value>{0} message</value></data>
+  <data name="cnt:devMessages:two" xml:space="preserve"><value>{0} messages</value></data>
+  <data name="cnt:devMessages:few" xml:space="preserve"><value>{0} messages</value></data>
+  <data name="cnt:devMessages:many" xml:space="preserve"><value>{0} messages</value></data>
+  <data name="cnt:devMessages:hundred" xml:space="preserve"><value>{0} messages</value></data>
+  <data name="cnt:devFiled:one" xml:space="preserve"><value>{0} result filed</value></data>
+  <data name="cnt:devFiled:two" xml:space="preserve"><value>{0} results filed</value></data>
+  <data name="cnt:devFiled:few" xml:space="preserve"><value>{0} results filed</value></data>
+  <data name="cnt:devFiled:many" xml:space="preserve"><value>{0} results filed</value></data>
+  <data name="cnt:devFiled:hundred" xml:space="preserve"><value>{0} results filed</value></data>
+  <data name="cnt:cases:one" xml:space="preserve"><value>{0} case</value></data>
+  <data name="cnt:cases:two" xml:space="preserve"><value>{0} cases</value></data>
+  <data name="cnt:cases:few" xml:space="preserve"><value>{0} cases</value></data>
+  <data name="cnt:cases:many" xml:space="preserve"><value>{0} cases</value></data>
+  <data name="cnt:cases:hundred" xml:space="preserve"><value>{0} cases</value></data>
+  <data name="cnt:activeMeds:one" xml:space="preserve"><value>{0} active medicine</value></data>
+  <data name="cnt:activeMeds:two" xml:space="preserve"><value>{0} active medicines</value></data>
+  <data name="cnt:activeMeds:few" xml:space="preserve"><value>{0} active medicines</value></data>
+  <data name="cnt:activeMeds:many" xml:space="preserve"><value>{0} active medicines</value></data>
+  <data name="cnt:activeMeds:hundred" xml:space="preserve"><value>{0} active medicines</value></data>
+  <data name="cnt:patientsInBeds:one" xml:space="preserve"><value>{0} patient in a bed</value></data>
+  <data name="cnt:patientsInBeds:two" xml:space="preserve"><value>{0} patients in beds</value></data>
+  <data name="cnt:patientsInBeds:few" xml:space="preserve"><value>{0} patients in beds</value></data>
+  <data name="cnt:patientsInBeds:many" xml:space="preserve"><value>{0} patients in beds</value></data>
+  <data name="cnt:patientsInBeds:hundred" xml:space="preserve"><value>{0} patients in beds</value></data>
+  <data name="cnt:alerts:one" xml:space="preserve"><value>{0} alert</value></data>
+  <data name="cnt:alerts:two" xml:space="preserve"><value>{0} alerts</value></data>
+  <data name="cnt:alerts:few" xml:space="preserve"><value>{0} alerts</value></data>
+  <data name="cnt:alerts:many" xml:space="preserve"><value>{0} alerts</value></data>
+  <data name="cnt:alerts:hundred" xml:space="preserve"><value>{0} alerts</value></data>
+  <data name="cnt:episodes:one" xml:space="preserve"><value>{0} episode</value></data>
+  <data name="cnt:episodes:two" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="cnt:episodes:few" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="cnt:episodes:many" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="cnt:episodes:hundred" xml:space="preserve"><value>{0} episodes</value></data>
+  <data name="cnt:studies:one" xml:space="preserve"><value>{0} study</value></data>
+  <data name="cnt:studies:two" xml:space="preserve"><value>{0} studies</value></data>
+  <data name="cnt:studies:few" xml:space="preserve"><value>{0} studies</value></data>
+  <data name="cnt:studies:many" xml:space="preserve"><value>{0} studies</value></data>
+  <data name="cnt:studies:hundred" xml:space="preserve"><value>{0} studies</value></data>
+  <data name="cnt:bedsInService:one" xml:space="preserve"><value>{0} of {1} bed in service</value></data>
+  <data name="cnt:bedsInService:two" xml:space="preserve"><value>{0} of {1} beds in service</value></data>
+  <data name="cnt:bedsInService:few" xml:space="preserve"><value>{0} of {1} beds in service</value></data>
+  <data name="cnt:bedsInService:many" xml:space="preserve"><value>{0} of {1} beds in service</value></data>
+  <data name="cnt:bedsInService:hundred" xml:space="preserve"><value>{0} of {1} beds in service</value></data>
+  <data name="cnt:filesInDay:one" xml:space="preserve"><value>{0} file in the day</value></data>
+  <data name="cnt:filesInDay:two" xml:space="preserve"><value>{0} files in the day</value></data>
+  <data name="cnt:filesInDay:few" xml:space="preserve"><value>{0} files in the day</value></data>
+  <data name="cnt:filesInDay:many" xml:space="preserve"><value>{0} files in the day</value></data>
+  <data name="cnt:filesInDay:hundred" xml:space="preserve"><value>{0} files in the day</value></data>
+  <data name="cnt:svcAdded:one" xml:space="preserve"><value>{0} service added</value></data>
+  <data name="cnt:svcAdded:two" xml:space="preserve"><value>{0} services added</value></data>
+  <data name="cnt:svcAdded:few" xml:space="preserve"><value>{0} services added</value></data>
+  <data name="cnt:svcAdded:many" xml:space="preserve"><value>{0} services added</value></data>
+  <data name="cnt:svcAdded:hundred" xml:space="preserve"><value>{0} services added</value></data>
+  <data name="cnt:plApprove:one" xml:space="preserve"><value>Approve the new price on {0} line of {1}? The bills of this list's patients use it from now on.</value></data>
+  <data name="cnt:plApprove:two" xml:space="preserve"><value>Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.</value></data>
+  <data name="cnt:plApprove:few" xml:space="preserve"><value>Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.</value></data>
+  <data name="cnt:plApprove:many" xml:space="preserve"><value>Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.</value></data>
+  <data name="cnt:plApprove:hundred" xml:space="preserve"><value>Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.</value></data>
+  <data name="cnt:plAddAll:one" xml:space="preserve"><value>Add the {0} new main-list item to {1}, priced by its rule?</value></data>
+  <data name="cnt:plAddAll:two" xml:space="preserve"><value>Add the {0} new main-list items to {1}, priced by its rule?</value></data>
+  <data name="cnt:plAddAll:few" xml:space="preserve"><value>Add the {0} new main-list items to {1}, priced by its rule?</value></data>
+  <data name="cnt:plAddAll:many" xml:space="preserve"><value>Add the {0} new main-list items to {1}, priced by its rule?</value></data>
+  <data name="cnt:plAddAll:hundred" xml:space="preserve"><value>Add the {0} new main-list items to {1}, priced by its rule?</value></data>
+  <data name="cnt:plAddPicked:one" xml:space="preserve"><value>Add the {0} chosen item to {1}?</value></data>
+  <data name="cnt:plAddPicked:two" xml:space="preserve"><value>Add the {0} chosen items to {1}?</value></data>
+  <data name="cnt:plAddPicked:few" xml:space="preserve"><value>Add the {0} chosen items to {1}?</value></data>
+  <data name="cnt:plAddPicked:many" xml:space="preserve"><value>Add the {0} chosen items to {1}?</value></data>
+  <data name="cnt:plAddPicked:hundred" xml:space="preserve"><value>Add the {0} chosen items to {1}?</value></data>
+  <data name="cnt:catInv:one" xml:space="preserve"><value>Add the {0} chosen inventory item to the catalogue?</value></data>
+  <data name="cnt:catInv:two" xml:space="preserve"><value>Add the {0} chosen inventory items to the catalogue?</value></data>
+  <data name="cnt:catInv:few" xml:space="preserve"><value>Add the {0} chosen inventory items to the catalogue?</value></data>
+  <data name="cnt:catInv:many" xml:space="preserve"><value>Add the {0} chosen inventory items to the catalogue?</value></data>
+  <data name="cnt:catInv:hundred" xml:space="preserve"><value>Add the {0} chosen inventory items to the catalogue?</value></data>
+  <data name="cnt:radSeries:one" xml:space="preserve"><value>Remove this series ({0} image) from the exam?</value></data>
+  <data name="cnt:radSeries:two" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
+  <data name="cnt:radSeries:few" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
+  <data name="cnt:radSeries:many" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
+  <data name="cnt:radSeries:hundred" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
+  <data name="cnt:dentMissed:one" xml:space="preserve"><value>{0} missed of {1} visit due</value></data>
+  <data name="cnt:dentMissed:two" xml:space="preserve"><value>{0} missed of {1} visits due</value></data>
+  <data name="cnt:dentMissed:few" xml:space="preserve"><value>{0} missed of {1} visits due</value></data>
+  <data name="cnt:dentMissed:many" xml:space="preserve"><value>{0} missed of {1} visits due</value></data>
+  <data name="cnt:dentMissed:hundred" xml:space="preserve"><value>{0} missed of {1} visits due</value></data>
+  <data name="cnt:dentPreventive:one" xml:space="preserve"><value>{0} preventive visit done · {1} overdue</value></data>
+  <data name="cnt:dentPreventive:two" xml:space="preserve"><value>{0} preventive visits done · {1} overdue</value></data>
+  <data name="cnt:dentPreventive:few" xml:space="preserve"><value>{0} preventive visits done · {1} overdue</value></data>
+  <data name="cnt:dentPreventive:many" xml:space="preserve"><value>{0} preventive visits done · {1} overdue</value></data>
+  <data name="cnt:dentPreventive:hundred" xml:space="preserve"><value>{0} preventive visits done · {1} overdue</value></data>
+  <data name="cnt:orthoPhotosIn:one" xml:space="preserve"><value>{0} photo in {1}</value></data>
+  <data name="cnt:orthoPhotosIn:two" xml:space="preserve"><value>{0} photos in {1}</value></data>
+  <data name="cnt:orthoPhotosIn:few" xml:space="preserve"><value>{0} photos in {1}</value></data>
+  <data name="cnt:orthoPhotosIn:many" xml:space="preserve"><value>{0} photos in {1}</value></data>
+  <data name="cnt:orthoPhotosIn:hundred" xml:space="preserve"><value>{0} photos in {1}</value></data>
+  <data name="cnt:orthoSessions:one" xml:space="preserve"><value>{0} session</value></data>
+  <data name="cnt:orthoSessions:two" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="cnt:orthoSessions:few" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="cnt:orthoSessions:many" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="cnt:orthoSessions:hundred" xml:space="preserve"><value>{0} sessions</value></data>
+  <data name="cnt:icuBundle:one" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} item done?</value></data>
+  <data name="cnt:icuBundle:two" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
+  <data name="cnt:icuBundle:few" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
+  <data name="cnt:icuBundle:many" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
+  <data name="cnt:icuBundle:hundred" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
+  <data name="cnt:radKept:one" xml:space="preserve"><value>The system confirmed keeping {0} of {1} picture for the machine</value></data>
+  <data name="cnt:radKept:two" xml:space="preserve"><value>The system confirmed keeping {0} of {1} pictures for the machine</value></data>
+  <data name="cnt:radKept:few" xml:space="preserve"><value>The system confirmed keeping {0} of {1} pictures for the machine</value></data>
+  <data name="cnt:radKept:many" xml:space="preserve"><value>The system confirmed keeping {0} of {1} pictures for the machine</value></data>
+  <data name="cnt:radKept:hundred" xml:space="preserve"><value>The system confirmed keeping {0} of {1} pictures for the machine</value></data>
+  <data name="cnt:hdJoin" xml:space="preserve"><value>{0}, {1}, and {2}.</value></data>
 </root>

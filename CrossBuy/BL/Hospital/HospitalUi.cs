@@ -35,6 +35,32 @@ namespace CrossBuy.BL.Hospital
 		/// Views call this, not DisplayName.Of, for text a person reads; a value a script or a form sends back keeps DisplayName.Of.
 		public static string Name(string? arabic, string? english) => LatinDigits(DisplayName.Of(arabic, english));
 
+		/// sg86: which written form a counted noun takes, by the Fusha rule on the last two digits: 1 «one» (the noun alone, «بند واحد»),
+		/// 2 «two» (the dual, «بندان»), 3–10 «few» (the plural, «5 بنود»), 11–99 «many» (the singular accusative, «11 بندًا»), and from
+		/// 100 a last two digits of 00, 01 or 02 «hundred» (the singular genitive with the number written, «100 بند», «101 بند»), since
+		/// the one and two forms drop the number and cannot carry 101 or 102. 0 reads with the plural, as CountForm has it. CountForm
+		/// itself is unchanged, so the minute phrases of sg81 read as before.
+		public static string CountFormFull(long n)
+		{
+			long a = Math.Abs(n), m = a % 100;
+			if (a >= 100 && m <= 2) return "hundred";
+			return a == 1 ? "one" : a == 2 ? "two" : m >= 3 && m <= 10 ? "few" : a == 0 ? "few" : "many";
+		}
+
+		/// sg86: a sentence that counts something, its noun agreeing with the number: the key «cnt:<id>:<form>» is read for the form
+		/// CountFormFull(n) gives, then formatted with args (n alone when none are given). A form missing from the resx reads the «many»
+		/// one. Digits read Latin.
+		public static string Count(Func<string, string> t, string id, long n, params object?[] args)
+		{
+			string Get(string form) { var k = "cnt:" + id + ":" + form; var v = t(k); return string.IsNullOrEmpty(v) || v == k ? "" : v; }
+			var s = Get(CountFormFull(n)); if (s.Length == 0) s = Get("many");
+			return LatinDigits(string.Format(System.Globalization.CultureInfo.InvariantCulture, s, args.Length == 0 ? new object?[] { n } : args));
+		}
+
+		/// sg86: the same five forms for a page script, read by cbCountForm in js/hospital/hospital-ui.js.
+		public static IReadOnlyDictionary<string, string> CountForms(Func<string, string> t, string id) =>
+			new[] { "one", "two", "few", "many", "hundred" }.ToDictionary(f => f, f => t("cnt:" + id + ":" + f));
+
 		/// sg81: a count of minutes in words, «دقيقة واحدة», «دقيقتان», «5 دقائق», «27 دقيقة»; «1 minute», «5 minutes». A sentence that
 		/// names a span of minutes takes this phrase as its {0}, so the noun agrees with the number (it read «(بالدقائق): 5»).
 		/// Zero takes the many form, as Duration does.
