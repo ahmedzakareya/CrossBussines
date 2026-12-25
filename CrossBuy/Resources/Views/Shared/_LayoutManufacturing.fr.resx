@@ -319,9 +319,6 @@
   <data name="Search by username, full name or email..." xml:space="preserve">
     <value>Rechercher par nom d'utilisateur, nom complet ou e-mail...</value>
   </data>
-  <data name="Recently searched:" xml:space="preserve">
-    <value>Recherches récentes :</value>
-  </data>
   <data name="Add Selected Users" xml:space="preserve">
     <value>Ajouter les utilisateurs sélectionnés</value>
   </data>

@@ -166,9 +166,6 @@
   <data name="404 Page" xml:space="preserve">
     <value>404 Page</value>
   </data>
-  <data name="shop" xml:space="preserve">
-    <value>shop</value>
-  </data>
   <data name="French" xml:space="preserve">
     <value>French</value>
   </data>
@@ -222,9 +219,6 @@
   </data>
   <data name="Sign In" xml:space="preserve">
     <value>Sign In</value>
-  </data>
-  <data name="View Cart" xml:space="preserve">
-    <value>View Cart</value>
   </data>
   <data name="Track My Order" xml:space="preserve">
     <value>Track My Order</value>

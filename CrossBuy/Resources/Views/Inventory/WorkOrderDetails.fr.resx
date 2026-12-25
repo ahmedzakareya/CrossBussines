@@ -112,9 +112,6 @@
   <data name="Save changes?" xml:space="preserve">
     <value>Enregistrer les modifications ?</value>
   </data>
-  <data name="Qty" xml:space="preserve">
-    <value>Qté</value>
-  </data>
   <data name="Start" xml:space="preserve">
     <value>Début</value>
   </data>

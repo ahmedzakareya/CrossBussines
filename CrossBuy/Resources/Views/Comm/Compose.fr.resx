@@ -22,9 +22,6 @@
   <data name="New Message" xml:space="preserve">
     <value>Nouveau message</value>
   </data>
-  <data name="New message" xml:space="preserve">
-    <value>Nouveau message</value>
-  </data>
   <data name="Outbox" xml:space="preserve">
     <value>Boîte d'envoi</value>
   </data>

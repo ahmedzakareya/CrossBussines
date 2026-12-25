@@ -3212,9 +3212,6 @@
   <data name="AdministratorFullNameEn" xml:space="preserve"><value>Nom de l'administrateur (anglais)</value></data>
   <data name="TemporaryPassword" xml:space="preserve"><value>Mot de passe temporaire</value></data>
   <data name="AdministratorCredentialsOnce" xml:space="preserve"><value>Remettez ces informations à l'administrateur maintenant. Le mot de passe n'est affiché qu'une fois et ne peut pas être récupéré ensuite — seulement réinitialisé.</value></data>
-  <data name="Customer analytics" xml:space="preserve">
-    <value>Analyses clients</value>
-  </data>
   <data name="Incomplete lines" xml:space="preserve">
     <value>Lignes incomplètes</value>
   </data>

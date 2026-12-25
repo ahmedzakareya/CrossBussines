@@ -82,7 +82,7 @@
   <data name="Approvals" xml:space="preserve">
     <value>Approvals</value>
   </data>
-  <data name="pending" xml:space="preserve">
+  <data name="pending (count)" xml:space="preserve">
     <value>pending</value>
   </data>
   <data name="Document" xml:space="preserve">

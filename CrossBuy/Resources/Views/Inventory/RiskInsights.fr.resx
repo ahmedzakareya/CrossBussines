@@ -167,7 +167,7 @@
   <data name="days" xml:space="preserve">
     <value>jours</value>
   </data>
-  <data name="flagged items" xml:space="preserve">
+  <data name="flagged items (count)" xml:space="preserve">
     <value>articles signalés</value>
   </data>
   <data name="Create follow-up" xml:space="preserve">

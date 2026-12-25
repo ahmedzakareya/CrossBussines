@@ -72,7 +72,6 @@
   <data name="New hires this year" xml:space="preserve"><value>تعيينات هذا العام</value></data>
   <data name="On leave today" xml:space="preserve"><value>في إجازة اليوم</value></data>
   <data name="Pending approvals" xml:space="preserve"><value>بانتظار الاعتماد</value></data>
-  <data name="active" xml:space="preserve"><value>نشط</value></data>
   <data name="Pending" xml:space="preserve"><value>معلّق</value></data>
   <data name="Approved" xml:space="preserve"><value>معتمد</value></data>
   <data name="Rejected" xml:space="preserve"><value>مرفوض</value></data>
@@ -82,7 +81,6 @@
   <data name="60 days" xml:space="preserve"><value>60 يومًا</value></data>
   <data name="Present days this month" xml:space="preserve"><value>أيام الحضور هذا الشهر</value></data>
   <data name="Recent leave requests" xml:space="preserve"><value>أحدث طلبات الإجازات</value></data>
-  <data name="pending" xml:space="preserve"><value>معلّق</value></data>
   <data name="approved this year" xml:space="preserve"><value>معتمدة هذا العام</value></data>
   <data name="Employee" xml:space="preserve"><value>الموظف</value></data>
   <data name="Days" xml:space="preserve"><value>الأيام</value></data>
@@ -98,7 +96,6 @@
   <data name="Next 60 days" xml:space="preserve"><value>خلال 60 يومًا القادمة</value></data>
   <data name="Nothing expiring soon" xml:space="preserve"><value>لا شيء قرب الانتهاء</value></data>
   <data name="Overdue" xml:space="preserve"><value>متأخّر</value></data>
-  <data name="days" xml:space="preserve"><value>يوم</value></data>
   <data name="Upcoming holidays" xml:space="preserve"><value>العطلات القادمة</value></data>
   <data name="Official" xml:space="preserve"><value>رسمية</value></data>
   <data name="No upcoming holidays" xml:space="preserve"><value>لا عطلات قادمة</value></data>

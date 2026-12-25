@@ -82,7 +82,7 @@
   <data name="Approvals" xml:space="preserve">
     <value>الموافقات</value>
   </data>
-  <data name="pending" xml:space="preserve">
+  <data name="pending (count)" xml:space="preserve">
     <value>بانتظار الاعتماد</value>
   </data>
   <data name="Document" xml:space="preserve">

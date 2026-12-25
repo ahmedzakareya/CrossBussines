@@ -361,9 +361,6 @@
   <data name="Extra images shown in the storefront product gallery. The first one is also used as the catalog hover image. Display only." xml:space="preserve">
     <value>صور إضافية تظهر في معرض المنتج بالمتجر، وأول صورة تُستخدم كصورة التمرير في الكتالوج. للعرض فقط.</value>
   </data>
-  <data name="New" xml:space="preserve">
-    <value>جديدة</value>
-  </data>
   <data name="Drop images here or click to upload" xml:space="preserve">
     <value>أفلت الصور هنا أو اضغط للرفع</value>
   </data>

@@ -61,9 +61,6 @@
   <data name="Cash Boxes" xml:space="preserve">
     <value>الخزائن النقدية</value>
   </data>
-  <data name="Cash boxes" xml:space="preserve">
-    <value>الخزائن</value>
-  </data>
   <data name="New cash box" xml:space="preserve">
     <value>خزينة جديدة</value>
   </data>

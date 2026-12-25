@@ -118,7 +118,7 @@
   <data name="Tables" xml:space="preserve">
     <value>Tables</value>
   </data>
-  <data name="seats" xml:space="preserve">
+  <data name="seats (count)" xml:space="preserve">
     <value>places</value>
   </data>
   <data name="Regenerate QR (invalidates the old one)?" xml:space="preserve">
