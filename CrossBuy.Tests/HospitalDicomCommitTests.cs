@@ -596,6 +596,13 @@ namespace CrossBuy.Tests
 				foreach (var f in new[] { "", ".ar", ".en", ".fr" })
 					Assert.Contains("<data name=\"" + System.Security.SecurityElement.Escape(k).Replace("&apos;", "'") + "\" xml:space=\"preserve\">", Src("CrossBuy/Resources/HospitalResources" + f + ".resx"));
 			Assert.Contains("<value>أعد الإبلاغ</value>", ar);
+			// a prefixed key («mpps:InProgress», «commit:Sent») never has itself as its value: the screen would show the key (p115 B3's English files once did)
+			foreach (var f in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var self = Regex.Matches(Src("CrossBuy/Resources/HospitalResources" + f + ".resx"), @"<data name=""([A-Za-z]+:[A-Za-z][^""]*)"" xml:space=""preserve"">\s*<value>([^<]*)</value>")
+					.Where(m => m.Groups[1].Value == m.Groups[2].Value).Select(m => m.Groups[1].Value).ToList();
+				Assert.True(self.Count == 0, "HospitalResources" + f + ".resx: " + string.Join(", ", self));
+			}
 		}
 	}
 }

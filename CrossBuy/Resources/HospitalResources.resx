@@ -13486,16 +13486,16 @@
     <value>The answer goes only to the address configured for the machine</value>
   </data>
   <data name="commit:Queued" xml:space="preserve">
-    <value>commit:Queued</value>
+    <value>Waiting to answer</value>
   </data>
   <data name="commit:Sent" xml:space="preserve">
-    <value>commit:Sent</value>
+    <value>Answered</value>
   </data>
   <data name="commit:Unreachable" xml:space="preserve">
-    <value>commit:Unreachable</value>
+    <value>Not delivered</value>
   </data>
   <data name="commit:Refused" xml:space="preserve">
-    <value>commit:Refused</value>
+    <value>Refused</value>
   </data>
   <data name="The system confirmed keeping {0} of {1} pictures for the machine" xml:space="preserve">
     <value>The system confirmed keeping {0} of {1} pictures for the machine</value>
