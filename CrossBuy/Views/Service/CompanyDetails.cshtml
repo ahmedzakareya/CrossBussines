@@ -850,6 +850,11 @@
 
 <script>
 	$(document).ready(function () {
+		// sg66: a refused save is said in red under Save, never a toast
+		function cbSaveRefused(msg) {
+			var b = document.querySelector('#companyForm [data-kt-contacts-type="submit"]');
+			cbFieldError.refusal(document.getElementById('companyForm'), { error: msg || '@Html.Raw(CrossBuy.Resources.SharedResources.SaveFailed)' }, { at: b });
+		}
 		$("#companyForm").on("submit", function (e) {
 			e.preventDefault();
 
@@ -1031,11 +1036,11 @@
 								setTimeout(goList, 800);
 							}
 						} else {
-							CB.toast.error(response.message);
+							cbSaveRefused(response.message);
 						}
 					},
 					error: function () {
-						CB.toast.error('@Html.Raw(CrossBuy.Resources.SharedResources.SaveFailed)');
+						cbSaveRefused(null);
 					}
 				});
 			}

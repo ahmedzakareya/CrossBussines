@@ -281,6 +281,8 @@
     <script src="~/assets/js/app.ajax.js" asp-append-version="true"></script>
     <script src="~/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
     <script src="~/Backend-assets/js/crossbuy-busy.js" asp-append-version="true"></script>
+    @* sg66: a refusal in red under its field or under the button that saved, never a toast - the one helper every module shell loads *@
+    <script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
     <script src="~/Backend-assets/js/custom/global-search.js" asp-append-version="true"></script>
     @await Html.PartialAsync("_CbToastr")
     @await Html.PartialAsync("_LabCriticalAlerts")

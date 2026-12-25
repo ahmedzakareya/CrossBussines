@@ -251,19 +251,22 @@
     }
     $('govSave').onclick = function () {
         post('@Url.Action("SaveGovernance")', { retentionDays: $('govRet').value, dlpMode: $('govDlp').value, dlpCards: $('govCards').checked, dlpIban: $('govIban').checked, dlpNationalId: $('govId').checked, dlpWords: $('govWords').value })
-            .then(function (r) { if (r.ok) toastr.success(G.saved); else toastr.error(G.failed); });
+            .then(function (r) { if (r.ok) toastr.success(G.saved); else govRefused(); }).catch(govRefused);
     };
+    // sg66: every refusal on this card is said in red under its field or under its button, never a toast
+    function govRefused() { var b = $('govSave'), c = b.closest('.card'), body = c && c.querySelector('.card-body'); cbFieldError.refusal(body || c, { error: G.failed }); }
     $('holdAdd').onclick = function () {
         var who = $('holdWho').value, conv = $('holdConv').value, why = $('holdWhy').value.trim();
-        if ((!who && !conv) || !why) { toastr.warning(G.choose); return; }
+        if (!who && !conv) { cbFieldError.refusal($('holdWho').parentElement, { error: G.choose }, { at: $('holdWho') }); return; }
+        if (!why) { cbFieldError.refusal($('holdWhy').parentElement, { error: G.choose }, { at: $('holdWhy') }); return; }
         post('@Url.Action("AddHold")', { employeeId: who || null, conversationId: who ? null : conv, reason: why }).then(function () { $('holdWhy').value = ''; load(); });
     };
     $('exGo').onclick = function () {
         var who = $('exWho').value, conv = $('exConv').value;
-        if (!who && !conv) { toastr.warning(G.choose); return; }
+        if (!who && !conv) { cbFieldError.refusal($('exWho').parentElement, { error: G.choose }, { at: $('exWho') }); return; }
         post('@Url.Action("Export")', { employeeId: who || null, conversationId: who ? null : conv, from: $('exFrom').value ? new Date($('exFrom').value).toISOString() : null, to: $('exTo').value ? new Date($('exTo').value).toISOString() : null })
             .then(function (r) { if (!r.ok) throw 0; var name = (r.headers.get('content-disposition') || '').match(/filename="?([^";]+)/); return r.blob().then(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name ? name[1] : 'chat-export.csv'; a.click(); setTimeout(load, 500); }); })
-            .catch(function () { toastr.error(G.failed); });
+            .catch(function () { cbFieldError.refusal($('exGo').parentElement, { error: G.failed }, { at: $('exGo') }); });
     };
     load();
 })();
@@ -349,9 +352,9 @@
             fetch(saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value }, body: JSON.stringify(body) })
                 .then(function (r) { return r.json(); }).then(function (res) {
                     btn.disabled = false;
-                    if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    if (!res.ok) { cbFieldError.refusal(btn.parentElement, { error: res.error || W.failed }, { at: btn }); return; }
                     toastr.success(W.saved); setTimeout(function () { location.reload(); }, 700);
-                }).catch(function () { btn.disabled = false; toastr.error(W.failed); });
+                }).catch(function () { btn.disabled = false; cbFieldError.refusal(btn.parentElement, { error: W.failed }, { at: btn }); });
         });
     });
 })();

@@ -33,6 +33,10 @@ namespace CrossBuy.Tests
 			var v = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Calendar", "Index.cshtml"));
 			Assert.Contains("code === 'title_required'", v);
 			Assert.Contains("code === 'not_owner' || code === 'not_found'", v);
+			// sg66: the form is novalidate, so the page's own check speaks in red rather than the browser's bubble; every
+			// field that carries `required` in it (the title) is checked by the submit handler
+			Assert.Contains("<form class=\"form\" id=\"kt_modal_add_event_form\" novalidate>", v);
+			Assert.Contains("if(!form.querySelector('[name=title]').value.trim()){ cbEvRefuse({ error: 'title_required' }); return; }", v);
 		}
 
 		[Fact]

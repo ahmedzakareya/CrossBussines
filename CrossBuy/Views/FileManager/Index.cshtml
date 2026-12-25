@@ -206,7 +206,11 @@
             showCancelButton: true, buttonsStyling: false,
             confirmButtonText: '@Localizer["Save"]', cancelButtonText: '@Localizer["Cancel"]',
             customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-active-light' },
-            preConfirm: function(){ return { ar: (document.getElementById('sw_ar').value||'').trim(), en: (document.getElementById('sw_en').value||'').trim() }; }
+            // sg66: an empty Arabic name is refused in the dialog itself, in red, and the dialog stays open
+            preConfirm: function(){
+                var ar = document.getElementById('sw_ar'), v = (ar.value||'').trim();
+                if(!v){ ar.classList.add('is-invalid'); Swal.showValidationMessage('@Localizer["Name is required"]'); return false; }
+                return { ar: v, en: (document.getElementById('sw_en').value||'').trim() }; }
         });
     }
     var SVGMAP = { pdf:'pdf', doc:'doc', docx:'doc', css:'css', xml:'xml', sql:'sql', ai:'ai', tif:'tif', tiff:'tif',
@@ -428,24 +432,26 @@
         else if (act==='delete'){ confirmDelete([id]); }
     }
 
+    // sg66: a refused folder or rename is said in red under New Folder, never silently
+    function fmRefuse(r){ var b = document.getElementById('fmNewFolder'); cbFieldError.refusal(b.parentElement, { error: (r && r.error) || '@(isAr ? "تعذّر الحفظ؛ أعد المحاولة." : "Could not save; try again.")' }, { at: b }); }
     // ---------- New folder ----------
     document.getElementById('fmNewFolder').addEventListener('click', function(){
         nameDialog('@Localizer["New Folder"]', '', '').then(function(res){
             if(!res.isConfirmed) return;
-            var v = res.value || {}; if(!v.ar){ if(window.toastr) toastr.error('@Localizer["Name is required"]'); return; }
+            var v = res.value || {};
             post('@Url.Action("CreateFolder","FileManager")', { parentId: curFolder, name: v.ar, nameEn: v.en || null }).then(function(r){
-                if(r&&r.ok){ if(window.toastr) toastr.success('@Localizer["Folder created"]'); load(); }
-            });
+                if(r&&r.ok){ if(window.toastr) toastr.success('@Localizer["Folder created"]'); load(); } else fmRefuse(r);
+            }).catch(function(){ fmRefuse(null); });
         });
     });
 
     function renameItem(id, nameAr, nameEn){
         nameDialog('@Localizer["Rename"]', nameAr, nameEn).then(function(res){
             if(!res.isConfirmed) return;
-            var v = res.value || {}; if(!v.ar){ if(window.toastr) toastr.error('@Localizer["Name is required"]'); return; }
+            var v = res.value || {};
             post('@Url.Action("Rename","FileManager")', { id: id, name: v.ar, nameEn: v.en || null }).then(function(r){
-                if(r&&r.ok){ if(window.toastr) toastr.success('@Localizer["Renamed"]'); load(); }
-            });
+                if(r&&r.ok){ if(window.toastr) toastr.success('@Localizer["Renamed"]'); load(); } else fmRefuse(r);
+            }).catch(function(){ fmRefuse(null); });
         });
     }
 
@@ -509,10 +515,12 @@
         fd.append('__RequestVerificationToken', token);
         var btn=this; btn.disabled=true;
         fetch('@Url.Action("Upload","FileManager")', {method:'POST', credentials:'same-origin', body:fd})
-            .then(function(r){return r.json();}).then(function(r){ btn.disabled=false; previewModal.hide(); pendingFiles=null;
-                if(r&&r.ok){ if(window.toastr) toastr.success('@Localizer["Uploaded"]'); load(); }
-                else { if(window.toastr) toastr.error('@Localizer["Could not upload"]'); } })
-            .catch(function(){ btn.disabled=false; if(window.toastr) toastr.error('@Localizer["Could not upload"]'); });
+            .then(function(r){return r.json();}).then(function(r){ btn.disabled=false;
+                if(r&&r.ok){ previewModal.hide(); pendingFiles=null; if(window.toastr) toastr.success('@Localizer["Uploaded"]'); load(); }
+                else { fmUploadRefused(r); } })
+            .catch(function(){ btn.disabled=false; fmUploadRefused(null); });
+        // sg66: a refused upload keeps the dialog open and says so in red at its foot, never a toast
+        function fmUploadRefused(r){ cbFieldError.refusal(document.getElementById('fmPrevBody').parentElement, { error: (r && r.error) || '@Localizer["Could not upload"]' }); }
     });
 
     // ---------- Search + select-all ----------
