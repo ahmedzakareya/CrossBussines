@@ -91,6 +91,9 @@ namespace CrossBuy.Controllers
 			{
 				id = s.ID, uid = s.StudyUid, status = s.Status, received = s.Received, expected = s.Expected, failed = s.FailedCount,
 				error = s.Error == null ? null : _t[s.Error, minutes].Value, retry,
+				// p111: when the next try is due (epoch ms, UTC), so the card keeps watching past it
+				retryAtMs = s.Status == CrossBuy.Models.Context.Hospital.HospitalRadPriorStatus.Requested && s.NextTryAt is DateTime due
+					? new DateTimeOffset(DateTime.SpecifyKind(due, DateTimeKind.Utc)).ToUnixTimeMilliseconds() : (long?)null,
 				pictures = b.Pictures.Select(p => new { id = p.Id, url = Url.Action("RadImage", new { id = p.Id }), name = p.FileName, type = p.ContentType, isDicom = p.ContentType == HospitalRadImageRules.Dicom }),
 			};
 		}

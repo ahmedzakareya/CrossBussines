@@ -472,6 +472,14 @@ namespace CrossBuy.Tests
 			Assert.Contains(".OrderBy(x => x.RequestedAt).ThenBy(x => x.ID).FirstOrDefaultAsync(stop)", src);
 			Assert.Contains("row.Attempts = 0; row.NextTryAt = null;", src);
 			Assert.Contains("(b.retry || W.asked)", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml")));
+			// p111: the card keeps watching a study waiting for its next try past that try (the default waits add up to 21 minutes)
+			var card = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			Assert.Contains("if (b.retryAtMs) pollUntil = Math.max(pollUntil, b.retryAtMs + 15 * 60 * 1000);", card);
+			// ...but never forever: two hours from the page's opening is the hard bound, whatever the schedule says
+			Assert.Contains("var pollCap = Date.now() + 2 * 60 * 60 * 1000;", card);
+			Assert.Contains("if (Date.now() > Math.min(pollUntil, pollCap)) { clearInterval(polling); polling = null; return; }", card);
+			Assert.Contains("if (document.hidden) return;", card);   // a background tab asks nothing
+			Assert.Contains("retryAtMs = s.Status == CrossBuy.Models.Context.Hospital.HospitalRadPriorStatus.Requested && s.NextTryAt is DateTime due", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Pacs.cs")));
 			// the retry time is isolated (LRI…PDI) so «hh:mm» never flips inside the Arabic sentence
 			Assert.Contains("\"\\u2066\" + HospitalNursingService.UtcToWard(at).ToString(\"HH:mm\", System.Globalization.CultureInfo.InvariantCulture) + \"\\u2069\"", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Pacs.cs")));
 		}

@@ -424,7 +424,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					Answered = true,
 					Spoken = brought.Count == 0
 						? AskText.Of($"لم يُحضَر من الأرشيف أي فحص سابق لمريض الطلب ⁦{no}⁩.", $"No earlier study has been brought from the archive for the patient of {no}.")
-						: AskText.Of($"لمريض الطلب ⁦{no}⁩ فحوص سابقة طُلبت من الأرشيف: {PageSay.Ar(brought.Count, Exams)}، منها مُحضَر {PageSay.Ar(brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done), Exams)}.",
+						: AskText.Of($"فحوص مريض الطلب ⁦{no}⁩ السابقة المطلوبة من الأرشيف: {PageSay.Ar(brought.Count, Exams)}، والمُحضَر منها: {PageSay.Ar(brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done), Exams)}.",
 							$"The patient of {no} has {PageSay.En(brought.Count, "earlier study", "earlier studies")} asked for from the archive, {brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done)} of them brought."),
 					Facts = brought.Select(b => PriorLine(b.Study, b.Pictures.Count, isAr, retry, minutes)).ToList(),
 					Notes = how,
@@ -452,7 +452,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Spoken = rows.Count == 0
 					? AskText.Of("لم يُطلب من أرشيف الصور أي فحص سابق بعد.", "No earlier study has been asked for from the image archive yet.")
 					: AskText.Of(
-						$"الفحوص السابقة المطلوبة من الأرشيف: مُحضَرة {PageSay.Ar(done, Exams)}، في الطريق {PageSay.Ar(going, Exams)}، تنتظر إعادة المحاولة {PageSay.Ar(waiting, Exams)}، تعذّر إحضارها {PageSay.Ar(failed, Exams)}.",
+						$"الفحوص السابقة المطلوبة من الأرشيف — المُحضَرة: {PageSay.Ar(done, Exams)}؛ وفي الطريق: {PageSay.Ar(going, Exams)}؛ وما ينتظر إعادة المحاولة: {PageSay.Ar(waiting, Exams)}؛ وما تعذّر إحضاره: {PageSay.Ar(failed, Exams)}.",
 						$"Earlier studies asked for from the archive: {done} brought, {going} on their way, {waiting} waiting for another try, {failed} could not be brought."),
 				Facts = stuck.Select(s => (orders.TryGetValue(s.RadOrderId, out var acc) ? "\u2066" + acc + "\u2069 " : "") + PriorLine(s, 0, isAr, retry, minutes).TrimStart('•', ' ')).Select(x => "• " + x).ToList(),
 				Notes = how,

@@ -510,7 +510,8 @@
             var btn = card.querySelector('[data-priors-ask]'), body = card.querySelector('.card-body'), at = card.querySelector('[data-priors-at]'), list = card.querySelector('[data-priors-list]'),
                 rep = card.querySelector('[data-priors-repeat]'), count = card.querySelector('[data-priors-count]');
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Content("~/Hospital/Radiology/")) + card.getAttribute('data-priors') + '/Priors';
-            var shown = {}, canBring = false, polling = null, pollUntil = 0;
+            var shown = {}, canBring = false, polling = null, pollUntil = 0, lastSig = null;
+            var pollCap = Date.now() + 2 * 60 * 60 * 1000;   // p111: a hard bound - a forgotten tab stops asking two hours after the page opened, whatever the retry schedule
             function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
             // a refusal in red in the card through the shared helper, never a toast
             function fail(res) { list.innerHTML = ''; cbFieldError.refusal(body, res, { at: at, failed: @Json.Serialize(T["The image archive could not be reached"].Value) }); }
@@ -568,9 +569,10 @@
                 var any = Object.keys(shown).some(function (k) { return going(shown[k].brought); });
                 if (!any) { if (polling) { clearInterval(polling); polling = null; } return; }
                 if (polling) return;
-                pollUntil = Date.now() + 15 * 60 * 1000;
+                pollUntil = Date.now() + 15 * 60 * 1000; lastSig = null;
                 polling = setInterval(function () {
-                    if (Date.now() > pollUntil) { clearInterval(polling); polling = null; return; }
+                    if (Date.now() > Math.min(pollUntil, pollCap)) { clearInterval(polling); polling = null; return; }
+                    if (document.hidden) return;   // a tab in the background asks nothing; the next tick after it is shown again catches up
                     fetch(url + '/Brought', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) {
                         // signed out, refused or gone: stop asking, and say so once in red under the first study on its way
                         if (r.status === 401 || r.status === 403 || r.status === 404 || r.redirected) {
@@ -582,6 +584,10 @@
                         return r.ok ? r.json() : null;
                     }).then(function (r) {
                         if (!r || !r.ok) return;
+                        // p111: a study that moved, or one waiting for its next try, keeps the card watching past the try
+                        var sig = JSON.stringify(r.items.map(function (b) { return [b.uid, b.status, b.received, b.retryAtMs]; }));
+                        if (sig !== lastSig) { lastSig = sig; pollUntil = Math.max(pollUntil, Date.now() + 15 * 60 * 1000); }
+                        r.items.forEach(function (b) { if (b.retryAtMs) pollUntil = Math.max(pollUntil, b.retryAtMs + 15 * 60 * 1000); });
                         r.items.forEach(function (b) { var x = shown[b.uid]; if (x) { x.brought = b; act(x); } });
                         watch();
                     }).catch(function () { });
