@@ -224,6 +224,71 @@
                         </div>
                     </div>
                 }
+                @* p115 B3: the machine asked whether its pictures are kept (DICOM Storage Commitment): what the system found and
+                   answered, and «send the answer again» when it did not reach the machine. Every refusal in red. *@
+                @{
+                    var commits = (ViewBag.CommitAsks as List<HospitalRadCommitRequest>) ?? new();
+                    var answerable = (ViewBag.CommitAnswerable as string[]) ?? Array.Empty<string>();
+                    int commitTries = ViewBag.CommitTries is int ctr ? ctr : 4;
+                    string CommitClass(string st) => st is HospitalRadCommitState.Unreachable or HospitalRadCommitState.Refused ? "badge-light-danger" : st == HospitalRadCommitState.Sent ? "badge-light-primary" : "badge-light";
+                }
+                @if (commits.Count > 0)
+                {
+                    <div class="card card-flush mb-5" data-commit>
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-gray-800">@T["The machine asked to confirm its pictures are kept"]</span>
+                                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The answer goes only to the address configured for the machine"]</span>
+                            </h3>
+                        </div>
+                        <div class="card-body pt-2">
+                            @for (int k = 0; k < commits.Count; k++)
+                            {
+                                var cq = commits[k];
+                                bool canHear = answerable.Contains(cq.CallingAe, StringComparer.OrdinalIgnoreCase);
+                                <div class="d-flex flex-column gap-2" data-commit-ask="@cq.ID">
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <bdi class="badge badge-light fw-bold fs-7" dir="ltr">@cq.CallingAe</bdi>
+                                        <span class="badge @CommitClass(cq.State) fs-7 fw-bold" data-commit-state="@cq.State">@T["commit:" + cq.State]</span>
+                                        <span class="text-gray-600 fw-semibold fs-7">@T["Asked"] <span class="hp-num text-gray-800" dir="ltr" data-fmt data-utc="@cq.CreatedAt.ToString("o")">@Clock(cq.CreatedAt)</span></span>
+                                        @if (cq.SentAt != null) { <span class="text-gray-600 fw-semibold fs-7">@T["Answered"] <span class="hp-num text-gray-800" dir="ltr" data-fmt data-utc="@cq.SentAt?.ToString("o")">@Clock(cq.SentAt)</span></span> }
+                                    </div>
+                                    @if (cq.CommittedCount != null)
+                                    {
+                                        <div class="fs-7 text-gray-700" data-commit-count>@T.GetString("The system confirmed keeping {0} of {1} pictures for the machine", "\u2066" + cq.CommittedCount + "\u2069", "\u2066" + cq.RequestedCount + "\u2069").Value</div>
+                                        if (cq.FailedCount > 0) { <div class="fs-7 text-danger fw-semibold" data-commit-failed>@T.GetString("Pictures not kept: {0}", "\u2066" + cq.FailedCount + "\u2069").Value</div> }
+                                    }
+                                    else if (cq.State == HospitalRadCommitState.Queued)
+                                    {
+                                        <div class="fs-7 text-gray-700" data-commit-count>@T["The pictures are not checked yet"]</div>
+                                    }
+                                    @if (cq.State == HospitalRadCommitState.Queued && !canHear)
+                                    {
+                                        <div class="fs-7 text-danger fw-semibold" data-commit-noaddress>@T["No answer address is configured for this machine; the question waits until one is"]</div>
+                                    }
+                                    else if (cq.State == HospitalRadCommitState.Queued && cq.NextTryAt is DateTime next)
+                                    {
+                                        @* LRI…PDI and the invariant culture: the time never flips or gains marks in Arabic *@
+                                        <div class="fs-7 text-gray-700" data-commit-retry>@T.GetString(HospitalDicomCommitRules.Retrying, "\u2066" + HospitalNursingService.UtcToWard(next).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "\u2069", "\u2066" + (cq.Attempts + 1) + "\u2069", "\u2066" + commitTries + "\u2069").Value</div>
+                                    }
+                                    @if (cq.Refusal != null && cq.State != HospitalRadCommitState.Sent)
+                                    {
+                                        var (ck, ca) = HospitalDicomCommitRules.Shown(cq.Refusal);
+                                        <div class="fs-7 text-danger fw-semibold" data-commit-refusal>@(ca == null ? T[ck].Value : T.GetString(ck, "\u2066" + ca + "\u2069").Value)</div>
+                                    }
+                                    @if (canRad && cq.State == HospitalRadCommitState.Unreachable)
+                                    {
+                                        <div class="d-flex">
+                                            <button type="button" class="btn btn-sm btn-light-primary" data-step="Commit/@cq.ID/Resend" data-commit-resend="@cq.ID"
+                                                    data-confirm="@T.GetString("Send the answer again to the machine {2} for the exam {1} of {0}?", name, "\u2066" + o.AccessionNo + "\u2069", "\u2066" + cq.CallingAe + "\u2069").Value"><i class="ki-outline ki-arrows-circle fs-4"></i>@T["Send the answer again"]</button>
+                                        </div>
+                                    }
+                                </div>
+                                if (k < commits.Count - 1) { <div class="separator separator-dashed my-3"></div> }
+                            }
+                        </div>
+                    </div>
+                }
                 @* p102: the patient's earlier studies at the hospital's image archive, asked by record number on demand; a refusal in red in the card *@
                 <div class="card card-flush mb-5" data-priors="@o.ID">
                     <div class="card-header pt-5">

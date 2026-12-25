@@ -61,6 +61,12 @@ namespace CrossBuy.Controllers
 			var mppsSvc = ActivatorUtilities.CreateInstance<HospitalRadMppsService>(HttpContext.RequestServices, _rad);
 			ViewBag.MppsSteps = await mppsSvc.OfOrderAsync(ctx.CompanyId, id, ct);
 			ViewBag.MppsReturns = await mppsSvc.ReturnsAsync(ctx.CompanyId, id, ct);   // the machine returned it to waiting (its line in the trail)
+			// p115 B3: the machine's questions whether its pictures are kept, and whether each machine can hear the answer now
+			var commitConfig = HttpContext.RequestServices.GetService<IConfiguration>();
+			var commitStore = HospitalDicomStoreRules.Read(commitConfig).Ok;
+			ViewBag.CommitAsks = await ActivatorUtilities.CreateInstance<HospitalRadCommitService>(HttpContext.RequestServices).OfOrderAsync(ctx.CompanyId, id, ct);
+			ViewBag.CommitAnswerable = commitStore == null ? Array.Empty<string>() : HospitalDicomCommitRules.Answerable(commitStore);
+			ViewBag.CommitTries = HospitalDicomRetrieveRules.RetrySchedule(commitConfig?[HospitalDicomCommitRules.RetryKey]).Count + 1;
 			ViewBag.RadTemplates = await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct);   // H259
 			ViewBag.RadTemplateUsed = await RadRepSvc.UsedTemplateAsync(ctx, id, ct);
 			if (v.Order.OrderedByEmployeeId is int byEmp) ViewBag.OrderedByPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { byEmp }, ct)).GetValueOrDefault(byEmp);   // the requesting doctor shows by photo

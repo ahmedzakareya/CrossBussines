@@ -542,5 +542,60 @@ namespace CrossBuy.Tests
 			var store = Src("CrossBuy/BL/Hospital/HospitalDicomStore.cs");
 			Assert.Contains("Uri.CheckHostName(d.CommitHost) is UriHostNameType.Unknown or UriHostNameType.Basic", store);
 		}
+
+		// ---- p115 B3: the order card and «send the answer again» ----
+
+		[Fact]
+		public void A_kept_refusal_reads_as_a_key_and_a_machines_own_status_is_its_argument()
+		{
+			Assert.Equal((HospitalDicomCommitRules.Declined, (string?)"0x0110"), HospitalDicomCommitRules.Shown(string.Format(HospitalDicomCommitRules.Declined, "0x0110")));
+			foreach (var k in new[] { HospitalDicomCommitRules.Unreachable, HospitalDicomCommitRules.NoAddress, HospitalDicomCommitRules.NotConfigured, HospitalDicomCommitRules.OtherCompany, HospitalDicomCommitRules.Crashed, HospitalDicomCommitRules.NotOpen, HospitalDicomCommitRules.TooMany })
+				Assert.Equal((k, (string?)null), HospitalDicomCommitRules.Shown(k));
+		}
+
+		[Fact]
+		public void Sending_again_is_only_for_an_undelivered_answer_on_this_order_of_this_company_to_a_machine_that_can_hear_it()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalDicomCommit.cs");
+			int a = s.IndexOf("public async Task<HospitalResult> ResendAsync(", StringComparison.Ordinal);
+			var body = s[a..s.IndexOf("public Task<List<HospitalRadCommitRequest>> OfOrderAsync(", a, StringComparison.Ordinal)];
+			Assert.Contains(".FirstOrDefaultAsync(x => x.CompanyId == co && x.ID == requestId && x.RadOrderId == orderId, ct)", body);
+			Assert.Contains("x => x.CompanyId == co && x.Code == device.Interface", body);   // the log line's interface, this company's
+			int guard = body.IndexOf("if (rq.State != HospitalRadCommitState.Unreachable) return HospitalResult.Fail(HospitalDicomCommitRules.NotUndelivered);", StringComparison.Ordinal);
+			int noAddress = body.IndexOf("if (device.CommitHost == null || device.CommitPort == null) return HospitalResult.Fail(HospitalDicomCommitRules.NoAddress);", StringComparison.Ordinal);
+			int set = body.IndexOf("rq.State = HospitalRadCommitState.Queued; rq.Attempts = 0; rq.NextTryAt = null; rq.Refusal = null;", StringComparison.Ordinal);
+			int log = body.IndexOf("_db.Add(HospitalInterfaceHealthRules.LogRow(", StringComparison.Ordinal);
+			int save = body.IndexOf("await _db.SaveChangesAsync(ct);", StringComparison.Ordinal);
+			Assert.True(guard > 0 && noAddress > guard && set > noAddress && log > set && save > log, "refuse first, then one save carrying the state and who asked");
+			Assert.Equal(1, Regex.Matches(body, @"SaveChangesAsync\(").Count);
+			Assert.DoesNotContain("CheckAsync", body);   // the pictures are not checked again
+			Assert.DoesNotContain("Sop", HospitalDicomCommitRules.ResentLog);   // counts and who, never the UIDs
+			Assert.Equal("Resend asked by employee 7: 4 picture(s), 3 kept, 1 not kept", string.Format(HospitalDicomCommitRules.ResentLog, 7, 4, 3, 1));
+			var c = Src("CrossBuy/Controllers/HospitalController.Pacs.cs");
+			Assert.Contains("[HttpPost(\"Radiology/{id:int}/Commit/{rq:int}/Resend\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]\n\t\t[HospitalRecord(HospitalRecordKind.RadOrder, \"id\")]\n\t\tpublic async Task<IActionResult> RadOrderCommitResend(int id, int rq, CancellationToken ct = default)", c.Replace("\r\n", "\n"));
+			Assert.Contains(".ResendAsync(ctx, id, rq, store, ctx.EmployeeId, DateTime.UtcNow, ct)", c);
+		}
+
+		[Fact]
+		public void The_order_card_shows_the_answer_and_offers_sending_again_only_where_it_can_help()
+		{
+			var v = Src("CrossBuy/Views/Hospital/RadOrder.cshtml");
+			int a = v.IndexOf("<div class=\"card card-flush mb-5\" data-commit>", StringComparison.Ordinal);
+			Assert.True(a > v.IndexOf("data-mpps>", StringComparison.Ordinal), "the card follows the machine's own report");
+			var card = v[a..v.IndexOf("data-priors=", a, StringComparison.Ordinal)];
+			int btn = card.IndexOf("data-step=\"Commit/@cq.ID/Resend\"", StringComparison.Ordinal);
+			Assert.True(btn > card.IndexOf("@if (canRad && cq.State == HospitalRadCommitState.Unreachable)", StringComparison.Ordinal) && btn > 0);
+			Assert.Contains("data-confirm=\"@T.GetString(\"Send the answer again to the machine {2} for the exam {1} of {0}?\", name, ", card);   // the themed confirm names the patient
+			Assert.DoesNotContain("T[\"The system confirmed", card);   // formatted through GetString, never the indexer's .Value
+			Assert.DoesNotContain("success", card);                    // no green
+			Assert.Contains("ToString(\"HH:mm\", System.Globalization.CultureInfo.InvariantCulture)", card);
+			var ar = Src("CrossBuy/Resources/HospitalResources.ar.resx");
+			foreach (var k in new[] { "commit:Queued", "commit:Sent", "commit:Unreachable", "commit:Refused", HospitalDicomCommitRules.Retrying, HospitalDicomCommitRules.NotUndelivered,
+				HospitalDicomCommitRules.Declined, HospitalDicomCommitRules.Unreachable, HospitalDicomCommitRules.NoAddress, HospitalDicomCommitRules.NotConfigured, HospitalDicomCommitRules.OtherCompany,
+				HospitalDicomCommitRules.Crashed, HospitalDicomCommitRules.NotOpen, HospitalDicomCommitRules.TooMany, "Send the answer again" })
+				foreach (var f in new[] { "", ".ar", ".en", ".fr" })
+					Assert.Contains("<data name=\"" + System.Security.SecurityElement.Escape(k).Replace("&apos;", "'") + "\" xml:space=\"preserve\">", Src("CrossBuy/Resources/HospitalResources" + f + ".resx"));
+			Assert.Contains("<value>أعد الإبلاغ</value>", ar);
+		}
 	}
 }

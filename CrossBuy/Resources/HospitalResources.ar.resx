@@ -13654,4 +13654,70 @@
   <data name="A machine has already reported this exam: it can no longer be cancelled" xml:space="preserve">
     <value>أبلغ جهاز الأشعة عن هذا الفحص، فلم يعد إلغاؤه ممكنًا</value>
   </data>
+  <data name="The machine asked to confirm its pictures are kept" xml:space="preserve">
+    <value>طلب الجهاز تأكيد حفظ صوره</value>
+  </data>
+  <data name="The answer goes only to the address configured for the machine" xml:space="preserve">
+    <value>يُرسَل الرد إلى عنوان الجهاز المسجَّل في الإعدادات فقط</value>
+  </data>
+  <data name="commit:Queued" xml:space="preserve">
+    <value>في انتظار الرد</value>
+  </data>
+  <data name="commit:Sent" xml:space="preserve">
+    <value>أُرسل الرد</value>
+  </data>
+  <data name="commit:Unreachable" xml:space="preserve">
+    <value>لم يصل الرد</value>
+  </data>
+  <data name="commit:Refused" xml:space="preserve">
+    <value>رُفض الطلب</value>
+  </data>
+  <data name="The system confirmed keeping {0} of {1} pictures for the machine" xml:space="preserve">
+    <value>أكّد النظام حفظ {0} من {1} صورة للجهاز</value>
+  </data>
+  <data name="Pictures not kept: {0}" xml:space="preserve">
+    <value>صور لم تُحفظ: {0}</value>
+  </data>
+  <data name="The pictures are not checked yet" xml:space="preserve">
+    <value>لم تُفحص الصور بعد</value>
+  </data>
+  <data name="No answer address is configured for this machine; the question waits until one is" xml:space="preserve">
+    <value>لا عنوان مسجَّل لهذا الجهاز لاستلام الرد؛ يبقى الطلب منتظرًا حتى يُسجَّل</value>
+  </data>
+  <data name="The answer will be sent again at {0} (try {1} of {2})" xml:space="preserve">
+    <value>سيُعاد إرسال الرد في {0} (المحاولة {1} من {2})</value>
+  </data>
+  <data name="Send the answer again to the machine {2} for the exam {1} of {0}?" xml:space="preserve">
+    <value>هل يُعاد إرسال الرد إلى الجهاز {2} عن الفحص {1} للمريض {0}؟</value>
+  </data>
+  <data name="Send the answer again" xml:space="preserve">
+    <value>أعد الإبلاغ</value>
+  </data>
+  <data name="Only an answer that was not delivered can be sent again" xml:space="preserve">
+    <value>لا يُعاد إرسال الرد إلا إذا لم يصل إلى الجهاز</value>
+  </data>
+  <data name="No address is configured for this machine to hear the answer" xml:space="preserve">
+    <value>لا عنوان مسجَّل لهذا الجهاز لاستلام الرد</value>
+  </data>
+  <data name="The machine is no longer configured on the store port" xml:space="preserve">
+    <value>لم يعد الجهاز مسجَّلًا على منفذ استقبال الصور</value>
+  </data>
+  <data name="The machine's interface now belongs to another company" xml:space="preserve">
+    <value>واجهة الجهاز صارت تابعة لشركة أخرى</value>
+  </data>
+  <data name="The machine could not be reached" xml:space="preserve">
+    <value>تعذّر الوصول إلى الجهاز</value>
+  </data>
+  <data name="The answer could not be prepared" xml:space="preserve">
+    <value>تعذّر إعداد الرد</value>
+  </data>
+  <data name="The machine refused the answer ({0})" xml:space="preserve">
+    <value>رفض الجهاز الرد ({0})</value>
+  </data>
+  <data name="The device's interface is not open (wrong key, switched off, or not ImagingWorklist)" xml:space="preserve">
+    <value>واجهة الجهاز غير مفتوحة (مفتاح خاطئ، أو موقوفة، أو ليست من نوع قائمة عمل الأشعة)</value>
+  </data>
+  <data name="More than 500 pictures in one request: ask again in parts" xml:space="preserve">
+    <value>أكثر من 500 صورة في طلب واحد: يُعاد الطلب على أجزاء</value>
+  </data>
 </root>

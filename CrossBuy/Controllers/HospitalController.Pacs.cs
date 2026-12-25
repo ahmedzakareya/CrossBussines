@@ -129,5 +129,17 @@ namespace CrossBuy.Controllers
 			var store = HospitalDicomStoreRules.Read(config).Ok;
 			return Result(await PriorSvc.RequestAsync(ctx, id, input.StudyUid, archive, store?.AeTitle, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
+
+		/// p115 B3: send again an answer the machine never received (it was not reachable). The address is the configured
+		/// one only; who pressed it goes into the machine's interface message log.
+		[HttpPost("Radiology/{id:int}/Commit/{rq:int}/Resend"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
+		public async Task<IActionResult> RadOrderCommitResend(int id, int rq, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var store = HospitalDicomStoreRules.Read(HttpContext.RequestServices.GetService<IConfiguration>()).Ok;
+			return Result(await ActivatorUtilities.CreateInstance<HospitalRadCommitService>(HttpContext.RequestServices).ResendAsync(ctx, id, rq, store, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
 	}
 }

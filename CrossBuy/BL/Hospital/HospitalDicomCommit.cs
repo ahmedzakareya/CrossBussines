@@ -156,6 +156,20 @@ namespace CrossBuy.BL.Hospital
 
 		public const string RetryKey = "Hospital:Dicom:Store:CommitRetryMinutes";
 
+		// p115 B3: the order card and its «send the answer again»
+		public const string NotUndelivered = "Only an answer that was not delivered can be sent again";
+		public const string Retrying = "The answer will be sent again at {0} (try {1} of {2})";
+		public const string ResentLog = "Resend asked by employee {0}: {1} picture(s), {2} kept, {3} not kept";   // the interface log line (counts only, never the UIDs)
+
+		/// A kept refusal as the order shows it: a resource key and, for a machine's own refusal, the status it gave
+		/// (a code, never translated), so a sentence the rules wrote in English reads in the reader's language.
+		public static (string Key, string? Arg) Shown(string refusal)
+		{
+			var head = Declined[..Declined.IndexOf("{0}", StringComparison.Ordinal)];
+			if (refusal.StartsWith(head, StringComparison.Ordinal) && refusal.EndsWith(')')) return (Declined, refusal[head.Length..^1]);
+			return (refusal, null);
+		}
+
 		/// The N-EVENT-REPORT for a checked question (PS3.4 J.3.3): event 1 when every picture is kept, else event 2 with
 		/// the pictures not kept and the standard's reason for each. Only UIDs the machine itself asked about go back.
 		public static (ushort EventType, DicomDataset Data) Report(string transactionUid, IEnumerable<HospitalRadCommitItem> items)
@@ -316,6 +330,29 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The questions about one order's pictures, newest first (B3's card).
+		/// p115 B3: an answer that was not delivered, sent again on a person's word. Only from Unreachable (a refused
+		/// question was never owed an answer; a queued or sent one needs nothing), only for a machine that has an answer
+		/// address now (else it would wait unseen), and only on this order of this company. The pictures are not checked
+		/// again: the worker sends what was found. Who asked goes into the machine's interface message log in the same save.
+		public async Task<HospitalResult> ResendAsync(BusinessContext ctx, int orderId, int requestId, HospitalDicomStoreOptions? store, int? by, DateTime nowUtc, CancellationToken ct)
+		{
+			int co = ctx.CompanyId;
+			var rq = await _db.Set<HospitalRadCommitRequest>().FirstOrDefaultAsync(x => x.CompanyId == co && x.ID == requestId && x.RadOrderId == orderId, ct);
+			if (rq == null) return HospitalResult.Fail("not_found");
+			if (rq.State != HospitalRadCommitState.Unreachable) return HospitalResult.Fail(HospitalDicomCommitRules.NotUndelivered);
+			var device = store == null ? null : HospitalDicomStoreRules.Device(store, rq.CallingAe);
+			if (device == null) return HospitalResult.Fail(HospitalDicomCommitRules.NotConfigured);
+			if (device.CommitHost == null || device.CommitPort == null) return HospitalResult.Fail(HospitalDicomCommitRules.NoAddress);
+			var i = await _db.Set<HospitalInterface>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == co && x.Code == device.Interface, ct);
+			rq.State = HospitalRadCommitState.Queued; rq.Attempts = 0; rq.NextTryAt = null; rq.Refusal = null; rq.UpdatedAt = nowUtc;
+			if (i != null)
+				_db.Add(HospitalInterfaceHealthRules.LogRow(i, HospitalInterfaceChannel.Dicom, HospitalDicomCommitRules.Control(rq.TransactionUid), "AA",
+					string.Format(System.Globalization.CultureInfo.InvariantCulture, HospitalDicomCommitRules.ResentLog, by, rq.RequestedCount, rq.CommittedCount ?? 0, rq.FailedCount ?? 0), nowUtc));
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail("The change could not be saved"); }
+			return HospitalResult.Success(rq.ID);
+		}
+
 		public Task<List<HospitalRadCommitRequest>> OfOrderAsync(int companyId, int orderId, CancellationToken ct) =>
 			_db.Set<HospitalRadCommitRequest>().AsNoTracking().Where(x => x.CompanyId == companyId && x.RadOrderId == orderId)
 				.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.ID).Take(20).ToListAsync(ct);
