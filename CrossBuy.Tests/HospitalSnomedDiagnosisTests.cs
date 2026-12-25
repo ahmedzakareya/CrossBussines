@@ -28,7 +28,7 @@ namespace CrossBuy.Tests
 		{
 			var m = HospitalSliceParity.Model(HospitalConsultationModel.Configure);
 			var s = HospitalSliceParity.Slice("hospital_h5_consultation.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_snomed_diagnoses.sql");
-			HospitalSliceParity.NamesItsTable(m, s, entity, table);
+			// the table NAME comes from CrossDbContext's DbSet (HospitalConsultationSqlTests pins it against the database); the columns are pinned here
 			HospitalSliceParity.ColumnsMatch(m, s, entity, table);
 		}
 
