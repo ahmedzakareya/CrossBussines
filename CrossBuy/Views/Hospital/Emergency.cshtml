@@ -300,6 +300,10 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), triageQ: @Json.Serialize(T["Save the triage at {0}?"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 arrive: @Json.Serialize(T["Register the arrival of {0}?"].Value), unknown: @Json.Serialize(T["an unknown patient"].Value), need: @Json.Serialize(T["Enter the presenting complaint"].Value),
                 move: @Json.Serialize(T["Move {0} to {1}?"].Value), close: @Json.Serialize(T["Close the visit of {0} as \"{1}\"? It leaves the board."].Value),
@@ -325,7 +329,7 @@
                 return e;
             }
             function say(e, m) { e.textContent = m || ''; e.classList.toggle('d-none', !m); }
-            function done(btn, modal) { var err = btn ? errFor(btn) : null; if (err) say(err, ''); return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (err) say(err, res.error || W.failed); else toast('error', res.error || W.failed); return false; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); return true; }; }
+            function done(btn, modal) { var err = btn ? errFor(btn) : null; if (err) say(err, ''); return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (err) say(err, res.error || W.failed); else refuse(btn, res); return false; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); return true; }; }
             function picker(el, parent) {
                 if (!el || !window.$ || !$.fn.select2) return;
                 $(el).select2({ width: '100%', dir: isAr ? 'rtl' : 'ltr', dropdownParent: $(parent), placeholder: el.getAttribute('data-placeholder'), allowClear: true,

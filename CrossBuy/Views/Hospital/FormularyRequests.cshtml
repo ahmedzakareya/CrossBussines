@@ -122,6 +122,10 @@
                 <text>
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value, m = document.getElementById('frDecide'), id = null;
                 document.body.appendChild(m);   // no card clips the backdrop
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var W = { ask: @Json.Serialize(T["Save the committee's decision on {0}? The pharmacy acts on it at once."].Value), saved: @Json.Serialize(T["Saved"].Value),
                     failed: @Json.Serialize(T["The change could not be saved"].Value), needNote: @Json.Serialize(T["Write why the committee refuses it"].Value) };
                 function approving() { return m.querySelector('[name="frApprove"]:checked').value === '1'; }
@@ -141,7 +145,7 @@
                     }
                     var sv = e.target.closest('[data-fr-save]'); if (!sv) return;
                     var note = m.querySelector('[data-fr-note]').value.trim(), alt = m.querySelector('[data-fr-alt]').value;
-                    if (!approving() && !note) { if (window.toastr) toastr.error(W.needNote); return; }
+                    if (!approving() && !note) { refuse(m.querySelector('[data-fr-note]'), { error: W.needNote }); return; }
                     cbConfirm(W.ask.replace('{0}', m.querySelector('[data-fr-no]').textContent), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return;
                         sv.disabled = true;
@@ -149,7 +153,7 @@
                             body: JSON.stringify({ approve: approving(), note: note || null, alternativeItemId: !approving() && alt ? +alt : null }) })
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (r) {
                                 sv.disabled = false;
-                                if (!r.ok) { if (window.toastr) toastr.error(r.error || W.failed); return; }
+                                if (!r.ok) { if (window.toastr) refuse(null, r); return; }
                                 bootstrap.Modal.getOrCreateInstance(m).hide(); if (window.toastr) toastr.success(W.saved); list.reload();
                             });
                     });

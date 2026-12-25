@@ -88,6 +88,10 @@
             cbServerList({ url: @Json.Serialize(Url.Action("OncologyData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('filter', document.getElementById('f_filter').value); } });
             var mEl = document.getElementById('courseModal'); if (!mEl) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, pick = mEl.querySelector('[data-c="patientId"]');
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Start this chemotherapy course?"].Value), askOf: @Json.Serialize(T["Start the chemotherapy course {0} for {1}?"].Value) };
             if (window.jQuery && jQuery.fn.select2) jQuery(pick).select2({ width: '100%', dir: @Json.Serialize(isAr ? "rtl" : "ltr"), dropdownParent: jQuery(mEl), placeholder: pick.getAttribute('data-placeholder'),
                 ajax: { url: @Json.Serialize(Url.Action("SearchPatients")), dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
@@ -101,7 +105,7 @@
                 cbConfirm(rgT && ptT ? W.askOf.replace('{0}', function () { return '\u2068' + rgT + '\u2069'; }).replace('{1}', function () { return ptT; }) : W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
                     fetch(@Json.Serialize(Url.Action("StartChemoCourse")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Oncology/Course/")) + res.id; }); });
+                        .then(function (res) { s.disabled = false; if (!res.ok) { refuse(s, res); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Oncology/Course/")) + res.id; }); });
             });
         })();
     </script>

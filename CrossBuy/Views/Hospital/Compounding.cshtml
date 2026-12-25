@@ -128,6 +128,10 @@
                 <text>
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value, m = document.getElementById('cmpRecord'), cur = null;
                 document.body.appendChild(m);
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var base = @Json.Serialize(Url.Action("Pharmacy")), W = { saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
                     ask: @Json.Serialize(T["Save the batch record of {0}? Another pharmacist checks it before it is given."].Value),
                     release: @Json.Serialize(T["Release {0}? You confirm the product, the dose, the diluent, the label and the beyond-use time."].Value),
@@ -153,7 +157,7 @@
                         cbConfirm(W.ask.replace('{0}', cur.product), { kind: 'primary' }).then(function (ok) {
                             if (!ok) return; sv.disabled = true;
                             post(base + '/' + cur.dispense + '/Lines/' + cur.line + '/Compound', body).then(function (r) {
-                                sv.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; }
+                                sv.disabled = false; if (!r.ok) { refuse(sv, r); return; }
                                 bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); list.reload(); });
                         });
                         return;
@@ -163,7 +167,7 @@
                         e.preventDefault();
                         var release = c.getAttribute('data-release') === '1', name = c.getAttribute('data-no'), url = @Json.Serialize(Url.Action("Compounding")) + '/' + c.getAttribute('data-c-check') + '/Check';
                         var go = function (reason) { post(url, { release: release, reason: reason || null }).then(function (r) {
-                            if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', release ? W.released : W.saved); list.reload(); }); };
+                            if (!r.ok) { refuse(null, r); return; } toast('success', release ? W.released : W.saved); list.reload(); }); };
                         if (release) cbConfirm(W.release.replace('{0}', name), { kind: 'primary' }).then(function (ok) { if (ok) go(); });
                         else cbPrompt(W.reject.replace('{0}', name), { textarea: true }).then(function (why) { if (why != null) go(why); });
                     }

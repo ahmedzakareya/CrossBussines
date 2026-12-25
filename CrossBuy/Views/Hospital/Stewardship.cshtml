@@ -146,6 +146,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, m = document.getElementById('abxModal'), current = null, kind = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose the decision"].Value),
                 titles: { Approval: @Json.Serialize(T["Approve or reject"].Value), TimeOut: @Json.Serialize(T["Time-out"].Value) } };
             document.addEventListener('click', function (e) {
@@ -157,12 +161,12 @@
                     m.querySelectorAll('input[type=radio]').forEach(function (r) { r.checked = false; }); m.querySelector('[data-abx-note]').value = '';
                     bootstrap.Modal.getOrCreateInstance(m).show(); return;
                 }
-                var pick = m.querySelector('input[name="abx-' + kind + '"]:checked'); if (!pick) { toastr.error(W.choose); return; }
+                var pick = m.querySelector('input[name="abx-' + kind + '"]:checked'); if (!pick) { refuse(m.querySelector('input[name="abx-' + kind + '"]'), { error: W.choose }); return; }
                 t.disabled = true;
                 fetch(@Json.Serialize(Url.Content("~/Hospital/Stewardship/")) + current + '/Review', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                     body: JSON.stringify({ kind: kind, decision: pick.value, note: m.querySelector('[data-abx-note]').value || null }) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
             });
         })();
     </script>

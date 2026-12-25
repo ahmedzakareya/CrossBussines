@@ -157,6 +157,10 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Action("SaveDischargeSummary", new { id = a.ID }));
             var codesUrl = @Json.Serialize(Url.Action("SearchDiagnosisCodes")), needsCode = @Json.Serialize(Model.NeedsCode), isAr = @Json.Serialize(ar);
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { save: @Json.Serialize(string.Format(T["Save the discharge summary of {0} as a draft?"].Value, name)), sign: @Json.Serialize(string.Format(T["Sign the discharge summary of {0}? Once signed it cannot change."].Value, name)),
                 saved: @Json.Serialize(T["Saved"].Value), signed: @Json.Serialize(T["The summary is signed"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
                 primary: @Json.Serialize(T["Principal"].Value), secondary: @Json.Serialize(T["Secondary"].Value), makePrimary: @Json.Serialize(T["Make it the principal diagnosis"].Value),
@@ -250,7 +254,7 @@
                 if (sign ? signGaps() : (clearFieldErrors(), false)) return;
                 cbConfirm(sign ? W.sign : W.save).then(function (ok) {
                     if (!ok) return; t.disabled = true;
-                    post(sign ? url + '/Sign' : url, body()).then(function (res) { t.disabled = false; if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) toast('error', res.error || W.failed); return; } toast('success', sign ? W.signed : W.saved); swap(); });
+                    post(sign ? url + '/Sign' : url, body()).then(function (res) { t.disabled = false; if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) refuse(t, res); return; } toast('success', sign ? W.signed : W.saved); swap(); });
                 });
             });
             initDx();

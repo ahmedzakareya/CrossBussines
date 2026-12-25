@@ -125,14 +125,18 @@
         (function () {
             var b = document.querySelector('[data-start]'); if (!b) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Start a partograph for this woman?"].Value), askOf: @Json.Serialize(T["Start a partograph for {0}?"].Value), pick: @Json.Serialize(T["Choose an admitted woman…"].Value) };
             b.addEventListener('click', function () {
-                var id = document.getElementById('startPick').value; if (!id) { toastr.error(W.pick); return; }
+                var id = document.getElementById('startPick').value; if (!id) { refuse(document.getElementById('startPick'), { error: W.pick }); return; }
                 var sp = document.getElementById('startPick'), spT = sp.selectedIndex > 0 ? sp.options[sp.selectedIndex].text : '';
                 cbConfirm(spT ? W.askOf.replace('{0}', function () { return '\u2068' + spT + '\u2069'; }) : W.ask).then(function (ok) { if (!ok) return; b.disabled = true;
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Labour/Start/")) + id, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify({ startedAt: document.getElementById('startAt').value || null }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { b.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Labour/")) + res.id; }); });
+                        .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Labour/")) + res.id; }); });
             });
         })();
     </script>

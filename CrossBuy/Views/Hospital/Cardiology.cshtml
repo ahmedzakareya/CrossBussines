@@ -182,6 +182,10 @@
             var root = @Json.Serialize(Url.Content("~/Hospital/Cardiology")), dicom = document.querySelector('[data-cd-file]'), pdf = document.querySelector('[data-cd-pdf]'), target = null;
             var EW = @Json.Serialize(new { close = T["Close"].Value, none = T["No tracing is on the record for this study"].Value, leads = T["{0} leads"].Value, seconds = T["{0} seconds"].Value,
                 simulated = T["Simulated device"].Value, paper = T["Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse"].Value });
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { title: @Json.Serialize(T["ECG tracing"].Value), ask: @Json.Serialize(T["Attach this tracing (DICOM) to {0}? It is kept on the patient's record."].Value),
                 yes: @Json.Serialize(T["Attach the tracing file"].Value), no: @Json.Serialize(T["Cancel"].Value), kept: @Json.Serialize(T["The tracing is on the patient's record"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
             // SQL-139: the Holter report (PDF) takes the same steps, with its own words and address
@@ -205,7 +209,7 @@
                     var fd = new FormData(); fd.append('file', f); t.disabled = true;
                     fetch(url, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk ? tk.value : '' }, body: fd })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(V.kept); setTimeout(function () { location.reload(); }, 500); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(V.kept); setTimeout(function () { location.reload(); }, 500); });
                 });
             }); });
         })();
@@ -214,9 +218,13 @@
         (function () {
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Cardiology")), mn = document.getElementById('cdNew'), mr = document.getElementById('cdReport'), id = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(t, m) { return function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 400); }; }
+            function done(t, m) { return function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 400); }; }
             if (window.jQuery) jQuery(mn.querySelector('[data-cd=patient]')).select2({ width: '100%', dropdownParent: jQuery(mn), placeholder: mn.querySelector('[data-cd=patient]').getAttribute('data-placeholder'),
                 ajax: { url: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")), delay: 250, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: (d.results || d || []).map(function (x) { return { id: x.id, text: x.text || x.name }; }) }; } } });
             function num(v) { return v === '' ? null : Number(v); }

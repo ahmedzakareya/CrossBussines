@@ -277,6 +277,10 @@
         (function () {
             var btn = document.querySelector('[data-scribe]'); if (!btn || !navigator.mediaDevices || !window.MediaRecorder) { if (btn) btn.classList.add('d-none'); return; }
             var url = @Json.Serialize(Url.Content("~/Hospital/Consult/" + e.ID + "/Scribe")), rec = null, chunks = [], label = btn.querySelector('span');
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The visit could not be transcribed"].Value), off: @Json.Serialize(T["The speech service is not available now"].Value), long: @Json.Serialize(T["The recording is too long: record the visit in parts of about a minute"].Value) };
             function put(name, v, append) {
                 var el = document.querySelector('#encForm [name=' + name + ']'); if (!el || v == null || v === '') return;
@@ -296,7 +300,7 @@
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                             .then(function (res) {
                                 btn.disabled = false;
-                                if (!res.ok) { toastr.error(res.code === 'not_available' ? W.off : res.code === 'too_long' ? W.long : W.failed); return; }
+                                if (!res.ok) { refuse(btn, { error: res.code === 'not_available' ? W.off : res.code === 'too_long' ? W.long : W.failed }); return; }
                                 var d = res.draft || {};
                                 put('chiefComplaint', d.chiefComplaint, false); put('history', d.history, true); put('examination', d.examination, true); put('planNote', d.plan, true);
                                 ['bpSystolic', 'bpDiastolic', 'heartRate', 'temperatureC', 'spO2', 'weightKg'].forEach(function (k) { put(k, d[k], false); });
@@ -304,7 +308,7 @@
                             });
                     };
                     rec.start(); label.textContent = btn.getAttribute('data-stop'); btn.classList.add('btn-danger');
-                }).catch(function () { toastr.error(W.failed); });
+                }).catch(function () { refuse(btn, {}); });
             });
         })();
     </script>
@@ -321,6 +325,10 @@
             var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = DisplayName.Of(o.Name, o.NameEn), price = o.Price, category = o.Category })));
             var cover = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Cover is ValueTuple<string, string[]> cv ? new { payer = cv.Item1, preauth = cv.Item2 } : null));   // H272aq: the visit's payer, or null = cash
             var money = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dp = (ViewBag.Currency as HospitalCurrency)?.Decimals ?? 2, label = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "" }));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = {
                 primary: @Json.Serialize(T["Primary"].Value), secondary: @Json.Serialize(T["Secondary"].Value), makePrimary: @Json.Serialize(T["Make primary"].Value),
                 none: @Json.Serialize(T["No diagnosis yet."].Value), noRx: @Json.Serialize(T["No drug prescribed."].Value),
@@ -526,7 +534,7 @@
                 if (rxIncomplete()) { fieldError('rx-no-drug', W.rxNoDrug); return Promise.resolve(false); }
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload()) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) toast('error', res.error || W.failed); return false; } toast('success', W.saved); if (after) after(); return true; });
+                    .then(function (res) { if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) refuse(null, res); return false; } toast('success', W.saved); if (after) after(); return true; });
             }
             document.querySelectorAll('[data-save]').forEach(function (s) { s.addEventListener('click', function () { s.disabled = true; send(urls.save).then(function () { s.disabled = false; }); }); });
             // H271: what the page can see is missing is said under its field BEFORE any confirmation (the owner: an empty
@@ -554,7 +562,7 @@
                 seed.disabled = true;
                 var fd = new FormData(); fd.append('__RequestVerificationToken', token);
                 fetch(urls.seed, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (res) {
-                    if (res.ok) { toast('success', W.saved); seed.remove(); } else { seed.disabled = false; toast('error', res.error || W.failed); }
+                    if (res.ok) { toast('success', W.saved); seed.remove(); } else { seed.disabled = false; refuse(seed, res); }
                 });
             });
             document.querySelectorAll('[data-utc]').forEach(function (el) { var d = new Date(el.getAttribute('data-utc').replace(/Z?$/, 'Z')); if (!isNaN(d)) el.textContent = d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5); });

@@ -119,6 +119,10 @@
                 var s = document.getElementById('f_state'); s.value = s.value === b.getAttribute('data-tile') ? '' : b.getAttribute('data-tile');
                 if (window.jQuery) jQuery(s).trigger('change'); else s.dispatchEvent(new Event('change')); }); });
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'), tok = tokEl ? tokEl.value : '';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Start the dialysis session of {0}?"].Value),
                       miss: @Json.Serialize(T["Why was the session missed?"].Value), missTitle: @Json.Serialize(T["Mark the day missed"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(body) })
@@ -132,13 +136,13 @@
                 var ms = e.target.closest('[data-dx-miss]');
                 if (ms) { cbPrompt(W.miss, { title: W.missTitle, textarea: true }).then(function (why) { if (!why) return; ms.disabled = true;
                     post(@Json.Serialize(Url.Action("MissDialysis")), { planId: Number(ms.getAttribute('data-dx-miss')), date: @Json.Serialize(Model.Day.ToString("yyyy-MM-dd")), reason: why })
-                        .then(function (res) { ms.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); }); return; }
+                        .then(function (res) { ms.disabled = false; if (!res.ok) { refuse(ms, res); return; } toastr.success(W.saved); location.reload(); }); }); return; }
                 var sv = e.target.closest('[data-start-save]'); if (!sv) return;
                 var b = { planId: planId }; mEl.querySelectorAll('[data-s]').forEach(function (i) { var k = i.getAttribute('data-s'), v = (i.value || '').trim();
                     b[k] = v === '' ? null : (i.type === 'number' ? Number(v) : v); });
                 b.machineChecked = mEl.querySelector('[data-s-machine]').checked;
                 cbConfirm(W.ask.replace('{0}', function () { return startName; })).then(function (ok) { if (!ok) return; sv.disabled = true;
-                    post(@Json.Serialize(Url.Action("StartDialysis")), b).then(function (res) { sv.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    post(@Json.Serialize(Url.Action("StartDialysis")), b).then(function (res) { sv.disabled = false; if (!res.ok) { refuse(sv, res); return; }
                         location.href = @Json.Serialize(Url.Content("~/Hospital/Dialysis/Session/")) + res.id; }); });
             });
         })();
