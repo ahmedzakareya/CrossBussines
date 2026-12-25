@@ -82,6 +82,7 @@ namespace CrossBuy.BL.Platform
         public const string HospitalOrthoCase = "HospitalOrthoCase";   // dental p1: ortho progress photos, files only
         public const string HospitalConsent = "HospitalConsent";   // H60: a signed consent, files only (its signature)
         public const string HospitalCall = "HospitalCall";         // H176: an internal call, files only (its recordings)
+        public const string HospitalSnomedImport = "HospitalSnomedImport";   // SQL-162: a SNOMED CT map import, files only (its CSV)
         // Hospital record conversations (owner 2026-11-24): every record the care team works on carries one
         public const string HospitalEncounter = "HospitalEncounter";
         public const string HospitalLabOrder = "HospitalLabOrder";
@@ -1107,6 +1108,20 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
+                // Hospital SQL-162 (sg50a). A SNOMED CT map import, FILES ONLY: the CSV a pharmacist uploaded lives on the
+                // document platform, owned through HospitalSnomedImportDocumentOwnerResolver under the pharmacy's own
+                // permission; the row is the evidence of who imported what. Reached from the SNOMED CT allergy codes screen.
+                Code = HospitalSnomedImport,
+                DisplayNameAr = "استيراد رموز SNOMED CT", DisplayNameEn = "SNOMED CT codes import",
+                Module = "Hospital", Icon = "ki-outline ki-file-up", Color = "primary",
+                RouteTemplate = "/Hospital/Pharmacy/Snomed",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
                 // HR recruitment (2026-11-08). A job application, FILES ONLY: the applicant's photo and documents live on
                 // the document platform (owner rule — every file in the File Manager), owned through
                 // JobApplicationDocumentOwnerResolver. No search, comments or picker: an application is reached from the
@@ -1887,6 +1902,11 @@ namespace CrossBuy.BL.Platform
                     label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalCall>().AsNoTracking()
                         .Where(c => c.ID == entityId && c.CompanyId == companyId)
                         .Select(c => "CALL-" + c.ID.ToString()).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalSnomedImport:   // SQL-162: resolved with its company, or it is "not in company" to the platform
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalSnomedImport>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.FileName).FirstOrDefaultAsync(cancellationToken);
                     break;
 
                 case JobApplication:

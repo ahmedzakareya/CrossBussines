@@ -1,4 +1,5 @@
 using CrossBuy.BL.Hospital;
+using CrossBuy.BL.Platform;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -298,6 +299,53 @@ namespace CrossBuy.Tests
 			Assert.Equal("HospitalSnomedAllergenCodes", m.FindEntityType(typeof(HospitalSnomedAllergenCode))!.GetTableName());
 			Assert.Equal("HospitalSnomedAllergenMembers", m.FindEntityType(typeof(HospitalSnomedAllergenMember))!.GetTableName());
 			Assert.Contains(m.FindEntityType(typeof(HospitalSnomedAllergenMember))!.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { "CompanyId", "AllergenCode", "MemberCode" }));
+		}
+
+		// ---- SQL-162 (sg50a): a SNOMED CT map import, whose CSV lives on the document platform ----
+
+		[Fact]
+		public void The_import_table_matches_its_slice()
+		{
+			var m = HospitalSliceParity.Model(HospitalSnomedAllergyModel.Configure);
+			var s = HospitalSliceParity.Slice("hospital_snomed_import.sql");
+			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSnomedImport), "HospitalSnomedImports");
+			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSnomedImport), "HospitalSnomedImports");
+			Assert.Contains("REFERENCES dbo.PlatformDocuments", s);
+			Assert.Contains("CK_HospitalSnomedImports_Counts", s);
+		}
+
+		[Fact]
+		public void The_import_is_a_files_only_hospital_entity()
+		{
+			var d = new EntityRegistry(null!).GetDefinitions().Single(x => x.Code == EntityRegistry.HospitalSnomedImport);
+			Assert.True(d.SupportsFiles);
+			Assert.False(d.SupportsSearch || d.SupportsTimeline || d.SupportsComments || d.SupportsFollowers || d.ListedInRecordPicker);
+			Assert.Equal("Hospital", d.Module);
+			Assert.Equal("/Hospital/Pharmacy/Snomed", d.RouteTemplate);
+		}
+
+		[Fact]
+		public void The_import_file_is_the_pharmacys_and_is_never_replaced_or_deleted()
+		{
+			var r = new HospitalSnomedImportDocumentOwnerResolver(null!);
+			Assert.Equal(EntityRegistry.HospitalSnomedImport, r.EntityType);
+			foreach (var a in new[] { DocumentAction.Upload, DocumentAction.View, DocumentAction.Download })
+				Assert.Equal(CrossBuy.BL.HospitalActions.Pharmacy, r.ModuleActionFor(a));
+			foreach (var a in new[] { DocumentAction.Replace, DocumentAction.Delete, DocumentAction.Manage })
+				Assert.Equal("hospital-document-unsupported", r.ModuleActionFor(a));
+		}
+
+		[Fact]
+		public void The_import_owner_is_registered_with_the_document_platform()
+		{
+			string? text = null;
+			for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null && text == null; dir = dir.Parent)
+			{
+				var f = Path.Combine(dir.FullName, "CrossBuy", "BL", "Documents", "DocumentPlatformRegistration.cs");
+				if (File.Exists(f)) text = File.ReadAllText(f);
+			}
+			Assert.NotNull(text);
+			Assert.Contains("IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedImportDocumentOwnerResolver>()", text);
 		}
 	}
 }

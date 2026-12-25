@@ -1,10 +1,30 @@
+using CrossBuy.BL.Platform;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL.Hospital
 {
+	/// <summary>
+	/// SQL-162 (sg50a): the owner of a SNOMED CT map import's CSV on the document platform. The pharmacy's own permission
+	/// (the map screen's gate) uploads, views and downloads it; nobody replaces or deletes it, because the file is the
+	/// evidence of what was imported.
+	/// </summary>
+	public sealed class HospitalSnomedImportDocumentOwnerResolver(CrossDbContext db) : IDocumentOwnerResolver
+	{
+		public string EntityType => EntityRegistry.HospitalSnomedImport;
+		public Task<int?> OwningCompanyIdAsync(int entityId, CancellationToken cancellationToken = default)
+			=> db.Set<HospitalSnomedImport>().AsNoTracking().Where(x => x.ID == entityId && entityId > 0).Select(x => (int?)x.CompanyId).FirstOrDefaultAsync(cancellationToken);
+		public PermissionTarget TargetFor(int entityId, int companyId) => PermissionTarget.ForEntity(EntityRegistry.HospitalSnomedImport, entityId);
+		public string ModuleActionFor(DocumentAction action) => action switch
+		{
+			DocumentAction.Upload or DocumentAction.View or DocumentAction.Download => HospitalActions.Pharmacy,
+			_ => "hospital-document-unsupported",   // replace, delete, manage: the imported file is evidence
+		};
+	}
+
 	/// <summary>
 	/// SQL-159 — a SNOMED CT concept id as the hospital writes it (Primary 2026-12-25, §4). The database keeps the shape
 	/// (digits only, 6 to 18, no leading 0); this keeps the rest, in the order a person checks a number they copied:

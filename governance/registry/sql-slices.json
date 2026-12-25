@@ -1528,6 +1528,16 @@
       "gatesCorePath": "No: one check re-added WITH CHECK over existing rows (a pre-check refuses by count, THROW 53593, before anything changes), one NOT NULL column with a default, one nullable column. No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "HARD for deploy order (audit), Primary 2026-12-25: EF does not read the columns yet (Attempts, NextTryAt are SOFT until p109 maps them, then HARD for reads too), but code ahead of the slice writes access-log lines in the areas pacs / pacs-bring that CK_HospitalPatientAccessLogs_Area refuses: the read goes on and the audit line is LOST (the trail warns once per process). Apply it before (or with) the p108 code. Needs SQL-123 (hospital_access_areas.sql) and SQL-160 (hospital_rad_prior_retrieve.sql) first.",
       "note": "Re-adds CK_HospitalPatientAccessLogs_Area WITH CHECK allowing lab, radiology, pharmacy, fhir, pacs, pacs-bring (dropped and re-added only when it does not name pacs-bring). Adds HospitalRadPriorStudies.Attempts tinyint NOT NULL DEFAULT 0 (CK_HospitalRadPriorStudies_Attempts <= 50) and NextTryAt datetime2 NULL. Guard THROW 53592; existing rows in an unknown area THROW 53593 (with the count); read-back THROW 53594 (check trusted and enabled and naming the areas; both columns; their check trusted)."
+    },
+    {
+      "sliceId": "SQL-162",
+      "slice": "hospital_snomed_import.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (SNOMED CT map imports: one row per CSV a pharmacist uploads to fill the hospital's own SNOMED CT allergy map; the file lives on the document platform, owned by the row; Primary 2026-12-25, sg50a)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S . -E -C -I, run twice: idempotent; the second run changed nothing, modify_date unchanged; 13 columns, the check and the foreign key trusted, 2 indexes, 0 rows). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2: a negative count, counts over Lines, applied without a file and an unknown DocumentId each refused (547); a sound row accepted; after the rollback nothing was left.",
+      "gatesCorePath": "No: one new table, its check and foreign key added with it (trusted). No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD: EF maps the table and EntityRegistry.ResolveAsync queries it (a document link to an import), from sg50a on; sg50b's import screen reads and writes it. Needs hospital_snomed_allergy.sql (SQL-159) and comm_documents_001.sql first.",
+      "note": "Creates HospitalSnomedImports (ID, CompanyId, DocumentId bigint NULL with FK_HospitalSnomedImports_Document -> PlatformDocuments(Id), FileName nvarchar(200), Lines/Added/Changed/Unchanged/Refused, CreatedAt/By, AppliedAt/By); CK_HospitalSnomedImports_Counts (every count >= 0, the four outcomes never exceed Lines, an applied import has its file); IX (CompanyId, CreatedAt) and IX (DocumentId). The FK is on Id alone: the application checks the document's company equals the import's on every read. The platform never deletes a document row (Delete archives by status), so the NO ACTION key cannot block it. Guard THROW 53588; read-back THROW 53589."
     }
   ]
 }

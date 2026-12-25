@@ -35,6 +35,29 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? UpdatedByEmployeeId { get; set; }
 	}
 
+	/// <summary>
+	/// SQL-162 (sg50a) — one CSV file a pharmacist uploaded to fill the map above. The file lives on the document platform
+	/// (the File Manager), owned by this row (EntityRegistry.HospitalSnomedImport); the row keeps who imported what, when,
+	/// and the preview's counts. DocumentId is filled in the same request that inserts the row; an import applies once
+	/// (AppliedAt set only where it is still null). CrossBuy/deploy/sql/hospital_snomed_import.sql builds the table.
+	/// </summary>
+	public class HospitalSnomedImport
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public long? DocumentId { get; set; }
+		public string FileName { get; set; } = "";
+		public int Lines { get; set; }
+		public int Added { get; set; }
+		public int Changed { get; set; }
+		public int Unchanged { get; set; }
+		public int Refused { get; set; }
+		public DateTime CreatedAt { get; set; }
+		public int? CreatedByEmployeeId { get; set; }
+		public DateTime? AppliedAt { get; set; }
+		public int? AppliedByEmployeeId { get; set; }
+	}
+
 	public static class HospitalSnomedAllergyModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -54,6 +77,13 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Term).HasMaxLength(200);
 				e.HasIndex(x => new { x.CompanyId, x.AllergenCode, x.MemberCode }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.MemberCode });
+			});
+			b.Entity<HospitalSnomedImport>(e =>
+			{
+				e.ToTable("HospitalSnomedImports");   // SQL-162; no DbSet: it names its table
+				e.Property(x => x.FileName).HasMaxLength(200);
+				e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
+				e.HasIndex(x => x.DocumentId);
 			});
 		}
 	}
