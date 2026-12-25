@@ -83,8 +83,14 @@ window.cbFieldError = window.cbFieldError || (function () {
         if (at && at !== root) {
             // under the button's row when it sits in a flex row or a group, never beside it; under a select2 field's box, never
             // between its label and the box (the hidden <select> comes before the box); a field named as "at" is outlined in red too
-            // a radio or checkbox sits inside its label (.form-check): step up to it first, so the line never splits a box from its text
-            var base = (at.closest && at.closest('.form-check')) || at;
+            // a radio or checkbox of a named group: anchor at the LAST box of its group, so the line goes under all the options, never
+            // after the first one (a box with no name is its own group); then a box inside its label (.form-check) steps up to the label
+            var box = at;
+            if (at.matches && at.matches('input[type=radio], input[type=checkbox]') && at.name) {
+                var group = (root || document).querySelectorAll('input[name="' + (window.CSS && CSS.escape ? CSS.escape(at.name) : at.name) + '"]');
+                if (group.length) box = group[group.length - 1];
+            }
+            var base = (box.closest && box.closest('.form-check')) || box;
             var after = select2Of(at) || (base.parentElement && /(^|\s)(d-flex|input-group|btn-group)(\s|$)/.test(base.parentElement.className || '') ? base.parentElement : base);
             after.insertAdjacentElement('afterend', l);
             if (at.matches && at.matches('input, select, textarea')) mark(root || at.parentElement, at);

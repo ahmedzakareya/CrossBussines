@@ -378,7 +378,14 @@
                 }
                 return e;
             }
-            function say(e, m) { if (!e) { if (m) toast('error', m); return; } e.textContent = m || ''; e.classList.toggle('d-none', !m); if (m && e.scrollIntoView) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+            // toast-to-red: the refusal in red where the item's own line was, through the shared helper (cbFieldError); the item's own
+            // element stays hidden. With no element of its own it goes under the last button pressed
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);
+            function say(e, m) {
+                if (!e) { if (m) cbFieldError.refusal((lastBtn && lastBtn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), { error: m }, { at: lastBtn }); return; }
+                e.classList.add('d-none'); cbFieldError.clear(e.parentElement);
+                if (m) cbFieldError.refusal(e.parentElement, { error: m }, { at: e });
+            }
             function post(step, body) {
                 return fetch(base + '/' + step, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });

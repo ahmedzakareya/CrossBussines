@@ -107,6 +107,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 ask: @Json.Serialize(T["Grant the chosen roles to {0} employees now? Anyone left without a role will no longer reach the hospital."].Value),
                 none: @Json.Serialize(T["Choose at least one role to grant"].Value), shown: @Json.Serialize(T["{0} of {1}"].Value) };
@@ -128,11 +132,11 @@
                 var b = e.target.closest('[data-sr-grant]'); if (!b) return;
                 var lines = rows().map(function (r) { var sel = r.querySelector('[data-sr-roles]'); var roles = sel ? Array.from(sel.selectedOptions).map(function (o) { return o.value; }) : [];
                     return { employeeId: +r.getAttribute('data-emp'), roles: roles }; }).filter(function (l) { return l.roles.length; });
-                if (!lines.length) { if (window.toastr) toastr.warning(W.none); return; }
+                if (!lines.length) { refuse(b, { error: W.none }); return; }
                 cbConfirm(W.ask.replace('{0}', lines.length), { kind: 'danger' }).then(function (ok) { if (!ok) return; b.disabled = true;
                     fetch(@Json.Serialize(Url.Action("StaffRolesGrant")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ lines: lines }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { b.disabled = false; if (!res.ok) { if (window.toastr) toastr.error(res.error || W.failed); return; } if (window.toastr) toastr.success(W.saved); location.reload(); }); });
+                        .then(function (res) { b.disabled = false; if (!res.ok) { if (window.toastr) refuse(b, res); return; } if (window.toastr) toastr.success(W.saved); location.reload(); }); });
             });
             // an employee the records do not show: added to the list (kept in the address)
             if (window.$) $('[data-sr-add]').on('select2:select', function (e) { var ids = add ? add.split(',') : []; if (ids.indexOf(String(e.params.data.id)) === -1) ids.push(e.params.data.id);

@@ -128,6 +128,10 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("SupportDeskData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('state', document.getElementById('f_state').value); p.set('kind', @Json.Serialize(kind ?? "")); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Send this request to the support desk?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var form = document.querySelector('[data-job-form]'), kind = 'Cleaning', j = function (k) { return form.querySelector('[data-j=' + k + ']'); };
@@ -143,11 +147,11 @@
                         post(@Json.Serialize(Url.Action("AskSupportJob")), { kind: kind, roomId: j('roomId').value && kind !== 'Porter' ? +j('roomId').value : null, bedId: j('bedId').value && kind === 'Cleaning' ? +j('bedId').value : null,
                             patientId: pat && pat.value && kind === 'Porter' ? +pat.value : null, fromPlace: kind === 'Porter' ? j('fromPlace').value : null, toPlace: kind === 'Porter' ? j('toPlace').value : null,
                             bags: kind === 'Laundry' ? +j('bags').value : null, details: j('details').value || null, urgent: j('urgent').checked })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); location.reload(); }); });
                     return;
                 }
                 var to = t.getAttribute('data-to'), url = @Json.Serialize(Url.Content("~/Hospital/SupportDesk/")) + t.getAttribute('data-job-move') + '/Move';
-                var go = function (note) { t.disabled = true; post(url, { to: to, note: note }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); list.reload(); }); };
+                var go = function (note) { t.disabled = true; post(url, { to: to, note: note }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); list.reload(); }); };
                 if (t.hasAttribute('data-ask')) cbConfirm(t.getAttribute('data-ask')).then(function (ok) { if (ok) go(null); });
                 else cbPrompt(t.getAttribute('data-prompt'), t.hasAttribute('data-danger') ? { kind: 'danger' } : {}).then(function (v) { if (v != null) go(v); });
             });

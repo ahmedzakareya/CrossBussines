@@ -18,10 +18,7 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Biomed", "Capacity", "CatalogEntry", "CheckinGaps", "ClinicDisruptions", "Clinics", "FhirExchange", "Kitchen",
-			"KitchenSetting", "NoShowRisk", "Outbound", "Practitioner", "Practitioners", "Questionnaires", "Registries", "Room",
-			"SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits", "SupportDesk", "SurveyTake", "Templates", "TheatreBlocks",
-			"WorkOrders", "_SessionKitScript", "_UnitSettings"
+			// empty: every hospital view writes a refusal in red under its field or button; a new refusal toast fails the guard
 		};
 
 		private static string Root()
@@ -51,6 +48,28 @@ namespace CrossBuy.Tests
 			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
 				Assert.Contains(key, inc);
 			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_seventh_batch_closes_the_programme_with_one_helper_everywhere()
+		{
+			// batch 7, the last: settings, kitchen, staffing, catalogs, theatre blocks, work orders and the rest - the list is empty now
+			Assert.Empty(StillToasting);
+			foreach (var v in new[] { "Biomed", "Capacity", "CatalogEntry", "CheckinGaps", "ClinicDisruptions", "Clinics", "FhirExchange", "Kitchen", "KitchenSetting", "NoShowRisk", "Outbound", "Practitioner", "Practitioners", "Questionnaires", "Registries", "Room", "SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits", "SupportDesk", "SurveyTake", "Templates", "TheatreBlocks", "WorkOrders", "_SessionKitScript", "_UnitSettings" })
+				Assert.Contains("cbFieldError.refusal(", File.ReadAllText(Path.Combine(Views, v + ".cshtml")));
+			// RadOrder's own say() now draws through the helper; its item's element stays hidden
+			var rad = File.ReadAllText(Path.Combine(Views, "RadOrder.cshtml"));
+			Assert.Contains("if (m) cbFieldError.refusal(e.parentElement, { error: m }, { at: e });", rad);
+			Assert.DoesNotContain("toast('error'", rad);
+			// own checks: a role to grant
+			Assert.Contains("refuse(b, { error: W.none })", File.ReadAllText(Path.Combine(Views, "StaffRoles.cshtml")));
+			// the helper: a radio or checkbox of a named group anchors at the LAST box of its group (the name escaped);
+			// a box with no name is its own group
+			var js = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "Backend-assets", "js", "crossbuy-field-errors.js"));
+			Assert.Contains("at.matches('input[type=radio], input[type=checkbox]') && at.name", js);
+			Assert.Contains("CSS.escape(at.name)", js);
+			Assert.Contains("if (group.length) box = group[group.length - 1];", js);
+			Assert.Contains("var base = (box.closest && box.closest('.form-check')) || box;", js);
 		}
 
 		[Fact]
@@ -108,7 +127,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("refuse(document.getElementById('vChecked'), { error: W.verify })", File.ReadAllText(Path.Combine(Views, "IntakeReview.cshtml")));
 			// a radio or checkbox sits in its label (.form-check): the line goes under the group, never between a box and its text
 			var js = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "Backend-assets", "js", "crossbuy-field-errors.js"));
-			Assert.Contains("var base = (at.closest && at.closest('.form-check')) || at;", js);
+			Assert.Contains("var base = (box.closest && box.closest('.form-check')) || box;", js);   // stepped up from the group's last box (batch 7)
 		}
 
 		[Fact]

@@ -130,11 +130,15 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Staffing/"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var ctx = { day: @Json.Serialize(dayS), shift: @Json.Serialize(Model.Shift) }, W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) }, m = document.getElementById('acuModal'), id = 0;
             function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             document.querySelectorAll('[data-plan]').forEach(function (el) {
                 el.addEventListener('change', function () {
-                    post('Plan/' + el.getAttribute('data-plan'), { day: ctx.day, shift: ctx.shift, nurses: el.value === '' ? 0 : +el.value }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                    post('Plan/' + el.getAttribute('data-plan'), { day: ctx.day, shift: ctx.shift, nurses: el.value === '' ? 0 : +el.value }).then(function (res) { if (!res.ok) { refuse(el, res); return; } location.reload(); });
                 });
             });
             document.addEventListener('click', function (e) {
@@ -145,7 +149,7 @@
                     bootstrap.Modal.getOrCreateInstance(m).show(); return;
                 }
                 var f = []; m.querySelectorAll('[data-acu-f]:checked').forEach(function (c) { f.push(c.value); });
-                post('Classify/' + id, { day: ctx.day, shift: ctx.shift, factors: f }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                post('Classify/' + id, { day: ctx.day, shift: ctx.shift, factors: f }).then(function (res) { if (!res.ok) { refuse(null, res); return; } location.reload(); });
             });
         })();
     </script>

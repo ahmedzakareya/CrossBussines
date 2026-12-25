@@ -217,6 +217,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), mainUpdated: @Json.Serialize(T["The main list is updated"].Value),
                 dpSave: @Json.Serialize(T["Save this service's dental procedure settings?"].Value), dpRemove: @Json.Serialize(T["Stop treating this service as a dental procedure? The service and its price stay."].Value) };
             // a refusal on the dental card stands in red under the field it is about (the key is the service's own text)
@@ -256,7 +260,7 @@
                     if (fresh) { document.getElementById('kt_app_content').innerHTML = fresh.innerHTML; s2(document.getElementById('kt_app_content')); dpScope(); }
                 });
             }
-            function done(res, msg) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', msg || W.saved); swap(); }
+            function done(res, msg) { if (!res.ok) { refuse(null, res); return; } toast('success', msg || W.saved); swap(); }
             document.addEventListener('click', function (ev) {
                 var t;
                 if ((t = ev.target.closest('[data-save-price]'))) { var v = document.getElementById('sellPrice').value; t.disabled = true; post(urls.price, { price: v === '' ? null : +v }).then(function (r) { t.disabled = false; done(r, W.mainUpdated); }); }

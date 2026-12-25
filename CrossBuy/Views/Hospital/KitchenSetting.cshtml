@@ -161,6 +161,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Kitchen"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 save: @Json.Serialize(T["Save the kitchen's store, accounts and recipes?"].Value), items: @Json.Serialize(Url.Content("~/Hospital/Supply/Items")) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -203,14 +207,14 @@
                     cbConfirm(W.save).then(function (ok) { if (!ok) return; t.disabled = true;
                         post('/Setting', { kitchenWarehouseId: v('kitchenWarehouseId'), poolAccountId: v('poolAccountId'), patientMealsAccountId: v('patientMealsAccountId'),
                             staffMealsAccountId: v('staffMealsAccountId'), cafeteriaCogsAccountId: v('cafeteriaCogsAccountId'), recipes: recipes })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap(); }); });
                     return;
                 }
                 var d = function (k) { return dm.querySelector('[data-d=' + k + ']').value; }, n = function (k) { var x = d(k); return x ? +x : null; };
                 t.disabled = true;
                 post('/Destinations', { stream: dm.querySelector('input[name=ksStream]:checked').value, wardId: n('wardId'), name: d('name'), nameEn: d('nameEn') || null,
                     recipeItemId: n('recipeItemId'), costCenterId: n('costCenterId'), posBranchId: n('posBranchId'), isActive: true })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(dm).hide(); toast('success', W.saved); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(dm).hide(); toast('success', W.saved); swap(); });
             });
         })();
     </script>

@@ -429,6 +429,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Kitchen"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 allocate: @Json.Serialize(T["Post the kitchen cost allocation for {0}? One journal entry is posted; it cannot be run again for this month."].Value),
                 issue: @Json.Serialize(T["Issue {0} of this ingredient from the kitchen store?"].Value), count: @Json.Serialize(T["Record {0} meals for this round?"].Value),
@@ -452,7 +456,7 @@
                     history.replaceState(null, '', url);
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toast('success', W.saved); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toast('success', W.saved); swap(); }; }
             document.addEventListener('shown.bs.tab', function (e) { var k = e.target.getAttribute('data-kt-tab'); if (k) tab = k; });
             var it = document.querySelector('[data-kt-item]');
             if (it && window.jQuery) jQuery(it).select2({ dropdownParent: jQuery('#ktIssueModal'), placeholder: it.getAttribute('data-placeholder'),

@@ -176,7 +176,7 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
                         btn.disabled = false;
-                        if (!res.ok) { if (window.toastr) toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
+                        if (!res.ok) { cbFieldError.refusal(btn.closest('.card, tr') || document.getElementById('kt_app_content'), res, { at: btn, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; }
                         if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value));
                         refresh();
                     });

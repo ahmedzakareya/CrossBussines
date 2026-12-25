@@ -91,7 +91,8 @@
                 saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(r) { if (!r.ok) { toastr.error(r.error || r.message || W.failed); return; } toastr.success(W.saved); list.reload(); }
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function done(r) { if (!r.ok) { cbFieldError.refusal((lastBtn && lastBtn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), { error: r.error || r.message, key: r.key }, { at: lastBtn, failed: W.failed }); return; } toastr.success(W.saved); list.reload(); }
             // a native event reaches both the list's own listener and select2's (a jQuery-only trigger misses the former)
             function setSel(el, v) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
             document.addEventListener('click', function (e) {

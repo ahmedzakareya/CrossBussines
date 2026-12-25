@@ -295,6 +295,10 @@
     <script>
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), tpl: @Json.Serialize(T["Create this template?"].Value), nv: @Json.Serialize(T["Make a new draft version from the published one?"].Value),
                       add: @Json.Serialize(T["Add this field to the draft?"].Value), save: @Json.Serialize(T["Save the field's properties?"].Value), rm: @Json.Serialize(T["Remove this field from the draft?"].Value),
                       pub: @Json.Serialize(T["Publish this version? It cannot change afterwards."].Value), moved: @Json.Serialize(T["Order saved"].Value) };
@@ -302,7 +306,7 @@
             function go(t, v, f) { location.href = base + '?t=' + t + (v ? '&v=' + v : '') + (f ? '&f=' + f : ''); }
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function run(msg, u, b, then) { cbConfirm(msg).then(function (ok) { if (!ok) return; post(u, b).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } then(res); }); }); }
+            function run(msg, u, b, then) { cbConfirm(msg).then(function (ok) { if (!ok) return; post(u, b).then(function (res) { if (!res.ok) { refuse(null, res); return; } then(res); }); }); }
             var conc = document.querySelector('[data-a="conceptId"]'), am = document.getElementById('addModal');
             if (conc && window.jQuery && jQuery.fn.select2) jQuery(conc).select2({ width: '100%', dir: @Json.Serialize(isAr ? "rtl" : "ltr"), dropdownParent: jQuery(am), placeholder: conc.getAttribute('data-placeholder') });
             var vs = document.querySelector('[data-p="valueSource"]');
@@ -331,7 +335,7 @@
                     else if (!over) sec.appendChild(dragged); });
                 canvas.addEventListener('dragend', function () { if (!dragged) return; dragged.classList.remove('opacity-50'); dragged = null;
                     var order = []; canvas.querySelectorAll('[data-section]').forEach(function (s) { s.querySelectorAll('[data-field]').forEach(function (f) { order.push({ fieldId: Number(f.getAttribute('data-field')), section: s.getAttribute('data-section') }); }); });
-                    post(base + '/Versions/' + here.v + '/Order', order).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.moved); }); });
+                    post(base + '/Versions/' + here.v + '/Order', order).then(function (res) { if (!res.ok) { refuse(null, res); return; } toastr.success(W.moved); }); });
             }
             // the preview hides a conditional field until the field it depends on is above its value
             var prev = document.getElementById('prev');

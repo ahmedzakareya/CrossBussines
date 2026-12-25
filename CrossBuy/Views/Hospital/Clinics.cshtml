@@ -130,6 +130,10 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var urls = { call: @Json.Serialize(Url.Action("CallNext", new { practitionerId = 0 })), move: @Json.Serialize(Url.Action("MoveAppointment", new { id = 0 })) };
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // In place, never a reload: the server renders the board again and it is swapped.
@@ -146,7 +150,7 @@
                     ? post(urls.call.replace(/0\/CallNext$/, b.getAttribute('data-call') + '/CallNext'))
                     : post(urls.move.replace(/0\/Move$/, b.getAttribute('data-finish') + '/Move'), { to: 'Done' });
                 call.then(function (res) {
-                    if (!res.ok) { b.disabled = false; if (window.toastr) toastr.error(res.error || W.failed); return; }
+                    if (!res.ok) { b.disabled = false; if (window.toastr) refuse(b, res); return; }
                     if (window.toastr) toastr.success(W.saved); refresh();
                 });
             });

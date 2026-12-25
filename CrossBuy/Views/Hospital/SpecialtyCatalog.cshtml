@@ -87,6 +87,10 @@
     <script>
         (function () {
             var b = document.getElementById('spcPack'); if (!b) return;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), done: @Json.Serialize(T["Added: {0} clinics, {1} forms"].Value), none: @Json.Serialize(T["The pack is already in place"].Value) };
             b.addEventListener('click', function () {
                 b.disabled = true;
@@ -94,7 +98,7 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
                         b.disabled = false;
-                        if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        if (!res.ok) { refuse(null, res); return; }
                         toastr.success(res.templates === 0 && res.departments === 0 ? W.none : W.done.replace('{0}', res.departments).replace('{1}', res.templates));
                         setTimeout(function () { location.reload(); }, 900);
                     });

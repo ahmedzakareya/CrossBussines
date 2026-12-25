@@ -123,7 +123,7 @@
                 var fd = new FormData(); fd.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
                 fetch(@Json.Serialize(Url.Action("SeedDefaultDepartments")), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(function (r) { return r.json(); }).then(function (res) {
-                        if (!res.ok) { b.disabled = false; if (window.toastr) toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
+                        if (!res.ok) { b.disabled = false; cbFieldError.refusal(b.closest('.card') || document.getElementById('kt_app_content'), res, { at: b, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; }
                         if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); b.remove();
                     });
             });

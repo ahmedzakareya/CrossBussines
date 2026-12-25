@@ -72,6 +72,10 @@
             cbServerList({ url: @Json.Serialize(Url.Action("ClinicDisruptionsData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('open', open.value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var modalEl = document.getElementById('cd_modal'), body = modalEl.querySelector('[data-cd-body]');
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), loading: @Json.Serialize(T["Loading…"].Value) };
             var loc = @(isAr ? "true" : "false") && window.flatpickr && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default';
             function minutes(v) { var p = (v || '').split(':'); return p.length === 2 ? Number(p[0]) * 60 + Number(p[1]) : null; }
@@ -101,7 +105,7 @@
                     t.disabled = true;
                     fetch(@Json.Serialize(Url.Action("ClinicDisruptionDeclare")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } window.location = r.url; });
+                        .then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } window.location = r.url; });
                 }
             });
             if (new URLSearchParams(location.search).get('declare') === '1') openWindow();

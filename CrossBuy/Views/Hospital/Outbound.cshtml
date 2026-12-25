@@ -118,6 +118,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces/Outbound/Feeds"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), sent: @Json.Serialize(T["Sent: {0}"].Value) }, m = document.getElementById('feedModal'), fid = null;
             function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function f(k) { return m.querySelector('[data-fd=' + k + ']'); }
@@ -131,12 +135,12 @@
                 }
                 if (t.hasAttribute('data-feed-send')) {
                     t.disabled = true;
-                    post('/' + t.getAttribute('data-feed-send') + '/Send').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); } else toastr.success(W.sent.replace('{0}', res.id)); setTimeout(function () { location.reload(); }, 800); });
+                    post('/' + t.getAttribute('data-feed-send') + '/Send').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); } else toastr.success(W.sent.replace('{0}', res.id)); setTimeout(function () { location.reload(); }, 800); });
                     return;
                 }
                 post('', { id: fid, code: f('code').value, name: f('name').value, kind: f('kind').value, host: f('host').value || null, port: f('port').value ? +f('port').value : null,
                     receivingApp: f('receivingApp').value || null, receivingFacility: f('receivingFacility').value || null, enabled: f('enabled').checked })
-                    .then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                    .then(function (res) { if (!res.ok) { refuse(null, res); return; } location.reload(); });
             });
         })();
     </script>

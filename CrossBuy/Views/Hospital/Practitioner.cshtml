@@ -348,6 +348,10 @@
         <script>
             (function () {
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Fees"));
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), save: @Json.Serialize(T["Save this fee rule?"].Value), remove: @Json.Serialize(T["Remove this fee rule?"].Value) };
                 function toast(k, m) { if (window.toastr) toastr[k](m); }
                 function post(url, body) {
@@ -362,7 +366,7 @@
                         if (tb) document.getElementById('kt_app_toolbar').innerHTML = tb.innerHTML;
                     });
                 }
-                function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+                function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
                 var m = document.getElementById('ruleModal');
                 // the lab deduction belongs to a percent only: a fixed amount per unit has nothing to deduct from
                 function labShown() { var pct = m.querySelector('[data-fr=basis]').value === 'Percent'; m.querySelector('[data-fr-lab-wrap]').classList.toggle('d-none', !pct); if (!pct) m.querySelector('[data-fr=deductLabCost]').checked = false; }
