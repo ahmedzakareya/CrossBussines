@@ -809,7 +809,7 @@
                         if (inputEn) inputEn.value = "";
                         return cbLoadChecklist();
                     })
-                    .catch(function () { CB.toast.error("@T("تعذّر إضافة البند", "Could not add the item")"); })
+                    .catch(function () { cbShowRefusal("cbClError", { error: "@T("تعذّر إضافة البند", "Could not add the item")" }); })
                     .then(function () { cbBusy('cbClPane', false); input.focus(); });
             };
 
@@ -817,7 +817,7 @@
                 cbBusy('cbClPane', true);
                 post('/Tasks/ChecklistToggle', { id: id, done: done })
                     .then(function (r) { if (!r.ok) { cbShowRefusal("cbClError", r); } return cbLoadChecklist(); })
-                    .catch(function () { CB.toast.error("@T("تعذّر تحديث البند", "Could not update the item")"); })
+                    .catch(function () { cbShowRefusal("cbClError", { error: "@T("تعذّر تحديث البند", "Could not update the item")" }); })
                     .then(function () { cbBusy('cbClPane', false); });
             };
 
@@ -828,7 +828,7 @@
                     cbBusy('cbClPane', true);
                     return post('/Tasks/ChecklistRemove', { id: id })
                         .then(function (r) { if (!r.ok) { cbShowRefusal("cbClError", r); } return cbLoadChecklist(); })
-                        .catch(function () { CB.toast.error("@T("تعذّر حذف البند", "Could not delete the item")"); })
+                        .catch(function () { cbShowRefusal("cbClError", { error: "@T("تعذّر حذف البند", "Could not delete the item")" }); })
                         .then(function () { cbBusy('cbClPane', false); });
                 });
             };
@@ -892,7 +892,7 @@
                     document.getElementById('cbDepOther').value = "";
                     return cbLoadDeps();
                 })
-                    .catch(function () { CB.toast.error("@T("تعذّر إضافة الاعتمادية", "Could not add the dependency")"); })
+                    .catch(function () { cbShowRefusal("cbDepError", { error: "@T("تعذّر إضافة الاعتمادية", "Could not add the dependency")" }); })
                     .then(function () { cbBusy('cbDepPane', false); });
             };
 
@@ -902,7 +902,7 @@
                     cbBusy('cbDepPane', true);
                     return post('/Tasks/DependencyRemove', { id: id })
                         .then(function (r) { if (!r.ok) { cbShowRefusal("cbDepError", r); } return cbLoadDeps(); })
-                        .catch(function () { CB.toast.error("@T("تعذّر إلغاء الربط", "Could not unlink")"); })
+                        .catch(function () { cbShowRefusal("cbDepError", { error: "@T("تعذّر إلغاء الربط", "Could not unlink")" }); })
                         .then(function () { cbBusy('cbDepPane', false); });
                 });
             };
@@ -1210,9 +1210,9 @@
                         // than reporting a failure the user could retry their way out of.
                         if (res && res.unavailable) { cbCommentsUnavailable(res.error); return; }
                         if (res && res.ok) { input.value = ''; cbClearFiles(); cbLoadComments(); }
-                        else { cbCommentBusy(false); CB.toast.error((res && res.error) || '@T("تعذّر إضافة التعليق", "Could not add the comment")'); }
+                        else { cbCommentBusy(false); var cmp = document.getElementById('cbComposer'); cbFieldError.refusal(cmp.parentElement, res || {}, { at: cmp, failed: '@T("تعذّر إضافة التعليق", "Could not add the comment")' }); }
                     })
-                    .catch(function () { cbCommentBusy(false); CB.toast.error('@T("تعذّر الاتصال بالخادم", "Could not reach the server")'); });
+                    .catch(function () { cbCommentBusy(false); var cmp = document.getElementById('cbComposer'); cbFieldError.refusal(cmp.parentElement, { error: '@T("تعذّر الاتصال بالخادم", "Could not reach the server")' }, { at: cmp }); });
             };
 
             // ---- activity: the PLATFORM timeline, entityType=Task -------------------------------

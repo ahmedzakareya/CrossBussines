@@ -256,7 +256,7 @@
                         CB.toast.success(L('حُفظ الحقل.', 'The field was saved.'));
                         setTimeout(function () { location.reload(); }, 600);
                     })
-                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                    .catch(function () { cbFieldError.refusal(form, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: form.querySelector('[type=submit]') }); });
             });
         });
         form.querySelectorAll('input').forEach(function (c) { c.addEventListener('input', function () { c.classList.remove('is-invalid'); var d = form.querySelector('[data-err="' + c.name + '"]'); if (d) d.textContent = ''; }); });

@@ -320,7 +320,7 @@
                         CB.toast.success(L('تم حفظ الفريق.', 'The team was saved.'));
                         setTimeout(function () { location.reload(); }, 600);
                     })
-                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                    .catch(function () { cbFieldError.refusal(form, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: form.querySelector('[type=submit]') }); });
             });
         });
         form.querySelectorAll('input,select').forEach(function (c) { c.addEventListener('change', function () { c.classList.remove('is-invalid'); }); });
@@ -342,11 +342,11 @@
                         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
                         .then(function (res) {
                             var handed = (res.distributed || 0) + (res.toLead || 0);
-                            if (handed === 0) { CB.toast.error(L('لم تُسنَد أي مهمة: لا أعضاء ولا رئيس لهذا الفريق.', 'Nothing was assigned: this team has no member and no lead.')); return; }
+                            if (handed === 0) { cbFieldError.refusal(b.parentElement, { error: L('لم تُسنَد أي مهمة: لا أعضاء ولا رئيس لهذا الفريق.', 'Nothing was assigned: this team has no member and no lead.') }, { at: b }); return; }
                             CB.toast.success(L('تمّ الإسناد: ' + arN(handed, 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة') + '.', handed + ' task(s) assigned.'));
                             setTimeout(function () { location.reload(); }, 700);
                         })
-                        .catch(function () { CB.toast.error(L('تعذّر التوزيع؛ أعد المحاولة.', 'Could not hand out; try again.')); });
+                        .catch(function () { cbFieldError.refusal(b.parentElement, { error: L('تعذّر التوزيع؛ أعد المحاولة.', 'Could not hand out; try again.') }, { at: b }); });
                 });
             });
         });

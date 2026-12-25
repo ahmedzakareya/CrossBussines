@@ -548,6 +548,8 @@ License: For each use you must have a valid license purchased only from above li
 	<script src="~/assets/js/app.ajax.js" asp-append-version="true"></script>
 	<script src="~/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
 	<script src="~/Backend-assets/js/crossbuy-busy.js" asp-append-version="true"></script>
+	@* sg63: a refusal in red under its field or under the button that saved, never a toast - the one helper the hospital screens use *@
+	<script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
 	<script src="~/Backend-assets/js/crossbuy-chat-drawer.js" asp-append-version="true"></script>
 	<script src="~/Backend-assets/js/custom/global-search.js" asp-append-version="true"></script>
 	@await Html.PartialAsync("_CbToastr")

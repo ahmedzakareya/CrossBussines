@@ -360,7 +360,7 @@
                         CB.toast.success(L('حُفظ القرار.', 'The decision was saved.'));
                         setTimeout(function () { location.reload(); }, 600);
                     })
-                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                    .catch(function () { cbFieldError.refusal(form, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: form.querySelector('[type=submit]') }); });
             });
         });
         // A corrected field drops its own red line at once.
@@ -395,7 +395,7 @@
                             CB.toast.success(L('حُفظت مدة الصلاحية.', 'The validity was saved.'));
                             setTimeout(function () { location.reload(); }, 600);
                         })
-                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                        .catch(function () { err.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); input.classList.add('is-invalid'); });
                 });
             });
         });
@@ -418,7 +418,7 @@
                         CB.toast.success(L('حُفظ المستوى.', 'The level was saved.'));
                         setTimeout(function () { location.reload(); }, 600);
                     })
-                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                    .catch(function () { minErr.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
             });
         });
         minSel.addEventListener('change', function () { minErr.textContent = ''; });
@@ -442,7 +442,7 @@
                             CB.toast.success(on ? L('رُبطت الدورة.', 'The course is linked.') : L('فُكّ ربط الدورة.', 'The course is unlinked.'));
                             setTimeout(function () { location.reload(); }, 600);
                         })
-                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                        .catch(function () { var e = document.querySelector('[data-course-err="' + c.getAttribute('data-course') + '"]'); if (e) e.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
                 });
             });
         });

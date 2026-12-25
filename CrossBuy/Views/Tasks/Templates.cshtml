@@ -362,28 +362,12 @@
         // posts through the helper's own AJAX, which does not attach the anti-forgery token, and
         // TemplateSetActive carries [ValidateAntiForgeryToken]. The dialog is the shared one either way;
         // only the send stays here, where the token already works.
-        // REPORTED THROUGH THE DIALOG, not through a toast.
-        //
-        // CB.toast.error IS reached - traced: `TOAST.error: You do not have permission to perform this
-        // action` - and nothing appears on screen: toastr answers `typeof !== 'undefined'` on this layout
-        // but never creates its #toast-container, so the message goes nowhere and the button looks dead
-        // all over again. Swal is the mechanism this page has already been shown to render (it draws the
-        // confirmation a moment earlier), so the refusal is reported with that, and alert() covers the
-        // case where neither is loaded. A message the user cannot see is not a message.
-        function cbTplShowError(msg) {
-            if (window.Swal && Swal.fire) {
-                Swal.fire({
-                    icon: 'error',
-                    title: '@T("لم يتم التنفيذ", "Not done")',
-                    text: msg,
-                    buttonsStyling: false,
-                    confirmButtonText: '@T("حسنًا", "OK")',
-                    customClass: { confirmButton: 'btn btn-light', popup: 'cb-swal' }
-                });
-                return;
-            }
-            if (window.CB && CB.toast) { CB.toast.error(msg); return; }
-            window.alert(msg);
+        // REPORTED ON THE PAGE, under the button that was pressed (sg63): never a toast - one was traced
+        // here (`You do not have permission to perform this action`) that never rendered, because toastr
+        // answers on this layout but never creates its #toast-container - and never a native box outside
+        // the theme. The same helper and the same place as every other task screen.
+        function cbTplShowError(msg, el) {
+            cbFieldError.refusal(el.parentElement, { error: msg }, { at: el });
         }
 
         function cbTemplateToggle(el) {
@@ -405,10 +389,10 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
                         if (res && res.ok) { location.reload(); return; }
-                        cbTplShowError((res && res.error) || '@T("تعذّر تغيير حالة القالب", "The template state could not be changed")');
+                        cbTplShowError((res && res.error) || '@T("تعذّر تغيير حالة القالب", "The template state could not be changed")', el);
                     })
                     .catch(function () {
-                        cbTplShowError('@T("تعذّر الاتصال بالخادم", "Could not reach the server")');
+                        cbTplShowError('@T("تعذّر الاتصال بالخادم", "Could not reach the server")', el);
                     });
             };
 

@@ -468,11 +468,11 @@
                     fetch('/Tasks/Claim/' + encodeURIComponent(id), { method: 'POST', body: fd, credentials: 'same-origin' })
                         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
                         .then(function (res) {
-                            if (!res.ok) { CB.toast.error(res.error || L('تعذّر الاستلام.', 'Could not take it.')); return; }
+                            if (!res.ok) { cbFieldError.refusal(b.parentElement, res, { at: b, failed: L('تعذّر الاستلام.', 'Could not take it.') }); return; }
                             CB.toast.success(L('أصبحت المهمة مسندة إليك.', 'The task is now yours.'));
                             setTimeout(function () { location.reload(); }, 600);
                         })
-                        .catch(function () { CB.toast.error(L('تعذّر الاستلام؛ أعد المحاولة.', 'Could not take it; try again.')); });
+                        .catch(function () { cbFieldError.refusal(b.parentElement, { error: L('تعذّر الاستلام؛ أعد المحاولة.', 'Could not take it; try again.') }, { at: b }); });
                 });
             });
         });

@@ -197,14 +197,14 @@
             CB.confirmSave({ title: L('قبول استلام المهمة؟', 'Accept the task?'), text: L('ستنتقل المهمة إليك وتصبح مسؤولًا عنها.', 'The task will move to you and become your responsibility.') })
                 .then(function (ok) { if (!ok) return; post('/Tasks/AcceptHandover', { handoverId: id }).then(function (r) {
                     if (r.ok) { CB.toast.success(L('أصبحت المهمة معك.', 'The task is now yours.')); setTimeout(function () { location.reload(); }, 600); }
-                    else CB.toast.error(Object.values(r.errors)[0]); }); });
+                    else cbFieldError.refusal(b.parentElement, { error: Object.values(r.errors || {})[0] }, { at: b }); }); });
         } else if (act === 'decline') {
             clearErr(); document.getElementById('hoReason').value = ''; document.getElementById('hoDeclineGo').setAttribute('data-id', id);
             bootstrap.Modal.getOrCreateInstance(document.getElementById('hoDeclineModal')).show();
         } else if (act === 'withdraw') {
             CB.confirmDelete({ title: L('سحب طلب التسليم؟', 'Withdraw the handover request?'), text: L('تبقى المهمة مع حاملها، ويُبلَّغ المستلم بالسحب.', 'The task stays with its holder; the receiver is told it was withdrawn.'), confirmText: L('سحب', 'Withdraw') })
                 .then(function (ok) { if (!ok) return; post('/Tasks/WithdrawHandover', { handoverId: id }).then(function (r) {
-                    if (r.ok) { CB.toast.success(L('سُحب الطلب.', 'Withdrawn.')); load(); } else CB.toast.error(Object.values(r.errors)[0]); }); });
+                    if (r.ok) { CB.toast.success(L('سُحب الطلب.', 'Withdrawn.')); load(); } else cbFieldError.refusal(b.parentElement, { error: Object.values(r.errors || {})[0] }, { at: b }); }); });
         }
     });
 
@@ -239,7 +239,7 @@
                         if (!r.ok) { showErr(r.errors, 'data-err'); return; }
                         bootstrap.Modal.getOrCreateInstance(document.getElementById('hoModal')).hide();
                         CB.toast.success(L('أُرسل طلب التسليم.', 'The handover request was sent.')); load();
-                    }).catch(function () { CB.toast.error(L('تعذّر الإرسال؛ أعد المحاولة.', 'Could not send; try again.')); });
+                    }).catch(function () { cbFieldError.refusal(document.getElementById('hoForm'), { error: L('تعذّر الإرسال؛ أعد المحاولة.', 'Could not send; try again.') }, { at: document.querySelector('#hoForm [type=submit]') }); });
             });
     });
 

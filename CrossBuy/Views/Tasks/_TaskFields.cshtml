@@ -116,7 +116,7 @@ window.addEventListener('load', function () {
                     CB.toast.success(L('حُفظت البيانات.', 'The data was saved.'));
                     load();
                 })
-                .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                .catch(function () { cbFieldError.refusal(form, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: form.querySelector('[type=submit]') }); });
         });
     });
     load();

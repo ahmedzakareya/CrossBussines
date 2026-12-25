@@ -88,10 +88,10 @@ window.addEventListener('load', function () {
                          confirmText: L('حفظ', 'Save') })
             .then(function (ok) { if (!ok) return;
                 post(null, follow).then(function (r) {
-                    if (!r.ok) { CB.toast.error(r.error || L('تعذّر الحفظ.', 'Could not save.')); return; }
+                    if (!r.ok) { errBox.textContent = r.error || L('تعذّر الحفظ.', 'Could not save.'); return; }
                     CB.toast.success(follow ? L('أصبحت متابعًا.', 'You are following.') : L('أُلغيت المتابعة.', 'You stopped following.'));
                     load(true);
-                }).catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                }).catch(function () { errBox.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
             });
     });
     addBtn.addEventListener('click', function () {

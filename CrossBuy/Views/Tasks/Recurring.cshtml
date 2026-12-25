@@ -326,7 +326,7 @@
                         CB.toast.success(res.raised ? L('حُفظت المهمة المتكررة، وأُنشئت مهمة اليوم.', 'The recurring task was saved, and today\'s task was created.') : L('حُفظت المهمة المتكررة.', 'The recurring task was saved.'));
                         setTimeout(function () { location.reload(); }, 600);
                     })
-                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                    .catch(function () { cbFieldError.refusal(form, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: form.querySelector('[type=submit]') }); });
             });
         });
         // A corrected field drops its own red line at once, not at the next save.
@@ -352,7 +352,7 @@
                     fetch('@Url.Action("SetRecurringActive", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
                         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
                         .then(function (res) { if (!res.ok) throw new Error(); CB.toast.success(on ? L('أُوقفت.', 'Paused.') : L('شُغِّلت.', 'Resumed.')); setTimeout(function () { location.reload(); }, 600); })
-                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                        .catch(function () { cbFieldError.refusal(b.parentElement, { error: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }, { at: b }); });
                 });
             });
         });

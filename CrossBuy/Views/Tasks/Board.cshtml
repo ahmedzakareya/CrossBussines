@@ -278,13 +278,13 @@
                             } else {
                                 origin.appendChild(card);
                                 recount();
-                                alert((res && res.error) || '@T("تعذّر تغيير الحالة", "Could not change the status")');
+                                cbFieldError.refusal(origin, res || {}, { at: card, failed: '@T("تعذّر تغيير الحالة", "Could not change the status")' });   // sg63: red under the card that snapped back
                             }
                         })
                         .catch(function () {
                             origin.appendChild(card);
                             recount();
-                            alert('@T("تعذّر الاتصال بالخادم", "Could not reach the server")');
+                            cbFieldError.refusal(origin, { error: '@T("تعذّر الاتصال بالخادم", "Could not reach the server")' }, { at: card });
                         });
                 });
             });
