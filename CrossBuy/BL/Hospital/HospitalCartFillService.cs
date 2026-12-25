@@ -141,6 +141,7 @@ namespace CrossBuy.BL.Hospital
 				"mcg" or "µg" or "ug" or "مكجم" or "ميكروجرام" => (value / 1000, "mg"),
 				"iu" or "unit" or "units" or "وحدة" or "وحدات" => (value, "IU"),
 				"ml" or "مل" => (value, "mL"),
+				_ when HospitalDrugSafetyRules.LitreWords.Contains(u) => (value * 1000, "mL"),
 				_ => null,
 			};
 		}
@@ -149,7 +150,7 @@ namespace CrossBuy.BL.Hospital
 		/// only when both are read in the same base unit; otherwise one unit, to be checked.
 		public static (decimal Units, bool Exact) UnitsPerDose(string? dose, decimal? strength, string? strengthUnit)
 		{
-			var m = DoseText.Match(dose ?? "");
+			var m = DoseText.Match(HospitalDrugSafetyRules.NormalizeDigits(dose));
 			if (!m.Success || strength is not decimal s || s <= 0) return (1, false);
 			var d = Measure(decimal.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture), m.Groups[2].Value);
 			var st = Measure(s, strengthUnit);

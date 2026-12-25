@@ -18,6 +18,38 @@ namespace CrossBuy.Tests
 			new() { ID = 7, Route = HospitalMedRoute.Intravenous, RateValue = mlh, RateUnit = HospitalIvRateUnit.MlH, RateMlH = mlh, VtbiMl = bag, ConcVolumeMl = conc, Status = HospitalMedOrderStatus.Active, StoppedAt = stop };
 		static readonly HospitalInfusionNow NotStarted = new(HospitalInfusionState.NotStarted, null, null);
 
+		/// A dose in litres: "1 L", "1.5L", "١٫٥ لتر", "٢ ل" are read as millilitres by both readers - the dose checks and
+		/// the cart fill - and "mL" / "مل" stay millilitres, never litres.
+		[Theory]
+		[InlineData("1 L", 1000)]
+		[InlineData("1 l", 1000)]
+		[InlineData("1.5L", 1500)]
+		[InlineData("0.5 litre", 500)]
+		[InlineData("2 liters", 2000)]
+		[InlineData("1 لتر", 1000)]
+		[InlineData("٢ لترات", 2000)]
+		[InlineData("٢ ل", 2000)]
+		[InlineData("١٫٥ لتر", 1500)]
+		[InlineData("١٫٥L", 1500)]
+		[InlineData("500 mL", 500)]
+		[InlineData("500mL", 500)]
+		[InlineData("٥٠٠ مل", 500)]
+		[InlineData("250 ml", 250)]
+		public void A_dose_in_litres_is_read_as_millilitres_and_mL_stays_millilitres(string dose, int ml)
+		{
+			Assert.Equal<(decimal, string)?>(((decimal)ml, HospitalDoseUnit.Ml), HospitalDrugSafetyRules.ParseDose(dose));
+			// The cart fill: a 500 mL bag; the dose over the bag, rounded up to a half bag.
+			var (units, exact) = HospitalCartFillRules.UnitsPerDose(dose, 500m, "mL");
+			Assert.True(exact);
+			Assert.Equal(Math.Max(0.5m, Math.Ceiling(ml / 500m * 2) / 2), units);
+		}
+
+		[Theory]
+		[InlineData("1 Lx")]
+		[InlineData("1 لكل")]
+		public void A_word_that_only_starts_with_a_litre_letter_is_not_a_litre(string dose) =>
+			Assert.Null(HospitalDrugSafetyRules.ParseDose(dose));
+
 		static HospitalInfusionBags Bags(HospitalMedOrder o, HospitalInfusionNow now, int waiting = 0, int hang = 24, bool whole = false, DateTime? nowUtc = null) =>
 			HospitalCartFillRules.InfusionBags(o, now, T0, T24, nowUtc ?? T0, waiting, hang, whole);
 

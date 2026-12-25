@@ -178,6 +178,13 @@ namespace CrossBuy.BL.Hospital
 			return list.OrderBy(x => Array.IndexOf(HospitalInteractionSeverity.All.ToArray(), x.Item2.Severity)).ToList();
 		}
 
+		// A dose written in litres ("1 L", "1.5L", "١ لتر") is read as millilitres; the alternation is longest first, so "ml"
+		// and "مل" are never read as "l" and "ل". The words live in their own class, set on its first use, so UnitWords can
+		// read them wherever either is written (a field read before its turn is still null).
+		private const string Litre = "L";
+		internal static string[] LitreWords => LitreSpellings.Words;
+		private static class LitreSpellings { internal static readonly string[] Words = { "litres", "liters", "litre", "liter", "l", "لترات", "لتر", "ل" }; }
+
 		// GAP-2: the units as a doctor writes them, in both scripts; the longest spelling first, so "ملجم" is not read as "مل".
 		private static readonly (string Unit, string[] Words)[] UnitWords =
 		{
@@ -186,6 +193,7 @@ namespace CrossBuy.BL.Hospital
 			(HospitalDoseUnit.G, new[] { "grams", "gram", "gm", "g", "جرامات", "غرامات", "جرام", "غرام", "جم", "غ" }),
 			(HospitalDoseUnit.Units, new[] { "units", "unit", "iu", "وحدات دولية", "وحدة دولية", "وحده دوليه", "وحدات", "وحدة", "وحده" }),
 			(HospitalDoseUnit.Ml, new[] { "millilitres", "milliliters", "ml", "ملليلتر", "مليلتر", "ملل", "مل", "سم3", "سي سي", "cc" }),
+			(Litre, LitreWords),
 		};
 
 		private static readonly Regex DoseText = new(
@@ -208,7 +216,7 @@ namespace CrossBuy.BL.Hospital
 			return sb.ToString();
 		}
 
-		/// A written dose as an amount and a unit ("1 g" → 1 g; "500mg" → 500 mg; "٥٠٠ مجم" → 500 mg; "١٠ وحدات" → 10 units);
+		/// A written dose as an amount and a unit ("1 g" → 1 g; "500mg" → 500 mg; "٥٠٠ مجم" → 500 mg; "١٠ وحدات" → 10 units; "1 L" → 1000 ml);
 		/// null when it cannot be read.
 		public static (decimal Amount, string Unit)? ParseDose(string? dose)
 		{
@@ -217,7 +225,7 @@ namespace CrossBuy.BL.Hospital
 			var amount = decimal.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
 			var word = m.Groups[2].Value;
 			var u = UnitWords.First(x => x.Words.Any(w => string.Equals(w, word, StringComparison.OrdinalIgnoreCase))).Unit;
-			return (amount, u);
+			return u == Litre ? (amount * 1000m, HospitalDoseUnit.Ml) : (amount, u);
 		}
 
 		// ---- GAP-2: the patient's age decides which limits apply ----
