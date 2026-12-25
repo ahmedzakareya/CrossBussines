@@ -275,8 +275,8 @@
                                             doctors.TryGetValue(v.PractitionerId, out var vd);
                                             <tr>
                                                 <td class="hp-num">@v.StartedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
-                                                <td class="fs-7">@(vd == null ? "—" : DisplayName.Of(vd.Row.Name, vd.Row.NameEn))</td>
-                                                <td>@if (!canClinical) {<span class="text-muted fs-8"><i class="ki-outline ki-lock-2 fs-8 me-1"></i>@T["For the care team"]</span>} else if (v.PrimaryCode != null) {<span class="badge hp-code fs-9 hp-num me-1">@v.PrimaryCode</span>@DisplayName.Of(v.PrimaryName, v.PrimaryNameEn)} else {<span class="text-muted">@(v.ChiefComplaint ?? "—")</span>}</td>
+                                                <td class="fs-7">@(vd == null ? "—" : HospitalUi.Name(vd.Row.Name, vd.Row.NameEn))</td>
+                                                <td>@if (!canClinical) {<span class="text-muted fs-8"><i class="ki-outline ki-lock-2 fs-8 me-1"></i>@T["For the care team"]</span>} else if (v.PrimaryCode != null) {<span class="badge hp-code fs-9 hp-num me-1">@v.PrimaryCode</span>@HospitalUi.Name(v.PrimaryName, v.PrimaryNameEn)} else {<span class="text-muted">@(v.ChiefComplaint ?? "—")</span>}</td>
                                                 <td><span class="badge @(v.Status == HospitalEncounterStatus.Signed ? "badge-light-primary" : "badge-light-primary") fs-8">@T["enc:" + v.Status]</span></td>
                                                 <td class="text-end"><a href="@Url.Action("Consult", new { id = v.Id })" class="btn btn-sm btn-light-primary">@T["Open"]</a></td>
                                             </tr>
@@ -307,7 +307,7 @@
                                             doctors.TryGetValue(a.PractitionerId, out var dv);
                                             <tr>
                                                 <td class="hp-num">@a.Date.ToString("yyyy-MM-dd") <span class="text-muted">@HospitalUi.Clock(a.StartMinute)</span></td>
-                                                <td>@if (dv != null) {<div class="d-flex align-items-center"><div class="symbol symbol-30px symbol-circle me-3">@if (dv.PhotoPath != null) {<img src="@dv.PhotoPath" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(dv.Row.NameEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(dv.Row.NameEn)</span>}</div><a href="@Url.Action("Practitioner", new { id = dv.Row.ID })" class="text-gray-800 text-hover-primary fw-bold fs-7">@DisplayName.Of(dv.Row.Name, dv.Row.NameEn)</a></div>} else {<text>—</text>}</td>
+                                                <td>@if (dv != null) {<div class="d-flex align-items-center"><div class="symbol symbol-30px symbol-circle me-3">@if (dv.PhotoPath != null) {<img src="@dv.PhotoPath" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(dv.Row.NameEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(dv.Row.NameEn)</span>}</div><a href="@Url.Action("Practitioner", new { id = dv.Row.ID })" class="text-gray-800 text-hover-primary fw-bold fs-7">@HospitalUi.Name(dv.Row.Name, dv.Row.NameEn)</a></div>} else {<text>—</text>}</td>
                                                 <td class="fs-7">@T["visit:" + a.VisitType]</td>
                                                 <td class="text-end"><span class="hp-slot @a.Status d-inline-block px-3">@T["appt:" + a.Status]</span></td>
                                             </tr>
@@ -411,7 +411,7 @@
                                                 <td><span class="badge hp-code fs-8 hp-num">@l.LeaveNo</span><div class="text-muted fs-9 mt-1 hp-num" dir="ltr">@HospitalNursingService.UtcToWard(l.IssuedAt).ToString("yyyy-MM-dd HH:mm")</div></td>
                                                 <td><span class="hp-num" dir="ltr">@l.FromDate.ToString("yyyy-MM-dd") → @l.ToDate.ToString("yyyy-MM-dd")</span><div class="text-muted fs-8"><span class="hp-num">@l.Days</span> @T["days"]</div></td>
                                                 <td>@T["sl:" + l.Kind]@if (l.Diagnosis != null && canClinical) {<div class="text-muted fs-8" dir="auto">@l.Diagnosis @if (!l.ShowDiagnosis) {<span class="badge badge-light fs-9">@T["not printed"]</span>}</div>}</td>
-                                                <td>@DisplayName.Of(r.Doctor ?? "", r.DoctorEn ?? r.Doctor ?? "")</td>
+                                                <td>@HospitalUi.Name(r.Doctor ?? "", r.DoctorEn ?? r.Doctor ?? "")</td>
                                                 <td>@if (isVoid) {<span class="badge badge-light-danger">@T["sl:void"]</span><div class="text-muted fs-9 mt-1" dir="auto">@l.VoidReason</div>} else {<span class="badge badge-light-primary">@T["sl:valid"]</span>}
                                                     @* H208: the Ministry's authentication, and the code the QR carries *@
                                                     @if (l.MohAuthAt != null) {<div class="mt-1"><span class="badge badge-light-info fs-9">@T["MOH authenticated"]</span> <bdi class="text-muted fs-9 hp-num" dir="ltr">@l.MohAuthRef</bdi></div>} else if (!isVoid) {<div class="mt-1"><span class="badge badge-light fs-9">@T["Awaiting MOH authentication"]</span></div>}
@@ -461,7 +461,7 @@
                                                 <td>@if (c.Decision == HospitalConsentDecision.Given) {<span class="badge badge-light-primary">@T["cns:Given"]</span>} else {<span class="badge badge-light-danger">@T["cns:Refused"]</span>}
                                                     <div class="mt-1">@if (withdrawn) {<span class="badge badge-light-danger">@T["cn:withdrawn"]</span><div class="text-muted fs-9 mt-1" dir="auto">@c.WithdrawReason</div>} else {<span class="badge badge-light-primary">@T["cn:inForce"]</span>}</div></td>
                                                 <td><div dir="auto">@c.SignerName</div>@if (c.SignerKind == HospitalConsentSigner.Representative) {<div class="text-muted fs-8" dir="auto">@c.SignerRelation · @T["cp:" + c.ProxyReason]</div>}
-                                                    <div class="text-muted fs-8 mt-1">@T["cn:explainedBy"]: @DisplayName.Of(r.ExplainedBy, r.ExplainedByEn)</div><div class="text-muted fs-8">@T["Witness"]: @DisplayName.Of(r.Witness, r.WitnessEn)</div></td>
+                                                    <div class="text-muted fs-8 mt-1">@T["cn:explainedBy"]: @HospitalUi.Name(r.ExplainedBy, r.ExplainedByEn)</div><div class="text-muted fs-8">@T["Witness"]: @HospitalUi.Name(r.Witness, r.WitnessEn)</div></td>
                                             </tr>
                                         }
                                     </tbody>
@@ -503,7 +503,7 @@
     </div></div>
 </div>
 
-@await Html.PartialAsync("_ReportPreviewModal", (object)(DisplayName.Of(Model.Name, Model.NameEn)))
+@await Html.PartialAsync("_ReportPreviewModal", (object)(HospitalUi.Name(Model.Name, Model.NameEn)))
 
 <div class="modal fade" id="hpConsentSignModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h3 class="modal-title" data-cs-title></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>

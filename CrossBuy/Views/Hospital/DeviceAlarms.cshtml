@@ -104,7 +104,7 @@
                                         <span class="badge badge-light-@(a.Priority == HospitalAlarmPriority.High ? "danger" : a.Priority == HospitalAlarmPriority.Medium ? "primary" : "secondary") fs-8 mt-1">@T["alarm-pr:" + a.Priority]</span>
                                         @if (a.Kind == HospitalAlarmKind.Technical) {<span class="badge badge-light fs-8 mt-1">@T["Device problem"]</span>}
                                         @if (HospitalDeviceSimulatorRules.IsSimulated(a.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
-                                    <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
+                                    <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@HospitalUi.Name(row.Patient, row.PatientEn)</span>}
                                         <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.PatientMrn ?? a.Mrn ?? "—")</bdi>@if (a.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@a.BedCode</bdi></span>}</span></td>
                                     <td><span class="badge badge-light-@(a.Status == HospitalDeviceAlarmStatus.Active && a.AcknowledgedAt != null ? "primary" : Tone(a.Status)) fs-7 fw-bold">@T["alarm-st:" + a.Status]</span>
                                         @if (a.EndedAt is DateTime e) {<span class="text-muted fs-8 d-block hp-num mt-1" dir="ltr">@Ward(e)</span>}</td>

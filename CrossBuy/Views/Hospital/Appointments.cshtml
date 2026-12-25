@@ -87,7 +87,7 @@
                     <div class="w-200px">
                         <select name="department" class="form-select form-select-sm form-select-solid" data-hide-search="true">
                             <option value="">@T["All departments"]</option>
-                            @foreach (var d in departments) { <option value="@d.ID" selected="@(d.ID == department)">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                            @foreach (var d in departments) { <option value="@d.ID" selected="@(d.ID == department)">@HospitalUi.Name(d.Name, d.NameEn)</option> }
                         </select>
                     </div>
                     <a class="btn btn-sm btn-icon btn-light" title="@T["Previous day"]" href="@Url.Action("Appointments", new { date = day.AddDays(-1).ToString("yyyy-MM-dd"), department })"><i class="ki-outline ki-@(DisplayName.IsArabic ? "right" : "left") fs-3"></i></a>
@@ -115,8 +115,8 @@
                             {
                                 <div class="hd"><div class="d-flex align-items-center min-w-0">
                                     <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (d.PhotoPath != null) {<img src="@d.PhotoPath" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.Row.NameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(d.Row.NameEn)</span>}</div>
-                                    <div class="d-flex flex-column ms-3 min-w-0"><a href="@Url.Action("Practitioner", new { id = d.Row.ID })" class="text-gray-900 text-hover-primary fs-7 fw-bold text-truncate">@DisplayName.Of(d.Row.Name, d.Row.NameEn)</a>
-                                        <span class="text-muted fw-semibold fs-8 text-truncate">@(d.Department == null ? "" : DisplayName.Of(d.Department.Name, d.Department.NameEn))@if (d.ClinicRoomNumber != null) {<text> · </text>@T["Room"] <span class="hp-num">@d.ClinicRoomNumber</span>}</span></div>
+                                    <div class="d-flex flex-column ms-3 min-w-0"><a href="@Url.Action("Practitioner", new { id = d.Row.ID })" class="text-gray-900 text-hover-primary fs-7 fw-bold text-truncate">@HospitalUi.Name(d.Row.Name, d.Row.NameEn)</a>
+                                        <span class="text-muted fw-semibold fs-8 text-truncate">@(d.Department == null ? "" : HospitalUi.Name(d.Department.Name, d.Department.NameEn))@if (d.ClinicRoomNumber != null) {<text> · </text>@T["Room"] <span class="hp-num">@d.ClinicRoomNumber</span>}</span></div>
                                 </div></div>
                             }
                             @for (int ti = 0; ti < times.Count; ti++)
@@ -130,7 +130,7 @@
                                     if (bySlot.TryGetValue((d.Row.ID, t), out var a))
                                     {
                                         <div><div class="hp-slot @a.Status" data-appt="@a.Id" title="@a.Mrn">
-                                            <div class="fw-bold text-truncate">@DisplayName.Of(a.PatientName, a.PatientNameEn)</div>
+                                            <div class="fw-bold text-truncate">@HospitalUi.Name(a.PatientName, a.PatientNameEn)</div>
                                             <div class="fs-8 opacity-75">@T["visit:" + a.VisitType] · @T["appt:" + a.Status]@if (a.QueueNumber != null) {<text> · </text><span class="hp-num">A-@a.QueueNumber.Value.ToString("000")</span>}</div>
                                         </div></div>
                                     }

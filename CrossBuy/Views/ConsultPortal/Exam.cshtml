@@ -13,7 +13,7 @@
     ViewBag.Page = "home";
     var s = Model.Session; var g = Model.Grant; string? refusal = ViewBag.Refusal as string;
     ViewData["Title"] = T["Remote exam"].Value;
-    ViewData["BandTitle"] = DisplayName.Of(Model.Patient, Model.PatientEn);
+    ViewData["BandTitle"] = HospitalUi.Name(Model.Patient, Model.PatientEn);
     ViewData["BandDesc"] = g.Question;
 }
 @section Figures {

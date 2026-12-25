@@ -65,7 +65,7 @@
         </div>
         <form method="get" id="wardForm" class="d-print-none" style="width:260px">
             <select name="ward" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true">
-                @foreach (var w in wards) { <option value="@w.Id" selected="@(b?.Ward.Id == w.Id)">@w.Code · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }
+                @foreach (var w in wards) { <option value="@w.Id" selected="@(b?.Ward.Id == w.Id)">@w.Code · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }
             </select>
         </form>
     </div></div>
@@ -109,7 +109,7 @@
             <div class="card card-flush mb-5">
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column">
-                        <span class="card-label fw-bold text-gray-800">@string.Format(T["Medication administration record — {0}"].Value, DisplayName.Of(b.Ward.Name, b.Ward.NameEn ?? b.Ward.Name))</span>
+                        <span class="card-label fw-bold text-gray-800">@string.Format(T["Medication administration record — {0}"].Value, HospitalUi.Name(b.Ward.Name, b.Ward.NameEn ?? b.Ward.Name))</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Click a due dose to record what happened to it"]</span>
                     </h3>
                     <div class="card-toolbar d-flex flex-wrap gap-4 fs-7 fw-semibold text-gray-600">
@@ -159,7 +159,7 @@
                                                         @foreach (var dv in ic.Devices) {if (canAdmit || canConsult) {<button type="button" class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ic-remove="@dv.Id" data-who="@who" data-dev="@T["dev:" + dv.Kind]" title="@T["Record its removal"]">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day] <i class="ki-outline ki-minus-circle fs-8 ms-1"></i></button>} else {<span class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day]</span>}}
                                                     </div>}
                                                     @{ var cr = (ViewBag.Cr as IReadOnlyDictionary<int, IReadOnlyList<HospitalConsultBadge>>) is { } crAll && crAll.TryGetValue(p.AdmissionId, out var crOne) ? crOne : null; }
-                                                    @if (cr != null) {<div class="d-flex flex-wrap gap-1 mt-2">@foreach (var c in cr) {<a href="@Url.Action("Consults", new { scope = "all" })" class="badge @(c.Overdue ? "badge-light-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : "badge-light-info") fs-8 fw-bold" title="@c.RequestNo"><i class="ki-outline ki-messages fs-8 me-1 @(c.Overdue ? "text-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "text-primary" : "text-info")"></i>@DisplayName.Of(c.Department, c.DepartmentEn) · @(c.Overdue ? T["Overdue"].Value : T["crs:" + c.Status].Value)</a>}</div>}
+                                                    @if (cr != null) {<div class="d-flex flex-wrap gap-1 mt-2">@foreach (var c in cr) {<a href="@Url.Action("Consults", new { scope = "all" })" class="badge @(c.Overdue ? "badge-light-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : "badge-light-info") fs-8 fw-bold" title="@c.RequestNo"><i class="ki-outline ki-messages fs-8 me-1 @(c.Overdue ? "text-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "text-primary" : "text-info")"></i>@HospitalUi.Name(c.Department, c.DepartmentEn) · @(c.Overdue ? T["Overdue"].Value : T["crs:" + c.Status].Value)</a>}</div>}
                                                     @* SQL-131: the structured handover (I-PASS) - the one this shift takes over, then the one it gives *@
                                                     @if (p.HandoverIn != null || p.HandoverOut != null)
                                                     {
@@ -388,10 +388,10 @@
                             bool ews = b.EwsTasks?.Contains(t.ID) == true;   // sg32: an unanswered early-warning alert: ticked with a note
                             string tone = t.DoneAt != null ? "primary" : urgent || late ? "danger" : "primary";
                             <div class="d-flex flex-stack">
-                                <div class="form-check form-check-custom form-check-solid me-4"><input type="checkbox" class="form-check-input" @(t.DoneAt != null ? "checked disabled" : "") @(canAdmit && t.DoneAt == null ? "" : "disabled") data-task-done="@t.ID" data-what="@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)" data-who="@DisplayName.Of(p.Name, p.NameEn)" @(ews ? "data-ews=1" : "") /></div>
+                                <div class="form-check form-check-custom form-check-solid me-4"><input type="checkbox" class="form-check-input" @(t.DoneAt != null ? "checked disabled" : "") @(canAdmit && t.DoneAt == null ? "" : "disabled") data-task-done="@t.ID" data-what="@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)" data-who="@HospitalUi.Name(p.Name, p.NameEn)" @(ews ? "data-ews=1" : "") /></div>
                                 <div class="d-flex flex-stack flex-row-fluid d-grid gap-2">
                                     <div class="me-3"><span class="fw-bold fs-6 @(t.DoneAt != null ? "text-gray-500 text-decoration-line-through" : urgent ? "text-danger" : "text-gray-800")">@HospitalNews2Text.TaskText(t.Title, k2 => T[k2].Value)</span>
-                                        <span class="text-gray-500 fw-semibold fs-7 d-block">@T["Bed"] <bdi class="hp-num">@p.Bed</bdi> · @DisplayName.Of(p.Name, p.NameEn)@if (t.DoneAt != null) {<text> · @Person(t.DoneByEmployeeId)</text>}</span></div>
+                                        <span class="text-gray-500 fw-semibold fs-7 d-block">@T["Bed"] <bdi class="hp-num">@p.Bed</bdi> · @HospitalUi.Name(p.Name, p.NameEn)@if (t.DoneAt != null) {<text> · @Person(t.DoneByEmployeeId)</text>}</span></div>
                                     <span class="badge badge-light-@tone fs-7 fw-bold hp-num" data-fmt data-utc="@t.DueAt.ToString("o")">@t.DueAt.ToString("HH:mm")</span>
                                 </div>
                             </div>
@@ -402,7 +402,7 @@
                             <div class="separator separator-dashed my-5"></div>
                             <div class="row g-3 align-items-end" data-task-form>
                                 <div class="col-md-4"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Patient"]</label>
-                                    <select class="form-select form-select-sm form-select-solid" data-k="admissionId" data-nurse-select>@foreach (var p in b.Patients) { <option value="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-bed="@p.Bed">&#x2066;@p.Bed&#x2069; · @DisplayName.Of(p.Name, p.NameEn)</option> }</select></div>
+                                    <select class="form-select form-select-sm form-select-solid" data-k="admissionId" data-nurse-select>@foreach (var p in b.Patients) { <option value="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-bed="@p.Bed">&#x2066;@p.Bed&#x2069; · @HospitalUi.Name(p.Name, p.NameEn)</option> }</select></div>
                                 <div class="col-md-5"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Nursing tasks"]</label>
                                     <input class="form-control form-control-sm form-control-solid" maxlength="200" data-k="title" placeholder="@T["e.g. dressing change"]" /></div>
                                 <div class="col-md-2"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Time"]</label>
@@ -591,7 +591,7 @@
                     <div class="col-12 @(canConsult ? "d-none" : "")" data-o-verbal><div class="row g-4">
                         <div class="col-12"><label class="form-label required">@T["The doctor who gave the order"]</label>
                             <select class="form-select form-select-solid" data-o-prescriber data-control="select2" data-dropdown-parent="#orderModal" data-placeholder="@T["The doctor who gave the order"]"><option value=""></option>
-                                @foreach (var d in prescribers) { <option value="@d.EmployeeId">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                                @foreach (var d in prescribers) { <option value="@d.EmployeeId">@HospitalUi.Name(d.Name, d.NameEn)</option> }
                             </select></div>
                         <div class="col-12"><label class="form-check form-check-custom form-check-solid align-items-start"><input class="form-check-input mt-1" type="checkbox" data-o-readback />
                             <span class="form-check-label fw-semibold text-gray-800">@T["I wrote the order down and read it back to the doctor, who confirmed it"]</span></label></div>

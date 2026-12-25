@@ -78,7 +78,7 @@
                         <div class="card-body pt-2"><div class="row g-5">
                             <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Device (from the asset register)"]</label>
                                 <select class="form-select form-select-solid" data-w="assetId" data-placeholder="@T["Choose the device"]"><option value=""></option>
-                                    @foreach (var a in assets) { <option value="@a.Id">@a.Label · @DisplayName.Of(a.Name, a.NameEn ?? a.Name)</option> }</select></div>
+                                    @foreach (var a in assets) { <option value="@a.Id">@a.Label · @HospitalUi.Name(a.Name, a.NameEn ?? a.Name)</option> }</select></div>
                             <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Or describe it, if it is not registered"]</label><input class="form-control form-control-solid" maxlength="200" dir="auto" data-w="equipment" /></div>
                             <div class="col-6"><label class="fs-6 fw-semibold mb-2">@T["Room"]</label>
                                 <select class="form-select form-select-solid" data-w="roomId"><option value="">—</option>@foreach (var r in rooms) { <option value="@r.Id">@r.Name</option> }</select></div>
@@ -126,7 +126,7 @@
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Assign"]</h1><div class="text-muted fw-semibold fs-5"><bdi class="hp-num" data-wa-title>@T["Assign"]</bdi></div></div>
             <div class="d-flex flex-column fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Technician"]</label>
                 <select class="form-select form-select-solid" data-wa-tech data-person-select data-placeholder="@T["Choose the technician"]"><option value=""></option>
-                    @foreach (var s in staff) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@DisplayName.Of(s.Name, s.NameEn)</option> }</select></div>
+                    @foreach (var s in staff) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@HospitalUi.Name(s.Name, s.NameEn)</option> }</select></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-wa-save>@T["Assign"]</button></div>
         </div>
     </div></div></div>
@@ -142,7 +142,7 @@
             @if (canManage)
             {
                 <div class="col-12 fv-row" data-wd-paywrap><label class="fs-6 fw-semibold mb-2">@T["Paid from (posts the cost to the asset's maintenance)"]</label>
-                    <select class="form-select form-select-solid" data-wd="payFromAccountId"><option value="">@T["Not posted"]</option>@foreach (var a in accounts) { <option value="@a.Id">@a.Label · @DisplayName.Of(a.Name, a.NameEn ?? a.Name)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-wd="payFromAccountId"><option value="">@T["Not posted"]</option>@foreach (var a in accounts) { <option value="@a.Id">@a.Label · @HospitalUi.Name(a.Name, a.NameEn ?? a.Name)</option> }</select></div>
             }
             <div class="col-12 text-muted fs-7" data-wd-note><i class="ki-outline ki-information-5 fs-6 text-gray-500 me-1"></i>@T["A registered device's repair is logged in its maintenance history."]</div>
         </div>

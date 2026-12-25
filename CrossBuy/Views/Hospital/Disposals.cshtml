@@ -156,7 +156,7 @@
                 <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Destruction method"]</label><select class="form-select form-select-solid" data-x="method" data-hide-search="true">@foreach (var m in HospitalDestructionMethod.All) { <option value="@m">@T["dspm:" + m]</option> }</select></div>
                 <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label>
                     <select class="form-select form-select-solid" data-x="witnessId" data-witness data-no-select2 data-placeholder="—"><option></option>
-                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@DisplayName.Of(w.Name, w.NameEn)</option> }</select></div>
+                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@HospitalUi.Name(w.Name, w.NameEn)</option> }</select></div>
                 <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["The witness's password"]</label><input type="password" class="form-control form-control-solid" autocomplete="new-password" data-x="password" /></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Note"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="400" dir="auto" data-x="note"></textarea></div>
             </div>
@@ -177,7 +177,7 @@
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2 required">@T["Qty"]</label><input type="number" step="any" min="0" class="form-control form-control-solid hp-num" data-x="qty" /><div class="text-muted fs-8 mt-1">@T["On hand"] <span class="hp-num" data-max-label></span></div></div>
                 <div class="col-md-8"><label class="fs-6 fw-semibold mb-2 required">@T["Why"]</label><select class="form-select form-select-solid" data-x="reason" data-hide-search="true">@foreach (var r in HospitalDisposalReason.All) { <option value="@r">@T["dspr:" + r]</option> }</select></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Supplier"]</label>
-                    <select class="form-select form-select-solid" data-x="vendorId"><option value="">—</option>@foreach (var v in vendors) { <option value="@v.ID">@DisplayName.Of(v.Name, v.NameEn)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-x="vendorId"><option value="">—</option>@foreach (var v in vendors) { <option value="@v.ID">@HospitalUi.Name(v.Name, v.NameEn)</option> }</select></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Note"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="400" dir="auto" data-x="note"></textarea></div>
             </div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-go="Return"><i class="ki-outline ki-arrow-circle-left fs-4"></i>@T["Return and write the debit note"]</button></div>

@@ -84,11 +84,11 @@
                             {
                                 var r = row.Report;
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@HospitalUi.Name(row.Patient, row.PatientEn)</span></a>
                                         <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@row.Mrn</bdi> · <bdi class="hp-num text-nowrap" dir="ltr">@r.ReportNo</bdi></span></td>
                                     <td class="fs-7"><span class="badge badge-@(row.Urgency == HospitalNotifiableUrgency.Immediate ? "danger" : "light") fw-semibold mb-1">@T["ntu:" + row.Urgency]</span>
-                                        <div class="text-gray-800 fw-semibold">@DisplayName.Of(row.Disease, row.DiseaseEn)</div></td>
-                                    <td class="fs-7"><bdi class="hp-num fw-bold" dir="ltr">@r.Code</bdi> <span class="text-gray-700">@DisplayName.Of(r.DiagnosisName, r.DiagnosisNameEn)</span>
+                                        <div class="text-gray-800 fw-semibold">@HospitalUi.Name(row.Disease, row.DiseaseEn)</div></td>
+                                    <td class="fs-7"><bdi class="hp-num fw-bold" dir="ltr">@r.Code</bdi> <span class="text-gray-700">@HospitalUi.Name(r.DiagnosisName, r.DiagnosisNameEn)</span>
                                         @if (r.AdmissionId != null) {<div class="mt-1"><a href="@Url.Action("DischargeSummary", new { id = r.AdmissionId })" class="badge badge-light-primary fs-8 fw-semibold">@T["From the discharge summary"]</a></div>}
                                         <div class="text-muted fs-8"><span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(r.DiagnosedAt).ToString("yyyy-MM-dd HH:mm")</span></div>
                                         <div class="mt-2">@await Html.PartialAsync("_HospitalFace", row.Doctor)</div></td>
@@ -143,7 +143,7 @@
                         {
                             <tr data-nd-row data-text="@(d.CodePrefix + " " + d.Name + " " + d.NameEn)" class="@(d.IsActive ? "" : "opacity-50")">
                                 <td class="ps-4"><bdi class="hp-num fw-bold" dir="ltr">@d.CodePrefix</bdi></td>
-                                <td class="fs-7 fw-semibold text-gray-800">@DisplayName.Of(d.Name, d.NameEn)</td>
+                                <td class="fs-7 fw-semibold text-gray-800">@HospitalUi.Name(d.Name, d.NameEn)</td>
                                 <td><span class="badge badge-@(d.Urgency == HospitalNotifiableUrgency.Immediate ? "danger" : "light") fs-8">@T["ntu:" + d.Urgency]</span></td>
                                 <td><span class="badge badge-light-@(d.IsActive ? "primary" : "secondary") fs-8">@(d.IsActive ? T["On"] : T["Off"])</span></td>
                                 <td class="text-end pe-4 text-nowrap">@if (canManage) {

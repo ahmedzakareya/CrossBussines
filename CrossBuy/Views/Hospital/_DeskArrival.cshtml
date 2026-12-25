@@ -20,7 +20,7 @@
     {
         <div class="d-flex align-items-center mb-6">
             <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (p.PhotoPath != null) {<img src="@p.PhotoPath" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(p.NameEn ?? p.Name)</span>}</div>
-            <div><div class="fw-bold text-gray-900 fs-6"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7"><span class="hp-num">@p.Mrn</span>@if (p.BirthDate is DateTime bd) {<text> · @T["Born"] </text><span class="hp-num" dir="ltr">@bd.ToString("yyyy-MM-dd")</span>}</div></div>
+            <div><div class="fw-bold text-gray-900 fs-6"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7"><span class="hp-num">@p.Mrn</span>@if (p.BirthDate is DateTime bd) {<text> · @T["Born"] </text><span class="hp-num" dir="ltr">@bd.ToString("yyyy-MM-dd")</span>}</div></div>
         </div>
     }
     else
@@ -51,7 +51,7 @@
         {
             <label class="d-flex align-items-center gap-3 rounded border border-gray-300 px-4 py-3 mb-2 cursor-pointer bg-hover-light" data-opt-reason="@o.Reason">
                 <input type="radio" class="form-check-input m-0" name="arrOption" value="@o.LinkId" data-kind="@o.LinkKind" data-dest="@o.Destination" />
-                <span class="flex-grow-1"><span class="fw-bold fs-7 text-gray-900"><bdi>@(string.IsNullOrEmpty(o.Title) ? T["arr:" + o.Reason].Value : DisplayName.Of(o.Title, o.TitleEn))</bdi></span>
+                <span class="flex-grow-1"><span class="fw-bold fs-7 text-gray-900"><bdi>@(string.IsNullOrEmpty(o.Title) ? T["arr:" + o.Reason].Value : HospitalUi.Name(o.Title, o.TitleEn))</bdi></span>
                     @if (o.When != null) {<span class="text-muted fs-8 ms-2 hp-num" dir="ltr">@o.When</span>}</span>
                 <span class="badge badge-light fs-8">@T["dest:" + o.Destination]</span>
             </label>

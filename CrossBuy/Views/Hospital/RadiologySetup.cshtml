@@ -141,7 +141,7 @@
             <div class="card card-flush mb-5" data-exam="@s.ID">
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column">
-                        <span class="card-label fw-bold text-gray-800">@DisplayName.Of(s.Name, s.NameEn) <bdi class="badge badge-light-primary fw-bold fs-7 hp-num ms-1" dir="ltr">@s.Code</bdi></span>
+                        <span class="card-label fw-bold text-gray-800">@HospitalUi.Name(s.Name, s.NameEn) <bdi class="badge badge-light-primary fw-bold fs-7 hp-num ms-1" dir="ltr">@s.Code</bdi></span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@if (e == null) {<span class="text-danger">@T["not set up yet"]</span>} else {@T["mod:" + e.Modality]}@if (e?.Contrast == true) {<text> · @T["with contrast"]</text>}</span>
                     </h3>
                     @if (canManage) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-save-exam="@s.ID"><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>}

@@ -102,7 +102,7 @@
                                 <span class="d-inline-flex align-items-center gap-1">@Duo("profile-circle", "fs-4 text-gray-500")<bdi class="hp-num">@p.Mrn</bdi></span>
                                 <span class="d-inline-flex align-items-center gap-1">@Duo("bill", "fs-4 text-gray-500")<bdi class="hp-num">@b.BillNo</bdi></span>
                                 <span class="d-inline-flex align-items-center gap-1">@Duo("calendar", "fs-4 text-gray-500")<span class="hp-num text-nowrap" dir="ltr">@b.OpenedAt.ToLocalTime().ToString("yyyy-MM-dd")</span>@if (b.ClosedAt is DateTime c && c.ToLocalTime().Date != b.OpenedAt.ToLocalTime().Date) {<span class="text-gray-400 mx-1">—</span><span class="hp-num" dir="ltr">@c.ToLocalTime().ToString("yyyy-MM-dd")</span>}</span>
-                                <span class="d-inline-flex align-items-center gap-1">@Duo("price-tag", "fs-4 text-gray-500")@if (Model.List is HospitalPriceList pl) {<a href="@Url.Action("PriceList", new { id = pl.ID })" class="text-gray-600 text-hover-primary"><bdi>@DisplayName.Of(pl.Name, pl.NameEn)</bdi> · <bdi class="hp-num">@pl.Code v@(pl.Version)</bdi></a>} else {<a href="@Url.Action("Catalog")" class="text-gray-600 text-hover-primary">@T["Main list"]</a>}@if (billCur != null) {<span class="badge @(foreign ? "badge-light-info" : "badge-light") fw-bold fs-8 hp-num ms-1">@billCur.Code</span>}</span>
+                                <span class="d-inline-flex align-items-center gap-1">@Duo("price-tag", "fs-4 text-gray-500")@if (Model.List is HospitalPriceList pl) {<a href="@Url.Action("PriceList", new { id = pl.ID })" class="text-gray-600 text-hover-primary"><bdi>@HospitalUi.Name(pl.Name, pl.NameEn)</bdi> · <bdi class="hp-num">@pl.Code v@(pl.Version)</bdi></a>} else {<a href="@Url.Action("Catalog")" class="text-gray-600 text-hover-primary">@T["Main list"]</a>}@if (billCur != null) {<span class="badge @(foreign ? "badge-light-info" : "badge-light") fw-bold fs-8 hp-num ms-1">@billCur.Code</span>}</span>
                                 @if (admission != null)
                                 {
                                     <span class="d-inline-flex flex-wrap align-items-center gap-1">@Duo("home-2", "fs-4 text-gray-500")@T["Admitted"] <span class="hp-num text-nowrap" dir="ltr">@admission.AdmittedAt.ToLocalTime().ToString("yyyy-MM-dd")</span>
@@ -138,12 +138,12 @@
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                                 @if (Model.Cover is HospitalBillCover cv)
                                 {
-                                    <span class="fw-bold fs-6 text-gray-900">@T["Covered by"] <bdi>@DisplayName.Of(cv.Payer, cv.PayerEn)</bdi></span>
+                                    <span class="fw-bold fs-6 text-gray-900">@T["Covered by"] <bdi>@HospitalUi.Name(cv.Payer, cv.PayerEn)</bdi></span>
                                     <span class="badge badge-light-primary fs-8 fw-bold">@T["Co-pay"] <span class="hp-num" dir="ltr">@cv.CopayPct.ToString("0.##")%</span></span>
                                 }
                                 else if (Model.List is HospitalPriceList onList)
                                 {
-                                    <span class="fw-bold fs-6 text-gray-900"><bdi>@DisplayName.Of(onList.Name, onList.NameEn)</bdi></span>
+                                    <span class="fw-bold fs-6 text-gray-900"><bdi>@HospitalUi.Name(onList.Name, onList.NameEn)</bdi></span>
                                     <span class="badge badge-light fs-8 fw-bold">@T["kind:" + onList.Kind]</span>
                                 }
                                 else
@@ -419,8 +419,8 @@
                                             <div><bdi class="text-gray-800 fw-bold fs-6 hp-num">@g.GrantNo</bdi> <span class="badge badge-light-@tone fs-7 fw-bold ms-1">@T["ch:" + g.Status]</span></div>
                                             <div class="text-nowrap"><span class="text-gray-800 fw-bold fs-6 hp-num" dir="ltr">@M(g.Amount)</span>&nbsp;<span class="text-muted fs-8">@cur</span></div>
                                         </div>
-                                        <div class="text-gray-600 fw-semibold fs-7 mt-1"><bdi>@DisplayName.Of(r.Fund, r.FundEn)</bdi> · <span dir="auto">@g.Reason</span></div>
-                                        <div class="text-muted fs-8 mt-1">@T["Asked by"] <bdi>@DisplayName.Of(r.RequestedBy, r.RequestedByEn)</bdi>@if (r.DecidedBy != null) {<span> · @T["Decided by"] <bdi>@DisplayName.Of(r.DecidedBy, r.DecidedByEn ?? r.DecidedBy)</bdi></span>}@if (g.DecisionNote != null) {<span dir="auto"> · @g.DecisionNote</span>}</div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mt-1"><bdi>@HospitalUi.Name(r.Fund, r.FundEn)</bdi> · <span dir="auto">@g.Reason</span></div>
+                                        <div class="text-muted fs-8 mt-1">@T["Asked by"] <bdi>@HospitalUi.Name(r.RequestedBy, r.RequestedByEn)</bdi>@if (r.DecidedBy != null) {<span> · @T["Decided by"] <bdi>@HospitalUi.Name(r.DecidedBy, r.DecidedByEn ?? r.DecidedBy)</bdi></span>}@if (g.DecisionNote != null) {<span dir="auto"> · @g.DecisionNote</span>}</div>
                                         @if (g.Status == HospitalCharityStatus.Requested && canManage && me != g.RequestedByEmployeeId)
                                         {
                                             <div class="d-flex gap-2 mt-3">
@@ -444,7 +444,7 @@
                                 {
                                     <div class="row g-4" data-charity-form>
                                         <div class="col-7"><label class="fs-6 fw-semibold mb-2 required">@T["Fund"]</label>
-                                            <select class="form-select form-select-solid" data-ch="fundId">@foreach (var f in funds) { <option value="@f.ID">@DisplayName.Of(f.Name, f.NameEn)</option> }</select></div>
+                                            <select class="form-select form-select-solid" data-ch="fundId">@foreach (var f in funds) { <option value="@f.ID">@HospitalUi.Name(f.Name, f.NameEn)</option> }</select></div>
                                         <div class="col-5"><label class="fs-6 fw-semibold mb-2 required">@T["Amount"]</label>
                                             <input class="form-control form-control-solid hp-num" dir="ltr" data-ch="amount" value="@M(t.Due).Replace(",", "")" /></div>
                                         <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Why the patient needs the help"]</label>

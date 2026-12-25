@@ -123,8 +123,8 @@
                                             <span class="text-muted fw-semibold d-block fs-7 hp-num" data-fmt data-utc="@a.RequestedAt.ToString("o")">@a.RequestedAt.ToString("yyyy-MM-dd HH:mm")</span></div></td>
                                         <td><div class="d-flex align-items-center">@Html.Raw(Avatar(r.Photo, r.PatientNameEn, 35))
                                             <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@who</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
-                                        <td class="text-gray-800 fw-bold fs-7">@DisplayName.Of(r.Payer, r.PayerEn)</td>
-                                        <td><span class="text-gray-800 fw-bold fs-7 d-block">@DisplayName.Of(r.Service, r.ServiceEn)</span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@r.ServiceCode</bdi>
+                                        <td class="text-gray-800 fw-bold fs-7">@HospitalUi.Name(r.Payer, r.PayerEn)</td>
+                                        <td><span class="text-gray-800 fw-bold fs-7 d-block">@HospitalUi.Name(r.Service, r.ServiceEn)</span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@r.ServiceCode</bdi>
                                             @if (a.Reason != null) {<span class="text-danger fw-semibold d-block fs-7"><bdi>@a.Reason</bdi></span>}
                                             @if (a.ApprovalRef != null) {<span class="text-muted fw-semibold d-block fs-7">@T["Ref."] <bdi class="hp-num" dir="ltr">@a.ApprovalRef</bdi></span>}</td>
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@Money(a.Amount)</span></td>
@@ -160,7 +160,7 @@
                                             <div class="d-flex flex-column"><a href="@Url.Action("ClaimBatch", new { id = b.Batch.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi class="hp-num" dir="ltr">@b.Batch.BatchNo</bdi></a>
                                                 <span class="text-muted fw-semibold d-block fs-7">@T["Period"] <span class="hp-num">@b.Batch.Period</span></span></div>
                                         </div></td>
-                                        <td class="text-gray-800 fw-bold fs-7">@DisplayName.Of(b.Payer, b.PayerEn)</td>
+                                        <td class="text-gray-800 fw-bold fs-7">@HospitalUi.Name(b.Payer, b.PayerEn)</td>
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@b.Claims</span></td>
                                         <td class="text-end text-nowrap"><span class="text-gray-900 fw-bold fs-6 hp-num">@Money(b.Amount)</span>@if (b.Currency != null) {<span class="badge badge-light-info fs-8 fw-bold ms-1 hp-num">@b.Currency</span>}</td>
                                         <td class="text-end">@if (b.Accepted > 0) {<span class="badge badge-light-primary fs-7 fw-bold hp-num">@Money(b.Accepted)</span>} else {<span class="text-muted">—</span>}</td>
@@ -190,9 +190,9 @@
                                 {
                                     var l = r.Line;
                                     <tr>
-                                        <td class="ps-4"><div class="d-flex align-items-center">@Html.Raw(Avatar(r.Photo, r.PatientNameEn, 35))<span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</span></div></td>
+                                        <td class="ps-4"><div class="d-flex align-items-center">@Html.Raw(Avatar(r.Photo, r.PatientNameEn, 35))<span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</span></div></td>
                                         <td><a href="@Url.Action("ClaimBatch", new { id = r.BatchId })" class="text-gray-800 fw-bold text-hover-primary fs-7"><bdi class="hp-num" dir="ltr">@r.BatchNo</bdi></a></td>
-                                        <td><span class="text-gray-800 fw-bold fs-7 d-block">@DisplayName.Of(l.Description, l.DescriptionEn)</span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@l.Code</bdi></td>
+                                        <td><span class="text-gray-800 fw-bold fs-7 d-block">@HospitalUi.Name(l.Description, l.DescriptionEn)</span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@l.Code</bdi></td>
                                         <td><span class="badge badge-light-danger fs-7 fw-bold hp-num me-1">@l.RejectCode</span><span class="text-gray-600 fw-semibold fs-7"><bdi>@l.RejectReason</bdi></span></td>
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@Money(l.InsurerAmount)</span></td>
                                         <td class="text-end pe-4">@if (canBill) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Resubmit"]" data-bs-toggle="tooltip" data-resubmit="@l.ID" data-ask="@string.Format(T["Resubmit {0} in this month's batch: write the justification the payer will read."].Value, DisplayName.Of(l.Description, l.DescriptionEn))"><i class="ki-outline ki-arrow-circle-right fs-3"></i></button>}</td>
@@ -230,7 +230,7 @@
                 <div class="text-muted fw-semibold fs-5">@T["The month's closed bills of the payer's covered patients, not claimed yet, are gathered into its draft batch."]</div></div>
             <div class="d-flex flex-column mb-8 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Payer"]</label>
                 <select class="form-select form-select-solid" data-b-payer data-control="select2" data-hide-search="true" data-dropdown-parent="#batchModal">
-                    @foreach (var p in payers) { <option value="@p.Payer.ID">@p.Payer.Code · @DisplayName.Of(p.Payer.Name, p.Payer.NameEn)</option> }
+                    @foreach (var p in payers) { <option value="@p.Payer.ID">@p.Payer.Code · @HospitalUi.Name(p.Payer.Name, p.Payer.NameEn)</option> }
                 </select></div>
             <div class="d-flex flex-column fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Month"]</label>
                 <input type="month" class="form-control form-control-solid hp-num" data-b-period value="@claimMonth" /></div>

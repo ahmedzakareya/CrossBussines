@@ -76,14 +76,14 @@
                                 {
                                     var active = HospitalDenialStatus.Active(r.Work.Status);
                                     <tr>
-                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Work.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a>
-                                            <span class="text-muted fs-8">@DisplayName.Of(r.Payer, r.PayerEn) · <a href="@Url.Action("ClaimBatch", new { id = r.BatchId })" class="text-muted text-hover-primary hp-num" dir="ltr">@r.BatchNo</a></span></div></div></td>
-                                        <td><div class="fw-bold text-gray-800 fs-7">@DisplayName.Of(r.Line.Description, r.Line.DescriptionEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@r.Line.Code · @Money(r.Line.InsurerAmount)</div></td>
+                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Work.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a>
+                                            <span class="text-muted fs-8">@HospitalUi.Name(r.Payer, r.PayerEn) · <a href="@Url.Action("ClaimBatch", new { id = r.BatchId })" class="text-muted text-hover-primary hp-num" dir="ltr">@r.BatchNo</a></span></div></div></td>
+                                        <td><div class="fw-bold text-gray-800 fs-7">@HospitalUi.Name(r.Line.Description, r.Line.DescriptionEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@r.Line.Code · @Money(r.Line.InsurerAmount)</div></td>
                                         <td class="fs-7"><span class="badge badge-light fs-8 hp-num" dir="ltr">@r.Line.RejectCode</span> <span class="text-gray-700" dir="auto">@r.Line.RejectReason</span>@if (r.Work.Note != null) {<div class="text-muted fs-8 mt-1" dir="auto">@r.Work.Note</div>}</td>
                                         <td><span class="badge badge-light-primary fs-8">@T["dc:" + r.Work.RootCause]</span></td>
                                         <td>@if (active) {<span class="fw-bold fs-7 hp-num @(r.Overdue ? "text-danger" : "text-gray-800")" dir="ltr">@r.Work.DueDate.ToString("dd/MM/yyyy", inv)</span>}
                                             <div><span class="badge badge-light-@Tone(r.Work.Status) fs-8">@T["ds:" + r.Work.Status]</span>@if (r.Paid) {<span class="badge badge-light-primary fs-8 ms-1">@T["Paid on appeal"]</span>}</div></td>
-                                        <td>@if (r.Owner is { } o) {<span title="@DisplayName.Of(o.Name ?? "", o.NameEn)" data-bs-toggle="tooltip">@HospitalUi.Avatar(o.Photo, DisplayName.Of(o.Name ?? "", o.NameEn), 30)</span>} else {<span class="text-muted fs-8">—</span>}</td>
+                                        <td>@if (r.Owner is { } o) {<span title="@HospitalUi.Name(o.Name ?? "", o.NameEn)" data-bs-toggle="tooltip">@HospitalUi.Avatar(o.Photo, HospitalUi.Name(o.Name ?? "", o.NameEn), 30)</span>} else {<span class="text-muted fs-8">—</span>}</td>
                                         <td class="text-end text-nowrap">@if (active)
                                             {
                                                 <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Work it"]" data-bs-toggle="tooltip" data-den="@r.Work.ID" data-cause="@r.Work.RootCause" data-due="@r.Work.DueDate.ToString("yyyy-MM-dd", inv)" data-note="@r.Work.Note"><i class="ki-outline ki-pencil fs-3"></i></button>
@@ -127,7 +127,7 @@
                         @if (Model.ByPayer.Count == 0) {<div class="text-muted fs-7">@T["No open denial."]</div>}
                         @foreach (var p in Model.ByPayer)
                         {
-                            <div class="d-flex justify-content-between py-2 border-bottom border-gray-200 border-bottom-dashed"><span class="fw-bold text-gray-800 fs-7">@DisplayName.Of(p.Payer, p.PayerEn) <span class="text-muted hp-num">(@p.Count)</span></span><span class="fs-7 hp-num" dir="ltr">@Money(p.Amount)</span></div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-gray-200 border-bottom-dashed"><span class="fw-bold text-gray-800 fs-7">@HospitalUi.Name(p.Payer, p.PayerEn) <span class="text-muted hp-num">(@p.Count)</span></span><span class="fs-7 hp-num" dir="ltr">@Money(p.Amount)</span></div>
                         }
                     </div>
                 </div>

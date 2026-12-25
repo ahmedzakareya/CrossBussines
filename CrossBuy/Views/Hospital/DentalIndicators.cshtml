@@ -96,7 +96,7 @@
                                                 else
                                                 {
                                                     <div class="d-flex align-items-center gap-3"><div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (d.Photo != null) {<img src="@d.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.NameEn)" />} else {<span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(d.NameEn)</span>}</div>
-                                                        <span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(d.Name, d.NameEn)</span></div>
+                                                        <span class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(d.Name, d.NameEn)</span></div>
                                                 }
                                             </td>
                                             <td class="text-end fw-bold text-gray-900 hp-num" dir="ltr">@M(d.Production)</td>
@@ -128,7 +128,7 @@
                         {
                             <div class="col-md-6 col-xl-4">
                                 <div class="d-flex flex-stack mb-2">
-                                    <span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(c.Name, c.NameEn)</span>
+                                    <span class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(c.Name, c.NameEn)</span>
                                     <span class="fw-bold fs-6 hp-num" dir="ltr">@P(c.UtilisationPct)</span>
                                 </div>
                                 <div class="progress h-6px bg-light-primary"><div class="progress-bar bg-primary" role="progressbar" style="width:@((c.UtilisationPct ?? 0).ToString(inv))%"></div></div>
@@ -157,7 +157,7 @@
                             {
                                 <div class="col-md-6 col-xl-4">
                                     <div class="d-flex flex-stack mb-2">
-                                        <span class="text-gray-800 fw-bold fs-6">@(b.BranchId == null ? T["No branch"].Value : DisplayName.Of(b.Name, b.NameEn))</span>
+                                        <span class="text-gray-800 fw-bold fs-6">@(b.BranchId == null ? T["No branch"].Value : HospitalUi.Name(b.Name, b.NameEn))</span>
                                         <span class="fw-bold fs-6 hp-num" dir="ltr">@P(b.UtilisationPct)</span>
                                     </div>
                                     <div class="progress h-6px bg-light-primary"><div class="progress-bar bg-primary" role="progressbar" style="width:@((b.UtilisationPct ?? 0).ToString(inv))%"></div></div>

@@ -85,7 +85,7 @@
                                 <tr data-mv-row="@v.ID">
                                     <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@(v.TakenAt is DateTime tk ? HospitalNursingService.UtcToWard(tk).ToString("MM-dd HH:mm") : "—")</span>
                                         <span class="text-gray-700 fs-8 d-block" dir="ltr">@v.Device</span><span class="text-muted fs-8 d-block hp-num" dir="ltr">@v.MessageId</span></td>
-                                    <td>@if (r.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(r.Patient, r.PatientEn)</span>}
+                                    <td>@if (r.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@HospitalUi.Name(r.Patient, r.PatientEn)</span>}
                                         <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@(r.PatientMrn ?? v.Mrn ?? "—")</bdi>@if (v.BedCode != null) {<text> · @T["Bed"] </text><bdi class="hp-num" dir="ltr">@v.BedCode</bdi>}</span></td>
                                     <td class="fs-7">
                                         <div class="d-flex flex-wrap gap-1">

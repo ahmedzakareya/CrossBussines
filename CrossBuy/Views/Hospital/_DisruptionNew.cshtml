@@ -12,7 +12,7 @@
     <div class="row g-4">
         <div class="col-md-7"><label class="required fs-7 fw-semibold mb-2">@T["Doctor"]</label>
             <select class="form-select form-select-solid" data-cd="doctor">
-                @foreach (var d in docs) { <option value="@d.ID" selected="@(d.ID == doctor)">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                @foreach (var d in docs) { <option value="@d.ID" selected="@(d.ID == doctor)">@CrossBuy.BL.Hospital.HospitalUi.Name(d.Name, d.NameEn)</option> }
             </select></div>
         <div class="col-md-5"><label class="required fs-7 fw-semibold mb-2">@T["Day"]</label><input class="form-control form-control-solid" data-cd="day" value="@today.ToString("yyyy-MM-dd")" readonly /></div>
         <div class="col-12"><label class="required fs-7 fw-semibold mb-2">@T["What happened?"]</label>

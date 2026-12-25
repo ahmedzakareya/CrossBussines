@@ -122,7 +122,7 @@
                             {
                                 <tr role="button" class="@(sel?.Row.Req.ID == r.Req.ID ? "bg-light-primary" : "")" data-req-open="@r.Req.ID">
                                     <td><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@r.Req.ReqNo</span></td>
-                                    <td><span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(r.Unit.Name, r.Unit.NameEn)</bdi></span></td>
+                                    <td><span class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.Name(r.Unit.Name, r.Unit.NameEn)</bdi></span></td>
                                     <td><div class="d-flex align-items-center">
                                         <div class="symbol symbol-30px symbol-circle me-3 flex-shrink-0">@if (r.RequestedByPhoto != null) {<img src="@r.RequestedByPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.RequestedBy ?? "")" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.RequestedBy ?? "")</span>}</div>
                                         <span class="text-gray-800 fw-semibold"><bdi>@(r.RequestedBy ?? "—")</bdi></span></div></td>
@@ -170,12 +170,12 @@
                                         var stt = HospitalConsignmentRules.State(c.Row.Status, c.PoStatus);
                                         <tr>
                                             <td><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@c.Row.SerialNo</span>@if (c.Row.Gtin != null) {<bdi class="d-block text-muted fw-semibold fs-8 hp-num mt-1" dir="ltr" title="@c.Row.Udi">GTIN @c.Row.Gtin</bdi>}@if (c.Row.Lot != null) {<span class="d-block text-muted fw-semibold fs-8 mt-1">@T["Lot"] <bdi class="hp-num" dir="ltr">@c.Row.Lot</bdi></span>}</td>
-                                            <td><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(c.Item, c.ItemEn)</bdi></span><div class="text-muted fw-semibold fs-7"><bdi>@DisplayName.Of(c.Vendor, c.VendorEn)</bdi></div></td>
+                                            <td><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(c.Item, c.ItemEn)</bdi></span><div class="text-muted fw-semibold fs-7"><bdi>@HospitalUi.Name(c.Vendor, c.VendorEn)</bdi></div></td>
                                             <td>@if (c.PatientName != null)
                                                 {
                                                     <div class="d-flex align-items-center">
                                                         <div class="symbol symbol-30px symbol-circle me-2 flex-shrink-0">@if (c.PatientPhoto != null) {<img src="@c.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(c.PatientNameEn ?? "")" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(c.PatientNameEn ?? "")</span>}</div>
-                                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(c.PatientName, c.PatientNameEn ?? "")</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num">@c.CaseNo</bdi></div>
+                                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(c.PatientName, c.PatientNameEn ?? "")</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num">@c.CaseNo</bdi></div>
                                                     </div>
                                                 }
                                                 else { <span class="text-muted fs-8">@T[c.Row.Status == HospitalConsignmentStatus.Returned ? "Back with the supplier" : "In store"]</span> }</td>
@@ -206,14 +206,14 @@
                 <div class="card card-flush h-100">
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800">@T["Controlled drugs register"] — @DisplayName.Of(cdStore.Item3, cdStore.Item4)</span>
+                            <span class="card-label fw-bold text-gray-800">@T["Controlled drugs register"] — @HospitalUi.Name(cdStore.Item3, cdStore.Item4)</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Every movement signed by two nurses"]</span>
                         </h3>
                         <div class="card-toolbar gap-2">
                             @if (cdStores.Count > 1)
                             {
                                 <div class="w-175px"><select class="form-select form-select-sm form-select-solid" data-cd-pick>
-                                    @foreach (var s in cdStores) { <option value="@s.WarehouseId" selected="@(s.WarehouseId == cdStore.Item1)">@s.Code · @DisplayName.Of(s.Name, s.NameEn)</option> }
+                                    @foreach (var s in cdStores) { <option value="@s.WarehouseId" selected="@(s.WarehouseId == cdStore.Item1)">@s.Code · @HospitalUi.Name(s.Name, s.NameEn)</option> }
                                 </select></div>
                             }
                             @if (canManage) { <button type="button" class="btn btn-sm btn-icon btn-light btn-active-light-primary" data-cd-items title="@T["Controlled items"]" data-bs-toggle="tooltip"><i class="ki-outline ki-setting-2 fs-4"></i></button> }
@@ -233,7 +233,7 @@
                                     @foreach (var l in cdLines)
                                     {
                                         <tr>
-                                            <td><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-danger"><i class="ki-outline ki-capsule fs-3 text-danger"></i></span></div><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(l.Name, l.NameEn)</bdi></span></div></td>
+                                            <td><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-danger"><i class="ki-outline ki-capsule fs-3 text-danger"></i></span></div><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(l.Name, l.NameEn)</bdi></span></div></td>
                                             <td class="text-end"><span class="hp-num">@Qty(l.Open)</span></td>
                                             <td class="text-end"><span class="hp-num">@Qty(l.In)</span></td>
                                             <td class="text-end"><span class="hp-num">@Qty(l.Given)</span></td>
@@ -254,13 +254,13 @@
                                 <div class="d-flex align-items-center gap-3 py-2 border-bottom border-gray-200 border-bottom-dashed">
                                     <span class="badge badge-light-@(given ? "primary" : "danger") fs-7 fw-bold">@T["cd:" + en.Entry.Kind]</span>
                                     <div class="flex-grow-1 min-w-0">
-                                        <div class="text-gray-800 fw-semibold fs-7"><bdi class="hp-num" dir="ltr">@Qty(en.Entry.Qty)</bdi> × @DisplayName.Of(en.Item, en.ItemEn)</div>
-                                        <div class="text-muted fs-8 text-truncate">@if (en.Patient != null) {<span>@DisplayName.Of(en.Patient, en.PatientEn ?? en.Patient) · <bdi class="hp-num">@en.Mrn</bdi></span>} else {<span dir="auto">@en.Entry.Note</span>}</div>
+                                        <div class="text-gray-800 fw-semibold fs-7"><bdi class="hp-num" dir="ltr">@Qty(en.Entry.Qty)</bdi> × @HospitalUi.Name(en.Item, en.ItemEn)</div>
+                                        <div class="text-muted fs-8 text-truncate">@if (en.Patient != null) {<span>@HospitalUi.Name(en.Patient, en.PatientEn ?? en.Patient) · <bdi class="hp-num">@en.Mrn</bdi></span>} else {<span dir="auto">@en.Entry.Note</span>}</div>
                                     </div>
                                     <div class="symbol-group symbol-hover flex-shrink-0">
                                         @foreach (var (who, whoEn, ph, role) in new[] { (en.Nurse, en.NurseEn, en.NursePhoto, T["Recorded by"].Value), (en.Witness, en.WitnessEn, en.WitnessPhoto, T["Witness"].Value) })
                                         {
-                                            <div class="symbol symbol-30px symbol-circle" title="@role: @DisplayName.Of(who, whoEn)">@if (ph != null) {<img src="@ph" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(whoEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(whoEn)</span>}</div>
+                                            <div class="symbol symbol-30px symbol-circle" title="@role: @HospitalUi.Name(who, whoEn)">@if (ph != null) {<img src="@ph" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(whoEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(whoEn)</span>}</div>
                                         }
                                     </div>
                                     <span class="text-muted fs-8 hp-num" dir="ltr" data-utc="@en.Entry.RecordedAt.ToString("o", inv)">@en.Entry.RecordedAt.ToString("HH:mm", inv)</span>
@@ -281,7 +281,7 @@
             <div class="card card-flush mb-5" data-req="@sel.Row.Req.ID">
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column">
-                        <span class="card-label fw-bold text-gray-800"><bdi class="hp-num">@sel.Row.Req.ReqNo</bdi> · @DisplayName.Of(sel.Row.Unit.Name, sel.Row.Unit.NameEn)</span>
+                        <span class="card-label fw-bold text-gray-800"><bdi class="hp-num">@sel.Row.Req.ReqNo</bdi> · @HospitalUi.Name(sel.Row.Unit.Name, sel.Row.Unit.NameEn)</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Suggested quantity = ward par − ward balance"]</span>
                     </h3>
                     <div class="card-toolbar gap-2">
@@ -300,7 +300,7 @@
                             {
                                 <tr>
                                     <td><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-parcel fs-3 text-primary"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(l.Name, l.NameEn)</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@l.Code</bdi></div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(l.Name, l.NameEn)</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@l.Code</bdi></div></div></td>
                                     <td class="text-end"><span class="hp-num">@Qty(l.Par)</span></td>
                                     <td class="text-end"><span class="hp-num @(l.Par > 0 && l.OnWard < l.Par * 0.3m ? "text-danger fw-bold" : "")">@Qty(l.OnWard)</span></td>
                                     <td class="text-end">@if (draft && mayRequest) { <input class="form-control form-control-sm form-control-solid hp-num w-90px ms-auto text-end" dir="ltr" type="number" min="0" step="any" value="@Qty(l.Line.RequestedQty)" data-line-qty="@l.Line.ItemId" /> } else { <span class="hp-num">@Qty(l.Line.RequestedQty)</span> }</td>
@@ -353,7 +353,7 @@
             
             <label class="fs-6 fw-semibold mb-2">@T["Ward"]</label>
             <select class="form-select form-select-solid mb-5" data-new-unit data-control="select2" data-dropdown-parent="#reqNewModal" data-hide-search="true">
-                @foreach (var u in requestUnits) { <option value="@u.ID">@u.Code · @DisplayName.Of(u.Name, u.NameEn)</option> }
+                @foreach (var u in requestUnits) { <option value="@u.ID">@u.Code · @HospitalUi.Name(u.Name, u.NameEn)</option> }
             </select>
             <label class="fs-6 fw-semibold mb-2">@T["Priority"]</label>
             <div class="d-flex gap-2 mb-5">
@@ -378,7 +378,7 @@
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Receive implants"]</h1></div>
             <div class="row g-4">
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Supplier"]</label>
-                <select class="form-select form-select-solid" data-c="vendorId" data-control="select2" data-dropdown-parent="#consModal" data-placeholder="—"><option></option>@foreach (var v in vendors) { <option value="@v.Id">@DisplayName.Of(v.Name, v.NameEn ?? v.Name)</option> }</select></div>
+                <select class="form-select form-select-solid" data-c="vendorId" data-control="select2" data-dropdown-parent="#consModal" data-placeholder="—"><option></option>@foreach (var v in vendors) { <option value="@v.Id">@HospitalUi.Name(v.Name, v.NameEn ?? v.Name)</option> }</select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Item"]</label>
                 <select class="form-select form-select-solid" data-c="itemId" data-cons-item data-placeholder="@T["Add an item..."]"></select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Serial numbers or UDI codes (one per line)"]</label>
@@ -409,7 +409,7 @@
             </div>
             <div class="col-md-8"><label class="fs-6 fw-semibold mb-2 required">@T["Drug"]</label>
                 <select class="form-select form-select-solid" data-d="itemId" data-control="select2" data-dropdown-parent="#cdModal" data-hide-search="true">
-                    @foreach (var i in cdItems) { <option value="@i.Id">@DisplayName.Of(i.Name, i.NameEn)</option> }
+                    @foreach (var i in cdItems) { <option value="@i.Id">@HospitalUi.Name(i.Name, i.NameEn)</option> }
                 </select></div>
             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2 required">@T["Qty"]</label><input type="number" min="0" step="any" class="form-control form-control-solid hp-num" dir="ltr" data-d="qty" value="1" /></div>
             <div class="col-12" data-cd-patient-box><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
@@ -419,7 +419,7 @@
             <div class="col-12"><div class="separator separator-dashed"></div></div>
             <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label>
                 <select class="form-select form-select-solid" data-d="witnessId" data-cd-witness data-placeholder="—"><option></option>
-                    @foreach (var w in cdWitnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@DisplayName.Of(w.Name, w.NameEn)</option> }
+                    @foreach (var w in cdWitnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@HospitalUi.Name(w.Name, w.NameEn)</option> }
                 </select></div>
             <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["The witness's password"]</label>
                 <input type="password" class="form-control form-control-solid" dir="ltr" autocomplete="new-password" data-d="password" /></div>
@@ -440,7 +440,7 @@
             {
                 <div class="d-flex align-items-center py-3 border-bottom border-gray-200 border-bottom-dashed">
                     <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-danger"><i class="ki-outline ki-capsule fs-3 text-danger"></i></span></div>
-                    <div class="flex-grow-1"><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(i.Name, i.NameEn)</bdi></span><bdi class="d-block text-muted fw-semibold fs-7 hp-num" dir="ltr">@i.Code</bdi></div>
+                    <div class="flex-grow-1"><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(i.Name, i.NameEn)</bdi></span><bdi class="d-block text-muted fw-semibold fs-7 hp-num" dir="ltr">@i.Code</bdi></div>
                     <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cd-off="@i.Id" title="@T["Remove"]" data-bs-toggle="tooltip"><i class="ki-outline ki-trash fs-3"></i></button>
                 </div>
             }

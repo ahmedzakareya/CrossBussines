@@ -108,7 +108,7 @@
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-45px me-4 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-shield-tick fs-2 text-@(tone == "secondary" ? "gray-600" : tone)"></i></span></div>
                                         <div class="d-flex flex-column">
-                                            <span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(p.Name, p.NameEn)</span>
+                                            <span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(p.Name, p.NameEn)</span>
                                             <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@p.Code</bdi> · @T["kind:" + p.Kind]</span>
                                             @if (db != null) { <span class="text-muted fw-semibold d-block fs-8"><i class="ki-outline ki-emoji-happy fs-8"></i> @T["Dental limit"] <span class="hp-num" dir="ltr">@(db.YearlyLimit > 0 ? db.YearlyLimit.ToString("N3", inv) : "∞")</span></span> }
                                         </div>
@@ -166,8 +166,8 @@
                                 var po = r.Policy;
                                 <tr data-row="policy">
                                     <td class="ps-4"><div class="d-flex align-items-center">@Html.Raw(Avatar(r.Photo, r.PatientNameEn))
-                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = po.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
-                                    <td class="text-gray-800 fw-bold fs-7">@DisplayName.Of(r.Payer, r.PayerEn)</td>
+                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = po.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
+                                    <td class="text-gray-800 fw-bold fs-7">@HospitalUi.Name(r.Payer, r.PayerEn)</td>
                                     <td><bdi class="text-gray-800 fw-bold fs-7 hp-num" dir="ltr">@po.PolicyNo</bdi></td>
                                     <td>@if (po.MemberClass != null) {<span class="badge badge-light-primary fs-7 fw-bold"><bdi>@po.MemberClass</bdi></span>} else {<span class="text-muted">—</span>}</td>
                                     <td class="text-gray-600 fw-semibold fs-7 text-nowrap"><span class="hp-num">@Day(po.ValidFrom)</span> @Arrow() <span class="hp-num">@(po.ValidTo == null ? "…" : Day(po.ValidTo))</span></td>
@@ -259,7 +259,7 @@
             <div class="d-flex flex-column mb-6 fv-row mw-250px"><label class="fs-6 fw-semibold mb-2">@T["Waiting period for major work (months)"]</label><input type="number" min="0" max="60" class="form-control form-control-solid hp-num" dir="ltr" data-db="waiting" /><div class="text-muted fs-8 mt-1">@T["Endodontics, prosthetics and implants, from the policy's start. 0 = none."]</div></div>
             <div class="d-flex flex-stack mb-3"><label class="fs-6 fw-semibold">@T["Procedure rules"]</label><button type="button" class="btn btn-sm btn-light-primary" data-db-addrule><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Add a rule"]</button></div>
             <div class="table-responsive"><table class="table align-middle gs-0 gy-2 mb-0"><thead><tr class="fw-bold text-muted bg-light fs-8"><th class="ps-3 rounded-start">@T["Procedure"]</th><th>@T["Once every (months)"]</th><th>@T["At most a year"]</th><th>@T["Excluded"]</th><th class="rounded-end"></th></tr></thead><tbody data-db-rules></tbody></table></div>
-            <template data-db-rule-tpl><tr data-db-rule><td class="ps-3 min-w-200px"><select class="form-select form-select-sm form-select-solid" data-r="service">@foreach (var pr in dProcs) {<option value="@pr.Procedure.ServiceId">@pr.Code · @DisplayName.Of(pr.Name, pr.NameEn)</option>}</select></td>
+            <template data-db-rule-tpl><tr data-db-rule><td class="ps-3 min-w-200px"><select class="form-select form-select-sm form-select-solid" data-r="service">@foreach (var pr in dProcs) {<option value="@pr.Procedure.ServiceId">@pr.Code · @HospitalUi.Name(pr.Name, pr.NameEn)</option>}</select></td>
                 <td><input type="number" min="1" max="120" class="form-control form-control-sm form-control-solid hp-num w-90px" dir="ltr" data-r="freq" /></td>
                 <td><input type="number" min="1" max="52" class="form-control form-control-sm form-control-solid hp-num w-80px" dir="ltr" data-r="perYear" /></td>
                 <td><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-r="excluded" /></label></td>
@@ -276,7 +276,7 @@
             <div class="row g-6">
                 <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label><select class="form-select form-select-solid" data-k="patientId" data-no-select2 data-placeholder="@T["Search by name or MRN"]"></select></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Payer"]</label><select class="form-select form-select-solid" data-k="payerId" data-control="select2" data-hide-search="true" data-dropdown-parent="#policyModal" data-placeholder="@T["Choose the insurance company or contract"]"><option></option>
-                    @foreach (var r in Model) { <option value="@r.Payer.ID">@r.Payer.Code · @DisplayName.Of(r.Payer.Name, r.Payer.NameEn)</option> }</select></div>
+                    @foreach (var r in Model) { <option value="@r.Payer.ID">@r.Payer.Code · @HospitalUi.Name(r.Payer.Name, r.Payer.NameEn)</option> }</select></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Member no."]</label><input class="form-control form-control-solid hp-num" dir="ltr" data-k="policyNo" maxlength="40" /></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Class"]</label><input class="form-control form-control-solid" data-k="memberClass" maxlength="30" /></div>
                 <div class="col-md-6 d-flex align-items-end"><div class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" data-k="isActive" checked /><label class="form-check-label fw-semibold">@T["Active"]</label></div></div>

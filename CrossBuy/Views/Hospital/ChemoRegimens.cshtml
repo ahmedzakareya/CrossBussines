@@ -96,7 +96,7 @@
                                             {
                                                 <select class="form-select form-select-sm form-select-solid" data-dl-item data-control="select2" data-placeholder="@T["Choose the stock item"]">
                                                     <option value="">@T["Not linked"]</option>
-                                                    @foreach (var m in meds) {<option value="@m.Id" selected="@(d.Link?.ItemId == m.Id)">@m.Code — @DisplayName.Of(m.Name, m.NameEn)</option>}
+                                                    @foreach (var m in meds) {<option value="@m.Id" selected="@(d.Link?.ItemId == m.Id)">@m.Code — @HospitalUi.Name(m.Name, m.NameEn)</option>}
                                                 </select>
                                             }
                                             else if (d.ItemName == null) {<span class="text-gray-400 fw-bold">—</span>}

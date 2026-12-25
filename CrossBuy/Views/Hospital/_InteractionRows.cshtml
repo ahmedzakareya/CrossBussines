@@ -12,7 +12,7 @@
                 <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-abstract-24 fs-3 text-@tone"></i></span></div>
                 <div class="d-flex align-items-center flex-wrap gap-2" dir="ltr" style="justify-content:flex-start"><bdi class="fw-bold fs-6 text-gray-900">@r.DrugA</bdi><span class="text-muted fw-bold">+</span><bdi class="fw-bold fs-6 text-gray-900">@r.DrugB</bdi></div></div></td>
         <td><span class="badge @sev fs-7 fw-bold text-nowrap">@T["sev:" + r.Severity]</span></td>
-        <td><div class="fs-7 fw-semibold text-gray-700" dir="auto">@DisplayName.Of(r.EffectAr, r.EffectEn)</div></td>
+        <td><div class="fs-7 fw-semibold text-gray-700" dir="auto">@CrossBuy.BL.Hospital.HospitalUi.Name(r.EffectAr, r.EffectEn)</div></td>
         <td><div class="d-flex flex-column align-items-start gap-2">@if (r.IsActive) {<span class="badge badge-light-primary fs-7 fw-bold">@T["In use"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["Not in use"]</span>}
             @* SQL-143: a pair no pharmacist has approved yet warns all the same, and says so *@
             @if (r.ApprovedAt == null) {<span class="badge badge-light-info fs-7 fw-bold text-nowrap" data-pending>@T["Awaiting pharmacist approval"]</span>} else {<span class="fs-8 text-gray-600 fw-semibold text-nowrap">@T["Approved by a pharmacist"] <bdi class="hp-num" dir="ltr">@r.ApprovedAt.Value.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</bdi></span>}</div></td>

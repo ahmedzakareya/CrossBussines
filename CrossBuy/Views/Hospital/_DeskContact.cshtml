@@ -14,7 +14,7 @@
 <div data-contact="@p.ID" data-appointment="@appt">
     <div class="d-flex align-items-center mb-5">
         <div class="symbol symbol-40px symbol-circle me-3">@if (p.PhotoPath != null) {<img src="@p.PhotoPath" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(p.NameEn ?? p.Name)</span>}</div>
-        <div><div class="fw-bold text-gray-900 fs-6"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7"><span class="hp-num">@p.Mrn</span>@if (p.Phone != null) {<text> · </text><span class="hp-num" dir="ltr">@p.Phone</span>}</div></div>
+        <div><div class="fw-bold text-gray-900 fs-6"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7"><span class="hp-num">@p.Mrn</span>@if (p.Phone != null) {<text> · </text><span class="hp-num" dir="ltr">@p.Phone</span>}</div></div>
     </div>
     <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-7 fw-bold mb-6">
         @foreach (var t in tabs)

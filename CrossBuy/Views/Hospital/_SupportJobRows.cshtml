@@ -21,7 +21,7 @@
         <td>
             @if (j.Kind == HospitalSupportKind.Porter)
             {
-                @if (r.PatientName != null) {<div class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(r.PatientName, r.PatientNameEn ?? r.PatientName)</bdi></div>}
+                @if (r.PatientName != null) {<div class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.Name(r.PatientName, r.PatientNameEn ?? r.PatientName)</bdi></div>}
                 <div class="text-muted fw-semibold fs-7" dir="auto">@j.FromPlace <i class="ki-outline ki-arrow-left fs-8 mx-1"></i> @j.ToPlace</div>
             }
             else
@@ -32,7 +32,7 @@
             @if (j.Details != null && j.Source != HospitalSupportSource.BedTurnover) {<div class="text-muted fw-semibold fs-7" dir="auto">@j.Details</div>}
         </td>
         <td><span class="badge @st fs-7 fw-bold">@T["sjs:" + j.Status]</span>
-            @if (r.Taker != null) { <div class="d-flex flex-wrap align-items-center gap-2 mt-2"><div class="symbol symbol-25px symbol-circle">@if (r.TakerPhoto != null) {<img src="@r.TakerPhoto" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-9 fw-bold hp-initials">@HospitalUi.Initials(r.TakerEn ?? "")</span>}</div><span class="text-gray-700 fw-semibold fs-8"><bdi>@DisplayName.Of(r.Taker, r.TakerEn ?? r.Taker)</bdi></span>@if (HospitalSupportDeskRules.ResponseMinutes(j) is int rm) {<span class="text-muted fs-9 text-nowrap">· <span class="hp-num">@HospitalUi.Duration(rm, k => T[k].Value)</span></span>}</div> }
+            @if (r.Taker != null) { <div class="d-flex flex-wrap align-items-center gap-2 mt-2"><div class="symbol symbol-25px symbol-circle">@if (r.TakerPhoto != null) {<img src="@r.TakerPhoto" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-9 fw-bold hp-initials">@HospitalUi.Initials(r.TakerEn ?? "")</span>}</div><span class="text-gray-700 fw-semibold fs-8"><bdi>@HospitalUi.Name(r.Taker, r.TakerEn ?? r.Taker)</bdi></span>@if (HospitalSupportDeskRules.ResponseMinutes(j) is int rm) {<span class="text-muted fs-9 text-nowrap">· <span class="hp-num">@HospitalUi.Duration(rm, k => T[k].Value)</span></span>}</div> }
             @if (j.DoneNote != null) {<div class="text-muted fw-semibold fs-8 mt-1" dir="auto">@j.DoneNote</div>}
             @if (j.CancelReason != null) {<div class="text-muted fw-semibold fs-8 mt-1" dir="auto">@j.CancelReason</div>}</td>
         <td class="text-end pe-4"><div class="d-flex justify-content-end align-items-center flex-wrap gap-2">

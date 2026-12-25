@@ -67,9 +67,9 @@
                             var secs = HospitalRadReportingRules.Parse(t.Sections);
                             var json = System.Text.Json.JsonSerializer.Serialize(new { id = t.ID, code = t.Code, name = t.Name, nameEn = t.NameEn, modality = t.Modality ?? "", active = t.Active, sections = secs.Select(s => new { heading = s.Heading, headingEn = s.HeadingEn, required = s.Required }) });
                             <tr>
-                                <td><div class="fw-bold text-gray-900">@DisplayName.Of(t.Name, t.NameEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@t.Code</div></td>
+                                <td><div class="fw-bold text-gray-900">@HospitalUi.Name(t.Name, t.NameEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@t.Code</div></td>
                                 <td><span class="badge badge-light-primary fs-8">@(t.Modality == null ? T["Every study"].Value : T["mod:" + t.Modality].Value)</span></td>
-                                <td><div class="d-flex flex-wrap gap-1">@foreach (var s in secs) {<span class="badge @(s.Required ? "badge-light-primary" : "badge-light") fs-8">@DisplayName.Of(s.Heading, s.HeadingEn)@(s.Required ? " *" : "")</span>}</div></td>
+                                <td><div class="d-flex flex-wrap gap-1">@foreach (var s in secs) {<span class="badge @(s.Required ? "badge-light-primary" : "badge-light") fs-8">@HospitalUi.Name(s.Heading, s.HeadingEn)@(s.Required ? " *" : "")</span>}</div></td>
                                 <td><span class="badge badge-light-@(t.Active ? "primary" : "danger") fs-8">@(t.Active ? T["Active"] : T["Inactive"])</span></td>
                                 <td class="text-end"><button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Edit"]" data-bs-toggle="tooltip" data-rt-edit="@json"><i class="ki-outline ki-pencil fs-4"></i></button></td>
                             </tr>

@@ -97,7 +97,7 @@
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Price list"]</label>
                                 <select name="priceListId" class="form-select form-select-solid" data-placeholder="@T["Main list"]" data-control="select2">
                                     <option value="">@T["Main list"]</option>
-                                    @foreach (var l in priceLists) { <option value="@l.Id" selected="@(l.Id == p.PriceListId)">@l.Label — @DisplayName.Of(l.Name, l.NameEn)</option> }
+                                    @foreach (var l in priceLists) { <option value="@l.Id" selected="@(l.Id == p.PriceListId)">@l.Label — @CrossBuy.BL.Hospital.HospitalUi.Name(l.Name, l.NameEn)</option> }
                                 </select></div>
                             <div class="col-md-6 d-flex align-items-end"><div class="text-muted fs-8">@T["Only an approved list appears here. The insurance unit will set it from the patient's contract."]</div></div>
                         </div></div>

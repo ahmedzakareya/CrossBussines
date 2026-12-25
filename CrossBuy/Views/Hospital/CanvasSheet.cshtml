@@ -15,7 +15,7 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     bool isAr = CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var e = Model.Visit.Encounter; var p = Model.Patient; bool canEdit = Model.CanEdit; bool ready = ViewBag.Ready ?? true;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     bool body = Model.Kind == HospitalCanvasKind.Body, burn = Model.Kind == HospitalCanvasKind.Burn, audio = Model.Kind == HospitalCanvasKind.Audio, joints = Model.Kind == HospitalCanvasKind.Joints, pedigree = Model.Kind == HospitalCanvasKind.Pedigree;
     string title = body ? T["Body map"].Value : burn ? T["Burn chart"].Value : audio ? T["Audiogram"].Value : joints ? T["Rheumatoid joints — DAS28"].Value : pedigree ? T["Pedigree"].Value : T["Fundus drawing"].Value;
     var treeNow = pedigree ? HospitalPedigreeRules.Read(Model.Sheet?.StateJson, p.Sex).Result : null;

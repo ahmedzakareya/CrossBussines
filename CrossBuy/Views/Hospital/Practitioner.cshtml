@@ -62,8 +62,8 @@
                         @if (left is int lb && lb < 0) {<span class="badge badge-light-danger fw-bold fs-7"><i class="ki-outline ki-shield-cross fs-7 text-danger me-1"></i>@T["Expired"]</span>}
                     </div>
                     <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
-                        @if (!string.IsNullOrEmpty(p.Title) || !string.IsNullOrEmpty(p.TitleEn)) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@DisplayName.Of(p.Title, p.TitleEn)</span>}
-                        @if (Model.Department != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-bank fs-4 me-1"></i>@DisplayName.Of(Model.Department.Name, Model.Department.NameEn)</span>}
+                        @if (!string.IsNullOrEmpty(p.Title) || !string.IsNullOrEmpty(p.TitleEn)) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@HospitalUi.Name(p.Title, p.TitleEn)</span>}
+                        @if (Model.Department != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-bank fs-4 me-1"></i>@HospitalUi.Name(Model.Department.Name, Model.Department.NameEn)</span>}
                         @if (Model.ClinicRoomNumber != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-geolocation fs-4 me-1"></i>@T["Clinic"]&nbsp;<bdi class="hp-num text-gray-800 fw-bold">@Model.ClinicRoomNumber</bdi></span>}
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-time fs-4 me-1"></i><bdi class="hp-num" dir="ltr">@(weekly ? string.Join(" · ", schedule!.Sessions.Select(s => HospitalUi.Clock(s.StartMinute) + "–" + HospitalUi.Clock(s.EndMinute)).Distinct()) : HospitalUi.Clock(p.SessionStartMinute) + "–" + HospitalUi.Clock(p.SessionEndMinute))</bdi></span>@* sg77 (F4): with a weekly schedule the header shows its sessions' hours, not the old single window *@
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-wallet fs-4 me-1"></i>@T["paid:" + p.PayChannel]</span>
@@ -123,7 +123,7 @@
                                         <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num" dir="ltr">@HospitalUi.Clock(a.StartMinute)</span></td>
                                         <td><div class="d-flex align-items-center">
                                             <div class="symbol symbol-35px symbol-circle me-3 flex-shrink-0">@if (a.PatientPhoto != null) {<img src="@a.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(a.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-8 bg-light-primary text-primary">@HospitalUi.Initials(a.PatientNameEn)</span>}</div>
-                                            <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 text-hover-primary fw-bold fs-6 text-truncate">@DisplayName.Of(a.PatientName, a.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@a.Mrn</bdi></div>
+                                            <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 text-hover-primary fw-bold fs-6 text-truncate">@HospitalUi.Name(a.PatientName, a.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@a.Mrn</bdi></div>
                                         </div></td>
                                         <td class="text-gray-600 fw-semibold fs-7">@T["visit:" + a.VisitType]</td>
                                         <td class="text-end pe-4"><span class="badge badge-light-@tone fs-7 fw-bold">@T["appt:" + a.Status]</span></td>
@@ -158,7 +158,7 @@
                                         <tr>
                                             <td class="ps-4"><div class="d-flex align-items-center">
                                                 <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-info"><i class="ki-outline ki-tag fs-3 text-info"></i></span></div>
-                                                <div class="d-flex flex-column">@if (r.Service != null) {<span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(r.Service, r.ServiceEn ?? r.Service)</span><span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@r.ServiceCode</bdi> · @T["cat:" + r.Rule.Category]</span>} else {<span class="text-gray-900 fw-bold fs-6">@T["All of"] @T["cat:" + r.Rule.Category]</span>}</div>
+                                                <div class="d-flex flex-column">@if (r.Service != null) {<span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(r.Service, r.ServiceEn ?? r.Service)</span><span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@r.ServiceCode</bdi> · @T["cat:" + r.Rule.Category]</span>} else {<span class="text-gray-900 fw-bold fs-6">@T["All of"] @T["cat:" + r.Rule.Category]</span>}</div>
                                             </div></td>
                                             <td>@if (r.Rule.Basis == HospitalFeeBasis.Percent) {<span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@r.Rule.Value.ToString("0.##", inv)%</span> <span class="text-muted fw-semibold fs-7 ms-1">@T["of what was collected"]</span>@if (r.Rule.DeductLabCost) {<span class="badge badge-light-info fs-8 fw-bold ms-2">@T["after the lab cost"]</span>}} else {<span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@r.Rule.Value.ToString("N3", inv)</span> <span class="text-muted fw-semibold fs-7 ms-1">@T["per unit"]</span>}</td>
                                             <td class="text-end pe-4">@if (canManage) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-rule-remove="@r.Rule.ID" title="@T["Remove"]" data-bs-toggle="tooltip"><i class="ki-outline ki-trash fs-3"></i></button>}</td>
@@ -300,7 +300,7 @@
                 <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Applies to"]</label>
                     <select class="form-select form-select-solid" data-fr="target" data-control="select2" data-dropdown-parent="#ruleModal">
                         @foreach (var c in HospitalServiceCategories.All) { <option value="cat:@c">@T["All of"] @T["cat:" + c]</option> }
-                        @foreach (var sv in ruleServices) { var bits = (sv.Label ?? "|").Split('|'); <option value="svc:@sv.Id">@bits[0] — @DisplayName.Of(sv.Name, sv.NameEn ?? sv.Name)</option> }
+                        @foreach (var sv in ruleServices) { var bits = (sv.Label ?? "|").Split('|'); <option value="svc:@sv.Id">@bits[0] — @HospitalUi.Name(sv.Name, sv.NameEn ?? sv.Name)</option> }
                     </select></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Calculation"]</label>
                     <select class="form-select form-select-solid" data-fr="basis" data-control="select2" data-dropdown-parent="#ruleModal" data-hide-search="true"><option value="Percent">@T["Percent of what was collected"]</option><option value="PerUnit">@T["Fixed amount per unit"]</option></select></div>

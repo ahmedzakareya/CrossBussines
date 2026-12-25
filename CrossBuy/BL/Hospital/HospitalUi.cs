@@ -31,8 +31,13 @@ namespace CrossBuy.BL.Hospital
 		/// (0 reads with the plural). The view's localizer holds one key per form.
 		public static string CountForm(int n) { int m = n % 100; return n == 1 ? "one" : n == 2 ? "two" : m >= 3 && m <= 10 ? "few" : n == 0 ? "few" : "many"; }
 
-		/// sg79 (F15): under an hour the minutes are counted as Arabic counts them («دقيقة واحدة», «دقيقتان», «27 دقيقة»), not a label form
-		public static string Duration(int m, Func<string, string> t) => m < 60 ? string.Format(t("min:" + CountForm(m)), m)
+		/// sg80: a name as the screen shows it, in the UI language and with Latin digits («جناح ١» reads «جناح 1»); the stored text is not changed.
+		/// Views call this, not DisplayName.Of, for text a person reads; a value a script or a form sends back keeps DisplayName.Of.
+		public static string Name(string? arabic, string? english) => LatinDigits(DisplayName.Of(arabic, english));
+
+		/// sg79 (F15): under an hour the minutes are counted as Arabic counts them («دقيقة واحدة», «دقيقتان», «27 دقيقة»), not a label form.
+		/// sg80 (F19): zero takes the «many» form, «0 دقيقة»; CountForm itself still sends 0 to «few» for its other callers.
+		public static string Duration(int m, Func<string, string> t) => m < 60 ? string.Format(t("min:" + (m == 0 ? "many" : CountForm(m))), m)
 			: m >= 1440 ? (m / 60 % 24 == 0 ? string.Format(t("{0} d"), m / 1440) : string.Format(t("{0} d {1} h"), m / 1440, m / 60 % 24))
 			: m % 60 == 0 ? string.Format(t("{0} h"), m / 60) : string.Format(t("{0} h {1} min"), m / 60, m % 60);
 

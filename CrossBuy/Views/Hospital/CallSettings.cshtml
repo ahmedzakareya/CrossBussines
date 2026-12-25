@@ -159,7 +159,7 @@
                                 <div class="d-flex flex-wrap gap-5">@foreach (var g in groups) { <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-recgroup="@g" @(recGroups.Contains(g) ? "checked" : "") /><span class="form-check-label text-gray-800 fs-7">@G(g)</span></label> }</div></div>
                             <div class="col-12"><label class="fw-semibold fs-7 text-gray-700 mb-2">@T["Who reviews every recording"]</label>
                                 <select class="form-select form-select-solid" id="hcReviewers" multiple data-control="select2" data-placeholder="@T["Nobody — only the people in each call"]">
-                                    @foreach (var pp in people) { <option value="@pp.EmployeeId" selected="@reviewers.Contains(pp.EmployeeId)">@DisplayName.Of(pp.Name, pp.NameEn)</option> }</select>
+                                    @foreach (var pp in people) { <option value="@pp.EmployeeId" selected="@reviewers.Contains(pp.EmployeeId)">@HospitalUi.Name(pp.Name, pp.NameEn)</option> }</select>
                                 <div class="text-muted fs-8 mt-1">@T["Named people only. Besides them, a recording opens only for the people who were in that call; every opening is logged."]</div></div>
                             <div class="col-12"><div class="rounded p-4 d-flex align-items-center gap-4" style="background:#E7F0FF"><i class="ki-outline ki-folder fs-2x text-primary"></i>
                                 <div class="fs-7 text-gray-800">@T["Kept in the File Manager on the call's record and linked to the call log and the patient file. Estimate: voice about 0.5 MB a minute, 720p video about 10 MB a minute."]</div></div></div>

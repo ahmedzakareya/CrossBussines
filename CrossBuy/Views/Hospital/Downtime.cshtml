@@ -67,7 +67,7 @@
                             @foreach (var w in Model)
                             {
                                 <tr>
-                                    <td class="ps-4"><span class="text-gray-900 fw-bold d-block fs-6">@DisplayName.Of(w.Name, w.NameEn)</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@w.Code</bdi></td>
+                                    <td class="ps-4"><span class="text-gray-900 fw-bold d-block fs-6">@HospitalUi.Name(w.Name, w.NameEn)</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@w.Code</bdi></td>
                                     <td><span class="fw-bold fs-6 hp-num">@w.Patients</span></td>
                                     <td><span class="fw-bold fs-6 hp-num">@w.Medicines</span></td>
                                     <td>@if (w.Isolated > 0) {<span class="badge badge-light-danger fs-7 hp-num">@w.Isolated</span>} else {<span class="text-muted">—</span>}</td>

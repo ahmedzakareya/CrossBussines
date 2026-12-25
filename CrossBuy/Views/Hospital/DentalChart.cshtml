@@ -51,7 +51,7 @@
                 @if (m != null)
                 {
                     <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                    <li class="breadcrumb-item text-muted">@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</li>
+                    <li class="breadcrumb-item text-muted">@HospitalUi.Name(m.Patient.Name, m.Patient.NameEn)</li>
                 }
             </ul>
         </div>
@@ -134,12 +134,12 @@
                     </div>
                     <div class="flex-grow-1 min-w-0">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            <a href="@Url.Action("Patient", new { id = p.ID })" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@DisplayName.Of(p.Name, p.NameEn)</a>
+                            <a href="@Url.Action("Patient", new { id = p.ID })" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@HospitalUi.Name(p.Name, p.NameEn)</a>
                             <span class="badge badge-light-primary fw-bold fs-7 hp-num" dir="ltr">@p.Mrn</span>
                         </div>
                         <div class="d-flex flex-wrap fw-semibold fs-6 mb-3 pe-2">
                             <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@if (age != null) {<span class="hp-num">@age</span><text>&nbsp;@T["y"]&nbsp;·&nbsp;</text>}@(p.Sex == HospitalPatientSex.Male ? T["Male"] : T["Female"])</span>
-                            <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-shield-tick fs-4 me-1"></i>@(m.Payer == null ? T["Self-pay"].Value : DisplayName.Of(m.Payer, m.PayerEn ?? m.Payer))</span>
+                            <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-shield-tick fs-4 me-1"></i>@(m.Payer == null ? T["Self-pay"].Value : HospitalUi.Name(m.Payer, m.PayerEn ?? m.Payer))</span>
                         </div>
                         @* the medical alerts a dentist must see before any procedure, from the patient's own record *@
                         <div class="d-flex flex-wrap gap-2">
@@ -164,7 +164,7 @@
         @* H127: the theme's form modals (demo39 utilities/modals/forms/new-target) *@
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-8 text-center"><h1 class="mb-3">@T["Procedure on a tooth"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Procedure on a tooth"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@HospitalUi.Name(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
             <div class="d-flex gap-2 mb-8">
                 @foreach (var k in new[] { "plan", "cond", "exist", "state" })
                 {
@@ -175,12 +175,12 @@
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2">@T["Tooth"]</label><select class="form-select form-select-solid" data-mk="tooth"></select></div>
                 <div class="col-md-8" data-mk-for="plan"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Plan phase"]</label>
                     <select class="form-select form-select-solid" data-mk="phase">
-                        @foreach (var op in m.OpenPlans) { foreach (var ph in op.PendingPhases) { <option value="@ph.Id">@op.PlanNo · @T["Phase"] @ph.Seq — @DisplayName.Of(ph.Title, ph.TitleEn)</option> } }
+                        @foreach (var op in m.OpenPlans) { foreach (var ph in op.PendingPhases) { <option value="@ph.Id">@op.PlanNo · @T["Phase"] @ph.Seq — @HospitalUi.Name(ph.Title, ph.TitleEn)</option> } }
                         <option value="new">@T["A new treatment plan…"]</option>
                     </select></div>
                 <div class="col-12" data-mk-for="plan"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Procedure"]</label>
                     <select class="form-select form-select-solid" data-mk="service" data-control="select2" data-dropdown-parent="#markModal">
-                        @foreach (var pr in procs) { <option value="@pr.Procedure.ServiceId" data-surf="@pr.Procedure.Surfaces" data-work="@pr.Procedure.ToothWork" data-tooth="@(pr.Procedure.NeedsTooth ? "1" : "0")">@pr.Code — @DisplayName.Of(pr.Name, pr.NameEn)</option> }
+                        @foreach (var pr in procs) { <option value="@pr.Procedure.ServiceId" data-surf="@pr.Procedure.Surfaces" data-work="@pr.Procedure.ToothWork" data-tooth="@(pr.Procedure.NeedsTooth ? "1" : "0")">@pr.Code — @HospitalUi.Name(pr.Name, pr.NameEn)</option> }
                     </select></div>
                 <div class="col-md-6" data-mk-for="exist"><label class="d-block fs-6 fw-semibold mb-2">@T["Whole tooth"]</label>
                     <select class="form-select form-select-solid" data-mk="work"><option value="">@T["— on surfaces —"]</option>@foreach (var w in new[] { HospitalToothWork.Crown, HospitalToothWork.RootCanal, HospitalToothWork.Implant }) { <option value="@w">@T["work:" + w]</option> }</select></div>
@@ -191,7 +191,7 @@
                     <div class="d-flex align-items-center gap-5"><div class="dn-pick" data-mk-pick></div><div><div class="fs-2 fw-bold hp-num text-gray-900" data-mk-surf-text>—</div><div class="text-muted fs-8" data-mk-surf-need></div></div></div>
                 </div>
                 <div class="col-md-6" data-mk-for="plan"><label class="d-block fs-6 fw-semibold mb-2">@T["Done by"] <span class="text-muted fs-8">@T["when not the plan's dentist"]</span></label>
-                    <select class="form-select form-select-solid" data-mk="provider" data-person-select data-allow-clear data-placeholder="@T["The plan's dentist"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-mk="provider" data-person-select data-allow-clear data-placeholder="@T["The plan's dentist"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@HospitalUi.Name(d.Name, d.NameEn)</option> }</select></div>
                 @* H33: the patient reads the note in their language — both are written; English is optional *@
                 <div class="col-md-6" data-mk-for="cond exist state"><label class="d-block fs-6 fw-semibold mb-2">@T["Note"] — @T["Arabic"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-mk="note" /></div>
                 <div class="col-md-6" data-mk-for="cond exist state"><label class="d-block fs-6 fw-semibold mb-2">@T["Note"] — @T["English"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-mk="noteEn" /></div>
@@ -203,10 +203,10 @@
     <div class="modal fade" id="planModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-10 text-center"><h1 class="mb-3">@T["New treatment plan"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["New treatment plan"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@HospitalUi.Name(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
             <div class="row g-6">
             <div class="col-12"><label class="d-block fs-6 fw-semibold mb-2">@T["Dentist"]</label>
-                <select class="form-select form-select-solid" data-pl="dentist" data-person-select data-allow-clear data-placeholder="@T["Dentist"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
+                <select class="form-select form-select-solid" data-pl="dentist" data-person-select data-allow-clear data-placeholder="@T["Dentist"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@HospitalUi.Name(d.Name, d.NameEn)</option> }</select></div>
             <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["First phase (Arabic)"]</label><input class="form-control form-control-solid" maxlength="150" dir="rtl" data-pl="title" placeholder="عاجل — الألم والعدوى" /></div>
             <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["First phase (English)"]</label><input class="form-control form-control-solid" maxlength="150" dir="ltr" data-pl="titleEn" placeholder="Urgent — pain and infection" /></div>
             </div>
@@ -217,11 +217,11 @@
     <div class="modal fade" id="perioModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-8 text-center"><h1 class="mb-3">@T["Record a perio exam"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Record a perio exam"]</h1><div class="text-muted fw-semibold fs-5"><bdi>@HospitalUi.Name(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
             <div class="row g-6 mb-8">
                 <div class="col-sm-5 col-lg-3"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Date"]</label><input type="date" class="form-control form-control-solid" data-pe="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" max="@DateTime.Now.ToString("yyyy-MM-dd")" /></div>
                 <div class="col-sm-7 col-lg-5"><label class="d-block fs-6 fw-semibold mb-2">@T["Examiner"]</label>
-                    <select class="form-select form-select-solid" data-pe="examiner" data-person-select data-allow-clear data-placeholder="@T["Examiner"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-pe="examiner" data-person-select data-allow-clear data-placeholder="@T["Examiner"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@HospitalUi.Name(d.Name, d.NameEn)</option> }</select></div>
                 <div class="col-lg-4 d-flex align-items-end"><div class="text-muted fs-8">@T["Leave a tooth's depths empty to skip it. Opens with the last exam's values."]</div></div>
             </div>
             <div id="pe_grid"></div>
@@ -233,7 +233,7 @@
     <div class="modal fade" id="rcModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-8 text-center"><h1 class="mb-3" data-rc-title></h1><div class="text-muted fw-semibold fs-6 mb-1">@T["The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled"]</div><div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
+            <div class="mb-8 text-center"><h1 class="mb-3" data-rc-title></h1><div class="text-muted fw-semibold fs-6 mb-1">@T["The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled"]</div><div class="text-muted fw-semibold fs-5"><bdi>@HospitalUi.Name(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
             <div data-rc-body></div>
         </div>
     </div></div></div>

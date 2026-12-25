@@ -53,11 +53,11 @@
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label><select class="form-select form-select-solid" data-e-patient data-placeholder="@T["Search by name or MRN"]"></select></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Package / procedure"]</label><select class="form-select form-select-solid" data-e-package data-control="select2" data-allow-clear="true" data-placeholder="@T["No package"]">
                                 <option></option>
-                                @foreach (var p in packages) { <option value="@p.Package.ID" data-room="@p.Package.RoomTypeId" data-nights="@p.Package.IncludedNights">@p.Package.Code · @DisplayName.Of(p.Package.Name, p.Package.NameEn)</option> }
+                                @foreach (var p in packages) { <option value="@p.Package.ID" data-room="@p.Package.RoomTypeId" data-nights="@p.Package.IncludedNights">@p.Package.Code · @HospitalUi.Name(p.Package.Name, p.Package.NameEn)</option> }
                             </select></div>
                             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Room class"]</label><select class="form-select form-select-solid" data-e-room data-control="select2" data-allow-clear="true" data-hide-search="true" data-placeholder="@T["No stay"]">
                                 <option></option>
-                                @foreach (var r in rooms) { <option value="@r.ID">@DisplayName.Of(r.Name, r.NameEn ?? r.Name)</option> }
+                                @foreach (var r in rooms) { <option value="@r.ID">@HospitalUi.Name(r.Name, r.NameEn ?? r.Name)</option> }
                             </select></div>
                             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Expected stay (nights)"]</label><input class="form-control form-control-solid hp-num" dir="ltr" type="number" min="0" max="365" value="0" data-e-nights /></div>
                             <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Deposit margin"]</label><div class="input-group input-group-solid"><input class="form-control form-control-solid hp-num" dir="ltr" type="number" min="0" max="200" value="20" data-e-margin /><span class="input-group-text">%</span></div></div>
@@ -128,10 +128,10 @@
                                 var url = Url.Action("Estimate", new { id = e.ID });
                                 <tr>
                                     <td class="ps-4"><div class="d-flex align-items-center gap-4">@Html.Raw(Avatar(r.Photo, r.PatientNameEn))
-                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = e.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@DisplayName.Of(r.PatientName, r.PatientNameEn)</bdi></a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
+                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = e.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@HospitalUi.Name(r.PatientName, r.PatientNameEn)</bdi></a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
                                     <td><a href="@url" class="text-gray-900 fw-bold text-hover-primary d-block fs-6"><bdi class="hp-num">@e.EstimateNo</bdi></a><span class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr" data-fmt data-utc="@e.CreatedAt.ToString("o")">@e.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span></td>
-                                    <td><span class="text-gray-800 fw-bold d-block fs-6">@(r.Package == null ? T["Services only"].Value : DisplayName.Of(r.Package, r.PackageEn ?? r.Package))</span>
-                                        <span class="text-muted fw-semibold d-block fs-7">@(r.Payer == null ? T["Self-pay"].Value : DisplayName.Of(r.Payer, r.PayerEn ?? r.Payer))</span></td>
+                                    <td><span class="text-gray-800 fw-bold d-block fs-6">@(r.Package == null ? T["Services only"].Value : HospitalUi.Name(r.Package, r.PackageEn ?? r.Package))</span>
+                                        <span class="text-muted fw-semibold d-block fs-7">@(r.Payer == null ? T["Self-pay"].Value : HospitalUi.Name(r.Payer, r.PayerEn ?? r.Payer))</span></td>
                                     <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num" dir="ltr">@Money(e.Gross)</span></td>
                                     <td class="text-end"><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@Money(e.Deposit)</span></td>
                                     <td><span class="badge badge-light-@St(e.Status) fs-7 fw-bold">@T["est:" + e.Status]</span></td>

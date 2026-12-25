@@ -65,7 +65,7 @@
                             {
                                 var p = row.Proc; bool colon = p.Kind == HospitalEndoKind.Colonoscopy;
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@HospitalUi.Name(row.Patient, row.PatientEn)</span></a>
                                         <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi> · <bdi class="hp-num" dir="ltr">@p.ProcNo</bdi></span></td>
                                     <td class="fs-7"><span class="badge badge-light-primary fw-bold">@T["enk:" + p.Kind]</span>
                                         <div class="text-muted fs-8 mt-1">@T["Scope"] <bdi class="hp-num" dir="ltr">@row.Scope</bdi> · @T["Cycle"] <span class="hp-num">#@p.CycleId</span></div>

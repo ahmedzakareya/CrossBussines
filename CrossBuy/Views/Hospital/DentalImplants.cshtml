@@ -114,7 +114,7 @@
                                 <tr data-row="@m.ImplantNo @r.PatientName @r.PatientNameEn @r.Mrn @m.Lot @m.GraftLot @m.AbutmentLot @m.Ref @m.System">
                                     <td class="ps-4"><a href="@Url.Action("DentalChart", new { patientId = m.PatientId })" class="d-flex align-items-center text-hover-primary">
                                         @{ Person(r.Photo, r.PatientNameEn, 40); }
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</span><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></a></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</span><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></a></td>
                                     <td><div class="d-flex align-items-center">
                                         <div class="symbol symbol-35px me-3 flex-shrink-0" title="@T["Tooth"]"><span class="symbol-label bg-light-primary text-primary fw-bold fs-6 hp-num">@HospitalToothNotation.Shown(m.Tooth, ViewBag.ToothNotation as string)</span></div>
                                         <bdi class="text-gray-900 fw-bold fs-7 hp-num">@m.ImplantNo</bdi></div></td>
@@ -137,7 +137,7 @@
                                         @{ var rv = reviews[m.ID].FirstOrDefault(); }
                                         @if (rv != null) {<div class="mt-1"><span class="badge badge-light-@Peri(rv.Status) fs-8 fw-bold" title="@rv.ReviewedOn.ToString("yyyy-MM-dd") · @T["Deepest probing"] @rv.MaxProbingMm.ToString("0.#", inv) mm@(rv.BoneLossMm is decimal bl ? " · " + T["Bone loss"].Value + " " + bl.ToString("0.#", inv) + " mm" : "")" data-bs-toggle="tooltip">@T["peri:" + rv.Status]</span></div>}
                                         @if (HospitalImplantReviewRules.Overdue(m.Stage, m.RestoredOn, rv?.ReviewedOn, DateTime.Now.Date)) {<div class="fs-8 text-danger fw-semibold mt-1">@T["Peri-implant review overdue"]</div>}</td>
-                                    <td>@if (r.Surgeon != null) { <div class="d-flex align-items-center">@{ Person(r.Surgeon.Photo, r.Surgeon.NameEn, 30); }<span class="text-gray-800 fw-semibold fs-7">@DisplayName.Of(r.Surgeon.Name, r.Surgeon.NameEn)</span></div> } else {<span class="text-muted">—</span>}</td>
+                                    <td>@if (r.Surgeon != null) { <div class="d-flex align-items-center">@{ Person(r.Surgeon.Photo, r.Surgeon.NameEn, 30); }<span class="text-gray-800 fw-semibold fs-7">@HospitalUi.Name(r.Surgeon.Name, r.Surgeon.NameEn)</span></div> } else {<span class="text-muted">—</span>}</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @if (canConsult)
                                         {
@@ -177,7 +177,7 @@
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Diameter (mm)"]</label><input type="number" min="2" max="8" step="0.1" class="form-control form-control-solid hp-num" dir="ltr" data-im="diameter" value="4.0" /></div>
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Length (mm)"]</label><input type="number" min="4" max="20" step="0.5" class="form-control form-control-solid hp-num" dir="ltr" data-im="length" value="10" /></div>
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2">@T["Surgeon"]</label>
-                    <select class="form-select form-select-solid" data-im="surgeon" data-person-select data-allow-clear data-placeholder="@T["Surgeon"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-im="surgeon" data-person-select data-allow-clear data-placeholder="@T["Surgeon"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@HospitalUi.Name(d.Name, d.NameEn)</option> }</select></div>
             </div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-im-save>@T["Add to the register"]</button></div>
         </div>

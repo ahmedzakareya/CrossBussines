@@ -82,7 +82,7 @@
                             {
                                 var pct = avg is decimal a ? (int)Math.Round((a - 1) / 4 * 100) : 0;
                                 <div class="mb-5">
-                                    <div class="d-flex flex-stack mb-2"><span class="text-gray-800 fw-bold fs-6" dir="auto">@DisplayName.Of(q.Text, q.TextEn) @if (!q.IsActive) {<span class="badge badge-light fs-8">@T["cf:inactive"]</span>}</span>
+                                    <div class="d-flex flex-stack mb-2"><span class="text-gray-800 fw-bold fs-6" dir="auto">@HospitalUi.Name(q.Text, q.TextEn) @if (!q.IsActive) {<span class="badge badge-light fs-8">@T["cf:inactive"]</span>}</span>
                                         <span class="text-nowrap"><span class="badge badge-light-@(avg is <= 2.5m ? "danger" : "primary") fs-7 fw-bold hp-num" dir="ltr">@(avg?.ToString("0.0", inv) ?? "—")</span> <span class="text-gray-500 fw-semibold fs-7 hp-num">(@count)</span></span></div>
                                     <div class="progress h-6px bg-light-@(avg is <= 2.5m ? "danger" : "primary")"><div class="progress-bar @(avg is <= 2.5m ? "bg-danger" : "bg-primary")" style="width:@(pct)%"></div></div>
                                 </div>
@@ -101,7 +101,7 @@
                             {
                                 <label class="fs-6 fw-semibold mb-2">@T["Choose the visit"]</label>
                                 <select class="form-select form-select-solid" data-episode-pick data-placeholder="@T["Choose the visit"]"><option value=""></option>
-                                    @foreach (var e in episodes) { <option value="@Url.Action("TakeSurvey", new { kind = e.Kind, id = e.Id })">@DisplayName.Of(e.PatientName, e.PatientNameEn) · @e.Mrn · @T["sv:" + e.Kind] · @HospitalNursingService.UtcToWard(e.EndedAt).ToString("yyyy-MM-dd", inv)</option> }
+                                    @foreach (var e in episodes) { <option value="@Url.Action("TakeSurvey", new { kind = e.Kind, id = e.Id })">@HospitalUi.Name(e.PatientName, e.PatientNameEn) · @e.Mrn · @T["sv:" + e.Kind] · @HospitalNursingService.UtcToWard(e.EndedAt).ToString("yyyy-MM-dd", inv)</option> }
                                 </select>
                                 <button type="button" class="btn btn-primary w-100 mt-4" data-episode-go><i class="ki-outline ki-tablet fs-4"></i>@T["Open the survey"]</button>
                             }
@@ -141,7 +141,7 @@
                             <tbody>
                             @foreach (var q in questions)
                             {
-                                <tr><td class="ps-4"><span class="badge badge-light fs-7 fw-bold hp-num" dir="ltr">@q.Code</span></td><td class="text-gray-700 fw-semibold fs-7">@T["sv:" + q.Kind]</td><td class="text-gray-900 fw-bold fs-6" dir="auto">@DisplayName.Of(q.Text, q.TextEn)</td>
+                                <tr><td class="ps-4"><span class="badge badge-light fs-7 fw-bold hp-num" dir="ltr">@q.Code</span></td><td class="text-gray-700 fw-semibold fs-7">@T["sv:" + q.Kind]</td><td class="text-gray-900 fw-bold fs-6" dir="auto">@HospitalUi.Name(q.Text, q.TextEn)</td>
                                     <td>@if (q.IsActive) {<span class="badge badge-light-primary fs-7 fw-bold">@T["cf:active"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["cf:inactive"]</span>}</td>
                                     <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Edit"]" data-bs-toggle="tooltip" data-q-edit='@Json.Serialize(new { id = q.ID, code = q.Code, kind = q.Kind, text = q.Text, textEn = q.TextEn, sortOrder = q.SortOrder, isActive = q.IsActive })'><i class="ki-outline ki-pencil fs-5"></i></button></td></tr>
                             }

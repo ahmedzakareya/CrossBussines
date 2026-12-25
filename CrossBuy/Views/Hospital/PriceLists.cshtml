@@ -121,7 +121,7 @@
                                 <td class="ps-4"><div class="d-flex align-items-center">
                                     <div class="symbol symbol-45px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-price-tag fs-2 text-primary"></i></span></div>
                                     <div class="d-flex flex-column">
-                                        <a href="@Url.Action("PriceList", new { id = l.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(l.Name, l.NameEn)</a>
+                                        <a href="@Url.Action("PriceList", new { id = l.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(l.Name, l.NameEn)</a>
                                         <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@l.Code v@(l.Version)</bdi> · @T["kind:" + l.Kind]</span>
                                     </div>
                                 </div></td>
@@ -181,7 +181,7 @@
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Patient"]</label><select id="pcPatient" class="form-select form-select-solid" data-no-select2 data-placeholder="@T["Search by name or MRN"]"><option></option></select></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Service"]</label>
                                 <select id="pcService" class="form-select form-select-solid" data-placeholder="@T["Choose a service"]"><option></option>
-                                    @foreach (var e in catalog.Where(e => e.ServiceId != null)) { <option value="@e.ServiceId">@e.Code — @DisplayName.Of(e.Name, e.NameEn)</option> }
+                                    @foreach (var e in catalog.Where(e => e.ServiceId != null)) { <option value="@e.ServiceId">@e.Code — @HospitalUi.Name(e.Name, e.NameEn)</option> }
                                 </select></div>
                         </div>
                         <div id="pcOut" class="text-gray-500 fw-semibold fs-7">

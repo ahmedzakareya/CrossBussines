@@ -16,8 +16,8 @@
     <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200 border-bottom-dashed" data-ho="@h.ID">
         <span class="symbol symbol-35px flex-shrink-0"><span class="symbol-label bg-light-@(r.Overdue ? "danger" : "primary")"><i class="ki-outline ki-send fs-3 text-@(r.Overdue ? "danger" : "primary")"></i></span></span>
         <div class="flex-grow-1 min-w-0">
-            <div class="fs-7 fw-bold text-gray-900">@if (r.PatientName != null) {<bdi>@DisplayName.Of(r.PatientName, r.PatientNameEn)</bdi><span class="text-muted fw-semibold hp-num ms-1">@r.Mrn</span>} else {<span class="text-danger">@T["Unidentified — urgent"]</span>}</div>
-            <div class="fs-8 text-gray-700">@T["arr:" + h.Reason] → @T["dest:" + h.Destination]@if (h.Detail != null) {<text> · </text><bdi>@DisplayName.Of(h.Detail, h.DetailEn)</bdi>}@if (h.ReferralFrom != null) {<text> · @T["Referred by"] </text><bdi>@h.ReferralFrom</bdi>}</div>
+            <div class="fs-7 fw-bold text-gray-900">@if (r.PatientName != null) {<bdi>@HospitalUi.Name(r.PatientName, r.PatientNameEn)</bdi><span class="text-muted fw-semibold hp-num ms-1">@r.Mrn</span>} else {<span class="text-danger">@T["Unidentified — urgent"]</span>}</div>
+            <div class="fs-8 text-gray-700">@T["arr:" + h.Reason] → @T["dest:" + h.Destination]@if (h.Detail != null) {<text> · </text><bdi>@HospitalUi.Name(h.Detail, h.DetailEn)</bdi>}@if (h.ReferralFrom != null) {<text> · @T["Referred by"] </text><bdi>@h.ReferralFrom</bdi>}</div>
             @if (h.FailReason != null) {<div class="fs-8 text-danger"><bdi>@h.FailReason</bdi></div>}
         </div>
         <div class="text-end">

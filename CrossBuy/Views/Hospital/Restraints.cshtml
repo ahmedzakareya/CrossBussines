@@ -71,7 +71,7 @@
                             {
                                 var r = row.Restraint; var c = row.LastCheck;
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@HospitalUi.Name(row.Patient, row.PatientEn)</span></a>
                                         <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi>@if (row.Bed != null) {<text> · <bdi class="hp-num" dir="ltr">@row.Bed</bdi></text>}</span></td>
                                     <td class="fs-7"><span class="badge badge-light-danger fw-bold me-1">@T["rsk:" + r.Kind]</span>@if (r.Device != null) {<span class="text-gray-700"><bdi>@r.Device</bdi></span>}
                                         <div class="text-gray-800 mt-1"><span class="text-muted">@T["Why restrained"]:</span> <bdi>@r.Reason</bdi></div>
@@ -124,7 +124,7 @@
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Order a restraint"]</h1><div class="text-muted fw-semibold fs-6">@T["The last resort: say why, and what was tried first. The order lasts 24 hours."]</div></div>
             <div class="row g-4">
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
-                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#rsNew" data-placeholder="@T["Choose"]" data-rs="admission"><option></option>@foreach (var p in inpatients) {<option value="@p.AdmissionId">&#x2066;@p.Bed&#x2069; · @DisplayName.Of(p.Name, p.NameEn) · @p.Mrn</option>}</select></div>
+                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#rsNew" data-placeholder="@T["Choose"]" data-rs="admission"><option></option>@foreach (var p in inpatients) {<option value="@p.AdmissionId">&#x2066;@p.Bed&#x2069; · @HospitalUi.Name(p.Name, p.NameEn) · @p.Mrn</option>}</select></div>
                 <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" data-rs="kind">@foreach (var k in HospitalRestraintKind.All) {<option value="@k">@T["rsk:" + k]</option>}</select></div>
                 <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Device or drug"]</label><input class="form-control form-control-solid" maxlength="100" data-rs="device" /></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Why restrained"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="500" data-rs="reason"></textarea></div>

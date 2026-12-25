@@ -76,7 +76,7 @@
                         <div class="card-body pt-2"><div class="row g-6">
                             <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Consent form"]</label>
                                 <select class="form-select form-select-solid" data-c="formId">
-                                    @foreach (var f in forms) { <option value="@f.ID" data-kind="@f.Kind" selected="@(wantForm == f.ID)">@DisplayName.Of(f.Title, f.TitleEn)</option> }
+                                    @foreach (var f in forms) { <option value="@f.ID" data-kind="@f.Kind" selected="@(wantForm == f.ID)">@HospitalUi.Name(f.Title, f.TitleEn)</option> }
                                 </select></div>
                             <div class="col-12"><label class="required fs-6 fw-semibold mb-2">@T["The signer reads it in"]</label>
                                 <div class="row g-3">
@@ -97,7 +97,7 @@
                             {
                                 <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Theatre case"]</label>
                                     <select class="form-select form-select-solid" data-c="surgeryId"><option value="">@T["Not for a theatre case"]</option>
-                                        @foreach (var c in cases) { <option value="@c.Id" data-name="@DisplayName.Of(c.Name, c.NameEn)" selected="@(surgeryId == c.Id)">@c.CaseNo — @DisplayName.Of(c.Name, c.NameEn) · @c.CaseDate.ToString("yyyy-MM-dd", inv)</option> }
+                                        @foreach (var c in cases) { <option value="@c.Id" data-name="@DisplayName.Of(c.Name, c.NameEn)" selected="@(surgeryId == c.Id)">@c.CaseNo — @HospitalUi.Name(c.Name, c.NameEn) · @c.CaseDate.ToString("yyyy-MM-dd", inv)</option> }
                                     </select></div>
                             }
                             <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Risks and alternatives explained for this patient"]</label>
@@ -124,7 +124,7 @@
                             <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Interpreter (if any)"]</label><input type="text" class="form-control form-control-solid" maxlength="200" dir="auto" data-c="interpreter" /></div>
                             <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Witness"]</label>
                                 <select class="form-select form-select-solid" data-c="witnessEmployeeId" data-person-select data-placeholder="@T["Choose the witness"]"><option value=""></option>
-                                    @foreach (var s in staff) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@DisplayName.Of(s.Name, s.NameEn)</option> }
+                                    @foreach (var s in staff) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@HospitalUi.Name(s.Name, s.NameEn)</option> }
                                 </select>
                                 <div class="text-muted fs-7 mt-2">@T["Someone other than the clinician who explained."]</div></div>
                         </div></div>

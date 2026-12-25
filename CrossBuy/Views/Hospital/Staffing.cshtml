@@ -52,7 +52,7 @@
                         @foreach (var w in Model.Wards)
                         {
                             <tr>
-                                <td class="fw-bold">@DisplayName.Of(w.Name, w.NameEn)</td>
+                                <td class="fw-bold">@HospitalUi.Name(w.Name, w.NameEn)</td>
                                 <td class="hp-num">@w.Patients <span class="text-muted fs-8">(@T["{0} classified", w.Classified])</span></td>
                                 <td>@for (int l = 1; l <= 4; l++) {<span class="badge badge-light-@LTone(l) fs-8 me-1 hp-num" title="@T["lvl:" + l]" data-bs-toggle="tooltip">L@l · @w.ByLevel[l]</span>}</td>
                                 <td class="fw-bold fs-5 hp-num">@w.Needed</td>
@@ -90,10 +90,10 @@
                         {
                             var s = p.Score; var fs = (s?.Factors ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(p.Photo, DisplayName.Of(p.Name, p.NameEn), 35)<a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(p.Name, p.NameEn)</a></div></td>
-                                <td><span class="fw-bold hp-num" dir="ltr">@p.Bed</span>@if (p.Ward != null) {<div class="text-muted fs-8">@DisplayName.Of(p.Ward, p.WardEn)</div>}</td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(p.Photo, HospitalUi.Name(p.Name, p.NameEn), 35)<a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(p.Name, p.NameEn)</a></div></td>
+                                <td><span class="fw-bold hp-num" dir="ltr">@p.Bed</span>@if (p.Ward != null) {<div class="text-muted fs-8">@HospitalUi.Name(p.Ward, p.WardEn)</div>}</td>
                                 <td>@if (s != null) {<span class="badge badge-light-@LTone(s.Level) fs-7">@T["lvl:" + s.Level]</span>} else {<span class="badge badge-light fs-8">@T["Not classified"]</span>}</td>
-                                <td class="fs-8">@foreach (var f in fs) {var def = HospitalAcuityRules.Factors.FirstOrDefault(x => x.Code == f); if (def != null) {<span class="badge badge-light fs-8 me-1 mb-1">@DisplayName.Of(def.Ar, def.En)</span>}}</td>
+                                <td class="fs-8">@foreach (var f in fs) {var def = HospitalAcuityRules.Factors.FirstOrDefault(x => x.Code == f); if (def != null) {<span class="badge badge-light fs-8 me-1 mb-1">@HospitalUi.Name(def.Ar, def.En)</span>}}</td>
                                 <td class="text-end">@if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-acu="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-f="@s?.Factors">@(s == null ? T["Classify"] : T["Change"])</button>}</td>
                             </tr>
                         }
@@ -120,7 +120,7 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Classify the patient"]</h1><div class="text-muted fw-semibold fs-6" data-acu-name></div></div>
         <div class="d-flex flex-column gap-3">
-            @foreach (var f in HospitalAcuityRules.Factors) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="@f.Code" data-acu-f /><span class="form-check-label fw-semibold text-gray-700">@DisplayName.Of(f.Ar, f.En) <span class="text-muted fs-8 hp-num">(+@f.Points)</span></span></label>}
+            @foreach (var f in HospitalAcuityRules.Factors) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="@f.Code" data-acu-f /><span class="form-check-label fw-semibold text-gray-700">@HospitalUi.Name(f.Ar, f.En) <span class="text-muted fs-8 hp-num">(+@f.Points)</span></span></label>}
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-acu-save>@T["Save"]</button></div>
     </div>

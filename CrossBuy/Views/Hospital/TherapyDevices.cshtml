@@ -110,7 +110,7 @@
                                             @if (row.SentBy != null) {<span class="text-muted fs-8 d-block">@T["Sent by: {0}", row.SentBy]</span>}</td>
                                         <td><span class="text-gray-700 fs-8 d-block" dir="ltr">@g.Device</span>
                                             @if (HospitalDeviceSimulatorRules.IsSimulated(g.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
-                                        <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
+                                        <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@HospitalUi.Name(row.Patient, row.PatientEn)</span>}
                                             <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.Mrn ?? "—")</bdi>@if (g.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@g.BedCode</bdi></span>}</span></td>
                                         <td class="fs-7"><div class="d-flex flex-wrap gap-1">
                                             <span class="badge badge-light fw-semibold"><span class="text-muted me-1">@T["Drug"]</span><bdi>@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(g.Drug)</bdi>@if (!string.IsNullOrEmpty(g.Dose)) {<bdi class="hp-num ms-1">@g.Dose</bdi>}</span>
@@ -172,7 +172,7 @@
                                         <span class="text-muted fs-8 d-block hp-num" dir="ltr">@r.MessageId</span></td>
                                     <td><span class="fw-bold text-gray-800 d-block fs-7">@T["tdk:" + r.DeviceKind]</span><span class="text-gray-700 fs-8 d-block" dir="ltr">@r.Device</span>
                                         @if (HospitalDeviceSimulatorRules.IsSimulated(r.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 mt-1">@T["Simulated device"]</span>}</td>
-                                    <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</span>}
+                                    <td>@if (row.Patient != null) {<span class="text-gray-900 fw-bold d-block fs-7">@HospitalUi.Name(row.Patient, row.PatientEn)</span>}
                                         <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@(row.PatientMrn ?? r.Mrn ?? "—")</bdi>@if (r.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@r.BedCode</bdi></span>}</span></td>
                                     <td class="fs-7">
                                         <div class="d-flex flex-wrap gap-1">
@@ -222,7 +222,7 @@
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Send a programme to a pump"]</h1><div class="text-muted fw-semibold fs-6">@T["The order goes as the doctor wrote it. The pump takes or refuses it; the nurse checks it on the pump and starts it at the bed."]</div></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Pump"]</label>
             <select class="form-select form-select-solid" name="device" data-cb-need="@T["Choose the pump"]"><option value="">@T["Choose…"]</option>
-                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @DisplayName.Of(pu.Patient, pu.PatientEn) · @T["Bed"] @("\u2066" + pu.Bed + "\u2069")</option>}
+                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @HospitalUi.Name(pu.Patient, pu.PatientEn) · @T["Bed"] @("\u2066" + pu.Bed + "\u2069")</option>}
             </select></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Medication order"]</label>
             <select class="form-select form-select-solid" name="orderId" data-cb-need="@T["Choose the medication order"]"><option value="">@T["Choose the pump first"]</option></select>

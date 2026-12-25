@@ -12,7 +12,7 @@
     ViewBag.Page = "home";
     var me = ViewBag.Me as HospitalConsultant;
     ViewData["Title"] = T["My shared patients"].Value;
-    ViewData["BandTitle"] = me == null ? "" : DisplayName.Of(me.Name, me.NameEn ?? me.Name);
+    ViewData["BandTitle"] = me == null ? "" : HospitalUi.Name(me.Name, me.NameEn ?? me.Name);
     ViewData["BandDesc"] = (me?.Specialty ?? "") + (me?.Institution != null ? " · " + me.Institution : "") + (me?.Country != null ? " · " + me.Country : "");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
@@ -47,7 +47,7 @@
                         <tr data-cp-row data-cp-text="@((r.Name + " " + r.NameEn + " " + r.Mrn).ToLowerInvariant())">
                             <td><div class="d-flex align-items-center">
                                 <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (r.Photo != null) {<img src="@Url.Action("Photo", new { id = r.Grant.ID })" alt="" style="object-fit:cover" data-initials="@ini" />} else {<span class="symbol-label fw-bold fs-8 bg-light-primary text-primary">@ini</span>}</div>
-                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Grant.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@DisplayName.Of(r.Name, r.NameEn)</bdi></a><bdi class="text-muted fw-semibold fs-7 pp-num">@r.Mrn</bdi></div>
+                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Grant.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@HospitalUi.Name(r.Name, r.NameEn)</bdi></a><bdi class="text-muted fw-semibold fs-7 pp-num">@r.Mrn</bdi></div>
                             </div></td>
                             <td class="mw-400px"><div class="text-gray-800 fs-7">@r.Grant.Question</div></td>
                             <td class="text-nowrap"><span class="pp-num" dir="ltr">@Local(r.Grant.ValidTo)</span><div class="text-muted fs-8">@T["Hospital time"]</div></td>

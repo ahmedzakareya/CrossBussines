@@ -106,7 +106,7 @@ else
                         <tr class="@(active ? "" : "opacity-75")">
                             <td class="ps-4"><div class="d-flex align-items-center">
                                 <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-@(active ? "primary" : "secondary")"><i class="ki-outline ki-notepad fs-3 text-@(active ? "primary" : "gray-600")"></i></span></div>
-                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(p.Name, p.NameEn ?? p.Name)</span>
+                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(p.Name, p.NameEn ?? p.Name)</span>
                                     <span class="text-muted fw-semibold d-block fs-7">@if (p.Code != null) {<bdi class="hp-num me-2" dir="ltr">@p.Code</bdi>}@if (p.SnomedCode != null) {<bdi class="hp-num me-2" dir="ltr" data-pb-snomed>SNOMED CT @p.SnomedCode</bdi>}@if (p.Note != null) {<bdi>@p.Note</bdi>}</span></div></div></td>
                             <td><span class="badge @(p.Kind == HospitalProblemKind.Chronic ? "badge-light-info" : "badge-light-primary") fs-7 fw-bold">@T["pk:" + p.Kind]</span></td>
                             <td><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@(p.OnsetDate?.ToString("yyyy-MM-dd") ?? "—")</span></td>

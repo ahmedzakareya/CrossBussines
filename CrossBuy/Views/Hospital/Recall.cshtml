@@ -71,7 +71,7 @@
                     <div class="card-body pt-10">
                         <div class="d-flex flex-center flex-column mb-6">
                             <div class="symbol symbol-75px mb-5"><span class="symbol-label bg-light-@stateTone"><i class="ki-outline ki-shield-cross fs-2tx text-@stateTone"></i></span></div>
-                            <span class="fs-4 text-gray-900 fw-bold mb-1 text-center"><bdi>@DisplayName.Of(Model.ItemName, Model.ItemNameEn)</bdi></span>
+                            <span class="fs-4 text-gray-900 fw-bold mb-1 text-center"><bdi>@HospitalUi.Name(Model.ItemName, Model.ItemNameEn)</bdi></span>
                             <div class="fs-6 fw-semibold text-muted mb-4"><bdi dir="ltr">@Model.ItemCode</bdi></div>
                             <div class="d-flex flex-wrap flex-center gap-2">
                                 <span class="badge badge-light fs-6 fw-bold" dir="ltr">@r.BatchNo</span>
@@ -126,7 +126,7 @@
                                     {
                                         <tr>
                                             <td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-40px me-3"><span class="symbol-label bg-light-@(p.Quarantine ? "dark" : open ? "danger" : "primary")"><i class="ki-outline ki-@(p.Quarantine ? "lock-2" : "shop") fs-3 text-@(p.Quarantine ? "dark" : open ? "danger" : "primary")"></i></span></div>
-                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></span><bdi class="text-muted fs-7" dir="ltr">@p.Code</bdi></div></div></td>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></span><bdi class="text-muted fs-7" dir="ltr">@p.Code</bdi></div></div></td>
                                             <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@p.Qty.ToString("0.###", inv)</span></td>
                                             <td class="pe-4">@if (p.Quarantine) {<span class="badge badge-light-dark fs-7 fw-bold">@T["In quarantine"]</span>} else if (open) {<span class="badge badge-light-danger fs-7 fw-bold">@T["Still within reach"]</span>}</td>
                                         </tr>
@@ -155,7 +155,7 @@
                                         <tr>
                                             <td class="ps-4"><div class="d-flex align-items-center">
                                                 <div class="symbol symbol-40px symbol-circle me-3 flex-shrink-0">@if (p.Photo != null) {<img src="@p.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(p.NameEn ?? p.Name)" />} else {<span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(p.NameEn ?? p.Name)</span>}</div>
-                                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></a><span class="text-muted fs-7 hp-num">@p.Mrn</span></div>
+                                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></a><span class="text-muted fs-7 hp-num">@p.Mrn</span></div>
                                             </div></td>
                                             <td>@if (p.Phone != null) {<a href="tel:@p.Phone" class="text-gray-800 text-hover-primary fw-semibold hp-num" dir="ltr">@p.Phone</a>} else {<span class="text-gray-400">—</span>}</td>
                                             <td class="text-end"><span class="text-gray-900 fw-bold hp-num">@p.Qty.ToString("0.###", inv)</span></td>

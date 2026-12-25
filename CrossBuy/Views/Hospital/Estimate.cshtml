@@ -50,8 +50,8 @@
             <div class="col-xl-8"><div class="card card-flush h-100">
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column">
-                        <span class="card-label fw-bold text-gray-800">@(Model.Row.Package == null ? T["Services only"].Value : DisplayName.Of(Model.Row.Package, Model.Row.PackageEn ?? Model.Row.Package))</span>
-                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@(Model.Row.Payer == null ? T["Self-pay"].Value : DisplayName.Of(Model.Row.Payer, Model.Row.PayerEn ?? Model.Row.Payer)) · @T["Expected stay (nights)"] <span class="hp-num">@e.ExpectedNights</span></span>
+                        <span class="card-label fw-bold text-gray-800">@(Model.Row.Package == null ? T["Services only"].Value : HospitalUi.Name(Model.Row.Package, Model.Row.PackageEn ?? Model.Row.Package))</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@(Model.Row.Payer == null ? T["Self-pay"].Value : HospitalUi.Name(Model.Row.Payer, Model.Row.PayerEn ?? Model.Row.Payer)) · @T["Expected stay (nights)"] <span class="hp-num">@e.ExpectedNights</span></span>
                     </h3>
                     <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-calculator fs-2 text-primary"></i></span></div></div>
                 </div>
@@ -61,7 +61,7 @@
                         <tbody>
                             @foreach (var l in Model.Lines)
                             {
-                                <tr><td class="ps-4"><span class="text-gray-900 fw-bold fs-6 d-block">@DisplayName.Of(l.Description, l.DescriptionEn)</span>
+                                <tr><td class="ps-4"><span class="text-gray-900 fw-bold fs-6 d-block">@HospitalUi.Name(l.Description, l.DescriptionEn)</span>
                                         <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">@l.Code</bdi>@if (e.PayerId != null && !l.Covered) {<text> · </text><span class="badge badge-light-danger fs-8 fw-bold">@T["Not covered"]</span>}</span></td>
                                     <td class="text-end"><span class="text-gray-800 fw-bold hp-num" dir="ltr">@l.Quantity.ToString("0.##", inv)</span></td>
                                     <td class="text-end"><span class="text-gray-900 fw-bold hp-num" dir="ltr">@Money(l.Amount)</span></td>

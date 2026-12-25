@@ -13,7 +13,7 @@
 {
     var r = x.R; var drug = DisplayName.Of(x.ItemName, x.ItemNameEn);
     <tr>
-        <td class="ps-4"><div class="d-flex flex-column"><a href="@Url.Action("Pharmacy", new { rx = r.DispenseId })#rx-detail" class="text-gray-900 fw-bold fs-6 text-hover-primary">@DisplayName.Of(x.PatientName, x.PatientNameEn)</a>
+        <td class="ps-4"><div class="d-flex flex-column"><a href="@Url.Action("Pharmacy", new { rx = r.DispenseId })#rx-detail" class="text-gray-900 fw-bold fs-6 text-hover-primary">@HospitalUi.Name(x.PatientName, x.PatientNameEn)</a>
             <span class="text-muted fw-semibold fs-7"><bdi class="hp-num" dir="ltr">@x.Mrn</bdi> · <bdi class="hp-num" dir="ltr">@x.RxNo</bdi> · <bdi class="hp-num" dir="ltr">@r.RequestNo</bdi></span></div></td>
         <td><div class="d-flex flex-column"><span class="text-gray-800 fw-bold fs-6"><bdi>@drug</bdi></span>
             <span class="text-muted fs-7"><bdi dir="ltr">@x.ItemCode</bdi> · <span class="badge badge-light-danger fs-8 fw-bold">@T["fstat:" + r.FormularyStatus]</span></span></div></td>

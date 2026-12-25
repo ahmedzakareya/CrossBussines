@@ -18,8 +18,8 @@
     bool canAdmit = ViewBag.CanAdmit == true, canConsult = ViewBag.CanConsult == true, canRegister = ViewBag.CanRegister == true;
     // An unidentified patient is NAMED in the screen language; what the staff typed about them ("رجل ~50 سنة — حادث")
     // is a description, shown under the name as written (it is user text: never machine-translated).
-    string Shown(HospitalErRow r) => r.PatientName == null ? T["Unknown patient"].Value : DisplayName.Of(r.PatientName, r.PatientNameEn ?? r.PatientName);
-    string Who(HospitalErRow r) => r.PatientName == null ? (r.Visit.UnknownLabel ?? T["Unknown patient"].Value) : DisplayName.Of(r.PatientName, r.PatientNameEn);
+    string Shown(HospitalErRow r) => r.PatientName == null ? T["Unknown patient"].Value : HospitalUi.Name(r.PatientName, r.PatientNameEn ?? r.PatientName);
+    string Who(HospitalErRow r) => r.PatientName == null ? (r.Visit.UnknownLabel ?? T["Unknown patient"].Value) : HospitalUi.Name(r.PatientName, r.PatientNameEn);
     string Vitals(HospitalErVisit v)
     {
         var parts = new List<string>();
@@ -159,7 +159,7 @@
                                         <span class="fs-8 text-muted">@T["Bay"] <span class="hp-num fw-bold text-gray-700">@(r.Bay ?? "—")</span></span>
                                         @if (r.Doctor != null)
                                         {
-                                            <span class="d-flex align-items-center gap-2"><span class="fs-8 text-gray-700">@DisplayName.Of(r.Doctor, r.DoctorEn)</span>
+                                            <span class="d-flex align-items-center gap-2"><span class="fs-8 text-gray-700">@HospitalUi.Name(r.Doctor, r.DoctorEn)</span>
                                                 <span class="symbol symbol-25px symbol-circle">@if (r.DoctorPhoto != null) {<img src="@r.DoctorPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.DoctorEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(r.DoctorEn)</span>}</span></span>
                                         }
                                         else { <span class="fs-8 text-muted">@T["No doctor yet"]</span> }
@@ -233,7 +233,7 @@
             <div class="row g-4 mb-5">
                 <div class="col-md-6"><label class="form-label">@T["Bay"]</label><select class="form-select form-select-solid" data-v-bay data-placeholder="@T["No bay"]">
                     <option value="">@T["No bay"]</option>
-                    @foreach (var b in bays) { <option value="@b.Bay.ID">@b.Bay.Code · @DisplayName.Of(b.Bay.Name, b.Bay.NameEn)@(b.VisitId != null ? " (" + T["Occupied"].Value + ")" : "")</option> }</select></div>
+                    @foreach (var b in bays) { <option value="@b.Bay.ID">@b.Bay.Code · @HospitalUi.Name(b.Bay.Name, b.Bay.NameEn)@(b.VisitId != null ? " (" + T["Occupied"].Value + ")" : "")</option> }</select></div>
                 <div class="col-md-6 d-flex align-items-end"><button type="button" class="btn btn-sm btn-light-primary" data-v-bay-save>@T["Place in bay"]</button></div>
                 <div class="col-md-6"><label class="form-label">@T["Doctor"]</label><select class="form-select form-select-solid" data-v-doctor data-person-select data-allow-clear data-placeholder="—">
                     <option value="">—</option>

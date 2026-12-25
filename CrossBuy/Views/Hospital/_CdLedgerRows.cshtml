@@ -17,6 +17,6 @@
         <td class="text-end"><span class="badge badge-light-@(inward ? "primary" : "danger") fs-7 fw-bold hp-num" dir="ltr">@(inward ? "+" : "−")@r.Qty.ToString("0.###", inv)</span></td>
         <td class="text-end"><span class="text-gray-900 fw-bold fs-5 hp-num">@r.Balance.ToString("0.###", inv)</span></td>
         <td><span class="text-gray-800 fw-semibold fs-7">@T[HospitalStockSourceLabels.Key(r.SourceType)]</span>@if (r.Reference != null) {<bdi class="text-muted fs-8 d-block hp-num" dir="ltr">@r.Reference</bdi>}</td>
-        <td class="pe-4"><span class="text-gray-700 fs-7">@(r.By != null ? DisplayName.Of(r.By, r.ByEn) : "—")</span></td>
+        <td class="pe-4"><span class="text-gray-700 fs-7">@(r.By != null ? HospitalUi.Name(r.By, r.ByEn) : "—")</span></td>
     </tr>
 }

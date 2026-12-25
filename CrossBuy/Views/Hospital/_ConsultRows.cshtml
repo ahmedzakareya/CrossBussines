@@ -16,7 +16,7 @@
     bool open = HospitalConsultRequestStatus.Open(r.Status);
     string urg = r.Urgency == HospitalConsultUrgency.Emergency ? "badge-light-danger" : r.Urgency == HospitalConsultUrgency.Urgent ? "badge-light-primary" : "badge-light";
     string st = r.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : r.Status == HospitalConsultRequestStatus.Cancelled ? "badge-light" : r.Status == HospitalConsultRequestStatus.Accepted ? "badge-light-info" : "badge-light-primary";
-    string doctor = x.Practitioner == null ? "" : DisplayName.Of(x.Practitioner, x.PractitionerEn ?? x.Practitioner);
+    string doctor = x.Practitioner == null ? "" : HospitalUi.Name(x.Practitioner, x.PractitionerEn ?? x.Practitioner);
     <tr class="@(r.Status == HospitalConsultRequestStatus.Cancelled ? "opacity-50" : "")">
         <td class="ps-4"><div class="d-flex flex-column align-items-start">
                 <span class="text-gray-900 fw-bold fs-6 mb-1 hp-num">@r.RequestNo</span>
@@ -39,10 +39,10 @@
                         @if (!string.IsNullOrEmpty(x.PractitionerPhoto)) {<div class="symbol-label"><img src="@x.PractitionerPhoto" alt="@doctor" class="w-100" data-initials="@HospitalUi.Initials(x.PractitionerEn ?? x.Practitioner)" /></div>}
                         else {<div class="symbol-label fs-7 hp-initials">@HospitalUi.Initials(x.PractitionerEn ?? x.Practitioner)</div>}
                     </div>
-                    <div class="d-flex flex-column"><span class="text-gray-800 fw-bold">@doctor</span><span class="text-muted fw-semibold fs-7">@DisplayName.Of(x.Department, x.DepartmentEn)</span></div>
+                    <div class="d-flex flex-column"><span class="text-gray-800 fw-bold">@doctor</span><span class="text-muted fw-semibold fs-7">@HospitalUi.Name(x.Department, x.DepartmentEn)</span></div>
                 </div>
             }
-            else {<span class="badge badge-light-primary fs-7 fw-bold">@DisplayName.Of(x.Department, x.DepartmentEn)</span>}</td>
+            else {<span class="badge badge-light-primary fs-7 fw-bold">@HospitalUi.Name(x.Department, x.DepartmentEn)</span>}</td>
         <td><div class="text-gray-800 mb-1" style="white-space:pre-wrap"><bdi>@r.Question</bdi></div>
             @if (x.Requester != null) {<div class="d-flex align-items-center fs-7"><div class="symbol symbol-circle symbol-20px overflow-hidden me-2 flex-shrink-0">@if (!string.IsNullOrEmpty(x.RequesterPhoto)) {<div class="symbol-label"><img src="@x.RequesterPhoto" alt="" class="w-100" data-initials="@HospitalUi.Initials(x.Requester)" /></div>} else {<div class="symbol-label hp-initials" style="font-size:.55rem">@HospitalUi.Initials(x.Requester)</div>}</div><span>@T["Asked by {0}", x.Requester] · <span class="hp-num">@HospitalNursingService.UtcToWard(r.RequestedAt).ToString("yyyy-MM-dd HH:mm")</span></span></div>}
             @if (r.Status == HospitalConsultRequestStatus.Answered)

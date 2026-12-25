@@ -59,9 +59,9 @@
                         <tbody>
                         @foreach (var r in Model.Rows)
                         {
-                            var nm = DisplayName.Of(r.Doctor.Name, r.Doctor.NameEn);
+                            var nm = HospitalUi.Name(r.Doctor.Name, r.Doctor.NameEn);
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Face?.Photo, nm, 35)<div><div class="fw-bold text-gray-900">@nm</div><div class="text-muted fs-8">@DisplayName.Of(r.Doctor.Title ?? "", r.Doctor.TitleEn ?? r.Doctor.Title ?? "")</div></div></div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Face?.Photo, nm, 35)<div><div class="fw-bold text-gray-900">@nm</div><div class="text-muted fs-8">@HospitalUi.Name(r.Doctor.Title ?? "", r.Doctor.TitleEn ?? r.Doctor.Title ?? "")</div></div></div></td>
                                 <td class="fs-7 hp-num" dir="ltr">@(r.Doctor.LicenseNumber ?? "—")</td>
                                 <td class="fs-7"><span class="hp-num" dir="ltr">@(r.Doctor.LicenseExpiry?.ToString("dd/MM/yyyy", inv) ?? "—")</span>@if (r.DaysLeft is int d) {<div class="text-muted fs-8">@(d < 0 ? T["{0} days ago", -d] : T["in {0} days", d])</div>}</td>
                                 <td><span class="badge badge-light-@(r.State == "Expired" ? "danger" : r.State == "Expiring" ? "info" : r.State == "Missing" ? "danger" : "primary") fs-8">@T["lic:" + r.State]</span></td>

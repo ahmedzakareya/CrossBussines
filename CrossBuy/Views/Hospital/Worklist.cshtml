@@ -40,7 +40,7 @@
         @* the doctor picker shows each doctor by face (owner: «ضيف صورته وحسن شكلها») - the shared _PersonSelect *@
         <form method="get" action="@Url.Action("Worklist")" id="docForm" class="w-325px mw-100">
             <select name="doctor" class="form-select form-select-solid" data-person-select data-placeholder="@T["Doctor"]">
-                @foreach (var x in doctors) { <option value="@x.Row.ID" selected="@(d != null && x.Row.ID == d.Row.ID)" data-photo="@x.PhotoPath" data-initials="@HospitalUi.Initials(x.Row.NameEn)">@DisplayName.Of(x.Row.Name, x.Row.NameEn)</option> }
+                @foreach (var x in doctors) { <option value="@x.Row.ID" selected="@(d != null && x.Row.ID == d.Row.ID)" data-photo="@x.PhotoPath" data-initials="@HospitalUi.Initials(x.Row.NameEn)">@HospitalUi.Name(x.Row.Name, x.Row.NameEn)</option> }
             </select>
         </form>
     </div></div>
@@ -57,9 +57,9 @@
                 <div class="d-flex flex-wrap flex-sm-nowrap align-items-center">
                     <div class="me-6 mb-3"><div class="symbol symbol-75px symbol-circle flex-shrink-0">@if (d.PhotoPath != null) {<img src="@d.PhotoPath" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.Row.NameEn)" />} else {<span class="symbol-label fs-2 fw-bold bg-light-primary text-primary hp-initials">@HospitalUi.Initials(d.Row.NameEn)</span>}</div></div>
                     <div class="flex-grow-1 min-w-0 mb-3">
-                        <div class="text-gray-900 fs-2 fw-bold mb-1">@DisplayName.Of(d.Row.Name, d.Row.NameEn)</div>
+                        <div class="text-gray-900 fs-2 fw-bold mb-1">@HospitalUi.Name(d.Row.Name, d.Row.NameEn)</div>
                         <div class="d-flex flex-wrap fw-semibold fs-6">
-                            <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-briefcase fs-4 me-1"></i>@DisplayName.Of(d.Row.Title, d.Row.TitleEn)</span>
+                            <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-briefcase fs-4 me-1"></i>@HospitalUi.Name(d.Row.Title, d.Row.TitleEn)</span>
                             @if (d.ClinicRoomNumber != null) {<span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-geolocation fs-4 me-1"></i>@T["Room"]&nbsp;<bdi class="hp-num text-gray-800 fw-bold" dir="ltr">@d.ClinicRoomNumber</bdi></span>}
                         </div>
                     </div>
@@ -102,7 +102,7 @@
                                         <td><span class="hp-num fw-bold text-gray-900 fs-6" dir="ltr">@HospitalUi.Clock(a.StartMinute)</span></td>
                                         <td><div class="d-flex align-items-center min-w-0">
                                             <div class="symbol symbol-45px symbol-circle me-4 flex-shrink-0">@if (a.PatientPhoto != null) {<img src="@a.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(a.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(a.PatientNameEn)</span>}</div>
-                                            <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 text-hover-primary fs-6 fw-bold text-truncate">@DisplayName.Of(a.PatientName, a.PatientNameEn)</a>
+                                            <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 text-hover-primary fs-6 fw-bold text-truncate">@HospitalUi.Name(a.PatientName, a.PatientNameEn)</a>
                                                 <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@a.Mrn</bdi>@if (a.QueueNumber != null) {<text> · </text><bdi class="hp-num" dir="ltr">A-@a.QueueNumber.Value.ToString("000")</bdi>}</span></div>
                                         </div></td>
                                         <td><span class="badge badge-light fs-7 fw-bold">@T["visit:" + a.VisitType]</span></td>

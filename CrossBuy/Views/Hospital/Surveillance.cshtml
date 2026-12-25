@@ -73,8 +73,8 @@
                                 var a = row.Alert; bool open = a.Status == HospitalSurveillanceStatus.Open;
                                 var parts = a.Criteria.Split(';', StringSplitOptions.RemoveEmptyEntries);
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
-                                        <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi>@if (row.Bed != null) {<text> · @DisplayName.Of(row.Ward ?? "", row.WardEn) · <bdi class="hp-num" dir="ltr">@row.Bed</bdi></text>}</span></td>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@HospitalUi.Name(row.Patient, row.PatientEn)</span></a>
+                                        <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi>@if (row.Bed != null) {<text> · @HospitalUi.Name(row.Ward ?? "", row.WardEn) · <bdi class="hp-num" dir="ltr">@row.Bed</bdi></text>}</span></td>
                                     <td><span class="badge badge-@(a.Kind == HospitalSurveillanceKind.Sepsis ? "danger" : "light-primary") fs-7 fw-bold">@T["svk:" + a.Kind]</span>
                                         <div class="text-muted fs-8 mt-1 hp-num" dir="ltr">@HospitalNursingService.UtcToWard(a.RaisedAt).ToString("MM-dd HH:mm", inv)</div></td>
                                     <td class="fs-7">

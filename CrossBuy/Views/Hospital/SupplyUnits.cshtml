@@ -18,7 +18,7 @@
     var wards = (ViewBag.Wards as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
     var staff = (ViewBag.Staff as List<(int ID, string Name, string NameEn, string? Photo)>) ?? new();
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    string WhName(int id) => whs.FirstOrDefault(w => w.Id == id) is { } w ? w.Label + " · " + DisplayName.Of(w.Name, w.NameEn ?? w.Name) : "—";
+    string WhName(int id) => whs.FirstOrDefault(w => w.Id == id) is { } w ? w.Label + " · " + HospitalUi.Name(w.Name, w.NameEn ?? w.Name) : "—";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -30,7 +30,7 @@
         var av = photo != null
             ? $"<img src=\"{System.Net.WebUtility.HtmlEncode(photo)}\" alt=\"\" style=\"object-fit:cover\" data-initials=\"{System.Net.WebUtility.HtmlEncode(ini)}\" />"
             : $"<span class=\"symbol-label fw-bold fs-8 hp-initials\">{System.Net.WebUtility.HtmlEncode(ini)}</span>";
-        return new Microsoft.AspNetCore.Html.HtmlString($"<div class=\"symbol symbol-{size}px symbol-circle me-3 flex-shrink-0\">{av}</div><span class=\"text-gray-900 fw-bold fs-7\">{System.Net.WebUtility.HtmlEncode(DisplayName.Of(name, nameEn))}</span>");
+        return new Microsoft.AspNetCore.Html.HtmlString($"<div class=\"symbol symbol-{size}px symbol-circle me-3 flex-shrink-0\">{av}</div><span class=\"text-gray-900 fw-bold fs-7\">{System.Net.WebUtility.HtmlEncode(HospitalUi.Name(name, nameEn))}</span>");
     }
 }
 
@@ -59,7 +59,7 @@
                             @* H128: the theme's list widget rows (demo39 dashboards/logistics) — symbol · name over a muted line · badge *@
                             <a href="@Url.Action("SupplyUnits", new { unit = x.ID })" class="d-flex align-items-center p-3 rounded mb-2 @(u?.ID == x.ID ? "bg-light-primary" : "bg-hover-light")" data-unit-open="@x.ID">
                                 <div class="symbol symbol-40px me-3 flex-shrink-0"><span class="symbol-label @(u?.ID == x.ID ? "bg-primary" : "bg-light-primary")"><i class="ki-outline ki-shop fs-2 @(u?.ID == x.ID ? "text-white" : "text-primary")"></i></span></div>
-                                <div class="flex-grow-1 min-w-0"><div class="text-gray-900 fw-bold fs-6"><bdi class="hp-num" dir="ltr">@x.Code</bdi> · <bdi>@DisplayName.Of(x.Name, x.NameEn)</bdi></div>
+                                <div class="flex-grow-1 min-w-0"><div class="text-gray-900 fw-bold fs-6"><bdi class="hp-num" dir="ltr">@x.Code</bdi> · <bdi>@HospitalUi.Name(x.Name, x.NameEn)</bdi></div>
                                     <div class="text-muted fw-semibold fs-7 text-truncate"><bdi>@WhName(x.SourceWarehouseId)</bdi> → <bdi>@WhName(x.StoreWarehouseId)</bdi></div></div>
                                 @if (!x.IsActive) { <span class="badge badge-light-danger fs-7 fw-bold ms-2">@T["Inactive"]</span> }
                             </a>
@@ -72,7 +72,7 @@
                 {
                     <div class="card mb-5" data-unit="@u.ID" data-unit-json="@System.Text.Json.JsonSerializer.Serialize(new { id = u.ID, code = u.Code, name = u.Name, nameEn = u.NameEn, wardId = u.WardId, storeWarehouseId = u.StoreWarehouseId, sourceWarehouseId = u.SourceWarehouseId, isActive = u.IsActive })">
                         <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800"><bdi class="hp-num">@u.Code</bdi> · @DisplayName.Of(u.Name, u.NameEn)</span>
+                            <span class="card-label fw-bold text-gray-800"><bdi class="hp-num">@u.Code</bdi> · @HospitalUi.Name(u.Name, u.NameEn)</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Draws from"] @WhName(u.SourceWarehouseId) · @T["keeps in"] @WhName(u.StoreWarehouseId)</span>
                         </h3>
                         <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-unit-edit><i class="ki-outline ki-pencil fs-4"></i>@T["Edit"]</button></div></div>
@@ -103,7 +103,7 @@
                                     <div class="d-flex gap-2 mt-4">
                                         <div class="flex-grow-1 min-w-0"><select class="form-select form-select-sm form-select-solid" data-person-pick="@duty" data-person-select data-placeholder="@T["Add a person..."]">
                                             <option></option>
-                                            @foreach (var s in staff.Where(s => !mine.Any(m => m.EmployeeId == s.ID))) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@DisplayName.Of(s.Name, s.NameEn)</option> }
+                                            @foreach (var s in staff.Where(s => !mine.Any(m => m.EmployeeId == s.ID))) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@HospitalUi.Name(s.Name, s.NameEn)</option> }
                                         </select></div>
                                         <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0" data-person-add="@duty"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add"]</button>
                                     </div>
@@ -125,7 +125,7 @@
                                     {
                                         <tr>
                                             <td><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-parcel fs-3 text-primary"></i></span></div>
-                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@p.Code</bdi></div></div></td>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@p.Code</bdi></div></div></td>
                                             <td class="text-end"><input class="form-control form-control-sm form-control-solid hp-num w-90px ms-auto text-end" dir="ltr" type="number" min="0" step="any" value="@p.Par.ToString("0.###", inv)" data-par-qty="@p.ItemId" /></td>
                                             <td class="text-end"><span class="hp-num @(p.OnWard < p.Par * 0.3m ? "text-danger fw-bold" : "")">@p.OnWard.ToString("0.###", inv)</span></td>
                                             <td class="text-end"><span class="hp-num text-gray-600">@p.StoreStock.ToString("0.###", inv)</span></td>
@@ -156,13 +156,13 @@
         <div class="row g-8">
         <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Code"]</label><input class="form-control form-control-solid" maxlength="20" dir="ltr" data-u="code" /></div>
         <div class="col-md-8"><label class="fs-6 fw-semibold mb-2">@T["Ward"]</label>
-            <select class="form-select form-select-solid" data-u="wardId" data-control="select2" data-dropdown-parent="#unitModal" data-allow-clear="true" data-placeholder="—"><option></option>@foreach (var w in wards) { <option value="@w.Id">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
+            <select class="form-select form-select-solid" data-u="wardId" data-control="select2" data-dropdown-parent="#unitModal" data-allow-clear="true" data-placeholder="—"><option></option>@foreach (var w in wards) { <option value="@w.Id">@w.Label · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Name"] — @T["Arabic"]</label><input class="form-control form-control-solid" maxlength="100" dir="rtl" data-u="name" /></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Name"] — @T["English"]</label><input class="form-control form-control-solid" maxlength="100" dir="ltr" data-u="nameEn" /></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Draws from"]</label>
-            <select class="form-select form-select-solid" data-u="sourceWarehouseId" data-control="select2" data-dropdown-parent="#unitModal"><option></option>@foreach (var w in whs) { <option value="@w.Id">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
+            <select class="form-select form-select-solid" data-u="sourceWarehouseId" data-control="select2" data-dropdown-parent="#unitModal"><option></option>@foreach (var w in whs) { <option value="@w.Id">@w.Label · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Keeps in (the unit's store)"]</label>
-            <select class="form-select form-select-solid" data-u="storeWarehouseId" data-control="select2" data-dropdown-parent="#unitModal"><option></option>@foreach (var w in whs) { <option value="@w.Id">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
+            <select class="form-select form-select-solid" data-u="storeWarehouseId" data-control="select2" data-dropdown-parent="#unitModal"><option></option>@foreach (var w in whs) { <option value="@w.Id">@w.Label · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
         <div class="col-12"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-u="isActive" checked /><span class="form-check-label fs-6 fw-semibold text-gray-700">@T["Active"]</span></label></div>
         <div class="col-12 text-muted fs-7"><i class="ki-outline ki-information-5 fs-6 text-gray-500 me-1"></i>@T["A ward's store is an inventory warehouse (Inventory › Warehouses). Supplies usually come from the main store and medicines from the pharmacy: make two units sharing the ward's store."]</div>
     </div></div>

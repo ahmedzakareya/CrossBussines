@@ -68,7 +68,7 @@
                 <div class="col-xl-6"><div class="card card-flush h-100 @(r.LatestStatus == HospitalQcStatus.Rejected ? "border border-danger" : "")" data-qc="@m.ID">
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800" dir="auto">@DisplayName.Of(r.Analyte, r.AnalyteEn) <span class="text-muted fs-7 fw-semibold">· @r.Test</span></span>
+                            <span class="card-label fw-bold text-gray-800" dir="auto">@HospitalUi.Name(r.Analyte, r.AnalyteEn) <span class="text-muted fs-7 fw-semibold">· @r.Test</span></span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num" dir="ltr">@T["Lot"] @m.Lot · L@(m.Level) · @m.Mean.ToString("0.###", inv) ± @m.Sd.ToString("0.###", inv) @r.Unit@if (m.ExpiresOn is DateTime ex) {<text> · @T["expires"] @ex.ToString("yyyy-MM-dd", inv)</text>}</span>
                         </h3>
                         <div class="card-toolbar gap-2">
@@ -121,7 +121,7 @@
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Add a control material"]</h1><div class="text-muted fw-semibold fs-6">@T["The lot's target mean and standard deviation, from its insert or your own 20 runs."]</div></div>
         <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Analyte"]</label>
             <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#qcNew" data-placeholder="@T["Choose the analyte"]" data-qn="analyteId">
-                <option></option>@foreach (var a in Model.Analytes) {<option value="@a.Id">@DisplayName.Of(a.Name, a.NameEn) — @a.Test</option>}</select></div>
+                <option></option>@foreach (var a in Model.Analytes) {<option value="@a.Id">@HospitalUi.Name(a.Name, a.NameEn) — @a.Test</option>}</select></div>
         <div class="row g-5 mb-5">
             <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Lot"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="40" data-qn="lot" /></div>
             <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Level"]</label>

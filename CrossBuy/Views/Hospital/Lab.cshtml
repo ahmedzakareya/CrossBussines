@@ -67,8 +67,8 @@
                 <span class="symbol symbol-45px me-5 flex-shrink-0"><span class="symbol-label bg-danger"><i class="ki-outline ki-notification-status fs-2x text-white"></i></span></span>
                 <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                     <div class="mb-3 mb-md-0 fw-semibold pe-5">
-                        <h4 class="text-gray-900 fw-bold mb-1">@T["Critical value:"] @DisplayName.Of(c.Name, c.NameEn)</h4>
-                        <div class="fs-6 text-gray-700">@DisplayName.Of(c.PatientName, c.PatientNameEn) · <span class="hp-num">@c.Mrn</span>@if (c.From != null) {<text> · @DisplayName.Of(c.From, c.FromEn)</text>} — @T["the doctor has not been recorded as told yet."]</div>
+                        <h4 class="text-gray-900 fw-bold mb-1">@T["Critical value:"] @HospitalUi.Name(c.Name, c.NameEn)</h4>
+                        <div class="fs-6 text-gray-700">@HospitalUi.Name(c.PatientName, c.PatientNameEn) · <span class="hp-num">@c.Mrn</span>@if (c.From != null) {<text> · @HospitalUi.Name(c.From, c.FromEn)</text>} — @T["the doctor has not been recorded as told yet."]</div>
                     </div>
                     <a href="@Url.Action("LabCritical", new { id = c.Id })" class="btn btn-sm btn-danger flex-shrink-0"><i class="ki-outline ki-notification-status fs-5"></i>@T["Notify the doctor"]</a>
                 </div>
@@ -115,11 +115,11 @@
                                 <tr data-row>
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-45px symbol-circle me-4 flex-shrink-0">@if (r.PatientPhoto != null) {<img src="@r.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(r.PatientNameEn)</span>}</div>
-                                        <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@r.Mrn</bdi></div></div></td>
-                                    <td><div class="d-flex flex-column"><a href="@Url.Action("LabOrder", new { id = r.Id })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.Name, r.NameEn)</a>
+                                        <div class="d-flex flex-column min-w-0"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@r.Mrn</bdi></div></div></td>
+                                    <td><div class="d-flex flex-column"><a href="@Url.Action("LabOrder", new { id = r.Id })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(r.Name, r.NameEn)</a>
                                         <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@r.AccessionNo</bdi> · <bdi class="hp-num" dir="ltr">@r.Code</bdi></span></div></td>
                                     <td>@Html.Raw(Prio(r.Priority))</td>
-                                    <td class="fs-7 text-gray-800">@(r.From != null ? DisplayName.Of(r.From, r.FromEn) : "—")</td>
+                                    <td class="fs-7 text-gray-800">@(r.From != null ? HospitalUi.Name(r.From, r.FromEn) : "—")</td>
                                     <td><span class="hp-num fw-bold text-gray-800" data-fmt data-utc="@r.OrderedAt.ToString("o")">@r.OrderedAt.ToLocalTime().ToString("HH:mm")</span></td>
                                     <td><span class="badge badge-light-@St(r.Status) fs-7 fw-bold">@T["lab:" + r.Status]</span>@if (r.CriticalOpen) {<span class="badge badge-danger fs-7 fw-bold ms-1">@T["Critical"]</span>}</td>
                                     <td class="text-end pe-4 text-nowrap">

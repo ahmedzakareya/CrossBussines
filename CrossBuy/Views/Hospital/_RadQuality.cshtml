@@ -36,7 +36,7 @@ else
             @if (f == null) {<div class="text-muted fs-7">@T["No category given."]</div>}
             else
             {
-                <div class="d-flex align-items-center gap-3 mb-2"><span class="badge badge-light-primary fs-6 hp-num" dir="ltr">@f.System @f.Category</span><span class="fw-semibold text-gray-800 fs-7">@(cat == null ? "" : DisplayName.Of(cat.Ar, cat.En))</span></div>
+                <div class="d-flex align-items-center gap-3 mb-2"><span class="badge badge-light-primary fs-6 hp-num" dir="ltr">@f.System @f.Category</span><span class="fw-semibold text-gray-800 fs-7">@(cat == null ? "" : HospitalUi.Name(cat.Ar, cat.En))</span></div>
                 @if (f.Recommendation != null) {<div class="text-gray-700 fs-7 mb-2" dir="auto">@f.Recommendation</div>}
                 @if (f.DueDate is DateTime due)
                 {
@@ -95,7 +95,7 @@ else
                     <select class="form-select form-select-solid" data-rq="cat">
                         @foreach (var g in HospitalRadQualityRules.Categories.GroupBy(c => c.System))
                         {
-                            <optgroup label="@g.Key">@foreach (var c in g) {<option value="@c.System|@c.Code" data-rec="@c.Recommendation" data-months="@c.FollowUpMonths" selected="@(f?.System == c.System && f?.Category == c.Code)">@c.System @c.Code — @DisplayName.Of(c.Ar, c.En)</option>}</optgroup>
+                            <optgroup label="@g.Key">@foreach (var c in g) {<option value="@c.System|@c.Code" data-rec="@c.Recommendation" data-months="@c.FollowUpMonths" selected="@(f?.System == c.System && f?.Category == c.Code)">@c.System @c.Code — @HospitalUi.Name(c.Ar, c.En)</option>}</optgroup>
                         }
                     </select></div>
                 <div class="mb-5"><label class="fs-6 fw-semibold mb-2">@T["Recommendation"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-rq="rec" value="@f?.Recommendation" /></div>

@@ -13,7 +13,7 @@
     var me = ViewBag.Me as HospitalConsultant;
     string page = (ViewBag.Page as string) ?? "home";
     string? photo = null;   // a consultant has no photo here: their initials
-    string name = me == null ? "" : DisplayName.Of(me.Name, me.NameEn ?? me.Name);
+    string name = me == null ? "" : HospitalUi.Name(me.Name, me.NameEn ?? me.Name);
     string initials = me == null ? "" : HospitalUi.Initials(me.NameEn ?? me.Name);
     string? bandPhoto = ViewData["BandPhoto"] as string;
     string bandInitials = ViewData["BandInitials"] as string ?? initials;

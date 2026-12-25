@@ -52,7 +52,7 @@
                         {
                             var x = r.Q;
                             <tr class="@(x.Urgent && x.ReviewedAt == null ? "bg-light-danger" : "")">
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = x.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = x.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
                                 <td class="fw-bold hp-num" dir="ltr">@x.Instrument</td>
                                 <td>@if (x.Score is int s) {<span class="fw-bold fs-5 hp-num">@s</span> <span class="badge badge-light-@Tone(x.Severity) fs-8">@T["sev:" + x.Severity]</span>@if (x.Urgent) {<span class="badge badge-danger fs-8 ms-1">@T["Urgent"]</span>}} else {<span class="badge badge-light fs-8">@T["qs:" + x.Status]</span>}</td>
                                 <td class="fs-8 hp-num text-muted" dir="ltr">@x.Answers</td>
@@ -87,7 +87,7 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Send a questionnaire"]</h1><div class="text-muted fw-semibold fs-6">@T["The patient answers it on the portal."]</div></div>
         <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Patient"]</label><select class="form-select form-select-solid" data-qs="patient" data-placeholder="@T["Choose the patient"]"><option></option></select></div>
-        <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Questionnaire"]</label><select class="form-select form-select-solid" data-qs="instrument">@foreach (var i in HospitalQuestionnaireRules.All) {<option value="@i.Code">@DisplayName.Of(i.Ar, i.En)</option>}</select></div>
+        <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Questionnaire"]</label><select class="form-select form-select-solid" data-qs="instrument">@foreach (var i in HospitalQuestionnaireRules.All) {<option value="@i.Code">@HospitalUi.Name(i.Ar, i.En)</option>}</select></div>
         <div><label class="fs-6 fw-semibold mb-2">@T["Before"]</label><input type="date" class="form-control form-control-solid" data-qs="due" /></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-qs-send>@T["Send"]</button></div>
     </div>

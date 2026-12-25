@@ -6,7 +6,7 @@
 *@
 @if (Model != null && (Model.Name != null || Model.NameEn != null))
 {
-    var name = DisplayName.Of(Model.Name ?? "", Model.NameEn);
+    var name = HospitalUi.Name(Model.Name ?? "", Model.NameEn);
     <div class="d-flex align-items-center gap-2">
         <div class="symbol symbol-30px symbol-circle flex-shrink-0">
             @if (Model.Photo != null) {<img src="@Model.Photo" alt="" style="object-fit:cover" />}

@@ -13,7 +13,7 @@
 <div class="d-flex flex-wrap align-items-center gap-4 mb-6">
     <div class="d-flex align-items-center flex-grow-1">
         <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (pt.Photo != null) {<img src="@pt.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(pt.NameEn ?? pt.Name)</span>}</div>
-        <div><div class="fw-bold text-gray-900 fs-6"><bdi data-walkin-name data-sex="@pt.Sex">@DisplayName.Of(pt.Name, pt.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@pt.Mrn</div></div>
+        <div><div class="fw-bold text-gray-900 fs-6"><bdi data-walkin-name data-sex="@pt.Sex">@HospitalUi.Name(pt.Name, pt.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@pt.Mrn</div></div>
     </div>
     <div class="w-200px"><select class="form-select form-select-solid form-select-sm" data-walkin-type>@foreach (var v in HospitalVisitTypes.All) { <option value="@v">@T["visit:" + v]</option> }</select></div>
 </div>
@@ -32,8 +32,8 @@
         <div class="col-md-6"><div class="border border-dashed @(d.Row.ID == chosen ? "border-primary bg-light-primary" : "border-gray-300") rounded p-4 h-100">
             <div class="d-flex align-items-center mb-3">
                 <div class="symbol symbol-40px symbol-circle flex-shrink-0">@if (d.PhotoPath != null) {<img src="@d.PhotoPath" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(d.Row.NameEn ?? d.Row.Name)</span>}</div>
-                <div class="ms-3 min-w-0"><div class="fw-bold text-gray-900 fs-6 text-truncate"><bdi>@DisplayName.Of(d.Row.Name, d.Row.NameEn)</bdi></div>
-                    <div class="text-muted fs-7">@if (d.Department != null) {<bdi>@DisplayName.Of(d.Department.Name, d.Department.NameEn)</bdi><text> · </text>}@string.Format(T["{0} waiting"].Value, s.Waiting)</div></div>
+                <div class="ms-3 min-w-0"><div class="fw-bold text-gray-900 fs-6 text-truncate"><bdi>@HospitalUi.Name(d.Row.Name, d.Row.NameEn)</bdi></div>
+                    <div class="text-muted fs-7">@if (d.Department != null) {<bdi>@HospitalUi.Name(d.Department.Name, d.Department.NameEn)</bdi><text> · </text>}@string.Format(T["{0} waiting"].Value, s.Waiting)</div></div>
             </div>
             @if (s.Free.Count == 0)
             {

@@ -15,8 +15,8 @@
     bool canManage = ViewBag.CanManage == true;
     int busyNow = ViewBag.BusyNow is int b ? b : 0;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    string Name(HospitalCallPerson p) => DisplayName.Of(p.Name, p.NameEn);
-    string? Title(HospitalCallPerson p) => p.Title == null && p.TitleEn == null ? null : DisplayName.Of(p.Title ?? p.TitleEn!, p.TitleEn ?? p.Title!);
+    string Name(HospitalCallPerson p) => HospitalUi.Name(p.Name, p.NameEn);
+    string? Title(HospitalCallPerson p) => p.Title == null && p.TitleEn == null ? null : HospitalUi.Name(p.Title ?? p.TitleEn!, p.TitleEn ?? p.Title!);
     string? Dept(HospitalCallPerson p) => p.Department == null && p.DepartmentEn == null ? null : DisplayName.Of(p.Department ?? p.DepartmentEn!, p.DepartmentEn ?? p.Department!);
     var depts = Model.People.Select(Dept).Where(d => d != null).Distinct().OrderBy(d => d).ToList();
     var onCall = Model.People.Where(p => p.OnCall).ToList();
@@ -225,7 +225,7 @@
                                             <div class="text-muted fs-8 d-flex align-items-center gap-1">@Html.Raw(Svg(c.IsVideo ? "cam" : "phone", 13))@(c.IsVideo ? T["Video"] : T["Voice"])</div>
                                         </td>
                                         <td>
-                                            @if (r.Mrn != null && c.PatientId is int pid) { <a href="@Url.Action("Patient", new { id = pid })" class="text-gray-900 text-hover-primary fw-semibold">@DisplayName.Of(r.Patient ?? "", r.PatientEn ?? r.Patient ?? "")</a> <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@r.Mrn</bdi></span> }
+                                            @if (r.Mrn != null && c.PatientId is int pid) { <a href="@Url.Action("Patient", new { id = pid })" class="text-gray-900 text-hover-primary fw-semibold">@HospitalUi.Name(r.Patient ?? "", r.PatientEn ?? r.Patient ?? "")</a> <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@r.Mrn</bdi></span> }
                                             @if (!string.IsNullOrEmpty(c.Reason)) { <div class="text-muted fs-8">@c.Reason</div> }
                                             @if (!string.IsNullOrEmpty(c.Reply)) { <div class="text-muted fs-8">«@c.Reply»</div> }
                                             @if (!string.IsNullOrEmpty(c.Note)) { <div class="text-gray-700 fs-8"><i class="ki-outline ki-notepad fs-8"></i> @c.Note</div> }

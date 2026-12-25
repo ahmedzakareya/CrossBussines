@@ -73,7 +73,7 @@
                     @foreach (var m in missing)
                     {
                         <tr><td><bdi class="hp-num" dir="ltr">@m.Device</bdi></td><td><bdi class="hp-num" dir="ltr">@m.Test</bdi></td>
-                            <td><span class="fw-semibold text-gray-800">@DisplayName.Of(m.Name, m.NameEn)</span> <bdi class="text-muted fs-8 hp-num" dir="ltr">@m.Code</bdi></td>
+                            <td><span class="fw-semibold text-gray-800">@HospitalUi.Name(m.Name, m.NameEn)</span> <bdi class="text-muted fs-8 hp-num" dir="ltr">@m.Code</bdi></td>
                             <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-dv-link data-device="@m.Device" data-analyte="@m.AnalyteId" data-label="@DisplayName.Of(m.Name, m.NameEn) (@m.Code)"><i class="ki-outline ki-fasten fs-4"></i>@T["Link its code"]</button></td></tr>
                     }
                     </tbody></table></div></div>
@@ -110,7 +110,7 @@
                                 <tr>
                                     <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@HospitalNursingService.UtcToWard(m.ReceivedAt).ToString("yyyy-MM-dd HH:mm")</span></td>
                                     <td><span class="text-gray-900 fw-bold d-block fs-7" dir="ltr">@m.Device</span><span class="text-muted fs-8 hp-num" dir="ltr">@m.MessageId</span></td>
-                                    <td>@if (m.LabOrderId is int oid) {<a href="@Url.Action("LabOrder", new { id = oid })" class="text-gray-900 fw-bold text-hover-primary d-block fs-7"><bdi class="hp-num">@m.AccessionNo</bdi> · @DisplayName.Of(r.Test ?? "", r.TestEn)</a><span class="text-muted fs-8">@DisplayName.Of(r.Patient ?? "", r.PatientEn)</span>}
+                                    <td>@if (m.LabOrderId is int oid) {<a href="@Url.Action("LabOrder", new { id = oid })" class="text-gray-900 fw-bold text-hover-primary d-block fs-7"><bdi class="hp-num">@m.AccessionNo</bdi> · @HospitalUi.Name(r.Test ?? "", r.TestEn)</a><span class="text-muted fs-8">@HospitalUi.Name(r.Patient ?? "", r.PatientEn)</span>}
                                         else {<bdi class="text-muted hp-num">@(m.AccessionNo ?? "—")</bdi>}</td>
                                     <td><span class="badge badge-light-@Tone(m.Status) fs-7 fw-bold">@T["dev:" + m.Status]</span>@if (m.Applied > 0) {<div class="text-muted fs-8 mt-1">@T["{0} results filed", m.Applied]</div>}</td>
                                     <td class="text-gray-700 fs-7">@Why(m.Detail)</td>
@@ -151,7 +151,7 @@
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Link a device code"]</h1><div class="text-muted fw-semibold fs-6" dir="ltr" data-map-what></div></div>
         <label class="fs-6 fw-semibold mb-2 required">@T["The analyte it means"]</label>
-        <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mapModal" data-placeholder="@T["Choose"]" data-map-analyte><option></option>@foreach (var a in analytes) {<option value="@a.Id">@a.Test · @a.Code — @DisplayName.Of(a.Name, a.NameEn)</option>}</select>
+        <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mapModal" data-placeholder="@T["Choose"]" data-map-analyte><option></option>@foreach (var a in analytes) {<option value="@a.Id">@a.Test · @a.Code — @HospitalUi.Name(a.Name, a.NameEn)</option>}</select>
         <div class="text-muted fs-7 mt-3">@T["From now on this device's code files on that analyte. Apply the message again to file it."]</div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-map-save>@T["Link"]</button></div>
     </div>

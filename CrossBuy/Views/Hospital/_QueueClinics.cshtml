@@ -25,7 +25,7 @@
         @foreach (var c in Model.Clinics)
         {
             var doc = DisplayName.Of(c.Doctor, c.DoctorEn);
-            var depName = c.Department == null ? "" : DisplayName.Of(c.Department, c.DepartmentEn ?? c.Department);
+            var depName = c.Department == null ? "" : HospitalUi.Name(c.Department, c.DepartmentEn ?? c.Department);
             <article class="card card-flush qd-card" data-doc="@c.PractitionerId" data-now="@(c.NowServing is int ns0 ? HospitalUi.Ticket(ns0) : "")" data-num="@c.NowServing"
                      data-room="@c.Room" data-photo="@c.Photo" data-name="@doc"
                      data-doc-ar="@c.Doctor" data-doc-en="@(c.DoctorEn ?? c.Doctor)" data-dep-ar="@c.Department" data-dep-en="@(c.DepartmentEn ?? c.Department)">
@@ -96,7 +96,7 @@
                             <div class="timeline-badge"><i class="fa fa-genderless fs-1 @(latest ? "text-primary" : "qd-old-dot")"></i></div>
                             <div class="timeline-content ps-3">
                                 <div class="fw-bolder fs-2 text-primary lh-1 @(latest ? "" : "qd-old")"><bdi>@HospitalUi.Ticket(r.Number)</bdi></div>
-                                <div class="text-muted fw-semibold fs-6 mt-1">@DisplayName.Of(r.Doctor, r.DoctorEn)@if (r.Room != null) {<text> · @T["Room"] <bdi>@r.Room</bdi></text>}</div>
+                                <div class="text-muted fw-semibold fs-6 mt-1">@HospitalUi.Name(r.Doctor, r.DoctorEn)@if (r.Room != null) {<text> · @T["Room"] <bdi>@r.Room</bdi></text>}</div>
                             </div>
                         </div>
                     }

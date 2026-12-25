@@ -40,7 +40,7 @@
                 </label>
                 <select class="form-select form-select-solid" data-us="serviceId" data-control="select2" data-dropdown-parent="#@mid" data-allow-clear="true" data-placeholder="@T["Choose the service..."]">
                     <option></option>
-                    @foreach (var s in Model.Services) {<option value="@s.Id" selected="@(s.Id == Model.ServiceId)">@s.Code · @DisplayName.Of(s.Name, s.NameEn)@(s.Price is decimal p ? " — " + p.ToString("0.###", inv) : "")</option>}
+                    @foreach (var s in Model.Services) {<option value="@s.Id" selected="@(s.Id == Model.ServiceId)">@s.Code · @HospitalUi.Name(s.Name, s.NameEn)@(s.Price is decimal p ? " — " + p.ToString("0.###", inv) : "")</option>}
                 </select>
                 <div class="text-muted fs-7 mt-2">@T["The price comes from the patient's price list; the main list when they have none."]</div>
             </div>
@@ -54,14 +54,14 @@
                             <span class="ms-1" data-bs-toggle="tooltip" title="@T["An inventory bundle whose bill of materials lists the consumables of one session."]"><i class="ki-outline ki-information-5 text-gray-500 fs-6"></i></span></label>
                         <select class="form-select form-select-solid" data-us="kitItemId" data-control="select2" data-dropdown-parent="#@mid" data-allow-clear="true" data-placeholder="@T["The unit's kit..."]">
                             <option></option>
-                            @foreach (var k in Model.Kits) {<option value="@k.Id" selected="@(k.Id == Model.KitItemId)">@k.Code · @DisplayName.Of(k.Name, k.NameEn)</option>}
+                            @foreach (var k in Model.Kits) {<option value="@k.Id" selected="@(k.Id == Model.KitItemId)">@k.Code · @HospitalUi.Name(k.Name, k.NameEn)</option>}
                         </select>
                     </div>
                     <div class="col-12 fv-row">
                         <label class="fs-6 fw-semibold mb-2">@T["The unit's store"]</label>
                         <select class="form-select form-select-solid" data-us="warehouseId" data-control="select2" data-dropdown-parent="#@mid" data-allow-clear="true" data-placeholder="@T["Choose the store..."]">
                             <option></option>
-                            @foreach (var w in Model.Stores) {<option value="@w.Id" selected="@(w.Id == Model.StoreWarehouseId)">@w.Code · @DisplayName.Of(w.Name, w.NameEn)</option>}
+                            @foreach (var w in Model.Stores) {<option value="@w.Id" selected="@(w.Id == Model.StoreWarehouseId)">@w.Code · @HospitalUi.Name(w.Name, w.NameEn)</option>}
                         </select>
                     </div>
                 </div>

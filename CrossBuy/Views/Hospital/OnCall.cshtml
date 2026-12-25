@@ -79,14 +79,14 @@
                                 {
                                     var f = g.First(); var people = g.ToList();
                                     <div class="col-md-6"><div class="border border-dashed border-gray-300 rounded p-5 h-100">
-                                        <div class="d-flex align-items-center mb-4"><span class="bullet bullet-vertical h-20px bg-primary me-3"></span><span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(f.Department, f.DepartmentEn ?? f.Department)</span></div>
+                                        <div class="d-flex align-items-center mb-4"><span class="bullet bullet-vertical h-20px bg-primary me-3"></span><span class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(f.Department, f.DepartmentEn ?? f.Department)</span></div>
                                         @for (int pi = 0; pi < people.Count; pi++)
                                         {
                                             var r = people[pi];
                                             <div class="d-flex align-items-center">
                                                 <div class="symbol symbol-40px symbol-circle me-4 flex-shrink-0">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(r.DoctorEn)</span>}</div>
                                                 <div class="d-flex flex-stack flex-row-fluid gap-2">
-                                                    <div class="d-flex flex-column"><span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(r.Doctor, r.DoctorEn)</span>
+                                                    <div class="d-flex flex-column"><span class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(r.Doctor, r.DoctorEn)</span>
                                                         <span class="text-gray-500 fw-semibold fs-7">@T["oc:until"] <bdi class="hp-num" dir="ltr">@Hm(r.Shift.EndsAt)</bdi></span></div>
                                                     <span class="badge @(r.Shift.Level == HospitalOnCallLevel.First ? "badge-light-primary" : "badge-light") fs-7 fw-bold">@T["oc:" + r.Shift.Level]</span>
                                                 </div>
@@ -109,9 +109,9 @@
                                 <div class="card-toolbar"><div class="symbol symbol-40px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-calendar-add fs-2 text-primary"></i></span></div></div></div>
                             <div class="card-body pt-2"><div class="row g-5">
                                 <div class="col-6"><label class="fs-6 fw-semibold mb-2 required">@T["Department"]</label>
-                                    <select class="form-select form-select-solid" data-oc="departmentId"><option value="">—</option>@foreach (var d in Model.Departments) { <option value="@d.ID">@DisplayName.Of(d.Name, d.NameEn ?? d.Name)</option> }</select></div>
+                                    <select class="form-select form-select-solid" data-oc="departmentId"><option value="">—</option>@foreach (var d in Model.Departments) { <option value="@d.ID">@HospitalUi.Name(d.Name, d.NameEn ?? d.Name)</option> }</select></div>
                                 <div class="col-6"><label class="fs-6 fw-semibold mb-2 required">@T["Doctor"]</label>
-                                    <select class="form-select form-select-solid" data-oc="practitionerId"><option value="">—</option>@foreach (var p in Model.Doctors) { <option value="@p.ID" data-dept="@p.DepartmentId">@DisplayName.Of(p.Name, p.NameEn)</option> }</select></div>
+                                    <select class="form-select form-select-solid" data-oc="practitionerId"><option value="">—</option>@foreach (var p in Model.Doctors) { <option value="@p.ID" data-dept="@p.DepartmentId">@HospitalUi.Name(p.Name, p.NameEn)</option> }</select></div>
                                 <div class="col-12"><div class="btn-group w-100">
                                     @foreach (var l in HospitalOnCallLevel.All) { <button type="button" class="btn btn-sm @(l == HospitalOnCallLevel.First ? "btn-primary" : "btn-light")" data-oc-level="@l">@T["oc:" + l]</button> }
                                 </div></div>
@@ -142,7 +142,7 @@
                         @foreach (var dep in Model.Departments)
                         {
                             <tr>
-                                <td class="fw-bold text-gray-800">@DisplayName.Of(dep.Name, dep.NameEn ?? dep.Name)</td>
+                                <td class="fw-bold text-gray-800">@HospitalUi.Name(dep.Name, dep.NameEn ?? dep.Name)</td>
                                 @foreach (var d in days)
                                 {
                                     <td class="@(d == today ? "hp-oc-today" : "")">
@@ -154,7 +154,7 @@
                                                 <span class="badge @(s.Level == HospitalOnCallLevel.First ? "badge-light-primary" : "badge-light") fs-9 mt-1">@T["oc:" + s.Level]</span>
                                                 <div class="d-flex align-items-center gap-2 mt-2 min-w-0">
                                                     <div class="symbol symbol-25px flex-shrink-0 symbol-circle">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-9 fw-bold hp-initials">@HospitalUi.Initials(r.DoctorEn)</span>}</div>
-                                                    <span class="fs-8 text-gray-800 flex-grow-1 lh-sm">@DisplayName.Of(r.Doctor, r.DoctorEn)</span>
+                                                    <span class="fs-8 text-gray-800 flex-grow-1 lh-sm">@HospitalUi.Name(r.Doctor, r.DoctorEn)</span>
                                                 </div>
                                                 @if (off) {<div class="text-muted fs-9 mt-1" dir="auto">@T["Cancelled"]: @s.CancelReason</div>}
                                             </div>

@@ -23,7 +23,7 @@
         HospitalIncidentHarm.Moderate => "badge-light-danger", _ => "badge-danger",
     };
     string StateKind(string s) => s switch { HospitalIncidentStatus.New => "primary", HospitalIncidentStatus.Review => "info", HospitalIncidentStatus.Rca => "danger", _ => "primary" };
-    string Place(HospitalIncidentRow r) => r.Row.Place == HospitalIncidentPlace.Ward ? DisplayName.Of(r.Ward ?? "", r.WardEn ?? r.Ward ?? "") : T["place:" + r.Row.Place].Value;
+    string Place(HospitalIncidentRow r) => r.Row.Place == HospitalIncidentPlace.Ward ? HospitalUi.Name(r.Ward ?? "", r.WardEn ?? r.Ward ?? "") : T["place:" + r.Row.Place].Value;
     string When(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd", inv);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -111,7 +111,7 @@
                                         <td><span class="badge @HarmBadge(i.Harm) fs-7 fw-bold">@T["harm:" + i.Harm]</span></td>
                                         <td><span class="badge badge-light-@StateKind(i.Status) fs-7 fw-bold">@T["inc:" + i.Status]</span>@if (i.Status == HospitalIncidentStatus.Rca && i.RcaDueOn is DateTime due) {<div class="text-muted fs-8 hp-num mt-1">@T["rca:due"] @due.ToString("yyyy-MM-dd", inv)</div>}</td>
                                         <td class="pe-4">@if (i.Anonymous || r.Reporter == null) {<span class="text-muted fs-7">@T["Anonymous"]</span>}
-                                            else {<div class="symbol symbol-30px symbol-circle" title="@DisplayName.Of(r.Reporter, r.ReporterEn ?? r.Reporter)">@if (r.ReporterPhoto != null) {<img src="@r.ReporterPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.ReporterEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(r.ReporterEn)</span>}</div>}</td>
+                                            else {<div class="symbol symbol-30px symbol-circle" title="@HospitalUi.Name(r.Reporter, r.ReporterEn ?? r.Reporter)">@if (r.ReporterPhoto != null) {<img src="@r.ReporterPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.ReporterEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(r.ReporterEn)</span>}</div>}</td>
                                     </tr>
                                     @* the report's detail, opened in the window *@
                                     <template data-inc-detail="@i.ID">
@@ -119,8 +119,8 @@
                                         <div class="row g-3 fs-7 mb-4">
                                             <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Incident type"]</div><div class="fw-bold text-gray-800 fs-6">@T["kind:" + i.Kind]</div></div>
                                             <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Location"]</div><div class="fw-semibold text-gray-800">@Place(r)</div></div>
-                                            <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Affected patient"]</div><div class="fw-semibold text-gray-800">@(r.Patient == null ? "—" : DisplayName.Of(r.Patient, r.PatientEn ?? r.Patient) + " · " + r.Mrn)</div></div>
-                                            <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Reporter"]</div><div class="fw-semibold text-gray-800">@(i.Anonymous || r.Reporter == null ? T["Anonymous"].Value : DisplayName.Of(r.Reporter, r.ReporterEn ?? r.Reporter))</div></div>
+                                            <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Affected patient"]</div><div class="fw-semibold text-gray-800">@(r.Patient == null ? "—" : HospitalUi.Name(r.Patient, r.PatientEn ?? r.Patient) + " · " + r.Mrn)</div></div>
+                                            <div class="col-6"><div class="text-gray-500 fw-semibold fs-7">@T["Reporter"]</div><div class="fw-semibold text-gray-800">@(i.Anonymous || r.Reporter == null ? T["Anonymous"].Value : HospitalUi.Name(r.Reporter, r.ReporterEn ?? r.Reporter))</div></div>
                                         </div>
                                         <div class="text-gray-500 fw-semibold fs-7">@T["What happened?"]</div><div class="fs-6 text-gray-800 mb-4" dir="auto" style="white-space:pre-wrap">@i.Description</div>
                                         @if (i.Status == HospitalIncidentStatus.Rca || i.RootCause != null)
@@ -190,7 +190,7 @@
                             <select class="form-select form-select-solid" data-control="select2" data-f="harm"><option value="">—</option>@foreach (var h in HospitalIncidentHarm.All) { <option value="@h">@T["harm:" + h]</option> }</select></div>
                         <div class="col-md-6 col-xl-12"><label class="fs-6 fw-semibold mb-2 required">@T["Location"]</label>
                             <select class="form-select form-select-solid" data-control="select2" data-f="where"><option value="">—</option>
-                                @foreach (var w in wards) { <option value="ward:@w.Id">@DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }
+                                @foreach (var w in wards) { <option value="ward:@w.Id">@HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }
                                 @foreach (var p in HospitalIncidentPlace.All.Where(p => p != HospitalIncidentPlace.Ward)) { <option value="@p">@T["place:" + p]</option> }
                             </select></div>
                         @if (canFind)

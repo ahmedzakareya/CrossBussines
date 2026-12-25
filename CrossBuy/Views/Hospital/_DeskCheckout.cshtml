@@ -18,7 +18,7 @@
         items.Add(("ki-calendar-add", T["Follow-up"].Value, Model.NextBooked is DateTime nb ? string.Format(T["Advised by {0}; booked for {1}"].Value, Model.FollowUpBy!.Value.ToString("yyyy-MM-dd"), nb.ToString("yyyy-MM-dd")) : string.Format(T["Advised by {0}; not booked yet"].Value, Model.FollowUpBy!.Value.ToString("yyyy-MM-dd")),
             Model.FollowUpOpen, Model.FollowUpOpen ? T["Book"].Value : null, null, null, Model.FollowUpOpen ? Url.Action("Appointments", "Hospital", new { date = Model.FollowUpBy!.Value.ToString("yyyy-MM-dd") }) : null));
     if (Model.ReferredTo != null)
-        items.Add(("ki-send", T["Referral"].Value, string.Format(T["Referred to {0}"].Value, DisplayName.Of(Model.ReferredTo, Model.ReferredToEn)), false, T["Send on"].Value, "data-desk-arrival", a.PatientId.ToString(), null));
+        items.Add(("ki-send", T["Referral"].Value, string.Format(T["Referred to {0}"].Value, HospitalUi.Name(Model.ReferredTo, Model.ReferredToEn)), false, T["Send on"].Value, "data-desk-arrival", a.PatientId.ToString(), null));
     if (Model.Tests + Model.Scans > 0)
         items.Add(("ki-test-tubes", T["Tests and scans"].Value, string.Format(T["Tests waiting: {0} · scans waiting: {1}"].Value, Model.Tests, Model.Scans), true, T["Send on"].Value, "data-desk-arrival", a.PatientId.ToString(), null));
     if (Model.Medicines > 0)
@@ -28,8 +28,8 @@
 }
 <div data-checkout="@a.ID" data-unresolved="@(Model.Unresolved ? "1" : "0")">
     <div class="d-flex align-items-center mb-6">
-        <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-6"><bdi>@DisplayName.Of(Model.PatientName, Model.PatientNameEn)</bdi> <span class="text-muted fs-7 hp-num">@Model.Mrn</span></div>
-            <div class="text-muted fs-7"><bdi>@DisplayName.Of(Model.Doctor, Model.DoctorEn)</bdi> · <span class="hp-num" dir="ltr">@Time(a.StartMinute)</span></div></div>
+        <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-6"><bdi>@HospitalUi.Name(Model.PatientName, Model.PatientNameEn)</bdi> <span class="text-muted fs-7 hp-num">@Model.Mrn</span></div>
+            <div class="text-muted fs-7"><bdi>@HospitalUi.Name(Model.Doctor, Model.DoctorEn)</bdi> · <span class="hp-num" dir="ltr">@Time(a.StartMinute)</span></div></div>
         @if (Model.Done != null) {<span class="badge badge-light-primary fs-7 fw-bold">@T["Checked out"]</span>}
     </div>
     @if (a.Status != HospitalAppointmentStatus.Done)

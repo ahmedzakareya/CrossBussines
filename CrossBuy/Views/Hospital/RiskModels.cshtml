@@ -78,7 +78,7 @@
                         @foreach (var r in Model.Inpatients)
                         {
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.Name, r.NameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.Name, r.NameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.Name, r.NameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.Name, r.NameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
                                 <td class="hp-num fs-7" dir="ltr">@r.LosDays @T["d"]</td>
                                 <td>@if (r.Acute) {<span class="badge badge-light-info fs-8">@T["Emergency"]</span>} else {<span class="text-muted fs-8">—</span>}</td>
                                 <td class="hp-num fs-7">@r.Charlson</td>

@@ -34,7 +34,7 @@
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
                 <li class="breadcrumb-item text-muted">@T["sv:" + Model.Kind]</li>
                 <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                <li class="breadcrumb-item text-muted">@DisplayName.Of(Model.PatientName, Model.PatientNameEn) · <span class="hp-num">@Model.Mrn</span></li>
+                <li class="breadcrumb-item text-muted">@HospitalUi.Name(Model.PatientName, Model.PatientNameEn) · <span class="hp-num">@Model.Mrn</span></li>
             </ul>
         </div>
         <a href="@Url.Action("Surveys")" class="btn btn-sm btn-light"><i class="ki-outline ki-arrow-left fs-4"></i>@T["Satisfaction surveys"]</a>
@@ -51,7 +51,7 @@
                         @foreach (var q in questions)
                         {
                             <div class="py-5 border-bottom border-gray-200 border-bottom-dashed" data-q="@q.ID">
-                                <div class="fs-5 fw-semibold text-gray-900 mb-4" dir="auto">@DisplayName.Of(q.Text, q.TextEn)</div>
+                                <div class="fs-5 fw-semibold text-gray-900 mb-4" dir="auto">@HospitalUi.Name(q.Text, q.TextEn)</div>
                                 <div class="hp-scale">
                                     @for (int s = 1; s <= 5; s++) { <button type="button" class="hp-step" data-score="@s"><b class="hp-num">@s</b><span>@T["svr:" + s]</span></button> }
                                 </div>

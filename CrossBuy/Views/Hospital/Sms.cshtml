@@ -106,7 +106,7 @@
                                 <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed">
                                     <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label bg-light-danger"><i class="ki-outline ki-notification-bing fs-3 text-danger"></i></span></div>
                                     <div class="d-flex flex-stack flex-row-fluid gap-2">
-                                        <div class="me-3"><span class="text-gray-800 fw-bold fs-6"><bdi>@DisplayName.Of(o.Name, o.NameEn)</bdi></span>
+                                        <div class="me-3"><span class="text-gray-800 fw-bold fs-6"><bdi>@HospitalUi.Name(o.Name, o.NameEn)</bdi></span>
                                             <span class="text-gray-500 fw-semibold fs-7 d-block"><bdi class="hp-num">@o.Mrn</bdi>@if (o.Row.Reason != null) {<text> · </text><span dir="auto">@o.Row.Reason</span>}</span></div>
                                         @if (canBook) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@T["Allow again"]" data-bs-toggle="tooltip" data-sms-optin="@o.Row.PatientId" data-ask="@string.Format(T["Allow messages to {0} again?"].Value, DisplayName.Of(o.Name, o.NameEn))"><i class="ki-outline ki-notification-on fs-3"></i></button> }
                                     </div>

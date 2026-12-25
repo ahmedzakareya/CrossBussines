@@ -11,7 +11,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Physiotherapy episode"].Value;
-    ViewData["HpPatientName"] = DisplayName.Of(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
+    ViewData["HpPatientName"] = HospitalUi.Name(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
     bool canTreat = ViewBag.CanTreat == true;
     var today = (DateTime)ViewBag.Today;
     var e = Model.Episode; var p = Model.Progress;
@@ -60,7 +60,7 @@
             <div class="col-xl-4"><div class="card card-flush h-100"><div class="card-body pt-10">
                 <div class="d-flex flex-center flex-column mb-5">
                     <div class="symbol symbol-100px symbol-circle mb-5">@if (Model.Photo != null) {<img src="@Model.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-2x fw-bold hp-initials">@HospitalUi.Initials(Model.NameEn)</span>}</div>
-                    <a href="@Url.Action("Patient", new { id = e.PatientId })" class="fs-3 text-gray-800 text-hover-primary fw-bold mb-1">@DisplayName.Of(Model.Name, Model.NameEn)</a>
+                    <a href="@Url.Action("Patient", new { id = e.PatientId })" class="fs-3 text-gray-800 text-hover-primary fw-bold mb-1">@HospitalUi.Name(Model.Name, Model.NameEn)</a>
                     <div class="fs-6 fw-semibold text-gray-500 mb-4"><bdi class="hp-num">@Model.Mrn</bdi></div>
                     <span class="badge badge-lg badge-light-@(referred ? "primary" : active ? "primary" : "secondary")">@T["rhs:" + e.Status]</span>
                 </div>
@@ -219,7 +219,7 @@
     <div class="modal fade" id="sesModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-10 text-center"><h1 class="mb-3">@T["Record a session"]</h1><div class="text-muted fw-semibold fs-6">@DisplayName.Of(Model.Name, Model.NameEn) · <span class="hp-num">@e.EpisodeNo</span></div></div>
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["Record a session"]</h1><div class="text-muted fw-semibold fs-6">@HospitalUi.Name(Model.Name, Model.NameEn) · <span class="hp-num">@e.EpisodeNo</span></div></div>
             <div class="row g-6">
             <div class="col-6"><label class="required fs-6 fw-semibold mb-2">@T["Date"]</label><input type="date" class="form-control form-control-solid" dir="ltr" data-s="date" value="@today.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" /></div>
             <div class="col-6"><label class="required fs-6 fw-semibold mb-2">@T["Attendance"]</label>
@@ -243,7 +243,7 @@
     <div class="modal fade" id="endModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-10 text-center"><h1 class="mb-3">@T["End physiotherapy"]</h1><div class="text-muted fw-semibold fs-6">@DisplayName.Of(Model.Name, Model.NameEn) · <span class="hp-num">@e.EpisodeNo</span></div></div>
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["End physiotherapy"]</h1><div class="text-muted fw-semibold fs-6">@HospitalUi.Name(Model.Name, Model.NameEn) · <span class="hp-num">@e.EpisodeNo</span></div></div>
             <div class="row g-6">
             <div class="col-12"><label class="required fs-6 fw-semibold mb-2">@T["Why"]</label><select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#endModal" data-hide-search="true" data-e="reason">@foreach (var d in HospitalRehabDischarge.All) {<option value="@d">@T["rhd:" + d]</option>}</select></div>
             <div class="col-12"><label class="required fs-6 fw-semibold mb-2">@T["Discharge summary"]</label><textarea rows="4" maxlength="1000" class="form-control form-control-solid" data-e="summary" placeholder="@T["Where the patient is now, the home programme, when to come back…"]"></textarea></div>

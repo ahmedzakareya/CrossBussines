@@ -8,7 +8,7 @@
     var o = Model.Order;
     var p = Model.Patient;
     var name = DisplayName.Of(p.Name, p.NameEn);
-    ViewData["Title"] = DisplayName.Of(o.Name, o.NameEn) + " — " + o.AccessionNo;
+    ViewData["Title"] = HospitalUi.Name(o.Name, o.NameEn) + " — " + o.AccessionNo;
     ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;   // p110: the order's own department answers here (its earlier studies, its pictures)
     bool canRad = ViewBag.CanRad == true, canReport = ViewBag.CanReport == true;
     var previous = (ViewBag.Previous as List<HospitalRadOrder>) ?? new();
@@ -59,7 +59,7 @@
             {
                 <select class="form-select form-select-sm form-select-solid w-175px" data-room data-control="select2" data-hide-search="true">
                     <option value="">@T["Room with the shortest queue"]</option>
-                    @foreach (var m in Model.Rooms) { <option value="@m.ID" disabled="@m.InMaintenance">@m.Code · @DisplayName.Of(m.Name, m.NameEn)@(m.InMaintenance ? " — " + T["Maintenance"].Value : "")</option> }
+                    @foreach (var m in Model.Rooms) { <option value="@m.ID" disabled="@m.InMaintenance">@m.Code · @HospitalUi.Name(m.Name, m.NameEn)@(m.InMaintenance ? " — " + T["Maintenance"].Value : "")</option> }
                 </select>
                 <button type="button" class="btn btn-sm btn-primary" data-step="Arrive" data-confirm="@string.Format(T["Mark {0} arrived for {1}? A room of the exam's type is given."].Value, name, DisplayName.Of(o.Name, o.NameEn))"><i class="ki-outline ki-entrance-left fs-4"></i>@T["Arrived"]</button>
             }
@@ -88,7 +88,7 @@
                     <div class="d-flex flex-wrap fw-semibold fs-6">
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@if (age != null) {<span class="hp-num">@age</span><text>&nbsp;@T["y"]&nbsp;·&nbsp;</text>}@(p.Sex == HospitalPatientSex.Male ? T["Male"] : T["Female"])</span>
                         @if (o.OrderedByEmployeeId != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><span class="symbol symbol-25px symbol-circle me-2 flex-shrink-0">@if (ViewBag.OrderedByPhoto is string obp) {<img src="@obp" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-8 fw-bold bg-light-primary text-primary">@HospitalUi.Initials(Who(o.OrderedByEmployeeId))</span>}</span>@Who(o.OrderedByEmployeeId)</span> }
-                        @if (Model.Room != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-geolocation fs-4 me-1"></i><bdi class="hp-num text-gray-800 fw-bold" dir="ltr">@Model.Room.Code</bdi>&nbsp;·&nbsp;@DisplayName.Of(Model.Room.Name, Model.Room.NameEn)</span> }
+                        @if (Model.Room != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-geolocation fs-4 me-1"></i><bdi class="hp-num text-gray-800 fw-bold" dir="ltr">@Model.Room.Code</bdi>&nbsp;·&nbsp;@HospitalUi.Name(Model.Room.Name, Model.Room.NameEn)</span> }
                     </div>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800">@DisplayName.Of(o.Name, o.NameEn) <bdi class="badge badge-light-primary fw-bold fs-7 hp-num ms-1" dir="ltr">@o.AccessionNo</bdi></span>
+                            <span class="card-label fw-bold text-gray-800">@HospitalUi.Name(o.Name, o.NameEn) <bdi class="badge badge-light-primary fw-bold fs-7 hp-num ms-1" dir="ltr">@o.AccessionNo</bdi></span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["mod:" + o.Modality]@if (ViewBag.DentalKind is string dk) {<text> · <span data-dental-kind="@dk">@T["dik:" + dk]</span></text>}@if (o.Contrast) {<text> · @T["with contrast"]</text>}@if (Model.Room != null) {<text> · <bdi class="hp-num" dir="ltr">@Model.Room.Code</bdi></text>}</span>
                         </h3>
                         <div class="card-toolbar"><span class="badge badge-light-@(signed ? "primary" : "primary") fs-7 fw-bold">@T["rad:" + o.Status]</span></div>
@@ -148,7 +148,7 @@
                                 var used = ViewBag.RadTemplateUsed as int?;
                                 <div class="d-flex flex-wrap gap-3 align-items-end mb-5">
                                     <div class="flex-grow-1 mw-400px"><label class="fs-6 fw-semibold mb-2">@T["Report template"]</label>
-                                        <select class="form-select form-select-solid" data-rt-pick>@foreach (var t in rts) {<option value="@t.ID" selected="@(used == t.ID)">@DisplayName.Of(t.Name, t.NameEn)</option>}</select></div>
+                                        <select class="form-select form-select-solid" data-rt-pick>@foreach (var t in rts) {<option value="@t.ID" selected="@(used == t.ID)">@HospitalUi.Name(t.Name, t.NameEn)</option>}</select></div>
                                     <button type="button" class="btn btn-light-primary" data-rt-apply><i class="ki-outline ki-row-horizontal fs-4"></i>@T["Apply the template"]</button>
                                     @if (used != null) {<span class="badge badge-light-primary fs-8 py-2">@T["Required sections are checked before signing"]</span>}
                                     @* sg71: a statement of fact, no colour of judgement; the obstetric templates are listed first, none is chosen *@
@@ -171,10 +171,10 @@
                         {
                             @if (o.ImpressionCategory != null) { <span class="badge @CatClass(o.ImpressionCategory) fs-7 fw-bold mb-5">@T["imp:" + o.ImpressionCategory]</span> }
                             <div class="text-gray-500 fs-7 fw-bold mb-2">@T["Findings"]</div>
-                            <div class="text-gray-800 fs-6 mb-5" style="white-space:pre-line" dir="auto">@(o.Findings == null && o.FindingsEn == null ? "—" : DisplayName.Of(o.Findings ?? "", o.FindingsEn ?? ""))</div>
+                            <div class="text-gray-800 fs-6 mb-5" style="white-space:pre-line" dir="auto">@(o.Findings == null && o.FindingsEn == null ? "—" : HospitalUi.Name(o.Findings ?? "", o.FindingsEn ?? ""))</div>
                             <div class="separator separator-dashed my-5"></div>
                             <div class="text-gray-500 fs-7 fw-bold mb-2">@T["Impression"]</div>
-                            <div class="text-gray-900 fs-5 fw-bold" style="white-space:pre-line" dir="auto">@(o.Impression == null && o.ImpressionEn == null ? "—" : DisplayName.Of(o.Impression ?? "", o.ImpressionEn ?? ""))</div>
+                            <div class="text-gray-900 fs-5 fw-bold" style="white-space:pre-line" dir="auto">@(o.Impression == null && o.ImpressionEn == null ? "—" : HospitalUi.Name(o.Impression ?? "", o.ImpressionEn ?? ""))</div>
                             @if (signed) { <div class="d-flex align-items-center text-gray-500 fw-semibold fs-7 mt-5"><i class="ki-outline ki-shield-tick fs-4 text-primary me-2"></i>@T["Signed by"]&nbsp;<span class="text-gray-800">@Who(o.SignedByEmployeeId)</span></div> }
                             @* H34: English added after signing — the signed Arabic is not changed; who added it and when is shown *@
                             @if (signed && o.TranslatedAt != null) { <div class="text-muted fs-8 mt-1"><i class="ki-outline ki-message-text fs-7 me-1"></i>@T["Translation added by"] @Who(o.TranslatedByEmployeeId) · <span class="hp-num" data-fmt data-utc="@o.TranslatedAt?.ToString("o")">@o.TranslatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div> }
@@ -409,7 +409,7 @@
                                 <a href="@Url.Action("RadOrder", new { id = r.ID })" class="d-flex align-items-center text-hover-primary">
                                     <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-document fs-3 text-primary"></i></span></div>
                                     <div class="flex-grow-1 min-w-0">
-                                        <div class="d-flex flex-stack gap-2"><span class="text-gray-800 fw-bold fs-6 text-truncate">@DisplayName.Of(r.Name, r.NameEn)</span><span class="hp-num text-gray-500 fw-semibold fs-7 text-nowrap" dir="ltr" data-fmt data-utc="@r.SignedAt?.ToString("o")">@r.SignedAt?.ToLocalTime().ToString("yyyy-MM-dd")</span></div>
+                                        <div class="d-flex flex-stack gap-2"><span class="text-gray-800 fw-bold fs-6 text-truncate">@HospitalUi.Name(r.Name, r.NameEn)</span><span class="hp-num text-gray-500 fw-semibold fs-7 text-nowrap" dir="ltr" data-fmt data-utc="@r.SignedAt?.ToString("o")">@r.SignedAt?.ToLocalTime().ToString("yyyy-MM-dd")</span></div>
                                         <div class="text-gray-500 fw-semibold fs-7 text-truncate" dir="auto">@r.Impression</div>
                                     </div>
                                 </a>

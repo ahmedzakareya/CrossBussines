@@ -30,13 +30,13 @@ else
                 <a href="#" class="d-flex align-items-center flex-root min-w-250px text-hover-primary" data-open-patient="@c.PatientId">@* flex-root: the name block takes the room left, never pushes the acts off the line *@
                     <div class="symbol symbol-50px symbol-circle me-4 flex-shrink-0">@if (c.Photo != null) {<img src="@c.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold fs-6 hp-initials">@HospitalUi.Initials(c.NameEn ?? c.Name)</span>}</div>
                     <div class="d-flex flex-column min-w-0">
-                        <span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(c.Name, c.NameEn)</bdi></span>
+                        <span class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.Name(c.Name, c.NameEn)</bdi></span>
                         <span class="text-muted fs-7"><span class="hp-num">@c.Mrn</span> · @T["sex:" + c.Sex]@if (c.Age is int ag) {<text> · @string.Format(T["age:" + HospitalUi.CountForm(ag)].Value, ag)</text>}@if (c.Phone != null) {<text> · </text><span class="hp-num" dir="ltr">@c.Phone</span>}</span>
                         @* H270: the allergy, red, on the row itself *@
                         @if (allergiesOf.GetValueOrDefault(c.PatientId) is string al) {<span class="badge badge-light-danger fs-8 fw-bold mt-1 align-self-start text-wrap text-start lh-base" data-allergy><i class="ki-outline ki-shield-cross fs-8 text-danger me-1"></i>@T["Allergy"]: <bdi>@HospitalAllergyText.Display(al)</bdi></span>}
                         @* H154: where they are now — the answer a visitor asks for *@
                         @if (hidden.Contains(c.PatientId)) {<span class="fs-8 text-gray-600 mt-1" data-where><i class="ki-outline ki-lock-2 fs-8 me-1"></i>@T["Confidential file"]</span>}
-                        else if (whereOf.GetValueOrDefault(c.PatientId) is { Count: > 0 } here) {<span class="fs-7 fw-bold text-primary mt-1" data-where><i class="ki-outline ki-geolocation fs-7 text-primary me-1"></i><bdi>@DisplayName.Of(here[0].Place, here[0].PlaceEn)</bdi>@if (here[0].Detail != null) {<span class="text-gray-600 fw-semibold"> · <bdi>@DisplayName.Of(here[0].Detail, here[0].DetailEn)</bdi></span>}</span>}
+                        else if (whereOf.GetValueOrDefault(c.PatientId) is { Count: > 0 } here) {<span class="fs-7 fw-bold text-primary mt-1" data-where><i class="ki-outline ki-geolocation fs-7 text-primary me-1"></i><bdi>@HospitalUi.Name(here[0].Place, here[0].PlaceEn)</bdi>@if (here[0].Detail != null) {<span class="text-gray-600 fw-semibold"> · <bdi>@HospitalUi.Name(here[0].Detail, here[0].DetailEn)</bdi></span>}</span>}
                     </div>
                 </a>
                 <div class="min-w-150px"><div class="text-muted fs-8">@T["match:id"]</div><div class="fw-bold hp-num fs-7">@(c.NationalId ?? "—")</div></div>

@@ -50,8 +50,8 @@
             var cls = HospitalNicuRules.BirthWeightClass(b.BirthWeight);
             <div class="col-md-6 col-xl-4"><div class="card card-flush h-100"><div class="card-body py-6">
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    @HospitalUi.Avatar(b.Photo, DisplayName.Of(b.Name, b.NameEn), 45)
-                    <div class="flex-grow-1 min-w-0"><a href="@Url.Action("Patient", new { id = b.PatientId })" class="fw-bold text-gray-900 text-hover-primary fs-5">@DisplayName.Of(b.Name, b.NameEn)</a>
+                    @HospitalUi.Avatar(b.Photo, HospitalUi.Name(b.Name, b.NameEn), 45)
+                    <div class="flex-grow-1 min-w-0"><a href="@Url.Action("Patient", new { id = b.PatientId })" class="fw-bold text-gray-900 text-hover-primary fs-5">@HospitalUi.Name(b.Name, b.NameEn)</a>
                         <div class="text-muted fs-8">@T["Bed"] <span class="hp-num" dir="ltr">@(b.Bed ?? "—")</span> · @T["Day of life {0}", b.DayOfLife]</div></div>
                     @if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Today's record"]" data-bs-toggle="tooltip" data-nicu="@b.AdmissionId" data-name="@DisplayName.Of(b.Name, b.NameEn)" data-t="@(b.Today == null ? "" : Json.Serialize(new { b.Today.WeightGrams, b.Today.LengthCm, b.Today.HeadCm, b.Today.FeedsMl, b.Today.FeedType, b.Today.Tpn, b.Today.Phototherapy, b.Today.Bilirubin }).ToString())"><i class="ki-outline ki-notepad-edit fs-3"></i></button>}
                 </div>

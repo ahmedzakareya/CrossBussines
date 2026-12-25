@@ -35,7 +35,7 @@
         (HospitalController.CdTabs.Balances, T["Balances"].Value, "ki-capsule"),
         (HospitalController.CdTabs.Ledger, T["Ledger"].Value, "ki-row-vertical"),
         (HospitalController.CdTabs.Counts, T["Counts and discrepancies"].Value, "ki-clipboard") };
-    string StoreLabel(HospitalCdStore s) => s.Code + " · " + DisplayName.Of(s.Name, s.NameEn) + " (" + T["cdk:" + s.Kind].Value + ")";
+    string StoreLabel(HospitalCdStore s) => s.Code + " · " + HospitalUi.Name(s.Name, s.NameEn) + " (" + T["cdk:" + s.Kind].Value + ")";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -107,7 +107,7 @@
                         @if (tab == HospitalController.CdTabs.Ledger)
                         {
                             <div class="w-275px"><select class="form-select form-select-solid form-select-sm" data-ledger-item>
-                                @foreach (var d in drugs) { <option value="@d.ItemId" selected="@(d.ItemId == item)">@(HospitalDrugRules.Shown(d.Drug) ?? DisplayName.Of(d.Name, d.NameEn)) · @d.Code</option> }
+                                @foreach (var d in drugs) { <option value="@d.ItemId" selected="@(d.ItemId == item)">@(HospitalDrugRules.Shown(d.Drug) ?? HospitalUi.Name(d.Name, d.NameEn)) · @d.Code</option> }
                             </select></div>
                         }
                         else if (tab == HospitalController.CdTabs.Balances)
@@ -166,7 +166,7 @@
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Counted on the shelf"]</label><input type="number" min="0" step="any" class="form-control form-control-solid form-control-lg hp-num fs-2 fw-bold text-center" data-c="counted" /></div>
                 <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label>
                     <select class="form-select form-select-solid" data-c="witnessId" data-witness data-no-select2><option></option>
-                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@DisplayName.Of(w.Name, w.NameEn)</option> }</select></div>
+                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@HospitalUi.Name(w.Name, w.NameEn)</option> }</select></div>
                 <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["The witness's password"]</label><input type="password" class="form-control form-control-solid" autocomplete="new-password" data-c="password" /></div>
             </div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-count-save><i class="ki-outline ki-check fs-4"></i>@T["Record the count"]</button></div>
@@ -190,7 +190,7 @@
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Note"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="400" dir="auto" data-r="note"></textarea></div>
                 <div class="col-md-7" data-for="Loss"><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label>
                     <select class="form-select form-select-solid" data-r="witnessId" data-witness data-no-select2><option></option>
-                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@DisplayName.Of(w.Name, w.NameEn)</option> }</select></div>
+                        @foreach (var w in witnesses) { <option value="@w.ID" data-photo="@w.Photo" data-initials="@HospitalUi.Initials(w.NameEn)">@HospitalUi.Name(w.Name, w.NameEn)</option> }</select></div>
                 <div class="col-md-5" data-for="Loss"><label class="fs-6 fw-semibold mb-2 required">@T["The witness's password"]</label><input type="password" class="form-control form-control-solid" autocomplete="new-password" data-r="password" /></div>
                 <div class="col-12" data-for="Loss"><div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4"><i class="ki-outline ki-trash fs-2 text-danger me-3"></i><div class="fs-7 fw-semibold text-gray-700">@T["The missing units are written off through the inventory at cost."]</div></div></div>
             </div>

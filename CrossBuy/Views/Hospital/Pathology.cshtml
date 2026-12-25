@@ -67,7 +67,7 @@
                             {
                                 var c = row.Case; int at = Array.IndexOf(steps, c.Status);
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = c.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = c.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@HospitalUi.Name(row.Patient, row.PatientEn)</span></a>
                                         <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi> · <bdi class="hp-num" dir="ltr">@c.CaseNo</bdi></span></td>
                                     <td class="fs-7"><div class="fw-semibold text-gray-800"><bdi>@c.Specimen</bdi></div>@if (c.Site != null) {<div class="text-muted fs-8"><bdi>@c.Site</bdi></div>}
                                         <div class="text-muted fs-8">@T["pasrc:" + c.Source] · @T["{0} containers", c.Containers]</div>

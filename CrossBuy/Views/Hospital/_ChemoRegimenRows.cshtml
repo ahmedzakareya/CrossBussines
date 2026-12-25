@@ -17,7 +17,7 @@
             <div class="d-flex align-items-center">
                 <div class="symbol symbol-45px me-4"><span class="symbol-label bg-light-@(r.IsActive ? "primary" : "secondary")"><i class="ki-outline ki-capsule fs-2 text-@(r.IsActive ? "primary" : "gray-500")"></i></span></div>
                 <div class="d-flex flex-column">
-                    <span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(r.Name, r.NameEn ?? r.Name)</span>
+                    <span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(r.Name, r.NameEn ?? r.Name)</span>
                     <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@r.Code</bdi>@if (!r.IsActive) {<text> · @T["Out of the library"]</text>}</span>
                     @if (r.Note != null) {<span class="text-gray-500 fs-8 mt-1"><bdi>@r.Note</bdi></span>}
                 </div>

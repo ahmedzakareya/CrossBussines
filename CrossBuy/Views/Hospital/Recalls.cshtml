@@ -113,7 +113,7 @@
             <div class="row g-6">
                 <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Medicine"]</label>
                     <select class="form-select form-select-solid" data-r="itemId" data-placeholder="@T["Choose the medicine"]"><option value=""></option>
-                        @foreach (var m in meds) { <option value="@m.Id" selected="@(m.Id == preItem)">@m.Code · @DisplayName.Of(m.Name, m.NameEn)</option> }</select></div>
+                        @foreach (var m in meds) { <option value="@m.Id" selected="@(m.Id == preItem)">@m.Code · @HospitalUi.Name(m.Name, m.NameEn)</option> }</select></div>
                 <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Batch"]</label>
                     <select class="form-select form-select-solid" data-r="batchNo" data-placeholder="@T["Choose the batch"]"><option value=""></option></select></div>
                 <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Recall class"]</label>

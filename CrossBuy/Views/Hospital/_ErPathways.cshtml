@@ -73,8 +73,8 @@ else
                 {
                     <div class="py-4 border-bottom border-gray-200 border-bottom-dashed">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            @HospitalUi.Avatar(p.Photo, DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn), 35)
-                            <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800">@DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn) <span class="badge badge-light-@PathTone(p.Pathway.Kind) fs-8 ms-1">@T["path:" + p.Pathway.Kind]</span>@if (p.Overdue > 0) {<span class="badge badge-danger fs-8 ms-1">@T["{0} overdue", p.Overdue]</span>}</div>
+                            @HospitalUi.Avatar(p.Photo, HospitalUi.Name(p.PatientName ?? "?", p.PatientNameEn), 35)
+                            <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800">@HospitalUi.Name(p.PatientName ?? "?", p.PatientNameEn) <span class="badge badge-light-@PathTone(p.Pathway.Kind) fs-8 ms-1">@T["path:" + p.Pathway.Kind]</span>@if (p.Overdue > 0) {<span class="badge badge-danger fs-8 ms-1">@T["{0} overdue", p.Overdue]</span>}</div>
                                 <div class="text-muted fs-8 hp-num" dir="ltr" style="text-align:start">@p.Visit.VisitNo · @T["Arrived"] <span data-fmt data-utc="@p.Visit.ArrivedAt.ToString("o")">@p.Visit.ArrivedAt.ToLocalTime().ToString("HH:mm", inv)</span></div></div>
                             @if (canAdmit) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Close the pathway"]" data-bs-toggle="tooltip" data-erp-close="@p.Pathway.ID" data-who="@DisplayName.Of(p.PatientName ?? "?", p.PatientNameEn)"><i class="ki-outline ki-check-square fs-3"></i></button>}
                         </div>
@@ -84,7 +84,7 @@ else
                                 bool open = s.Done == null && canAdmit;
                                 <span class="badge @Chip(s.State) fs-7 py-2 px-3 @(open ? "cursor-pointer" : "")" @(open ? "data-erp-step=" + p.Pathway.ID : "") data-code="@s.Def.Code" data-label="@DisplayName.Of(s.Def.Ar, s.Def.En)"
                                       title="@T["Target"] @s.Def.DueMinutes @T["min"]@(s.Minutes is int m ? " · " + m + " " + T["min"].Value : "")@(s.Done?.Note is string n ? " · " + n : "")" data-bs-toggle="tooltip">
-                                    @DisplayName.Of(s.Def.Ar, s.Def.En)
+                                    @HospitalUi.Name(s.Def.Ar, s.Def.En)
                                     @if (s.Minutes is int mm) {<span class="hp-num ms-1" dir="ltr">@mm′</span>}
                                     else if (s.Done == null) {<span class="hp-num ms-1" dir="ltr" data-fmt data-utc="@s.DueAtUtc.ToString("o")">≤ @s.DueAtUtc.ToLocalTime().ToString("HH:mm", inv)</span>}
                                 </span>

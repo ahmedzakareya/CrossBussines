@@ -61,12 +61,12 @@
                     <tbody>
                     @foreach (var r in Model.Rows)
                     {
-                        var en = r.Employee == null ? (r.EmployeeId == null ? T["System"].Value : "#" + r.EmployeeId) : DisplayName.Of(r.Employee.Name ?? "", r.Employee.NameEn ?? r.Employee.Name ?? "");
+                        var en = r.Employee == null ? (r.EmployeeId == null ? T["System"].Value : "#" + r.EmployeeId) : HospitalUi.Name(r.Employee.Name ?? "", r.Employee.NameEn ?? r.Employee.Name ?? "");
                         <tr>
                             <td><span class="fs-7 fw-semibold text-gray-800 hp-num" dir="ltr" data-fmt data-utc="@DateTime.SpecifyKind(r.At, DateTimeKind.Utc).ToString("o")">@r.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", inv)</span></td>
                             <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Employee?.Photo, en, 30)<a href="@Url.Action("AccessLog", new { who = r.Employee?.Name, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv) })" class="fs-7 fw-bold text-gray-800 text-hover-primary">@en</a></div></td>
                             <td><span class="badge badge-light-@(r.Action == HospitalPatientAccessActions.Open ? "primary" : r.Action == HospitalPatientAccessActions.Refused ? "danger" : "info") fs-8">@T["pal:" + r.Action]</span>@if (r.Area != null) {<span class="badge badge-light fs-8 ms-1">@T["pala:" + r.Area]</span>}@if (r.ThroughAssistant) {<span class="badge badge-light-primary fs-8 ms-1" data-through-assistant>@T["pala:ai"]</span>}</td>
-                            <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.PatientPhoto, DisplayName.Of(r.PatientName, r.PatientNameEn), 30)<div><a href="@Url.Action("AccessLog", new { patient = r.Mrn, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv) })" class="fs-7 fw-bold text-gray-800 text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</div></div></div></td>
+                            <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.PatientPhoto, HospitalUi.Name(r.PatientName, r.PatientNameEn), 30)<div><a href="@Url.Action("AccessLog", new { patient = r.Mrn, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv) })" class="fs-7 fw-bold text-gray-800 text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</div></div></div></td>
                         </tr>
                     }
                     </tbody>

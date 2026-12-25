@@ -91,7 +91,7 @@
                         @foreach (var w in Model.Wards)
                         {
                             <div class="d-flex align-items-center gap-3 py-2">
-                                <span class="fw-bold text-gray-800 w-150px text-truncate">@DisplayName.Of(w.Name, w.NameEn)</span>
+                                <span class="fw-bold text-gray-800 w-150px text-truncate">@HospitalUi.Name(w.Name, w.NameEn)</span>
                                 <div class="progress h-8px flex-grow-1 bg-light"><div class="progress-bar bg-@Tone(w.OccupancyPct)" style="width:@(Math.Min(100m, w.OccupancyPct ?? 0).ToString(inv))%"></div></div>
                                 <span class="fs-7 hp-num text-gray-700 w-100px text-end" dir="ltr">@w.Occupied/@w.InService · @(w.OccupancyPct?.ToString("0", inv) ?? "—")%</span>
                             </div>
@@ -131,8 +131,8 @@
                         {
                             var bars = (p.Barriers ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(p.Photo, DisplayName.Of(p.Name, p.NameEn), 35)<a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(p.Name, p.NameEn)</a></div></td>
-                                <td><span class="fw-bold hp-num" dir="ltr">@p.Bed</span>@if (p.Ward != null) {<div class="text-muted fs-8">@DisplayName.Of(p.Ward, p.WardEn)</div>}</td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(p.Photo, HospitalUi.Name(p.Name, p.NameEn), 35)<a href="@Url.Action("Patient", new { id = p.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(p.Name, p.NameEn)</a></div></td>
+                                <td><span class="fw-bold hp-num" dir="ltr">@p.Bed</span>@if (p.Ward != null) {<div class="text-muted fs-8">@HospitalUi.Name(p.Ward, p.WardEn)</div>}</td>
                                 <td class="text-gray-700 fs-7" dir="auto">@p.Diagnosis</td>
                                 <td class="hp-num" dir="ltr">@p.LosDays @T["d"]</td>
                                 <td>@if (p.Expected is DateTime e)

@@ -120,7 +120,7 @@
                                 @foreach (var it in items)
                                 {
                                     <label class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="@it.Code" checked="@ticked.Contains(it.Code)" disabled="@(!canRecord)" />
-                                        <span class="form-check-label fs-7 text-gray-700">@DisplayName.Of(it.Ar, it.En)</span></label>
+                                        <span class="form-check-label fs-7 text-gray-700">@HospitalUi.Name(it.Ar, it.En)</span></label>
                                 }
                             </div>
                             @if (canRecord) {<button type="button" class="btn btn-sm btn-light-primary mt-3 py-1" data-icc-bundle="@d.Device.ID">@T["Save today's check"]</button>}

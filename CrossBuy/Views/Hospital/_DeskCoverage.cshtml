@@ -24,7 +24,7 @@
             <div class="fs-8 text-muted fw-semibold mb-1">@T["Payer for this visit"]</div>
             @if (Model.Payer != null && Model.Policy != null)
             {
-                <div class="fw-bold fs-6 text-gray-900"><bdi>@DisplayName.Of(Model.Payer.Name, Model.Payer.NameEn)</bdi></div>
+                <div class="fw-bold fs-6 text-gray-900"><bdi>@HospitalUi.Name(Model.Payer.Name, Model.Payer.NameEn)</bdi></div>
                 <div class="fs-7 text-gray-700">@T["Policy"] <span class="hp-num">@Model.Policy.PolicyNo</span>@if (Model.Policy.MemberClass != null) {<text> · </text><bdi>@Model.Policy.MemberClass</bdi>}</div>
                 <div class="fs-8 text-muted">@T["Patient share"] <span class="hp-num">@Model.Payer.CopayPct.ToString("0.##", inv)%</span>@if (Model.Payer.CopayCap > 0) {<text> · @T["at most"] </text><span class="hp-num">@Money(Model.Payer.CopayCap)</span>}</div>
             }
@@ -52,7 +52,7 @@
             @foreach (var s in Model.Services)
             {
                 <tr>
-                    <td class="ps-3"><div class="fs-7 fw-semibold text-gray-900"><bdi>@DisplayName.Of(s.Name, s.NameEn)</bdi></div><div class="fs-8 text-muted hp-num">@s.Code@if (s.OutsideList) {<text> · @T["outside the contract's list"]</text>}</div></td>
+                    <td class="ps-3"><div class="fs-7 fw-semibold text-gray-900"><bdi>@HospitalUi.Name(s.Name, s.NameEn)</bdi></div><div class="fs-8 text-muted hp-num">@s.Code@if (s.OutsideList) {<text> · @T["outside the contract's list"]</text>}</div></td>
                     <td class="text-end"><span class="hp-num fs-7">@Money(s.Price)</span></td>
                     <td>@if (!s.NeedsApproval) {<span class="text-muted fs-8">@T["not needed"]</span>}
                         else if (s.Approval == null) {<span class="badge badge-light-danger fs-8">@T["Not requested"]</span>}
@@ -82,7 +82,7 @@
     <div class="row g-4">
         <div class="col-12"><label class="required fs-7 fw-semibold mb-2">@T["Decision"]</label>   @* H272an: a full row - the policy number is never cut *@
             <select class="form-select form-select-solid hp-select-wrap" data-cov="decision">
-                @foreach (var x in Model.Policies) { <option value="@HospitalCoverageDecision.Insured" data-policy="@x.Policy.ID" selected="@(Model.Policy?.ID == x.Policy.ID && l?.Decision != HospitalCoverageDecision.SelfPay)">@T["Insured"] — @DisplayName.Of(x.Payer.Name, x.Payer.NameEn) · @x.Policy.PolicyNo</option> }
+                @foreach (var x in Model.Policies) { <option value="@HospitalCoverageDecision.Insured" data-policy="@x.Policy.ID" selected="@(Model.Policy?.ID == x.Policy.ID && l?.Decision != HospitalCoverageDecision.SelfPay)">@T["Insured"] — @HospitalUi.Name(x.Payer.Name, x.Payer.NameEn) · @x.Policy.PolicyNo</option> }
                 <option value="@HospitalCoverageDecision.SelfPay" data-policy="" selected="@(Model.Policies.Count == 0 || l?.Decision == HospitalCoverageDecision.SelfPay)">@T["Self-pay"]</option>
             </select></div>
         <div class="col-md-6"><label class="required fs-7 fw-semibold mb-2">@T["How it was verified"]</label>

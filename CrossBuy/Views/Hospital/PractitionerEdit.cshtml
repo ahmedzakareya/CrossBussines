@@ -48,7 +48,7 @@
                             <div class="col-md-12"><label class="fs-6 fw-semibold mb-2">@T["Employee"]</label>
                                 <select name="employeeId" class="form-select form-select-solid" data-placeholder="@T["Not an employee (visiting)"]" data-control="select2">
                                     <option value="">@T["Not an employee (visiting)"]</option>
-                                    @foreach (var e in employees) { <option value="@e.Id" selected="@(p.EmployeeId == e.Id)" data-ar="@e.Name" data-en="@e.NameEn">@DisplayName.Of(e.Name, e.NameEn)</option> }
+                                    @foreach (var e in employees) { <option value="@e.Id" selected="@(p.EmployeeId == e.Id)" data-ar="@e.Name" data-en="@e.NameEn">@HospitalUi.Name(e.Name, e.NameEn)</option> }
                                 </select></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input name="name" value="@p.Name" class="form-control form-control-solid" dir="rtl" maxlength="200" /></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Name (English)"]</label><input name="nameEn" value="@p.NameEn" class="form-control form-control-solid" dir="ltr" maxlength="200" /></div>
@@ -56,15 +56,15 @@
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Title (English)"]</label><input name="titleEn" value="@p.TitleEn" class="form-control form-control-solid" dir="ltr" maxlength="200" placeholder="Consultant, internal medicine" /></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Department"]</label>
                                 <select name="departmentId" class="form-select form-select-solid" data-control="select2"><option value="">—</option>
-                                    @foreach (var d in departments) { <option value="@d.ID" selected="@(d.ID == p.DepartmentId)">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                                    @foreach (var d in departments) { <option value="@d.ID" selected="@(d.ID == p.DepartmentId)">@HospitalUi.Name(d.Name, d.NameEn)</option> }
                                 </select></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Clinic room"]</label>
                                 <select name="clinicRoomId" class="form-select form-select-solid" data-control="select2"><option value="">—</option>
-                                    @foreach (var r in rooms) { <option value="@r.Id" selected="@(p.ClinicRoomId == r.Id)">@T["Room"] @r.Label@(string.IsNullOrEmpty(r.Name) ? "" : " · " + DisplayName.Of(r.Name, r.NameEn))</option> }
+                                    @foreach (var r in rooms) { <option value="@r.Id" selected="@(p.ClinicRoomId == r.Id)">@T["Room"] @r.Label@(string.IsNullOrEmpty(r.Name) ? "" : " · " + HospitalUi.Name(r.Name, r.NameEn))</option> }
                                 </select></div>
                             <div class="col-md-12"><label class="fs-6 fw-semibold mb-2">@T["Billed as"]</label>
                                 <select name="consultationServiceId" class="form-select form-select-solid" data-control="select2"><option value="">@T["The department's consultation"]</option>
-                                    @foreach (var s in feeServices) { <option value="@s.Id" selected="@(p.ConsultationServiceId == s.Id)">@s.Label · @DisplayName.Of(s.Name, s.NameEn)</option> }
+                                    @foreach (var s in feeServices) { <option value="@s.Id" selected="@(p.ConsultationServiceId == s.Id)">@s.Label · @HospitalUi.Name(s.Name, s.NameEn)</option> }
                                 </select></div>
                             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Engagement"]</label>
                                 <select name="engagement" class="form-select form-select-solid" data-control="select2" data-hide-search="true">

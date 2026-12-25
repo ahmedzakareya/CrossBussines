@@ -70,13 +70,13 @@
                 </div>
                 <div class="flex-grow-1 min-w-0">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <a href="@Url.Action("DentalChart", new { patientId = r.Plan.PatientId })" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a>
+                        <a href="@Url.Action("DentalChart", new { patientId = r.Plan.PatientId })" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a>
                         <span class="badge badge-light-primary fw-bold fs-7 hp-num" dir="ltr">@r.Mrn</span>
                         <span class="badge badge-light-@St(r.State) fw-bold fs-7">@T["plan:" + r.State]</span>
                     </div>
                     <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-document fs-4 me-1"></i>@T["Treatment plan"]&nbsp;<bdi class="hp-num text-gray-800 fw-bold">@r.Plan.PlanNo</bdi></span>
-                        <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-shield-tick fs-4 me-1"></i>@(Model.Payer == null ? T["Self-pay"].Value : DisplayName.Of(Model.Payer, Model.PayerEn ?? Model.Payer))</span>
+                        <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-shield-tick fs-4 me-1"></i>@(Model.Payer == null ? T["Self-pay"].Value : HospitalUi.Name(Model.Payer, Model.PayerEn ?? Model.Payer))</span>
                     </div>
                     <div class="d-flex flex-wrap">
                         @foreach (var (label, value, icon, tone) in new[] { (T["Phases"].Value, Model.Phases.Count.ToString(), "ki-element-11", "primary"), (T["Plan total"].Value, N(r.Quote.Gross), "ki-bill", "info"),
@@ -103,7 +103,7 @@
                     <div class="card card-flush mb-5">
                         <div class="card-header pt-5">
                             <h3 class="card-title align-items-start flex-column">
-                                <span class="card-label fw-bold text-gray-800">@T["Phase"] <span class="hp-num">@ph.Phase.Seq</span> — @DisplayName.Of(ph.Phase.Title, ph.Phase.TitleEn)@if (optLetter != null) {<span class="badge badge-light-info fs-7 fw-bold ms-2">@T["Option {0}", optLetter]</span>}</span>
+                                <span class="card-label fw-bold text-gray-800">@T["Phase"] <span class="hp-num">@ph.Phase.Seq</span> — @HospitalUi.Name(ph.Phase.Title, ph.Phase.TitleEn)@if (optLetter != null) {<span class="badge badge-light-info fs-7 fw-bold ms-2">@T["Option {0}", optLetter]</span>}</span>
                                 @if (optLetter != null && dec == HospitalDentalDecision.Pending) { <span class="text-gray-500 mt-1 fw-semibold fs-7">@(countedPhases.Contains(ph.Phase.ID) ? T["The recommended option: it counts in the totals until the patient chooses"] : T["An alternative: it counts in the totals only if the patient chooses it"])</span> }
                                 @if (ph.Phase.Signatory != null) { <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Signed by"] <bdi>@ph.Phase.Signatory</bdi> · <span class="hp-num">@ph.Phase.DecidedAt?.ToLocalTime().ToString("yyyy-MM-dd")</span>@if (ph.Phase.SignedPortalAccountId != null) {<span> · @T["online, in the patient portal"]</span>}</span> }
                             </h3>
@@ -154,7 +154,7 @@
                                                 <td class="ps-4"><div class="d-flex align-items-center">
                                                     <div class="symbol symbol-45px me-4 flex-shrink-0" title="@T["Tooth"]">@if (l.Line.Tooth != null) {<span class="symbol-label bg-light-primary text-primary fw-bold fs-5 hp-num">@HospitalToothNotation.Shown(l.Line.Tooth.Value, ViewBag.ToothNotation as string)</span>} else {<span class="symbol-label bg-light"><i class="ki-outline ki-abstract-26 fs-2 text-gray-500"></i></span>}</div>
                                                     <div class="d-flex flex-column">
-                                                        <span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)</span>
+                                                        <span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(l.Procedure.Name, l.Procedure.NameEn)</span>
                                                         <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">@l.Procedure.Code</bdi> · @T["dcat:" + pr.Category]</span>
                                                         @if (pr.NeedsPreauth || pr.NeedsLab || pr.NotCovered || q?.Repeat == true || q?.Uncovered != null)
                                                         {
@@ -171,7 +171,7 @@
                                                 <td>@if (l.Line.Surfaces != null) {<span class="badge badge-light-primary fs-7 fw-bold hp-num">@l.Line.Surfaces</span>} else {<span class="text-muted">—</span>}</td>
                                                 <td>@if (l.By != null)
                                                     {
-                                                        <div class="d-flex align-items-center gap-2"><div class="symbol symbol-30px symbol-circle flex-shrink-0">@if (l.By.Photo != null) {<img src="@l.By.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(l.By.NameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(l.By.NameEn)</span>}</div><span class="text-gray-800 fw-semibold fs-7">@DisplayName.Of(l.By.Name, l.By.NameEn)</span></div>
+                                                        <div class="d-flex align-items-center gap-2"><div class="symbol symbol-30px symbol-circle flex-shrink-0">@if (l.By.Photo != null) {<img src="@l.By.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(l.By.NameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(l.By.NameEn)</span>}</div><span class="text-gray-800 fw-semibold fs-7">@HospitalUi.Name(l.By.Name, l.By.NameEn)</span></div>
                                                     } else {<span class="text-muted">—</span>}</td>
                                                 <td class="text-end"><span class="text-gray-800 fw-bold hp-num">@N(l.Line.Fee)</span></td>
                                                 <td class="text-end">@if (q != null && q.CoverPct > 0) {<span class="badge badge-light-info fs-7 fw-bold hp-num">@q.CoverPct.ToString("0.##")%</span>} else {<span class="text-muted">—</span>}</td>
@@ -203,7 +203,7 @@
                             <thead><tr class="fs-7 fw-bold text-gray-500 border-bottom-0"><th class="min-w-150px">@T["Procedure"]</th><th>@T["Reason taken back"]</th><th>@T["Bill"]</th><th>@T["Taken back by"]</th><th class="text-end">@T["Date"]</th></tr></thead>
                             <tbody>@foreach (var c in corrections)
                             {
-                                <tr><td><span class="text-gray-800 fw-bold">@DisplayName.Of(c.Procedure, c.ProcedureEn)</span>@if (c.Row.Tooth is int ct2) {<span class="badge badge-light-primary fs-8 ms-2 hp-num">@HospitalToothNotation.Shown(ct2, ViewBag.ToothNotation as string)</span>}</td>
+                                <tr><td><span class="text-gray-800 fw-bold">@HospitalUi.Name(c.Procedure, c.ProcedureEn)</span>@if (c.Row.Tooth is int ct2) {<span class="badge badge-light-primary fs-8 ms-2 hp-num">@HospitalToothNotation.Shown(ct2, ViewBag.ToothNotation as string)</span>}</td>
                                     <td class="text-gray-700 fs-7">@c.Row.Reason</td>
                                     <td>@if (c.Row.CreditNoteId != null) {<span class="badge badge-light-info fs-8">@T["Credit note"] <span class="hp-num ms-1">@N(c.Row.Reversed ?? 0)</span></span>}
                                         else if (c.Row.Reversed != null) {<span class="badge badge-light-primary fs-8">@T["Charge removed"] <span class="hp-num ms-1">@N(c.Row.Reversed.Value)</span></span>}
@@ -224,7 +224,7 @@
                         @if (unrecorded.Count > 0)
                         {
                             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mb-5"><i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i>
-                                <div class="fs-7 fw-semibold text-gray-800">@T["Work done and not yet in a signed session:"] <span class="fw-bold">@string.Join(" · ", unrecorded.Select(u => DisplayName.Of(u.Procedure, u.ProcedureEn) + (u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "")))</span></div></div>
+                                <div class="fs-7 fw-semibold text-gray-800">@T["Work done and not yet in a signed session:"] <span class="fw-bold">@string.Join(" · ", unrecorded.Select(u => HospitalUi.Name(u.Procedure, u.ProcedureEn) + (u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "")))</span></div></div>
                         }
                         @if (sessions.Count == 0) { <div class="text-muted fs-7 fw-semibold py-3">@T["No session recorded yet."]</div> }
                         @foreach (var se in sessions)
@@ -236,7 +236,7 @@
                                     <span class="badge badge-light-primary fs-8 fw-bold">@T["Signed"]</span>
                                     @if (x.PostOpInstructions != null && afterSent.Contains(x.ID)) {<span class="badge badge-light-info fs-8 fw-bold ms-auto"><i class="ki-outline ki-sms fs-7 me-1"></i>@T["Instructions message written"]</span>}
                                     else if (x.PostOpInstructions != null && canBook) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8 ms-auto" data-aftercare="@x.ID"><i class="ki-outline ki-sms fs-6"></i>@T["Tell the patient by SMS"]</button>}</div>
-                                <div class="fs-7 text-gray-800 mb-2"><span class="text-gray-500">@T["Work done"]:</span> @string.Join(" · ", se.Lines.Select(u => DisplayName.Of(u.Procedure, u.ProcedureEn) + (u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "")))</div>
+                                <div class="fs-7 text-gray-800 mb-2"><span class="text-gray-500">@T["Work done"]:</span> @string.Join(" · ", se.Lines.Select(u => HospitalUi.Name(u.Procedure, u.ProcedureEn) + (u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "")))</div>
                                 <div class="row g-3 fs-7">
                                     <div class="col-md-6"><span class="text-gray-500">@T["Anaesthetic"]:</span> <span dir="auto">@x.Anaesthetic @x.AnaestheticAmount @x.AnaestheticSite</span></div>
                                     @if (x.Materials != null) {<div class="col-md-6"><span class="text-gray-500">@T["Materials and lots"]:</span> <span dir="auto">@x.Materials</span></div>}
@@ -255,7 +255,7 @@
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Quotation"]</span>
-                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(Model.Payer == null ? T["Self-pay"].Value : DisplayName.Of(Model.Payer, Model.PayerEn ?? Model.Payer))</span></h3>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(Model.Payer == null ? T["Self-pay"].Value : HospitalUi.Name(Model.Payer, Model.PayerEn ?? Model.Payer))</span></h3>
                     </div>
                     <div class="card-body pt-2">
                         @{ var quote = new[] { (T["Plan total"].Value, r.Quote.Gross, "bill", "primary"), (T["Estimated payer share"].Value, r.Quote.PayerShare, "shield-tick", "info"), (T["Estimated patient share"].Value, r.Quote.PatientShare, "wallet", "primary") }; }
@@ -295,7 +295,7 @@
                                 var pd = pendingDisc.Discount;
                                 <div class="rounded border border-dashed border-info bg-light-info p-3 mb-3">
                                     <div class="fs-7 fw-bold text-gray-800"><span class="hp-num">@pd.Pct.ToString("0.##")%</span> · @T["waiting for approval"]</div>
-                                    <div class="fs-8 text-gray-700 mt-1">@T["Asked by"] @DisplayName.Of(pendingDisc.RequestedBy, pendingDisc.RequestedByEn): <span dir="auto">@pd.Reason</span></div>
+                                    <div class="fs-8 text-gray-700 mt-1">@T["Asked by"] @HospitalUi.Name(pendingDisc.RequestedBy, pendingDisc.RequestedByEn): <span dir="auto">@pd.Reason</span></div>
                                     @if (canManage && me != pd.RequestedByEmployeeId)
                                     {
                                         <div class="d-flex gap-2 mt-3">
@@ -316,7 +316,7 @@
                             }
                             @foreach (var hx in disc.Rows.Where(x => x.Discount.Status == HospitalDentalDiscountStatus.Rejected).Take(2))
                             {
-                                <div class="fs-8 text-muted mt-2"><span class="hp-num">@hx.Discount.Pct.ToString("0.##")%</span> @T["refused by"] @DisplayName.Of(hx.DecidedBy ?? "", hx.DecidedByEn ?? hx.DecidedBy ?? ""): <span dir="auto">@hx.Discount.DecisionNote</span></div>
+                                <div class="fs-8 text-muted mt-2"><span class="hp-num">@hx.Discount.Pct.ToString("0.##")%</span> @T["refused by"] @HospitalUi.Name(hx.DecidedBy ?? "", hx.DecidedByEn ?? hx.DecidedBy ?? ""): <span dir="auto">@hx.Discount.DecisionNote</span></div>
                             }
                         }
                         @if (canDecide && firstPending != null)
@@ -459,9 +459,9 @@
     <div class="modal fade" id="sessionModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-700px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-8 text-center"><h1 class="mb-3">@T["Treatment session record"]</h1><div class="text-muted fw-semibold fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn) — @T["signed by you when saved"]</div></div>
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Treatment session record"]</h1><div class="text-muted fw-semibold fs-6">@HospitalUi.Name(r.PatientName, r.PatientNameEn) — @T["signed by you when saved"]</div></div>
             <label class="required fs-6 fw-semibold mb-3">@T["Work done in this session"]</label>
-            <div class="d-flex flex-column gap-2 mb-6">@foreach (var u in unrecorded) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="@u.LineId" data-ss-line checked /><span class="form-check-label fw-semibold text-gray-800">@DisplayName.Of(u.Procedure, u.ProcedureEn)@(u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "") <span class="text-muted fs-8 hp-num" dir="ltr">@u.CompletedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></span></label>}</div>
+            <div class="d-flex flex-column gap-2 mb-6">@foreach (var u in unrecorded) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="@u.LineId" data-ss-line checked /><span class="form-check-label fw-semibold text-gray-800">@HospitalUi.Name(u.Procedure, u.ProcedureEn)@(u.Tooth is int t ? " (" + HospitalToothNotation.Shown(t, ViewBag.ToothNotation as string) + ")" : "") <span class="text-muted fs-8 hp-num" dir="ltr">@u.CompletedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></span></label>}</div>
             <div class="row g-5">
                 <div class="col-md-4"><label class="required fs-7 fw-semibold mb-2">@T["Anaesthetic"]</label><input class="form-control form-control-solid" maxlength="100" dir="auto" data-ss="anaesthetic" placeholder="@T["e.g. lidocaine 2% with adrenaline, or none"]" /></div>
                 <div class="col-md-4"><label class="fs-7 fw-semibold mb-2">@T["Dose amount"]</label><input class="form-control form-control-solid" maxlength="40" dir="auto" data-ss="anaestheticAmount" /></div>

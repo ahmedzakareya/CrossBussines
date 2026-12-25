@@ -13967,4 +13967,5 @@
   <data name="When it is sent" xml:space="preserve">
     <value>Moment de l'envoi</value>
   </data>
+  <data name="cm" xml:space="preserve"><value>cm</value></data>
 </root>

@@ -257,10 +257,10 @@
     <value>المكالمات الجماعية</value>
   </data>
   <data name="From any group chat, up to twelve with the media server" xml:space="preserve">
-    <value>من أي محادثة جماعية، حتى ١٢ مع خادم الوسائط</value>
+    <value>من أي محادثة جماعية، حتى 12 مع خادم الوسائط</value>
   </data>
   <data name="From any group chat, up to four people" xml:space="preserve">
-    <value>من أي محادثة جماعية، حتى ٤ أشخاص</value>
+    <value>من أي محادثة جماعية، حتى 4 أشخاص</value>
   </data>
   <data name="Write calls into the chat" xml:space="preserve">
     <value>كتابة المكالمات في المحادثة</value>
@@ -299,7 +299,7 @@
     <value>اختبار محلي من المتصفح</value>
   </data>
   <data name="The media server (more than four)" xml:space="preserve">
-    <value>خادم الوسائط (أكثر من ٤)</value>
+    <value>خادم الوسائط (أكثر من 4)</value>
   </data>
   <data name="LiveKit on an internal server" xml:space="preserve">
     <value>LiveKit على خادم داخلي</value>

@@ -6,7 +6,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     var e = Model;
-    ViewData["Title"] = DisplayName.Of(e.Name, e.NameEn);
+    ViewData["Title"] = HospitalUi.Name(e.Name, e.NameEn);
     bool canManage = ViewBag.CanManage == true;
     var fac = (HospitalPriceCurrency)ViewBag.Facility;
     var lists = (ViewBag.Lists as List<HospitalPriceListView>) ?? new();
@@ -22,7 +22,7 @@
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1">
-            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@DisplayName.Of(e.Name, e.NameEn)</h1>
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@HospitalUi.Name(e.Name, e.NameEn)</h1>
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
                 <li class="breadcrumb-item text-muted">@T["Finance"]</li>
                 <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
@@ -45,7 +45,7 @@
                     <div class="card-body pt-10">
                         <div class="d-flex flex-center flex-column mb-6">
                             <div class="symbol symbol-75px mb-5"><span class="symbol-label bg-light-@(isService ? "primary" : e.Group == HospitalPriceGroups.Medicine ? "primary" : "info")"><i class="ki-outline @(isService ? "ki-price-tag" : e.Group == HospitalPriceGroups.Medicine ? "ki-capsule" : "ki-package") fs-2tx text-@(isService ? "primary" : e.Group == HospitalPriceGroups.Medicine ? "primary" : "info")"></i></span></div>
-                            <span class="fs-3 text-gray-800 fw-bold mb-1 text-center">@DisplayName.Of(e.Name, e.NameEn)</span>
+                            <span class="fs-3 text-gray-800 fw-bold mb-1 text-center">@HospitalUi.Name(e.Name, e.NameEn)</span>
                             <bdi class="fs-6 fw-semibold text-muted mb-3 hp-num" dir="ltr">@e.Code</bdi>
                             <span class="badge badge-light-primary fs-7 fw-bold">@(isService ? T["cat:" + e.Category] : T["group:" + e.Group])</span>
                         </div>
@@ -175,7 +175,7 @@
                                     <tr>
                                         <td class="ps-4"><div class="d-flex align-items-center">
                                             <div class="symbol symbol-40px me-3 flex-shrink-0"><span class="symbol-label bg-light-@(x?.Stale == true ? "danger" : "primary")"><i class="ki-outline ki-price-tag fs-2 text-@(x?.Stale == true ? "danger" : "primary")"></i></span></div>
-                                            <div class="d-flex flex-column"><span><a href="@Url.Action("PriceList", new { id = v.List.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(v.List.Name, v.List.NameEn)</a>@if (v.List.Status == HospitalPriceListStatus.Draft) {<span class="badge badge-light fs-8 fw-bold ms-2">@T["plst:Draft"]</span>}</span>
+                                            <div class="d-flex flex-column"><span><a href="@Url.Action("PriceList", new { id = v.List.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(v.List.Name, v.List.NameEn)</a>@if (v.List.Status == HospitalPriceListStatus.Draft) {<span class="badge badge-light fs-8 fw-bold ms-2">@T["plst:Draft"]</span>}</span>
                                                 <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">@v.List.Code</bdi> · <span class="hp-num" dir="ltr">v@(v.List.Version)</span></span></div></div></td>
                                         <td><span class="badge @(foreign ? "badge-light-info" : "badge-light-primary") fw-bold fs-7 hp-num">@v.Currency.Code</span></td>
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@(x?.Price is decimal p ? v.Currency.Format(p) : "—")</span></td>

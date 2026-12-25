@@ -47,7 +47,7 @@
         @* the policy and its terms *@
         <div class="col-md-4"><div class="border border-gray-300 rounded p-5 h-100">
             <div class="fs-7 text-muted fw-semibold mb-3">@T["Policy"]</div>
-            <div class="fw-bold fs-6 text-gray-900 mb-1"><bdi>@DisplayName.Of(py.Name, py.NameEn)</bdi></div>
+            <div class="fw-bold fs-6 text-gray-900 mb-1"><bdi>@HospitalUi.Name(py.Name, py.NameEn)</bdi></div>
             @if (po != null)
             {
                 <div class="fs-7 text-gray-700"><bdi class="hp-num" dir="ltr">@po.PolicyNo</bdi>@if (po.MemberClass != null) {<text> · </text><span>@T["Class"]</span> <bdi class="hp-num" dir="ltr">@po.MemberClass</bdi>}</div>
@@ -96,7 +96,7 @@
                     <tbody>
                         @foreach (var d in v.Diagnoses)
                         {
-                            <tr><td class="fs-7 text-gray-800"><bdi>@DisplayName.Of(d.Name, d.NameEn)</bdi></td><td><span class="badge badge-light fs-8 hp-num" dir="ltr">@d.Code</span></td>
+                            <tr><td class="fs-7 text-gray-800"><bdi>@HospitalUi.Name(d.Name, d.NameEn)</bdi></td><td><span class="badge badge-light fs-8 hp-num" dir="ltr">@d.Code</span></td>
                                 <td class="text-end">@if (d.IsPrimary) {<span class="badge badge-light-primary fs-8">@T["Primary"]</span>}</td></tr>
                         }
                     </tbody>

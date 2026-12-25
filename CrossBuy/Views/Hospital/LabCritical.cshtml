@@ -50,8 +50,8 @@
             <span class="symbol symbol-45px me-5 flex-shrink-0"><span class="symbol-label @(acknowledged ? "bg-primary" : "bg-danger")"><i class="ki-outline @(acknowledged ? "ki-check-circle" : "ki-notification-status") fs-2x text-white"></i></span></span>
             <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                 <div class="mb-3 mb-md-0 fw-semibold pe-5">
-                    <h4 class="text-gray-900 fw-bold mb-1">@(rad ? T["Critical result:"] : T["Critical value:"]) @(first != null ? DisplayName.Of(first.Name, first.NameEn) : DisplayName.Of(Model.Name, Model.NameEn)) @if (first != null) {<bdi dir="ltr" class="hp-num">@first.Shown @first.Unit</bdi>}</h4>
-                    <div class="fs-6 text-gray-700">@DisplayName.Of(p.Name, p.NameEn) · <span class="hp-num">@p.Mrn</span> · @if (pv?.Room != null) {<text>@T["Room"] <bdi class="hp-num">@pv.Room</bdi> · @T["Bed"] <bdi class="hp-num">@pv.Bed</bdi></text>} else {@T["Outpatient"]} —
+                    <h4 class="text-gray-900 fw-bold mb-1">@(rad ? T["Critical result:"] : T["Critical value:"]) @(first != null ? HospitalUi.Name(first.Name, first.NameEn) : HospitalUi.Name(Model.Name, Model.NameEn)) @if (first != null) {<bdi dir="ltr" class="hp-num">@first.Shown @first.Unit</bdi>}</h4>
+                    <div class="fs-6 text-gray-700">@HospitalUi.Name(p.Name, p.NameEn) · <span class="hp-num">@p.Mrn</span> · @if (pv?.Room != null) {<text>@T["Room"] <bdi class="hp-num">@pv.Room</bdi> · @T["Bed"] <bdi class="hp-num">@pv.Bed</bdi></text>} else {@T["Outpatient"]} —
                         @(acknowledged ? T["the doctor acknowledged it."] : T["choose whom to tell; he gets an alert sized to the danger and his acknowledgement is recorded."])</div>
                     @if (rad && Model.Impression != null) { <div class="fs-6 text-gray-900 fw-bold mt-2">@Model.Impression</div> }
                 </div>
@@ -74,7 +74,7 @@
                             <div class="hp-crit-pick p-4 mb-3 d-flex align-items-center gap-4 @(preselect == r && !off ? "on" : "") @(off ? "off" : "")" data-pick="@d.ID" data-name="@DisplayName.Of(d.Name, d.NameEn)" @(off ? "data-off" : "")>
                                 <div class="symbol symbol-45px symbol-circle flex-shrink-0">@if (d.EmployeeId is int e && photos.TryGetValue(e, out var ph)) {<img src="@ph" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.NameEn)" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(d.NameEn)</span>}</div>
                                 <div class="flex-grow-1 min-w-0">
-                                    <div class="text-gray-900 fw-bold fs-6">@DisplayName.Of(d.Name, d.NameEn)</div>
+                                    <div class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(d.Name, d.NameEn)</div>
                                     <div class="text-muted fw-semibold fs-7">@(r.HasUser ? WhyText(r) : T["has no user in the system — an alert cannot reach him"].Value)@if (waiting) {<text> · <span class="text-danger fw-semibold">@T["alert waiting"]</span></text>}</div>
                                 </div>
                                 <span class="hp-crit-dot" style="background:@(r.OnDuty ? "#3A5795" : "#99A1B7")"></span>
@@ -89,7 +89,7 @@
                                     @foreach (var r in rest)
                                     {
                                         if (!r.HasUser) { continue; }
-                                        <option value="@r.Practitioner.ID">@DisplayName.Of(r.Practitioner.Name, r.Practitioner.NameEn)@(r.OnDuty ? " · " + T["on duty now"].Value : "")</option>
+                                        <option value="@r.Practitioner.ID">@HospitalUi.Name(r.Practitioner.Name, r.Practitioner.NameEn)@(r.OnDuty ? " · " + T["on duty now"].Value : "")</option>
                                     }
                                 </select>
                             </div>

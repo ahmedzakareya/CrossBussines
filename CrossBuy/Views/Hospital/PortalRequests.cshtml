@@ -74,7 +74,7 @@
                                         <div><div class="text-gray-900 fw-bold fs-6"><bdi>@who</bdi></div>
                                             <div class="text-muted fw-semibold fs-7">@if (r.Mrn != null) {<bdi class="hp-num">@r.Mrn</bdi>} else {<span class="badge badge-light-danger fs-8">@T["Not verified"]</span>} @if (r.Phone != null) {<span class="hp-num ms-1" dir="ltr">@r.Phone</span>}</div>
                                             <div class="text-gray-500 fs-8"><bdi class="hp-num">@q.RequestNo</bdi> · <span class="hp-num" dir="ltr">@q.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div></div></div></td>
-                                    <td><div class="text-gray-800 fw-bold fs-6">@DisplayName.Of(r.DepartmentName, r.DepartmentNameEn)</div><div class="text-muted fw-semibold fs-7">@T["visit:" + q.VisitType]</div></td>
+                                    <td><div class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(r.DepartmentName, r.DepartmentNameEn)</div><div class="text-muted fw-semibold fs-7">@T["visit:" + q.VisitType]</div></td>
                                     <td><div class="text-gray-800 fw-semibold fs-7">@(q.PreferredDays ?? "—") · @T["tod:" + q.TimeOfDay]</div>@if (q.Note != null) {<div class="text-muted fs-7">@q.Note</div>}</td>
                                     <td><span class="badge badge-light-@Badge(q.Status) fs-7 fw-bold">@T["prq:" + q.Status]</span>@if (q.DeclineReason != null) {<div class="text-danger fs-7 mt-1">@q.DeclineReason</div>}</td>
                                     <td class="text-nowrap pe-4" style="text-align:end">
@@ -107,7 +107,7 @@
         <div class="mb-10 text-center"><h1 class="mb-3">@T["Book it"]</h1><div class="text-gray-500 fw-semibold fs-5" data-b-who></div></div>
         <div class="mb-5"><label class="fs-6 fw-semibold mb-2 required">@T["Doctor"]</label>
             <select class="form-select form-select-solid" data-b-doc data-req-s2>
-                @foreach (var d in doctors) { <option value="@d.Id" data-dept="@d.DepartmentId">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                @foreach (var d in doctors) { <option value="@d.Id" data-dept="@d.DepartmentId">@HospitalUi.Name(d.Name, d.NameEn)</option> }
             </select></div>
         <div class="row g-4">
             <div class="col-6"><label class="fs-6 fw-semibold mb-2 required">@T["Date"]</label><input type="date" class="form-control form-control-solid hp-num" data-b-date value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" /></div>

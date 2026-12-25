@@ -20,7 +20,7 @@
             @if (r.Device != null) {<div class="text-muted fw-semibold fs-7">@T["dev:" + r.Device]</div>}</td>
         <td class="text-nowrap"><span class="text-gray-800 fw-bold hp-num">@c.OnsetDate.ToString("yyyy-MM-dd")</span></td>
         <td>@if (c.HospitalAcquired) {<span class="badge badge-light-danger fs-7 fw-bold">@T["Hospital"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["Community"]</span>}</td>
-        <td class="text-gray-700 fw-semibold fs-7">@(r.Ward == null ? "—" : DisplayName.Of(r.Ward, r.WardEn ?? r.Ward))</td>
+        <td class="text-gray-700 fw-semibold fs-7">@(r.Ward == null ? "—" : HospitalUi.Name(r.Ward, r.WardEn ?? r.Ward))</td>
         <td><span class="badge @state fs-7 fw-bold">@T["ics:" + c.Status]</span>@if (c.DecisionNote != null) {<div class="text-muted fs-7 mt-1"><bdi>@c.DecisionNote</bdi></div>}</td>
         <td class="text-end pe-4">@if (canManage && c.Status == HospitalInfectionStatus.Suspected)
             {<div class="d-flex justify-content-end gap-2">

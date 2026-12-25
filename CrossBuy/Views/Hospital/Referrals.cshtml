@@ -53,7 +53,7 @@
                     @if (patient != null) {<input type="hidden" name="patient" value="@patient" />}
                     @if (overdue) {<input type="hidden" name="overdue" value="true" />}
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="q" value="@q" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Patient, number, facility"]" /></div>
-                    <div class="w-150px"><select name="dept" class="form-select form-select-solid" data-control="select2" data-placeholder="@T["Every department"]" onchange="this.form.submit()"><option value="">@T["Every department"]</option>@foreach (var d in depts) {<option value="@d.Id" selected="@(d.Id == dept)">@DisplayName.Of(d.Name, d.NameEn)</option>}</select></div>
+                    <div class="w-150px"><select name="dept" class="form-select form-select-solid" data-control="select2" data-placeholder="@T["Every department"]" onchange="this.form.submit()"><option value="">@T["Every department"]</option>@foreach (var d in depts) {<option value="@d.Id" selected="@(d.Id == dept)">@HospitalUi.Name(d.Name, d.NameEn)</option>}</select></div>
                     <div class="w-125px"><select name="kind" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var k in HospitalReferralKind.All) {<option value="@k" selected="@(k == kind)">@T["refk:" + k]</option>}</select></div>
                     <div class="w-125px"><select name="status" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var s in HospitalReferralStatus.All) {<option value="@s" selected="@(s == status)">@T["refs:" + s]</option>}</select></div>
                     <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
@@ -76,11 +76,11 @@
                             {
                                 var r = row.Referral; bool internalRef = r.Kind == HospitalReferralKind.Internal;
                                 <tr>
-                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-block fs-7">@DisplayName.Of(row.Patient, row.PatientEn)</a>
+                                    <td class="ps-4"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-block fs-7">@HospitalUi.Name(row.Patient, row.PatientEn)</a>
                                         <span class="text-muted fs-8"><bdi class="hp-num text-nowrap" dir="ltr">@row.Mrn</bdi> · <bdi class="hp-num text-nowrap" dir="ltr">@r.ReferralNo</bdi></span>
-                                        @if (row.From != null) {<div class="text-muted fs-8">@T["From"] @DisplayName.Of(row.From, row.FromEn)</div>}</td>
+                                        @if (row.From != null) {<div class="text-muted fs-8">@T["From"] @HospitalUi.Name(row.From, row.FromEn)</div>}</td>
                                     <td class="fs-7"><span class="badge badge-light fw-semibold mb-1">@T["refk:" + r.Kind]</span>
-                                        @if (internalRef) {<div class="text-gray-800 fw-semibold">@DisplayName.Of(row.ToDepartment ?? "", row.ToDepartmentEn)</div>@if (row.ToDoctor != null) {<div class="text-muted fs-8">@DisplayName.Of(row.ToDoctor, row.ToDoctorEn)</div>}}
+                                        @if (internalRef) {<div class="text-gray-800 fw-semibold">@HospitalUi.Name(row.ToDepartment ?? "", row.ToDepartmentEn)</div>@if (row.ToDoctor != null) {<div class="text-muted fs-8">@HospitalUi.Name(row.ToDoctor, row.ToDoctorEn)</div>}}
                                         else {<div class="text-gray-800 fw-semibold"><bdi>@r.ToFacility</bdi></div>@if (r.ToSpecialty != null) {<div class="text-muted fs-8"><bdi>@r.ToSpecialty</bdi></div>}}</td>
                                     <td class="fs-7"><span class="badge badge-@UrgTone(r.Urgency) fw-semibold mb-1">@T["refu:" + r.Urgency]</span>
                                         <div class="text-gray-800"><bdi>@r.Reason</bdi></div>
@@ -132,9 +132,9 @@
                     @foreach (var k in HospitalReferralKind.All) {<button type="button" class="btn btn-sm @(k == HospitalReferralKind.Internal ? "btn-primary" : "btn-light")" data-kind="@k">@T["refk:" + k]</button>}
                 </div></div>
                 <div class="col-md-6" data-for="Internal"><label class="fs-6 fw-semibold mb-2 required">@T["Department"]</label>
-                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#refModal" data-placeholder="@T["Choose"]" data-rf="dept"><option></option>@foreach (var d in depts) {<option value="@d.Id">@DisplayName.Of(d.Name, d.NameEn)</option>}</select></div>
+                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#refModal" data-placeholder="@T["Choose"]" data-rf="dept"><option></option>@foreach (var d in depts) {<option value="@d.Id">@HospitalUi.Name(d.Name, d.NameEn)</option>}</select></div>
                 <div class="col-md-6" data-for="Internal"><label class="fs-6 fw-semibold mb-2">@T["Doctor (optional)"]</label>
-                    <select class="form-select form-select-solid" data-rf="doctor"><option value="">—</option>@foreach (var d in doctors) {<option value="@d.Id" data-dept="@d.DepartmentId">@DisplayName.Of(d.Name, d.NameEn)</option>}</select></div>
+                    <select class="form-select form-select-solid" data-rf="doctor"><option value="">—</option>@foreach (var d in doctors) {<option value="@d.Id" data-dept="@d.DepartmentId">@HospitalUi.Name(d.Name, d.NameEn)</option>}</select></div>
                 <div class="col-md-6 d-none" data-for="External"><label class="fs-6 fw-semibold mb-2 required">@T["Facility"]</label><input class="form-control form-control-solid" maxlength="200" data-rf="facility" /></div>
                 <div class="col-md-6 d-none" data-for="External"><label class="fs-6 fw-semibold mb-2">@T["Specialty"]</label><input class="form-control form-control-solid" maxlength="100" data-rf="specialty" /></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Urgency"]</label><div class="btn-group w-100" data-rf-urg>

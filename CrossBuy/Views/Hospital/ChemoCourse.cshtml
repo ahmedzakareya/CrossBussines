@@ -16,7 +16,7 @@
     var rxs = rxIds.Count == 0 ? new Dictionary<int, HospitalDispense>() : Db.HospitalDispenses.AsNoTracking().Where(d => rxIds.Contains(d.ID)).ToDictionary(d => d.ID);
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Chemotherapy course"].Value;
-    ViewData["HpPatientName"] = DisplayName.Of(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
+    ViewData["HpPatientName"] = HospitalUi.Name(Model.Name, Model.NameEn); // _SessionCharge names the patient in its confirm
     bool canTreat = ViewBag.CanTreat == true;
     var today = (DateTime)ViewBag.Today;
     var c = Model.Course; var r = Model.Regimen;
@@ -61,7 +61,7 @@
                 <div class="card-header pt-6">
                     <div class="d-flex align-items-center gap-4">
                         <div class="symbol symbol-55px symbol-circle">@if (Model.Photo != null) {<img src="@Model.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold bg-light-primary text-primary fs-3">@HospitalUi.Initials(Model.NameEn)</span>}</div>
-                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = c.PatientId })" class="fs-4 fw-bold text-gray-900 text-hover-primary">@DisplayName.Of(Model.Name, Model.NameEn)</a>
+                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = c.PatientId })" class="fs-4 fw-bold text-gray-900 text-hover-primary">@HospitalUi.Name(Model.Name, Model.NameEn)</a>
                             <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@Model.Mrn</bdi>@if (Model.Age != null) {<text> · @T["{0} years", Model.Age]</text>}</span></div>
                     </div>
                 </div>
@@ -72,7 +72,7 @@
                         <div class="progress h-8px bg-white"><div class="progress-bar bg-primary" role="progressbar" style="width:@(coursePct)%"></div></div>
                     </div>
                     @{
-                        Row("book", "primary", T["Regimen"].Value, new Microsoft.AspNetCore.Html.HtmlString("<span class=\"badge hp-code hp-num me-1\">" + System.Net.WebUtility.HtmlEncode(r.Code) + "</span><span class=\"text-gray-800 fw-bold fs-7\">" + System.Net.WebUtility.HtmlEncode(DisplayName.Of(r.Name, r.NameEn ?? r.Name)) + "</span>"));
+                        Row("book", "primary", T["Regimen"].Value, new Microsoft.AspNetCore.Html.HtmlString("<span class=\"badge hp-code hp-num me-1\">" + System.Net.WebUtility.HtmlEncode(r.Code) + "</span><span class=\"text-gray-800 fw-bold fs-7\">" + System.Net.WebUtility.HtmlEncode(HospitalUi.Name(r.Name, r.NameEn ?? r.Name)) + "</span>"));
                         Row("pulse", "danger", T["Diagnosis"].Value, new Microsoft.AspNetCore.Html.HtmlString("<bdi class=\"text-gray-800 fw-bold fs-7\">" + System.Net.WebUtility.HtmlEncode(c.Diagnosis) + "</bdi>" + (c.Stage != null ? "<span class=\"text-gray-500 fw-semibold d-block fs-8\"><bdi dir=\"ltr\">" + System.Net.WebUtility.HtmlEncode(c.Stage) + "</bdi></span>" : "")));
                         Row("abstract-26", "info", T["Intent"].Value, new Microsoft.AspNetCore.Html.HtmlString("<span class=\"badge badge-light-info fs-7 fw-bold\">" + System.Net.WebUtility.HtmlEncode(T["cin:" + c.Intent].Value) + "</span>"));
                         Row("user", "primary", T["At the start"].Value, new Microsoft.AspNetCore.Html.HtmlString("<span class=\"text-gray-800 fw-bold fs-7 hp-num text-nowrap\" dir=\"ltr\">" + V(c.HeightCm) + "\u00A0cm · " + V(c.WeightKg) + "\u00A0kg · " + HospitalOncologyRules.Bsa(c.HeightCm, c.WeightKg).ToString("0.00", inv) + "\u00A0m²</span>"));

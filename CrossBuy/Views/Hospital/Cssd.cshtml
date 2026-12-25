@@ -103,7 +103,7 @@
                                 <tr>
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-45px me-4 flex-shrink-0"><span class="symbol-label bg-light-@(Kind(r.State) == "secondary" ? "primary" : Kind(r.State))"><i class="ki-outline ki-shield-search fs-2 text-@(Kind(r.State) == "secondary" ? "primary" : Kind(r.State))"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(s.Name, s.NameEn ?? s.Name)</bdi></span><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@s.Code</bdi></div>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.Name(s.Name, s.NameEn ?? s.Name)</bdi></span><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr">@s.Code</bdi></div>
                                     </div></td>
                                     <td><span class="badge badge-light-@Kind(r.State) fs-7 fw-bold">@T["set:" + r.State]</span>
                                         @if (s.Status is HospitalSetStatus.InAutoclave or HospitalSetStatus.Quarantine && r.CycleNo != null) {<bdi class="text-muted fw-semibold fs-7 hp-num ms-1" dir="ltr">@r.CycleNo</bdi>}
@@ -186,7 +186,7 @@
                         @foreach (var f in b.Recalls)
                         {
                             <tr>
-                                <td class="ps-4"><span class="text-gray-900 fw-bold fs-7">@DisplayName.Of(f.PatientName, f.PatientNameEn)</span><div class="text-muted fw-semibold fs-8"><bdi class="hp-num">@f.Mrn</bdi>@if (f.Phone != null) { <text> · </text><bdi class="hp-num">@f.Phone</bdi> }</div></td>
+                                <td class="ps-4"><span class="text-gray-900 fw-bold fs-7">@HospitalUi.Name(f.PatientName, f.PatientNameEn)</span><div class="text-muted fw-semibold fs-8"><bdi class="hp-num">@f.Mrn</bdi>@if (f.Phone != null) { <text> · </text><bdi class="hp-num">@f.Phone</bdi> }</div></td>
                                 <td><bdi class="text-gray-900 fw-bold fs-7 hp-num" dir="ltr">@f.CaseNo</bdi><div class="text-muted fw-semibold fs-8"><bdi class="hp-num" dir="ltr">@f.SetCode</bdi> · <span class="hp-num" dir="ltr">@f.IssuedAt.ToString("yyyy-MM-dd HH:mm", inv)</span></div></td>
                                 <td><bdi class="text-gray-900 fw-bold fs-7 hp-num" dir="ltr">@f.CycleNo</bdi>@if (f.RecallReason != null) { <div class="text-muted fw-semibold fs-8">@T[f.RecallReason]</div> }</td>
                                 <td>@if (f.Recall.ClosedAt != null) { <span class="badge badge-light-primary fs-8 fw-bold">@T["rcl:Closed"]</span><div class="text-gray-700 fs-8 mt-1" dir="auto">@f.Recall.Outcome</div> }
@@ -209,7 +209,7 @@
             @if (packed.Count == 0) { <div class="text-center py-6"><i class="ki-outline ki-shield-search fs-2x text-gray-300 mb-3 d-block"></i><div class="fs-7 fw-semibold text-gray-600">@T["No washed and packed set waits for a cycle."]</div></div> }
             @foreach (var r in packed)
             {
-                <label class="form-check form-check-custom form-check-solid py-3 border-bottom border-gray-200 border-bottom-dashed"><input class="form-check-input" type="checkbox" value="@r.Set.ID" data-cs-pick data-what="@r.Set.Code" checked /><span class="form-check-label fs-6 fw-semibold text-gray-800"><span class="badge badge-light-primary fs-7 fw-bold hp-num me-2" dir="ltr">@r.Set.Code</span><bdi>@DisplayName.Of(r.Set.Name, r.Set.NameEn ?? r.Set.Name)</bdi></span></label>
+                <label class="form-check form-check-custom form-check-solid py-3 border-bottom border-gray-200 border-bottom-dashed"><input class="form-check-input" type="checkbox" value="@r.Set.ID" data-cs-pick data-what="@r.Set.Code" checked /><span class="form-check-label fs-6 fw-semibold text-gray-800"><span class="badge badge-light-primary fs-7 fw-bold hp-num me-2" dir="ltr">@r.Set.Code</span><bdi>@HospitalUi.Name(r.Set.Name, r.Set.NameEn ?? r.Set.Name)</bdi></span></label>
             }
         </div>
         <div class="d-none" data-cs-cycles-body>
@@ -273,7 +273,7 @@
             {
                 <div class="d-flex flex-column fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Theatre case"]</label>
                 <select class="form-select form-select-solid" data-cs-case data-control="select2" data-hide-search="true" data-dropdown-parent="#csIssueModal">
-                    @foreach (var c in b.Cases) { <option value="@c.Id">@c.CaseNo · @DisplayName.Of(c.Name, c.NameEn) · @DisplayName.Of(c.Patient, c.PatientEn)</option> }
+                    @foreach (var c in b.Cases) { <option value="@c.Id">@c.CaseNo · @HospitalUi.Name(c.Name, c.NameEn) · @HospitalUi.Name(c.Patient, c.PatientEn)</option> }
                 </select></div>
             }
             @if (b.Cases.Count > 0) { <label class="form-check form-check-custom form-check-solid mt-7"><input class="form-check-input" type="checkbox" data-cs-intact /><span class="form-check-label fw-semibold text-gray-700">@T["The pack was checked intact before opening: wrap and seal whole, dry, its indicator turned"]</span></label> }

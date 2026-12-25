@@ -20,7 +20,7 @@
     var wards = (ViewBag.Wards as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
     var centres = (ViewBag.CostCenters as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
     var branches = (ViewBag.Branches as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
-    string Acc(CrossBuy.Controllers.HospitalController.HospitalChoice a) => a.Label!.Split('|')[0] + " · " + DisplayName.Of(a.Name, a.NameEn ?? a.Name);
+    string Acc(CrossBuy.Controllers.HospitalController.HospitalChoice a) => a.Label!.Split('|')[0] + " · " + HospitalUi.Name(a.Name, a.NameEn ?? a.Name);
     bool IsExp(CrossBuy.Controllers.HospitalController.HospitalChoice a) => a.Label!.EndsWith("|" + HospitalClaimAccounts.Expense);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -61,7 +61,7 @@
                     </div>
                     <div class="card-body pt-2"><div class="row g-5">
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Kitchen store"]</label>
-                            <select class="form-select form-select-solid" data-k="kitchenWarehouseId" data-control="select2"><option value="">—</option>@foreach (var w in warehouses) { <option value="@w.Id" selected="@(s?.KitchenWarehouseId == w.Id)">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
+                            <select class="form-select form-select-solid" data-k="kitchenWarehouseId" data-control="select2"><option value="">—</option>@foreach (var w in warehouses) { <option value="@w.Id" selected="@(s?.KitchenWarehouseId == w.Id)">@w.Label · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
                         @foreach (var (key, label, val, expOnly) in new[] { ("poolAccountId", T["Kitchen cost pool (clearing)"].Value, s?.PoolAccountId, false), ("patientMealsAccountId", T["Patient meals expense"].Value, s?.PatientMealsAccountId, true),
                             ("staffMealsAccountId", T["Staff benefits: meals"].Value, s?.StaffMealsAccountId, true), ("cafeteriaCogsAccountId", T["Cafeteria cost of sales"].Value, s?.CafeteriaCogsAccountId, true) })
                         {
@@ -115,11 +115,11 @@
                                     string icon = d.Stream == HospitalKitchenStream.Patient ? "pulse" : d.Stream == HospitalKitchenStream.Staff ? "people" : "shop";
                                     <tr><td class="ps-4"><div class="d-flex align-items-center">
                                             <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-@icon fs-3 text-@tone"></i></span></div>
-                                            <span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(d.Name, d.NameEn ?? d.Name)</bdi></span></div></td>
+                                            <span class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.Name(d.Name, d.NameEn ?? d.Name)</bdi></span></div></td>
                                         <td><span class="badge badge-light-@tone fs-7 fw-bold">@T["stream:" + d.Stream]</span></td>
                                         <td class="text-gray-800 fw-semibold"><bdi>@(d.RecipeItemId is int r ? names.GetValueOrDefault(r) ?? "—" : "—")</bdi></td>
-                                        <td class="text-gray-800 fw-semibold"><bdi>@(cc == null ? "—" : cc.Label + " · " + DisplayName.Of(cc.Name, cc.NameEn ?? cc.Name))</bdi></td>
-                                        <td class="pe-4 text-gray-800 fw-semibold"><bdi>@(br == null ? "—" : DisplayName.Of(br.Name, br.NameEn ?? br.Name))</bdi></td></tr>
+                                        <td class="text-gray-800 fw-semibold"><bdi>@(cc == null ? "—" : cc.Label + " · " + HospitalUi.Name(cc.Name, cc.NameEn ?? cc.Name))</bdi></td>
+                                        <td class="pe-4 text-gray-800 fw-semibold"><bdi>@(br == null ? "—" : HospitalUi.Name(br.Name, br.NameEn ?? br.Name))</bdi></td></tr>
                                 }
                             </tbody>
                         </table></div>
@@ -143,14 +143,14 @@
                 @foreach (var st in HospitalKitchenStream.All) { <label><input type="radio" class="btn-check" name="ksStream" value="@st" @(st == HospitalKitchenStream.Staff ? "checked" : "") /><span class="btn btn-sm btn-outline btn-outline-dashed btn-active-light-primary">@T["stream:" + st]</span></label> }
             </div>
             <div class="col-12" data-ks-ward-box><label class="fs-6 fw-semibold mb-2 required">@T["Ward"]</label>
-                <select class="form-select form-select-solid" data-d="wardId"><option value="">—</option>@foreach (var w in wards) { <option value="@w.Id">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
+                <select class="form-select form-select-solid" data-d="wardId"><option value="">—</option>@foreach (var w in wards) { <option value="@w.Id">@w.Label · @HospitalUi.Name(w.Name, w.NameEn ?? w.Name)</option> }</select></div>
             <div class="col-md-6" data-ks-name-box><label class="fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input class="form-control form-control-solid" dir="rtl" maxlength="150" data-d="name" /></div>
             <div class="col-md-6" data-ks-name-box><label class="fs-6 fw-semibold mb-2">@T["Name (English)"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="150" data-d="nameEn" /></div>
             <div class="col-12" data-ks-recipe-box><label class="fs-6 fw-semibold mb-2">@T["Standard meal"]</label><select class="form-select form-select-solid" data-d="recipeItemId" data-ks-item data-placeholder="—"><option></option></select></div>
             <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Cost centre"]</label>
-                <select class="form-select form-select-solid" data-d="costCenterId"><option value="">—</option>@foreach (var c in centres) { <option value="@c.Id">@c.Label · @DisplayName.Of(c.Name, c.NameEn ?? c.Name)</option> }</select></div>
+                <select class="form-select form-select-solid" data-d="costCenterId"><option value="">—</option>@foreach (var c in centres) { <option value="@c.Id">@c.Label · @HospitalUi.Name(c.Name, c.NameEn ?? c.Name)</option> }</select></div>
             <div class="col-md-6" data-ks-branch-box><label class="fs-6 fw-semibold mb-2">@T["POS branch"]</label>
-                <select class="form-select form-select-solid" data-d="posBranchId"><option value="">—</option>@foreach (var b in branches) { <option value="@b.Id">@DisplayName.Of(b.Name, b.NameEn ?? b.Name)</option> }</select></div>
+                <select class="form-select form-select-solid" data-d="posBranchId"><option value="">—</option>@foreach (var b in branches) { <option value="@b.Id">@HospitalUi.Name(b.Name, b.NameEn ?? b.Name)</option> }</select></div>
             </div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ks-dest-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
         </div>

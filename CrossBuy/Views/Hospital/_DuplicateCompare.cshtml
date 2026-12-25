@@ -26,7 +26,7 @@
             {
                 <th class="@(s.Patient.ID == b.ID ? "pe-4 rounded-end" : "")"><div class="d-flex align-items-center py-1">
                     <div class="symbol symbol-45px symbol-circle me-4 flex-shrink-0">@if (s.Patient.PhotoPath != null) {<img src="@s.Patient.PhotoPath" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(s.Patient.NameEn ?? s.Patient.Name)" />} else {<span class="symbol-label fw-bold bg-light-primary text-primary">@HospitalUi.Initials(s.Patient.NameEn ?? s.Patient.Name)</span>}</div>
-                    <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = s.Patient.ID })" target="_blank" class="text-gray-900 text-hover-primary fw-bold fs-6">@DisplayName.Of(s.Patient.Name, s.Patient.NameEn ?? s.Patient.Name)</a>
+                    <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = s.Patient.ID })" target="_blank" class="text-gray-900 text-hover-primary fw-bold fs-6">@HospitalUi.Name(s.Patient.Name, s.Patient.NameEn ?? s.Patient.Name)</a>
                         <span><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@s.Patient.Mrn</span></span></div></div></th>
             }
         </tr></thead>

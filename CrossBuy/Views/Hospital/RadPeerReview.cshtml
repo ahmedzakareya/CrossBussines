@@ -63,10 +63,10 @@
                                 <tbody>
                                 @foreach (var r in Model.Rows)
                                 {
-                                    var rad = r.Radiologist == null ? "—" : DisplayName.Of(r.Radiologist.Name ?? "", r.Radiologist.NameEn ?? r.Radiologist.Name ?? "");
+                                    var rad = r.Radiologist == null ? "—" : HospitalUi.Name(r.Radiologist.Name ?? "", r.Radiologist.NameEn ?? r.Radiologist.Name ?? "");
                                     <tr>
-                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><span class="text-gray-900 fw-bold">@DisplayName.Of(r.PatientName, r.PatientNameEn)</span><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
-                                        <td><a href="@Url.Action("RadOrder", new { id = r.Order.ID })" target="_blank" class="fw-bold text-gray-800 text-hover-primary fs-7">@DisplayName.Of(r.Order.Name, r.Order.NameEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.Order.AccessionNo · @r.Order.SignedAt?.ToLocalTime().ToString("dd/MM/yyyy", inv)</div></td>
+                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><span class="text-gray-900 fw-bold">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</span><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                        <td><a href="@Url.Action("RadOrder", new { id = r.Order.ID })" target="_blank" class="fw-bold text-gray-800 text-hover-primary fs-7">@HospitalUi.Name(r.Order.Name, r.Order.NameEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.Order.AccessionNo · @r.Order.SignedAt?.ToLocalTime().ToString("dd/MM/yyyy", inv)</div></td>
                                         <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Radiologist?.Photo, rad, 30)<span class="fs-7 fw-semibold text-gray-800">@rad</span></div></td>
                                         <td>@if (r.Mine != null) {<span class="badge badge-light-@(r.Mine.Score == 1 ? "primary" : "danger") fs-7">@T["peer:" + r.Mine.Score]@(r.Mine.Significant ? " · " + T["Significant"].Value : "")</span>} else {<span class="text-muted fs-8">—</span>}</td>
                                         <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary" data-pr="@r.Order.ID" data-score="@(r.Mine?.Score ?? 0)" data-sig="@((r.Mine?.Significant ?? false) ? "1" : "0")" data-note="@r.Mine?.Note">@(r.Mine == null ? T["Review"] : T["Edit"])</button></td>
@@ -94,7 +94,7 @@
                         @if (Model.Stats.Count == 0) {<div class="text-muted fs-7 py-5">@T["No review yet."]</div>}
                         @foreach (var s in Model.Stats)
                         {
-                            var nm = s.Face == null ? "—" : DisplayName.Of(s.Face.Name ?? "", s.Face.NameEn ?? s.Face.Name ?? "");
+                            var nm = s.Face == null ? "—" : HospitalUi.Name(s.Face.Name ?? "", s.Face.NameEn ?? s.Face.Name ?? "");
                             <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200 border-bottom-dashed">
                                 @HospitalUi.Avatar(s.Face?.Photo, nm, 35)
                                 <div class="flex-grow-1"><div class="fw-bold text-gray-800 fs-7">@nm</div><div class="text-muted fs-8">@T["Reviewed reports"] <span class="hp-num">@s.Reviewed</span></div></div>

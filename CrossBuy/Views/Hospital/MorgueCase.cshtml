@@ -40,7 +40,7 @@
             <div class="col-xl-4"><div class="card card-flush h-100"><div class="card-body pt-10">
                 <div class="d-flex flex-center flex-column mb-5">
                     <div class="symbol symbol-100px symbol-circle mb-5">@if (Model.Photo != null) {<img src="@Model.Photo" alt="" style="object-fit:cover;filter:grayscale(1)" />} else {<span class="symbol-label fs-2x fw-bold hp-initials">@(Model.NameEn == null ? "?" : HospitalUi.Initials(Model.NameEn))</span>}</div>
-                    @if (c.PatientId != null) {<a href="@Url.Action("Patient", new { id = c.PatientId })" class="fs-3 text-gray-800 text-hover-primary fw-bold mb-1">@DisplayName.Of(Model.Name!, Model.NameEn ?? Model.Name!)</a><div class="fs-6 fw-semibold text-gray-500 mb-4"><bdi class="hp-num">@Model.Mrn</bdi></div>}
+                    @if (c.PatientId != null) {<a href="@Url.Action("Patient", new { id = c.PatientId })" class="fs-3 text-gray-800 text-hover-primary fw-bold mb-1">@HospitalUi.Name(Model.Name!, Model.NameEn ?? Model.Name!)</a><div class="fs-6 fw-semibold text-gray-500 mb-4"><bdi class="hp-num">@Model.Mrn</bdi></div>}
                     else {<div class="fs-3 text-gray-800 fw-bold mb-1">@T["Unknown"]</div><div class="fs-6 fw-semibold text-gray-500 mb-4 text-center"><bdi>@c.Description</bdi></div>}
                     <span class="badge badge-lg badge-light-@(inside ? "primary" : "secondary") mb-6">@T["mgs:" + c.Status]</span>
                     <div class="d-flex flex-wrap flex-center gap-3">
@@ -158,7 +158,7 @@
     <div class="modal fade" id="relModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
-            <div class="mb-10 text-center"><h1 class="mb-3" id="relTitle">@T["Release the body"]</h1><div class="text-muted fw-semibold fs-6"><span class="hp-num">@c.CaseNo</span> · @(c.PatientId != null ? DisplayName.Of(Model.Name!, Model.NameEn ?? Model.Name!) : T["Unknown"].Value)</div></div>
+            <div class="mb-10 text-center"><h1 class="mb-3" id="relTitle">@T["Release the body"]</h1><div class="text-muted fw-semibold fs-6"><span class="hp-num">@c.CaseNo</span> · @(c.PatientId != null ? HospitalUi.Name(Model.Name!, Model.NameEn ?? Model.Name!) : T["Unknown"].Value)</div></div>
             <div class="row g-6">
             <div class="col-7"><label class="required fs-6 fw-semibold mb-2">@T["Received by (full name)"]</label><input type="text" maxlength="150" class="form-control form-control-solid" data-l="releasedTo" /></div>
             <div class="col-5" data-rel-only><label class="required fs-6 fw-semibold mb-2">@T["Relation to the deceased"]</label><input type="text" maxlength="50" class="form-control form-control-solid" data-l="relation" placeholder="@T["Son, wife, brother…"]" /></div>

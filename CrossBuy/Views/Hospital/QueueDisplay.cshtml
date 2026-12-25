@@ -147,12 +147,12 @@
                     </div>
                     <div class="d-flex flex-column min-w-0">
                         <span class="text-white fw-bolder fs-2x lh-1">@T["Waiting room"]</span>
-                        <span class="text-white opacity-75 fw-semibold fs-4 mt-2" id="qdScope">@(dep is int sel && deps.FirstOrDefault(x => x.ID == sel) is { } sd ? DisplayName.Of(sd.Name, sd.NameEn ?? sd.Name) : T["All clinics"].Value)</span>
+                        <span class="text-white opacity-75 fw-semibold fs-4 mt-2" id="qdScope">@(dep is int sel && deps.FirstOrDefault(x => x.ID == sel) is { } sd ? HospitalUi.Name(sd.Name, sd.NameEn ?? sd.Name) : T["All clinics"].Value)</span>
                     </div>
                 </div>
                 <div class="qd-tools d-flex align-items-center gap-3">
                     <div class="w-250px">
-                        <select id="qdDep" class="form-select form-select-solid"><option value="">@T["All clinics"]</option>@foreach (var d in deps) {<option value="@d.ID" selected="@(dep == d.ID)">@DisplayName.Of(d.Name, d.NameEn ?? d.Name)</option>}</select>
+                        <select id="qdDep" class="form-select form-select-solid"><option value="">@T["All clinics"]</option>@foreach (var d in deps) {<option value="@d.ID" selected="@(dep == d.ID)">@HospitalUi.Name(d.Name, d.NameEn ?? d.Name)</option>}</select>
                     </div>
                     @* the system's own language switch (Account/SetLanguage writes the culture cookie and comes back here) *@
                     <a class="btn h-45px px-5 fw-bold fs-5 text-white text-nowrap qd-hero-btn"

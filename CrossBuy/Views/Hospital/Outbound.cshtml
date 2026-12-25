@@ -74,7 +74,7 @@
                         {
                             var m = r.Message;
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = m.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = m.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
                                 <td class="fs-7 hp-num" dir="ltr">@r.FeedCode</td>
                                 <td><span class="badge badge-light fs-8 hp-num" dir="ltr" title="@m.Raw.Replace("\r", "\n")" data-bs-toggle="tooltip">@m.MessageType</span><div class="text-muted fs-9 hp-num" dir="ltr">@m.ControlId</div></td>
                                 <td class="fs-8 hp-num" dir="ltr">@HospitalNursingService.UtcToWard(m.EventAt).ToString("dd/MM HH:mm", inv)</td>

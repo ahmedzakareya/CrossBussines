@@ -66,8 +66,8 @@
                         @foreach (var r in Model.Rows)
                         {
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.F.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
-                                <td><a href="@Url.Action("RadOrder", new { id = r.F.OrderId })" class="fw-bold text-gray-800 text-hover-primary fs-7">@DisplayName.Of(r.Exam, r.ExamEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.AccessionNo</div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.F.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                <td><a href="@Url.Action("RadOrder", new { id = r.F.OrderId })" class="fw-bold text-gray-800 text-hover-primary fs-7">@HospitalUi.Name(r.Exam, r.ExamEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.AccessionNo</div></td>
                                 <td><span class="badge badge-light-primary fs-8 hp-num" dir="ltr">@r.F.System @r.F.Category</span></td>
                                 <td class="fs-7 text-gray-700" dir="auto">@r.F.Recommendation@if (r.F.Note != null) {<div class="text-muted fs-8">@r.F.Note</div>}</td>
                                 <td><span class="fw-bold fs-7 hp-num @(r.Overdue ? "text-danger" : "text-gray-800")" dir="ltr">@r.F.DueDate?.ToString("dd/MM/yyyy", inv)</span><div><span class="badge badge-light-@(r.F.Status == HospitalRadFollowUpStatus.Open ? (r.Overdue ? "danger" : "info") : "primary") fs-8">@T["rfu:" + r.F.Status]</span></div></td>

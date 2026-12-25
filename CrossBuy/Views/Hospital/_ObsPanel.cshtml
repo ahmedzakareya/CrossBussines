@@ -52,7 +52,7 @@
                 <tr data-obs-row="@p.AdmissionId">
                     <td class="ps-4"><div class="d-flex align-items-center">
                             <div class="symbol symbol-circle symbol-45px overflow-hidden me-3 flex-shrink-0">@if (!string.IsNullOrEmpty(p.Photo)) {<div class="symbol-label"><img src="@p.Photo" alt="" class="w-100" data-initials="@HospitalUi.Initials(p.NameEn)" /></div>} else {<div class="symbol-label fs-5 fw-bold hp-initials">@HospitalUi.Initials(p.NameEn)</div>}</div>
-                            <div class="d-flex flex-column align-items-start"><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(p.Name, p.NameEn)</span><span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">@p.Bed</bdi> · <bdi class="hp-num">@p.Mrn</bdi></span>
+                            <div class="d-flex flex-column align-items-start"><span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(p.Name, p.NameEn)</span><span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">@p.Bed</bdi> · <bdi class="hp-num">@p.Mrn</bdi></span>
                                 @* A GREEN BADGE IS A CLAIM. It used to appear for every patient whenever the reconciliation
    tables were missing, because the service answered "all of them are signed" rather than "I
    cannot tell" — an uninstalled module certified the whole ward. With MedRecReady false the

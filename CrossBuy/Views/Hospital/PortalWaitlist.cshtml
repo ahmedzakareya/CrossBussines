@@ -110,7 +110,7 @@
                                         <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@name</bdi></a>
                                             @if (r.Mrn != null) {<bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi>}</div>
                                     </div></td>
-                                    <td><div class="text-gray-800 fw-bold fs-6">@DisplayName.Of(r.Clinic, r.ClinicEn)</div><div class="text-muted fw-semibold fs-7"><bdi>@DisplayName.Of(r.Doctor, r.DoctorEn)</bdi></div></td>
+                                    <td><div class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(r.Clinic, r.ClinicEn)</div><div class="text-muted fw-semibold fs-7"><bdi>@HospitalUi.Name(r.Doctor, r.DoctorEn)</bdi></div></td>
                                     <td><span class="badge badge-light fs-7 fw-bold hp-num" dir="ltr">@At(r.CurrentStart)</span></td>
                                     <td><span class="text-gray-700 fw-semibold fs-7">@T["Any earlier time with this doctor"]</span><div class="text-muted fs-8">@T["Since"]&nbsp;<span class="hp-num" dir="ltr">@Day(r.Since)</span></div></td>
                                     <td>
@@ -157,7 +157,7 @@
         <div class="card card-flush mb-5">
             <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column">
                 <span class="card-label fw-bold text-gray-800">@T["The last slot that freed up — what happened"]</span>
-                @if (b?.LastSlot is DateTime ls) { <span class="text-gray-500 mt-1 fw-semibold fs-7"><bdi>@DisplayName.Of(b.LastDoctor ?? "", b.LastDoctorEn ?? "")</bdi> · <span class="hp-num" dir="ltr">@At(ls)</span></span> }
+                @if (b?.LastSlot is DateTime ls) { <span class="text-gray-500 mt-1 fw-semibold fs-7"><bdi>@HospitalUi.Name(b.LastDoctor ?? "", b.LastDoctorEn ?? "")</bdi> · <span class="hp-num" dir="ltr">@At(ls)</span></span> }
             </h3></div>
             <div class="card-body pt-2">
                 @if (b == null || b.LastEvents.Count == 0) { <div class="text-center py-10"><i class="ki-outline ki-sms fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No time has been offered yet."]</div></div> }
@@ -166,7 +166,7 @@
                     int n = 0;
                     foreach (var e in b.LastEvents)
                     {
-                        var who = DisplayName.Of(e.Name, e.NameEn);
+                        var who = HospitalUi.Name(e.Name, e.NameEn);
                         if (e.Kind == "Sent") n++;
                         var (icon, tone, text) = e.Kind switch
                         {

@@ -80,7 +80,7 @@
                                 <tr>
                                     <td class="text-gray-400 fw-semibold hp-num">@(((page - 1) * HospitalNerveRules.PageSize + i + 1).ToString("00", inv))</td>
                                     <td><a href="@Url.Action("Patient", new { id = s.PatientId })" class="d-flex align-items-center text-hover-primary">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)
-                                        <div class="d-flex flex-column ms-3"><span class="text-gray-900 fw-bold fs-6 text-nowrap"><bdi>@DisplayName.Of(row.Patient, row.PatientEn)</bdi></span><span class="text-muted fs-7 hp-num text-nowrap" dir="ltr">@row.Mrn</span></div></a></td>
+                                        <div class="d-flex flex-column ms-3"><span class="text-gray-900 fw-bold fs-6 text-nowrap"><bdi>@HospitalUi.Name(row.Patient, row.PatientEn)</bdi></span><span class="text-muted fs-7 hp-num text-nowrap" dir="ltr">@row.Mrn</span></div></a></td>
                                     <td style="min-width:180px;max-width:240px"><div class="fw-bold text-gray-800 fs-7 hp-num" dir="ltr">@s.StudyNo</div><div class="text-gray-700 fs-7" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden" title="@s.Indication"><bdi>@s.Indication</bdi></div>
                                         <div class="text-muted fs-8 hp-num" dir="ltr">@Local(s.RequestedAt)</div><div class="mt-1">@await Html.PartialAsync("_HospitalFace", row.Requester)</div></td>
                                     @if (signed || device)

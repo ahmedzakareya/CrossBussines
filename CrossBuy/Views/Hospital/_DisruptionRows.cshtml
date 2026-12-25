@@ -12,7 +12,7 @@
     string tone = d.Status == HospitalDisruptionStatus.Closed ? "secondary" : r.ToCall > 0 ? "danger" : "primary";
     <tr>
         <td class="ps-4"><a href="@Url.Action("ClinicDisruption", "Hospital", new { id = d.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6 hp-num">@d.DisruptionNo</a></td>
-        <td><div class="fw-bold fs-7 text-gray-800"><bdi>@DisplayName.Of(r.Doctor, r.DoctorEn)</bdi></div>
+        <td><div class="fw-bold fs-7 text-gray-800"><bdi>@HospitalUi.Name(r.Doctor, r.DoctorEn)</bdi></div>
             <div class="fs-8 text-muted"><span class="hp-num" dir="ltr">@d.Day.ToString("yyyy-MM-dd") · @Hm(d.FromMinute)–@Hm(d.ToMinute)</span></div></td>
         <td><span class="fs-7 fw-semibold">@T["cdk:" + d.Kind]</span>
             <div class="fs-8 text-muted">@if (d.DelayMinutes is int dm) {<text>+</text><span class="hp-num">@dm</span> @T["min"]} else if (d.Room != null) {<bdi>@d.Room</bdi>} else if (d.Equipment != null) {<bdi>@d.Equipment</bdi>}</div></td>

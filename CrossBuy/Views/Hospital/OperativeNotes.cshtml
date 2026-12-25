@@ -64,10 +64,10 @@
                         <tbody>
                         @foreach (var r in Model.Rows)
                         {
-                            var sn = r.Surgeon == null ? "—" : DisplayName.Of(r.Surgeon.Name ?? "", r.Surgeon.NameEn ?? r.Surgeon.Name ?? "");
+                            var sn = r.Surgeon == null ? "—" : HospitalUi.Name(r.Surgeon.Name ?? "", r.Surgeon.NameEn ?? r.Surgeon.Name ?? "");
                             <tr>
-                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><span class="text-gray-900 fw-bold">@DisplayName.Of(r.PatientName, r.PatientNameEn)</span><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
-                                <td><div class="fw-bold text-gray-800 fs-7">@DisplayName.Of(r.Case.Name, r.Case.NameEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@r.Case.CaseNo · @r.Case.CaseDate.ToString("dd/MM/yyyy", inv)</div></td>
+                                <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><span class="text-gray-900 fw-bold">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</span><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
+                                <td><div class="fw-bold text-gray-800 fs-7">@HospitalUi.Name(r.Case.Name, r.Case.NameEn)</div><div class="text-muted fs-8 hp-num" dir="ltr">@r.Case.CaseNo · @r.Case.CaseDate.ToString("dd/MM/yyyy", inv)</div></td>
                                 <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Surgeon?.Photo, sn, 30)<span class="fs-7 fw-semibold text-gray-800">@sn</span></div></td>
                                 <td>@if (r.Note?.SignedAt != null) {<span class="badge badge-light-primary fs-8">@T["Signed"]</span>}
                                     else if (r.Overdue) {<span class="badge badge-light-danger fs-8">@T["Overdue"]</span>}

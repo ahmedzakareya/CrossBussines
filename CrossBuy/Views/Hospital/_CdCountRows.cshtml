@@ -22,7 +22,7 @@
     string diff = (c.Difference > 0 ? "+" : c.Difference < 0 ? "−" : "") + Math.Abs(c.Difference).ToString("0.###", inv);
     <tr>
         <td class="ps-4 text-nowrap"><span class="text-gray-900 fw-bold hp-num d-block">@c.CountNo</span><span class="text-muted fs-8 hp-num" data-fmt data-utc="@c.CountedAt.ToString("o")">@c.CountedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
-        <td><span class="text-gray-900 fw-bold d-block"><bdi>@DisplayName.Of(r.Name, r.NameEn)</bdi></span><bdi class="text-muted fs-8" dir="ltr">@r.Code</bdi></td>
+        <td><span class="text-gray-900 fw-bold d-block"><bdi>@HospitalUi.Name(r.Name, r.NameEn)</bdi></span><bdi class="text-muted fs-8" dir="ltr">@r.Code</bdi></td>
         <td class="text-end"><span class="text-gray-700 fw-bold hp-num">@c.Expected.ToString("0.###", inv)</span></td>
         <td class="text-end"><span class="text-gray-900 fw-bold hp-num">@c.Counted.ToString("0.###", inv)</span></td>
         <td class="text-end"><span class="badge badge-light-@(c.Difference == 0 ? "primary" : "danger") fs-7 fw-bold hp-num" dir="ltr">@diff</span></td>
@@ -30,10 +30,10 @@
             @if (c.Resolution != null) {<span class="text-muted fs-8 d-block mt-1">@T["cdr:" + c.Resolution]@if (c.DocumentNo != null) {<text> · </text><span class="hp-num">@c.DocumentNo</span>}</span>@if (c.ResolutionNote != null) {<bdi class="text-gray-600 fs-8 d-block" dir="auto">@c.ResolutionNote</bdi>}}</td>
         <td><div class="d-flex align-items-center">
             <div class="symbol-group symbol-hover me-2">
-                <div class="symbol symbol-30px symbol-circle" title="@DisplayName.Of(r.CountedBy ?? "—", r.CountedByEn)" data-bs-toggle="tooltip">@Html.Raw(Face(r.CountedByPhoto, r.CountedBy, r.CountedByEn))</div>
-                <div class="symbol symbol-30px symbol-circle" title="@DisplayName.Of(r.Witness ?? "—", r.WitnessEn)" data-bs-toggle="tooltip">@Html.Raw(Face(r.WitnessPhoto, r.Witness, r.WitnessEn))</div>
+                <div class="symbol symbol-30px symbol-circle" title="@HospitalUi.Name(r.CountedBy ?? "—", r.CountedByEn)" data-bs-toggle="tooltip">@Html.Raw(Face(r.CountedByPhoto, r.CountedBy, r.CountedByEn))</div>
+                <div class="symbol symbol-30px symbol-circle" title="@HospitalUi.Name(r.Witness ?? "—", r.WitnessEn)" data-bs-toggle="tooltip">@Html.Raw(Face(r.WitnessPhoto, r.Witness, r.WitnessEn))</div>
             </div>
-            <span class="text-gray-700 fs-8">@DisplayName.Of(r.CountedBy ?? "—", r.CountedByEn)<br /><span class="text-muted">@T["witness:"] @DisplayName.Of(r.Witness ?? "—", r.WitnessEn)</span></span>
+            <span class="text-gray-700 fs-8">@HospitalUi.Name(r.CountedBy ?? "—", r.CountedByEn)<br /><span class="text-muted">@T["witness:"] @HospitalUi.Name(r.Witness ?? "—", r.WitnessEn)</span></span>
         </div></td>
         <td class="text-end pe-4">@if (canEdit && c.Status == HospitalCountStatus.Open)
             {

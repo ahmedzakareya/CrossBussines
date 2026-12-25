@@ -548,7 +548,7 @@
     <value>مشاركين</value>
   </data>
   <data name="Up to 4, up to 12 with the internal media server" xml:space="preserve">
-    <value>حتى ٤ أشخاص، وحتى ١٢ مع خادم الوسائط الداخلي</value>
+    <value>حتى 4 أشخاص، وحتى 12 مع خادم الوسائط الداخلي</value>
   </data>
   <data name="/channel name — a new public channel" xml:space="preserve">
     <value>/channel الاسم — قناة عامة جديدة</value>
@@ -809,7 +809,7 @@
     <value>فتح واتخاذ القرار</value>
   </data>
   <data name="Options — one per line (2 to 12)" xml:space="preserve">
-    <value>الخيارات — خيار في كل سطر (من ٢ إلى ١٢)</value>
+    <value>الخيارات — خيار في كل سطر (من 2 إلى 12)</value>
   </data>
   <data name="Pin in the conversation" xml:space="preserve">
     <value>تثبيت في المحادثة</value>

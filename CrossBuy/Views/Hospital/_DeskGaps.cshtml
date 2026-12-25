@@ -15,7 +15,7 @@
     <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200 border-bottom-dashed">
         <span class="symbol symbol-35px flex-shrink-0"><span class="symbol-label bg-light-@(r.Overdue ? "danger" : "primary")"><i class="ki-outline ki-notepad-edit fs-3 text-@(r.Overdue ? "danger" : "primary")"></i></span></span>
         <div class="flex-grow-1 min-w-0">
-            <a href="#" class="fs-7 fw-bold text-gray-900 text-hover-primary" data-open-patient="@g.PatientId"><bdi>@DisplayName.Of(r.PatientName, r.PatientNameEn)</bdi><span class="text-muted fw-semibold hp-num ms-1">@r.Mrn</span></a>
+            <a href="#" class="fs-7 fw-bold text-gray-900 text-hover-primary" data-open-patient="@g.PatientId"><bdi>@HospitalUi.Name(r.PatientName, r.PatientNameEn)</bdi><span class="text-muted fw-semibold hp-num ms-1">@r.Mrn</span></a>
             <div class="fs-8 text-gray-700">@T["gap:" + g.Item] · <bdi>@g.Reason</bdi></div>
         </div>
         <div class="text-end text-nowrap">

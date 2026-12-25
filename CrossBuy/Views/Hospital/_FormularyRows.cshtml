@@ -15,7 +15,7 @@
 {
     var d = r.Drug;
     string tone = d == null ? "danger" : r.Missing.Count > 0 ? "primary" : "primary";
-    string brand = DisplayName.Of(r.Name, r.NameEn);
+    string brand = HospitalUi.Name(r.Name, r.NameEn);
     <tr>
         <td class="ps-4"><div class="d-flex align-items-center">
             <div class="symbol symbol-45px me-4 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-capsule fs-2 text-@tone"></i></span></div>
@@ -47,7 +47,7 @@
         <td>@if (d != null)
             {
                 <span class="badge badge-light-@StatusTone(d.FormularyStatus) fs-7 fw-bold">@T["fstat:" + d.FormularyStatus]</span>
-                @if (d.RestrictionNote != null) { var rn = DisplayName.Of(d.RestrictionNote, d.RestrictionNoteEn); <span class="text-muted fw-semibold fs-8 d-block mt-1 text-truncate mw-150px" title="@rn"><bdi>@rn</bdi></span>}
+                @if (d.RestrictionNote != null) { var rn = HospitalUi.Name(d.RestrictionNote, d.RestrictionNoteEn); <span class="text-muted fw-semibold fs-8 d-block mt-1 text-truncate mw-150px" title="@rn"><bdi>@rn</bdi></span>}
             }
             else {<span class="text-gray-400">—</span>}</td>
         <td><div class="d-flex flex-wrap gap-1">

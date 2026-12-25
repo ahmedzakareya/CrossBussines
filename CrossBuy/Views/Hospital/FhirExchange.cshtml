@@ -66,9 +66,9 @@
                                 {
                                     var m = r.Message;
                                     <tr>
-                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = m.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn · @HospitalNursingService.UtcToWard(m.At).ToString("dd/MM HH:mm", inv)</span></div></div></td>
+                                        <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, HospitalUi.Name(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = m.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn · @HospitalNursingService.UtcToWard(m.At).ToString("dd/MM HH:mm", inv)</span></div></div></td>
                                         <td><span class="badge badge-light fs-8">@T["fx:" + m.Kind]</span>@if (r.PreauthNo != null) {<div class="text-muted fs-8 hp-num" dir="ltr">@r.PreauthNo</div>}<div class="text-muted fs-9">@(m.Sent ? T["Sent by gateway"] : T["Kept as a file"])</div></td>
-                                        <td class="fs-7">@DisplayName.Of(r.Payer, r.PayerEn)</td>
+                                        <td class="fs-7">@HospitalUi.Name(r.Payer, r.PayerEn)</td>
                                         <td>@if (m.Outcome != null) {<span class="badge badge-light-@Tone(m.Outcome) fs-7">@T["fxo:" + m.Outcome]</span>} else {<span class="text-muted fs-7">@T["Waiting for the answer"]</span>}
                                             @if (m.Detail != null) {<div class="text-muted fs-8 mt-1" dir="auto">@m.Detail</div>}</td>
                                         <td class="text-end text-nowrap">
@@ -101,8 +101,8 @@
                         @foreach (var a in pending.Take(10))
                         {
                             <div class="d-flex align-items-center gap-3 py-2 border-bottom border-gray-200 border-bottom-dashed">
-                                @HospitalUi.Avatar(a.Photo, DisplayName.Of(a.PatientName, a.PatientNameEn), 30)
-                                <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800 fs-7 text-truncate">@DisplayName.Of(a.PatientName, a.PatientNameEn)</div><div class="text-muted fs-8 text-truncate">@DisplayName.Of(a.Service, a.ServiceEn) · @DisplayName.Of(a.Payer, a.PayerEn)</div></div>
+                                @HospitalUi.Avatar(a.Photo, HospitalUi.Name(a.PatientName, a.PatientNameEn), 30)
+                                <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800 fs-7 text-truncate">@HospitalUi.Name(a.PatientName, a.PatientNameEn)</div><div class="text-muted fs-8 text-truncate">@HospitalUi.Name(a.Service, a.ServiceEn) · @HospitalUi.Name(a.Payer, a.PayerEn)</div></div>
                                 @if (Model.Ready) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-fx-preauth="@a.Preauth.ID">@T["Send"]</button>}
                             </div>
                         }
@@ -117,7 +117,7 @@
                         {
                             var g = p.Gateway;
                             <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-gray-200 border-bottom-dashed">
-                                <div class="min-w-0"><div class="fw-bold text-gray-800 fs-7">@DisplayName.Of(p.Payer.Name, p.Payer.NameEn)</div>
+                                <div class="min-w-0"><div class="fw-bold text-gray-800 fs-7">@HospitalUi.Name(p.Payer.Name, p.Payer.NameEn)</div>
                                     <div class="fs-8">@if (g?.Enabled == true) {<span class="badge badge-light-primary fs-8">@T["Gateway on"]</span>} else if (g != null) {<span class="badge badge-light fs-8">@T["Gateway off"]</span>} else {<span class="text-muted">@T["Files only"]</span>}</div></div>
                                 @if (canManage && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light" data-fx-gw="@p.Payer.ID" data-url="@g?.BaseUrl" data-header="@g?.KeyHeader" data-haskey="@(g?.ApiKey != null ? "1" : "")" data-on="@(g?.Enabled == true ? "1" : "")" data-name="@DisplayName.Of(p.Payer.Name, p.Payer.NameEn)"><i class="ki-outline ki-setting-2 fs-3"></i></button>}
                             </div>

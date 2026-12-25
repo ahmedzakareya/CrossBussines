@@ -101,7 +101,7 @@
                                                 {
                                                     <div class="d-flex align-items-center">
                                                         <div class="symbol symbol-35px symbol-circle me-3">@if (o.PhotoPath != null) {<img src="@o.PhotoPath" alt="" style="object-fit:cover" data-initials="@Initials(o.NameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@Initials(o.NameEn)</span>}</div>
-                                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = o.PatientId })" class="text-gray-900 text-hover-primary fw-bold fs-6"><bdi>@DisplayName.Of(o.Name, o.NameEn)</bdi></a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@o.Mrn</bdi></div>
+                                                        <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = o.PatientId })" class="text-gray-900 text-hover-primary fw-bold fs-6"><bdi>@HospitalUi.Name(o.Name, o.NameEn)</bdi></a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@o.Mrn</bdi></div>
                                                     </div>
                                                 }
                                                 else { <span class="text-muted">—</span> }

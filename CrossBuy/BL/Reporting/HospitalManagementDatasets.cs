@@ -118,8 +118,8 @@ namespace CrossBuy.BL.Reporting
                     F("AsPrimary", "كتشخيص رئيسي", "As primary", ReportFieldType.Integer, 20), F("SharePct", "النسبة ٪", "Share %", ReportFieldType.Decimal, 18),
                 }), "Visits", true),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.Readmissions, C,
-                "معدل إعادة الدخول خلال ٣٠ يوماً", "30-day readmission rate",
-                "كل خروج في الفترة، وهل عاد المريض للتنويم خلال ٣٠ يوماً. متوسط عمود «أُعيد دخوله» هو المعدل.",
+                "معدل إعادة الدخول خلال 30 يوماً", "30-day readmission rate",
+                "كل خروج في الفترة، وهل عاد المريض للتنويم خلال 30 يوماً. متوسط عمود «أُعيد دخوله» هو المعدل.",
                 "Every discharge in the period, and whether the patient was admitted again within 30 days. The average of \"Readmitted\" is the rate.",
                 new[]
                 {
@@ -145,7 +145,7 @@ namespace CrossBuy.BL.Reporting
                 }), "OrderedAt"),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.HimssEvidence, C,
                 "أدلة HIMSS EMRAM: المسح عند السرير والإدخال الإلكتروني للأوامر", "HIMSS EMRAM evidence: bedside scanning and order entry",
-                "شرط HIMSS للمرحلتين السادسة والسابعة: ٩٥٪ فأكثر على مدى الأشهر الأربعة السابقة. لكل مقياس صف لكل شهر وصف للفترة كلها: مسح الأدوية، ونقل الدم، وسحب العينات، وسوار الأم والمولود، والأوامر الدوائية التي أدخلها الطبيب بنفسه. النسبة = ما تم وفق المعيار ÷ (ما تم وفق المعيار + الاستثناءات). حليب الأم لا يتتبعه النظام.",
+                "شرط HIMSS للمرحلتين السادسة والسابعة: 95٪ فأكثر على مدى الأشهر الأربعة السابقة. لكل مقياس صف لكل شهر وصف للفترة كلها: مسح الأدوية، ونقل الدم، وسحب العينات، وسوار الأم والمولود، والأوامر الدوائية التي أدخلها الطبيب بنفسه. النسبة = ما تم وفق المعيار ÷ (ما تم وفق المعيار + الاستثناءات). حليب الأم لا يتتبعه النظام.",
                 "HIMSS's hard stop for stages 6 and 7: 95 % or more over the previous four months. For each measure, a row per month and one for the whole period: medications, blood products, specimen collection, mother and baby bands, and medication orders entered by the prescriber. Rate = done to standard / (done to standard + exceptions). Human milk is not tracked.",
                 new[]
                 {
@@ -186,14 +186,14 @@ namespace CrossBuy.BL.Reporting
             // H231: the cumulative antibiogram (CLSI M39) — the first isolate of each organism per patient in the period
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.Antibiogram, C,
                 "خريطة الحساسية التراكمية للمضادات الحيوية", "Cumulative antibiogram",
-                "لكل كائن حي ومضاد حيوي: عدد العزلات المختبرة ونسبة الحساس، من أول عزلة لكل مريض في الفترة (معيار CLSI M39). أقل من ٣٠ عزلة يُقرأ بحذر.",
+                "لكل كائن حي ومضاد حيوي: عدد العزلات المختبرة ونسبة الحساس، من أول عزلة لكل مريض في الفترة (معيار CLSI M39). أقل من 30 عزلة يُقرأ بحذر.",
                 "Per organism and antibiotic: isolates tested and the percentage susceptible, from each patient's first isolate in the period (CLSI M39). Fewer than 30 isolates: read with caution.",
                 new[]
                 {
                     F("Organism", "الكائن الحي", "Organism", width: 50), F("Isolates", "العزلات", "Isolates", ReportFieldType.Integer, 16),
                     F("Antibiotic", "المضاد الحيوي", "Antibiotic", width: 45), F("Tested", "المختبرة", "Tested", ReportFieldType.Integer, 16),
                     F("Susceptible", "الحساسة", "Susceptible", ReportFieldType.Integer, 16), F("SusceptiblePct", "نسبة الحساسية ٪", "Susceptible %", ReportFieldType.Decimal, 20),
-                    F("Caution", "أقل من ٣٠", "Under 30", ReportFieldType.Integer, 14),
+                    F("Caution", "أقل من 30", "Under 30", ReportFieldType.Integer, 14),
                 }), "Organism"),
 
             // ---------------- operational ----------------
@@ -282,8 +282,8 @@ namespace CrossBuy.BL.Reporting
                 new[]
                 {
                     F("Payer", "جهة التأمين", "Insurer", width: 45), F("Batches", "الدفعات", "Batches", ReportFieldType.Integer, 16),
-                    F("Current", "حتى ٣٠ يوم", "0–30 days", ReportFieldType.Money, 24), F("Days31To60", "٣١–٦٠", "31–60", ReportFieldType.Money, 24),
-                    F("Days61To90", "٦١–٩٠", "61–90", ReportFieldType.Money, 24), F("Over90", "أكثر من ٩٠", "Over 90", ReportFieldType.Money, 24),
+                    F("Current", "حتى 30 يوم", "0–30 days", ReportFieldType.Money, 24), F("Days31To60", "31–60", "31–60", ReportFieldType.Money, 24),
+                    F("Days61To90", "61–90", "61–90", ReportFieldType.Money, 24), F("Over90", "أكثر من 90", "Over 90", ReportFieldType.Money, 24),
                     F("Total", "الإجمالي", "Total", ReportFieldType.Money, 26),
                 }, new[] { AsOf(), AccountingDatasets.CompanyParam() }), "Total", true),
             new HospitalManagementReport(HospitalReportGroups.Financial, D(HospitalReportCodes.CashierCollection, M,

@@ -50,7 +50,7 @@
             }
             else if (signed)
             {
-                <span class="badge badge-light-primary fs-7 px-4 py-3" data-ds-signed><i class="ki-outline ki-check-circle fs-5 text-primary me-1"></i>@T["Signed"] · @DisplayName.Of(Model.SignedBy ?? "", Model.SignedByEn ?? Model.SignedBy ?? "") · <span class="hp-num ms-1" dir="ltr">@At(s!.SignedAt!.Value)</span></span>
+                <span class="badge badge-light-primary fs-7 px-4 py-3" data-ds-signed><i class="ki-outline ki-check-circle fs-5 text-primary me-1"></i>@T["Signed"] · @HospitalUi.Name(Model.SignedBy ?? "", Model.SignedByEn ?? Model.SignedBy ?? "") · <span class="hp-num ms-1" dir="ltr">@At(s!.SignedAt!.Value)</span></span>
             }
         </div>
     </div></div>
@@ -75,8 +75,8 @@
                                 (T["ds:admitted"].Value, At(a.AdmittedAt), true, "entrance-left"),
                                 (T["ds:discharged"].Value, a.DischargedAt is DateTime d ? At(d) : T["Still in"].Value, a.DischargedAt != null, "exit-right"),
                                 (T["Length of stay"].Value, Model.StayDays.ToString("0.#", inv) + " " + T["days"].Value, false, "calendar"),
-                                (T["Ward"].Value, Model.Ward == null ? null : DisplayName.Of(Model.Ward, Model.WardEn ?? Model.Ward) + (Model.Room != null ? " · " + Model.Room : "") + (Model.Bed != null ? " · " + Model.Bed : ""), false, "home-2"),
-                                (T["Attending doctor"].Value, Model.Attending == null ? null : DisplayName.Of(Model.Attending, Model.AttendingEn ?? Model.Attending), false, "user-tick"),
+                                (T["Ward"].Value, Model.Ward == null ? null : HospitalUi.Name(Model.Ward, Model.WardEn ?? Model.Ward) + (Model.Room != null ? " · " + Model.Room : "") + (Model.Bed != null ? " · " + Model.Bed : ""), false, "home-2"),
+                                (T["Attending doctor"].Value, Model.Attending == null ? null : HospitalUi.Name(Model.Attending, Model.AttendingEn ?? Model.Attending), false, "user-tick"),
                                 (T["Reason for admission"].Value, a.Diagnosis, false, "notepad") };
                         }
                         @for (int fi = 0; fi < facts.Length; fi++)
@@ -100,8 +100,8 @@
                             var o = Model.Operations[oi];
                             <div class="d-flex align-items-center">
                                 <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label bg-light-info"><i class="ki-outline ki-bandage fs-3 text-info"></i></span></div>
-                                <div class="d-flex flex-column"><span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(o.Name, o.NameEn)</span>
-                                    <span class="text-gray-500 fw-semibold fs-7"><span class="hp-num" dir="ltr">@o.Date.ToString("yyyy-MM-dd", inv)</span>@if (o.Surgeon != null) {<text> · </text>@DisplayName.Of(o.Surgeon, o.SurgeonEn ?? o.Surgeon)}</span></div>
+                                <div class="d-flex flex-column"><span class="text-gray-800 fw-bold fs-6">@HospitalUi.Name(o.Name, o.NameEn)</span>
+                                    <span class="text-gray-500 fw-semibold fs-7"><span class="hp-num" dir="ltr">@o.Date.ToString("yyyy-MM-dd", inv)</span>@if (o.Surgeon != null) {<text> · </text>@HospitalUi.Name(o.Surgeon, o.SurgeonEn ?? o.Surgeon)}</span></div>
                             </div>
                             if (oi < Model.Operations.Count - 1) { <div class="separator separator-dashed my-3"></div> }
                         }

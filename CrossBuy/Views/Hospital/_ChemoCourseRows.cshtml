@@ -17,7 +17,7 @@
             <div class="d-flex align-items-center">
                 <div class="symbol symbol-40px symbol-circle me-3"><span class="symbol-label bg-light-primary text-primary fw-bold">@HospitalUi.Initials(r.NameEn)</span></div>
                 <div class="d-flex flex-column">
-                    <a href="@Url.Action("ChemoCourse", new { id = c.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.Name, r.NameEn)</a>
+                    <a href="@Url.Action("ChemoCourse", new { id = c.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@HospitalUi.Name(r.Name, r.NameEn)</a>
                     <span class="text-muted fw-semibold d-block fs-7"><span class="badge hp-code fs-9 hp-num me-1">@c.CourseNo</span><bdi class="hp-num">@r.Mrn</bdi></span>
                 </div>
             </div>

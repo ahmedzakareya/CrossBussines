@@ -16,10 +16,10 @@
     <div class="d-flex flex-wrap align-items-center gap-4 mb-6">
         <div class="d-flex align-items-center flex-grow-1">
             <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (p.PhotoPath != null) {<img src="@p.PhotoPath" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(p.NameEn ?? p.Name)</span>}</div>
-            <div><div class="fw-bold text-gray-900 fs-6"><bdi>@DisplayName.Of(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@p.Mrn</div></div>
+            <div><div class="fw-bold text-gray-900 fs-6"><bdi>@HospitalUi.Name(p.Name, p.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@p.Mrn</div></div>
         </div>
         <div class="bg-light rounded px-4 py-3 fs-7"><div class="text-muted fs-8">@T["Now booked"]</div>
-            <div class="fw-bold"><span class="hp-num">@Model.AppointmentDate.ToString("yyyy-MM-dd") · @Time(Model.StartMinute)</span>@if (doc != null) {<text> · </text><bdi>@DisplayName.Of(doc.Row.Name, doc.Row.NameEn)</bdi>}</div></div>
+            <div class="fw-bold"><span class="hp-num">@Model.AppointmentDate.ToString("yyyy-MM-dd") · @Time(Model.StartMinute)</span>@if (doc != null) {<text> · </text><bdi>@HospitalUi.Name(doc.Row.Name, doc.Row.NameEn)</bdi>}</div></div>
     </div>
     @if (Model.Status != HospitalAppointmentStatus.Booked)
     {
@@ -29,7 +29,7 @@
     {
         <div class="row g-5 mb-6">
             <div class="col-md-7"><label class="fw-semibold fs-7 text-gray-700 mb-2">@T["Doctor"]</label>
-                <select class="form-select form-select-solid" data-rs-doctor>@foreach (var d in doctors) { <option value="@d.Row.ID" selected="@(d.Row.ID == Model.PractitionerId)">@DisplayName.Of(d.Row.Name, d.Row.NameEn)@if (d.Department != null) {<text> · @DisplayName.Of(d.Department.Name, d.Department.NameEn)</text>}</option> }</select></div>
+                <select class="form-select form-select-solid" data-rs-doctor>@foreach (var d in doctors) { <option value="@d.Row.ID" selected="@(d.Row.ID == Model.PractitionerId)">@HospitalUi.Name(d.Row.Name, d.Row.NameEn)@if (d.Department != null) {<text> · @HospitalUi.Name(d.Department.Name, d.Department.NameEn)</text>}</option> }</select></div>
             <div class="col-md-5"><label class="fw-semibold fs-7 text-gray-700 mb-2">@T["Day"]</label>
                 <input type="text" class="form-control form-control-solid hp-num" value="@day.ToString("yyyy-MM-dd")" data-rs-date readonly /></div>
         </div>

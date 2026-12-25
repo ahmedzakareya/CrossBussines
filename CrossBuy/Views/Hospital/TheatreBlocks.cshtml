@@ -59,10 +59,10 @@
                         {
                             var b = r.Block; var pct = r.Use.UtilisationPct;
                             <tr class="@(b.IsActive ? "" : "opacity-50")">
-                                <td class="fw-bold">@(r.Room == null ? "—" : DisplayName.Of(r.Room.Name, r.Room.NameEn))</td>
+                                <td class="fw-bold">@(r.Room == null ? "—" : HospitalUi.Name(r.Room.Name, r.Room.NameEn))</td>
                                 <td>@cul.DateTimeFormat.GetDayName((DayOfWeek)b.Weekday)</td>
                                 <td class="hp-num" dir="ltr">@Hm(b.StartMinute)–@Hm(b.EndMinute)</td>
-                                <td>@if (r.Surgeon != null) {<div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Surgeon.Photo, DisplayName.Of(r.Surgeon.Name, r.Surgeon.NameEn), 30)<span class="fw-semibold">@DisplayName.Of(r.Surgeon.Name, r.Surgeon.NameEn)</span></div>}
+                                <td>@if (r.Surgeon != null) {<div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Surgeon.Photo, HospitalUi.Name(r.Surgeon.Name, r.Surgeon.NameEn), 30)<span class="fw-semibold">@HospitalUi.Name(r.Surgeon.Name, r.Surgeon.NameEn)</span></div>}
                                     @if (b.Label != null) {<div class="text-muted fs-8" dir="auto">@b.Label</div>}</td>
                                 <td><div class="d-flex align-items-center gap-3"><div class="progress h-8px flex-grow-1 bg-light"><div class="progress-bar bg-@Tone(pct)" style="width:@(Math.Min(100m, pct ?? 0).ToString("0", inv))%"></div></div>
                                     <span class="fw-bold hp-num w-50px text-end text-@Tone(pct)" dir="ltr">@(pct?.ToString("0", inv) ?? "—")%</span></div>
@@ -97,8 +97,8 @@
                     var k = c.Card;
                     <div class="col-md-6 col-xl-4"><div class="border border-gray-300 border-dashed rounded p-5 h-100">
                         <div class="d-flex align-items-center gap-3 mb-3">
-                            @if (c.Surgeon != null) {@HospitalUi.Avatar(c.Surgeon.Photo, DisplayName.Of(c.Surgeon.Name, c.Surgeon.NameEn), 35)}
-                            <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800 text-truncate">@DisplayName.Of(c.Procedure, c.ProcedureEn)</div><div class="text-muted fs-8">@(c.Surgeon == null ? "" : DisplayName.Of(c.Surgeon.Name, c.Surgeon.NameEn)) · <span class="hp-num" dir="ltr">@c.Code</span></div></div>
+                            @if (c.Surgeon != null) {@HospitalUi.Avatar(c.Surgeon.Photo, HospitalUi.Name(c.Surgeon.Name, c.Surgeon.NameEn), 35)}
+                            <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800 text-truncate">@HospitalUi.Name(c.Procedure, c.ProcedureEn)</div><div class="text-muted fs-8">@(c.Surgeon == null ? "" : HospitalUi.Name(c.Surgeon.Name, c.Surgeon.NameEn)) · <span class="hp-num" dir="ltr">@c.Code</span></div></div>
                             @if (canCard) {<button type="button" class="btn btn-sm btn-icon btn-light" data-card="@k.ID" data-c="@(Json.Serialize(new { k.SurgeonId, k.ServiceId, k.Position, k.SkinPrep, k.Gloves, k.Instruments, k.Equipment, k.Sutures, k.Notes }).ToString())"><i class="ki-outline ki-pencil fs-3"></i></button>}
                         </div>
                         @foreach (var (label, val) in new[] { (T["Position"].Value, k.Position), (T["Skin preparation"].Value, k.SkinPrep), (T["Gloves"].Value, k.Gloves), (T["Instruments"].Value, k.Instruments), (T["Equipment"].Value, k.Equipment), (T["Sutures"].Value, k.Sutures), (T["Notes"].Value, k.Notes) })
@@ -128,11 +128,11 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Theatre block"]</h1></div>
         <div class="row g-5">
-            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Theatre"]</label><select class="form-select form-select-solid" data-bk="roomId">@foreach (var r in Model.Rooms) {<option value="@r.Id">@DisplayName.Of(r.Name, r.NameEn)</option>}</select></div>
+            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Theatre"]</label><select class="form-select form-select-solid" data-bk="roomId">@foreach (var r in Model.Rooms) {<option value="@r.Id">@HospitalUi.Name(r.Name, r.NameEn)</option>}</select></div>
             <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Day"]</label><select class="form-select form-select-solid" data-bk="weekday">@for (int d = 0; d < 7; d++) {<option value="@d">@cul.DateTimeFormat.GetDayName((DayOfWeek)d)</option>}</select></div>
             <div class="col-6"><label class="required fs-6 fw-semibold mb-2">@T["From"]</label><input type="time" class="form-control form-control-solid" data-bk="start" value="08:00" /></div>
             <div class="col-6"><label class="required fs-6 fw-semibold mb-2">@T["To"]</label><input type="time" class="form-control form-control-solid" data-bk="end" value="14:00" /></div>
-            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Surgeon"]</label><select class="form-select form-select-solid" data-bk="surgeonId"><option value="">—</option>@foreach (var s in Model.Surgeons) {<option value="@s.Id">@DisplayName.Of(s.Name, s.NameEn)</option>}</select></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Surgeon"]</label><select class="form-select form-select-solid" data-bk="surgeonId"><option value="">—</option>@foreach (var s in Model.Surgeons) {<option value="@s.Id">@HospitalUi.Name(s.Name, s.NameEn)</option>}</select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Service line"]</label><input class="form-control form-control-solid" maxlength="100" dir="auto" data-bk="label" /></div>
             <div class="col-12"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-bk="isActive" checked /><span class="form-check-label fw-semibold">@T["Active"]</span></label></div>
         </div>
@@ -147,8 +147,8 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Preference card"]</h1></div>
         <div class="row g-5">
-            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Surgeon"]</label><select class="form-select form-select-solid" data-cd="surgeonId">@foreach (var s in Model.Surgeons) {<option value="@s.Id">@DisplayName.Of(s.Name, s.NameEn)</option>}</select></div>
-            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Procedure"]</label><select class="form-select form-select-solid" data-cd="serviceId">@foreach (var p in procs) {<option value="@p.Id">@p.Label · @DisplayName.Of(p.Name, p.NameEn)</option>}</select></div>
+            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Surgeon"]</label><select class="form-select form-select-solid" data-cd="surgeonId">@foreach (var s in Model.Surgeons) {<option value="@s.Id">@HospitalUi.Name(s.Name, s.NameEn)</option>}</select></div>
+            <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Procedure"]</label><select class="form-select form-select-solid" data-cd="serviceId">@foreach (var p in procs) {<option value="@p.Id">@p.Label · @HospitalUi.Name(p.Name, p.NameEn)</option>}</select></div>
             @foreach (var (key, label, rows) in new[] { ("position", T["Position"].Value, 1), ("skinPrep", T["Skin preparation"].Value, 1), ("gloves", T["Gloves"].Value, 1), ("instruments", T["Instruments"].Value, 3), ("equipment", T["Equipment"].Value, 2), ("sutures", T["Sutures"].Value, 2), ("notes", T["Notes"].Value, 2) })
             {
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@label</label><textarea class="form-control form-control-solid" rows="@rows" dir="auto" data-cd="@key"></textarea></div>

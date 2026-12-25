@@ -177,7 +177,7 @@
                                     <div class="table-responsive"><table class="table align-middle gs-4 gy-4 mb-0">
                                         <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Ingredient"]</th><th class="text-end">@T["Qty"]</th><th class="pe-4 rounded-end text-end">@T["Cost"]</th></tr></thead>
                                         <tbody class="fw-semibold text-gray-700">
-                                            @foreach (var l in recipe.Lines) { <tr><td><span class="text-gray-800">@DisplayName.Of(l.Name, l.NameEn)</span></td><td class="text-end"><span class="hp-num">@l.Qty.ToString("0.###", inv)</span></td><td class="text-end"><span class="hp-num">@Money(l.Cost)</span></td></tr> }
+                                            @foreach (var l in recipe.Lines) { <tr><td><span class="text-gray-800">@HospitalUi.Name(l.Name, l.NameEn)</span></td><td class="text-end"><span class="hp-num">@l.Qty.ToString("0.###", inv)</span></td><td class="text-end"><span class="hp-num">@Money(l.Cost)</span></td></tr> }
                                         </tbody>
                                         <tfoot><tr class="fw-bolder fs-6 border-top border-dashed border-gray-300"><td colspan="2" class="text-primary">@T["Ingredient cost per meal"]</td><td class="text-end hp-num">@Money(recipe.Total)</td></tr></tfoot>
                                     </table></div>
@@ -217,7 +217,7 @@
                                 <div class="table-responsive"><table class="table align-middle gs-4 gy-4 mb-0">
                                     <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cost centre"]</th><th class="text-end">@T["Meals"]</th><th class="text-end">@T["Standard cost"]</th><th class="pe-4 rounded-end text-end">@T["Allocated cost"]</th></tr></thead>
                                     <tbody class="fw-semibold text-gray-700">
-                                        @foreach (var x in pm) { <tr><td><span class="fw-bold text-gray-800">@DisplayName.Of(x.Name, x.NameEn)</span></td><td class="text-end hp-num">@N(x.Meals)</td><td class="text-end hp-num">@Money(x.StandardCost)</td><td class="text-end hp-num">@Money(x.Allocated)</td></tr> }
+                                        @foreach (var x in pm) { <tr><td><span class="fw-bold text-gray-800">@HospitalUi.Name(x.Name, x.NameEn)</span></td><td class="text-end hp-num">@N(x.Meals)</td><td class="text-end hp-num">@Money(x.StandardCost)</td><td class="text-end hp-num">@Money(x.Allocated)</td></tr> }
                                     </tbody>
                                     <tfoot><tr class="fw-bolder fs-5 border-top border-dashed border-gray-300"><td colspan="3" class="text-primary">@T["Total patient meals"]</td><td class="text-end hp-num">@Money(Sum(HospitalKitchenStream.Patient))</td></tr></tfoot>
                                 </table></div>
@@ -268,8 +268,8 @@
                             {
                                 <div class="col-md-4"><div class="card card-flush h-100">
                                     <div class="card-header pt-5 flex-nowrap gap-3">
-                                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800"><bdi>@DisplayName.Of(o.Name, o.NameEn)</bdi></span>
-                                            <span class="text-gray-500 mt-1 fw-semibold fs-7"><bdi>@(o.Branch == null ? "—" : DisplayName.Of(o.BranchAr ?? o.Branch, o.Branch))</bdi></span></h3>
+                                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800"><bdi>@HospitalUi.Name(o.Name, o.NameEn)</bdi></span>
+                                            <span class="text-gray-500 mt-1 fw-semibold fs-7"><bdi>@(o.Branch == null ? "—" : HospitalUi.Name(o.BranchAr ?? o.Branch, o.Branch))</bdi></span></h3>
                                         <div class="card-toolbar">@if (o.Branch != null) {<span class="badge badge-light-primary fs-7 fw-bold">@T["POS linked"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["No POS branch"]</span>}</div>
                                     </div>
                                     <div class="card-body d-flex align-items-end pt-0"><div class="d-flex flex-column">
@@ -343,7 +343,7 @@
                                     <tbody class="fw-semibold text-gray-700">
                                         @foreach (var x in m.Shares)
                                         {
-                                            <tr><td><span class="fw-bold text-gray-800">@DisplayName.Of(x.Name, x.NameEn)</span>@if (x.CostCenterId == null) {<div class="text-muted fs-9">@T["No cost centre linked"]</div>}</td>
+                                            <tr><td><span class="fw-bold text-gray-800">@HospitalUi.Name(x.Name, x.NameEn)</span>@if (x.CostCenterId == null) {<div class="text-muted fs-9">@T["No cost centre linked"]</div>}</td>
                                                 <td><span class="badge badge-light-@StreamKind(x.Stream) fs-7 fw-bold">@T["stream:" + x.Stream]</span></td>
                                                 <td class="text-end hp-num">@N(x.Meals)</td>
                                                 <td class="text-end hp-num">@(m.PoolTotal > 0 ? (x.Allocated * 100 / m.PoolTotal).ToString("0.0", inv) + "%" : "—")</td>
@@ -399,7 +399,7 @@
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Count meals"]</h1><div class="text-muted fw-semibold fs-6">@T["Patients' trays are counted from the wards' meal orders; this is for staff and the cafeteria. Entered again, a count is corrected."]</div></div>
             <div class="row g-8">
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Who ate"]</label>
-                <select class="form-select form-select-solid" data-c="destinationId">@foreach (var d in counted) { <option value="@d.ID">@T["stream:" + d.Stream] · @DisplayName.Of(d.Name, d.NameEn ?? d.Name)</option> }</select></div>
+                <select class="form-select form-select-solid" data-c="destinationId">@foreach (var d in counted) { <option value="@d.ID">@T["stream:" + d.Stream] · @HospitalUi.Name(d.Name, d.NameEn ?? d.Name)</option> }</select></div>
             <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Round"]</label>
                 <select class="form-select form-select-solid" data-c="round">@foreach (var r in HospitalMealRound.All) { <option value="@r" selected="@(r == HospitalDietaryRules.RoundAt(HospitalNursingService.UtcToWard(DateTime.UtcNow)))">@T["round:" + r]</option> }</select></div>
             <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Meals"]</label><input type="number" min="0" step="1" class="form-control form-control-solid hp-num" dir="ltr" data-c="meals" /></div>

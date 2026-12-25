@@ -61,7 +61,7 @@
                     bool low = c?.Percent is double pc && pc < HospitalBedsideScanRules.Target;
                     <div class="col-sm-6 col-xl-3"><a href="@Url.Action("BedsideScans", new { ward = w?.Id, days })" class="card card-flush h-100 text-hover-primary @(w?.Id == ward && (w != null || ward == null) ? "border border-primary" : "")">
                         <div class="card-body d-flex flex-column justify-content-between py-6">
-                            <div class="d-flex flex-stack mb-3"><span class="fs-6 fw-bold text-gray-800">@(w == null ? T["All wards"].Value : DisplayName.Of(w.Name, w.NameEn))</span>
+                            <div class="d-flex flex-stack mb-3"><span class="fs-6 fw-bold text-gray-800">@(w == null ? T["All wards"].Value : HospitalUi.Name(w.Name, w.NameEn))</span>
                                 @if (c?.Refused > 0) {<span class="badge badge-light-danger fw-bold">@T["{0} stopped", c.Refused]</span>}</div>
                             <div class="d-flex align-items-baseline gap-2">
                                 <span class="fs-2hx fw-bold hp-num @(low ? "text-danger" : "text-gray-900")" dir="ltr">@(c?.Percent is double p ? p.ToString("0.#", inv) + "%" : "—")</span>
@@ -80,7 +80,7 @@
                 <form class="card-toolbar gap-2 flex-wrap" method="get" action="@Url.Action("BedsideScans")">
                     <input type="hidden" name="days" value="@days" />
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="q" value="@q" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Patient or pack"]" /></div>
-                    <div class="w-150px"><select name="ward" class="form-select form-select-solid" data-control="select2" data-placeholder="@T["All wards"]" onchange="this.form.submit()"><option value="">@T["All wards"]</option>@foreach (var w in wards) {<option value="@w.Id" selected="@(w.Id == ward)">@DisplayName.Of(w.Name, w.NameEn)</option>}</select></div>
+                    <div class="w-150px"><select name="ward" class="form-select form-select-solid" data-control="select2" data-placeholder="@T["All wards"]" onchange="this.form.submit()"><option value="">@T["All wards"]</option>@foreach (var w in wards) {<option value="@w.Id" selected="@(w.Id == ward)">@HospitalUi.Name(w.Name, w.NameEn)</option>}</select></div>
                     <div class="w-150px"><select name="outcome" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var o in HospitalBedsideScanOutcome.All) {<option value="@o" selected="@(o == outcome)">@T["bso:" + o]</option>}</select></div>
                     <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
                 </form>
@@ -102,7 +102,7 @@
                                 var s = r.Scan;
                                 <tr>
                                     <td class="ps-4 text-nowrap"><span class="hp-num text-gray-800" dir="ltr">@HospitalNursingService.UtcToWard(s.At).ToString("MM-dd HH:mm")</span>@if (r.By != null) {<div class="text-muted fs-8">@r.By</div>}</td>
-                                    <td><span class="text-gray-900 fw-bold d-block fs-7">@DisplayName.Of(r.Patient, r.PatientEn)</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</bdi></td>
+                                    <td><span class="text-gray-900 fw-bold d-block fs-7">@HospitalUi.Name(r.Patient, r.PatientEn)</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</bdi></td>
                                     <td><span class="badge badge-light fw-semibold">@T["bsk:" + s.Kind]</span></td>
                                     <td class="fs-8 text-gray-700"><div><span class="text-muted">@(s.Kind == HospitalBedsideScanKind.Baby ? T["Mother's band"] : T["Wristband"])</span> <bdi class="hp-num" dir="ltr">@(s.Wristband ?? "—")</bdi></div>
                                         <div><span class="text-muted">@(s.Kind switch { HospitalBedsideScanKind.Specimen => T["Tube label"], HospitalBedsideScanKind.Blood => T["Blood bag"], HospitalBedsideScanKind.Baby => T["Baby's band"], _ => T["Pack"] })</span> <bdi class="hp-num" dir="ltr">@(s.Gtin ?? s.Item ?? "—")</bdi>@if (s.BatchNo != null) {<text> · </text><bdi class="hp-num" dir="ltr">@s.BatchNo</bdi>}</div></td>

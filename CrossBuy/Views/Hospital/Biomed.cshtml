@@ -71,7 +71,7 @@
                         {
                             var d = r.Device;
                             <tr>
-                                <td><a href="@Url.Action("FixedAssetDetail", "Accounting", new { id = d.AssetId })" class="fw-bold text-gray-800 text-hover-primary">@DisplayName.Of(r.AssetName, r.AssetNameEn)</a>
+                                <td><a href="@Url.Action("FixedAssetDetail", "Accounting", new { id = d.AssetId })" class="fw-bold text-gray-800 text-hover-primary">@HospitalUi.Name(r.AssetName, r.AssetNameEn)</a>
                                     <div class="text-muted fs-8">@T["bmc:" + d.Category]@if (d.Manufacturer != null || d.ModelName != null) {<text> · <span dir="auto">@d.Manufacturer @d.ModelName</span></text>}@if (d.SerialNo != null) {<text> · <span class="hp-num" dir="ltr">SN @d.SerialNo</span></text>}</div></td>
                                 <td class="fs-7">@(r.Room ?? "—")</td>
                                 <td><span class="badge badge-light-@(d.RiskClass == HospitalBiomedRisk.High ? "danger" : "primary") fs-8">@T["bmr:" + d.RiskClass]</span></td>

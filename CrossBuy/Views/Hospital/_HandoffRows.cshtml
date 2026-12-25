@@ -17,7 +17,7 @@
             <span class="text-gray-900 fw-bold fs-6 @(r.PatientName == null ? "text-danger" : "")"><bdi>@who</bdi></span>
             <span class="text-muted fw-semibold fs-7"><span class="hp-num">@(r.Mrn ?? "—")</span> · <span class="hp-num">@h.HandoffNo</span></span></div></td>
         <td><div class="fs-7 fw-bold text-gray-800">@T["arr:" + h.Reason] → @T["dest:" + h.Destination]</div>
-            @if (h.Detail != null) {<div class="fs-8 text-gray-700"><bdi>@DisplayName.Of(h.Detail, h.DetailEn)</bdi></div>}
+            @if (h.Detail != null) {<div class="fs-8 text-gray-700"><bdi>@HospitalUi.Name(h.Detail, h.DetailEn)</bdi></div>}
             @if (h.ReferralFrom != null) {<div class="fs-8 text-gray-600">@T["Referred by"] <bdi>@h.ReferralFrom</bdi></div>}
             @if (h.VisitorName != null) {<div class="fs-8 text-gray-600"><bdi>@h.VisitorName</bdi> · <bdi>@h.VisitorRelation</bdi></div>}
             @if (h.Note != null) {<div class="fs-8 text-muted"><bdi>@h.Note</bdi></div>}</td>

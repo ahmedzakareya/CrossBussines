@@ -76,7 +76,7 @@
                                 <tr data-row="@r.Name @r.NameEn" data-emp="@r.EmployeeId">
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-40px symbol-circle flex-shrink-0 me-3">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.NameEn ?? r.Name)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.NameEn ?? r.Name)</span>}</div>
-                                        <span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(r.Name, r.NameEn)</span></div></td>
+                                        <span class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(r.Name, r.NameEn)</span></div></td>
                                     <td>@if (r.Signals.Count == 0) {<span class="text-muted fs-7">@T["Added by hand"]</span>}
                                         else {<div class="d-flex flex-wrap gap-1">@foreach (var s in r.Signals) {<span class="badge badge-light-primary fs-8 fw-bold">@T["sig:" + s.Role] <span class="hp-num ms-1">@s.Count</span></span>}</div>}</td>
                                     <td>@if (r.Granted.Count == 0) {<span class="text-muted">—</span>}
