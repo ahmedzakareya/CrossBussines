@@ -1,0 +1,86 @@
+ID = 'case5'
+AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل الحادي والأربعون', 'CHAPTER FORTY-ONE', 'Chapter 41'
+AR_TITLE, EN_TITLE = 'الحالة الخامسة: عيادة الأطفال، وزن الطفلة وجرعتها', 'Case five: the paediatric clinic, a child\'s weight and her dose'
+AR_TOC, EN_TOC = 'الحالة الخامسة: عيادة الأطفال', 'Case five: the paediatric clinic'
+AR_RUN, EN_RUN = 'الفصل الحادي والأربعون · الحالة الخامسة', 'Chapter 41 · Case five'
+AR_PATH = 'الطريق: <b>الأطباء والعاملون ← الممارسون الصحيون</b> لأيام الطبيبة، و<b>المرضى والاستقبال ← مكتب الاستقبال</b> للزيارة الفورية، وزر <b>نماذج التخصص</b> في شاشة الكشف لفحص الطفل السليم، و<b>الصيدلية ← قائمة الصرف</b> للصرف'
+EN_PATH = 'The way: <b>Doctors &amp; staff › Practitioners</b> for the doctor\'s days, <b>Patients &amp; front desk › Front desk</b> for the walk-in, the <b>Specialty forms</b> button of the consultation for the well-child check, and <b>Pharmacy › Dispensing queue</b> for the dispensing'
+F = lambda n, name, cap, w='': f'  <figure><img src="img/{n}-case5-{name}.png" alt=""{w}><figcaption><span class="fn">الشكل 0</span>{cap}</figcaption></figure>'
+G = lambda n, name, cap, w='': f'  <figure><img src="img/en/{n}-case5-{name}.png" alt=""{w}><figcaption><span class="fn">Figure 0.</span>{cap}</figcaption></figure>'
+W = lambda p: f' style="width:{p}%;margin:0 auto"'
+
+AR = '\n'.join([
+'  <p class="open"><span class="w">سارة</span> خالد يوسف (MRN-100036، بيانات اختبار) طفلة في الثامنة، جاءت لفحص الطفل السليم الدوري ومعها حمى خفيفة منذ الأمس. يأخذ هذا الفصل زيارتها في عيادة الأطفال من أولها إلى آخرها: يوم عمل للطبيبة، والزيارة الفورية، ونموذج فحص الطفل السليم بوزنها وطولها ونموها، ومنحنى النمو، وحساب الجرعة بالوزن، والوصفة والتوقيع، ثم مراجعة الصيدلي والمسح والصرف. والطبيبة هي د. سارة علي، أخصائية طب الأطفال.</p>',
+'  <h3>يوم عمل للطبيبة</h3>',
+'  <p>لم تكن للطبيبة عيادة يوم الجمعة، فلم تظهر في مواعيد الزيارة الفورية. وتُضبط أيام الطبيب في <b>الأطباء والعاملون ← الممارسون الصحيون</b> ثم صفحة الطبيب، بطاقة <b>أيام التواجد</b>. فإن لم يكن للطبيب جدول أسبوعي بعد، يُضغط <b>تحديد ساعات كل يوم</b>، فينسخ النظام ساعاته الحالية إلى أيامها، ويسأل قبل ذلك. ثم يُضغط زر الإضافة بجانب اليوم، وتُكتب بداية الفترة ونهايتها ومدة الكشف لكل مريض، ويسأل النظام مسمّيًا اليوم والساعات قبل الحفظ.</p>',
+F(395, 'sessions', 'أيام التواجد بعد بدء الجدول الأسبوعي: أيام الطبيبة المعتادة من 09:00 إلى 15:00، وفترة الجمعة من 18:30 إلى 22:00.', W(45)),
+'  <p>وفي الاختبار نسخ بدء الجدول الأسبوعي أيامها الخمسة المعتادة، وأُضيفت فترة الجمعة، فظهرت في مواعيد الزيارة الفورية. ثم حُجزت للطفلة زيارة فورية من <b>مكتب الاستقبال</b>، وسأل النظام «حجز سارة خالد يوسف الساعة 18:30 وتسجيل حضورها الآن؟»، فكان الموعد 188 والزيارة 98.</p>',
+'  <h3>نموذج فحص الطفل السليم</h3>',
+'  <p>تفتح الطبيبة الزيارة من قائمتها، ثم زر <b>نماذج التخصص</b>، وتختار <b>فحص الطفل السليم</b> ثم <b>إضافة نموذج</b>. ويطلب النموذج الوزن والطول، ومحيط الرأس للصغار، ويحسب مؤشر كتلة الجسم عند التوقيع، ويسأل عن معالم النمو المناسبة لعمر الطفل. ويُحفظ ما يُكتب فيه مسودةً تلقائيًا إلى أن تُوقَّع الزيارة.</p>',
+F(396, 'form', 'نموذج فحص الطفل السليم: الوزن 26.4 كغ والطول 129 سم ومعالم النمو.', W(70)),
+F(398, 'dev', 'بطاقة التطور لعمر ثماني سنوات: ثلاثة معالم تحققت، ومعلم لم يتحقق بعد.', W(40)),
+'  <p>وأحد المعالم مكتوب في قائمة المفاهيم بالرقم العربي الهندي (٥)، فيقرؤه الخط في الشاشة كأنه صفر: «يقفز على قدم واحدة ٥ مرات». ويجري تصحيح ذلك بإظهار الأرقام الغربية في أسماء المفاهيم عند العرض.</p>',
+'  <h3>حساب الجرعة بالوزن</h3>',
+'  <p>لكل مريض دون التاسعة عشرة تظهر بطاقة <b>حساب الجرعة بالوزن</b>. وتعرض الأدوية التي لها جرعة لكل كيلوغرام في حدود الأدوية، وتأخذ أحدث وزن مسجل، وتحسب الجرعة بالمليغرام وبالمليلتر للشراب، وعدد الجرعات في اليوم، ولا تتجاوز الحد الأقصى للكبار. وإن لم يُسجل وزن قالت ذلك ولم تحسب شيئًا.</p>',
+F(397, 'dose', 'الإيبوبروفين 10 ملغ لكل كغ لطفلة وزنها 26.4 كغ: 264 ملغ أي 13.2 مل، كل ثماني ساعات، وثلاث جرعات في اليوم على الأكثر.', W(35)),
+'  <h3>منحنى النمو</h3>',
+'  <p>بعد توقيع الزيارة يصبح الوزن نقطةً على منحنى النمو لمنظمة الصحة العالمية، للبنات أو للبنين بحسب جنس الطفل، ويُحسب لها الانحراف (z) والمئين بطريقة LMS. ويُختار المؤشر من القائمة: الوزن للعمر، أو الطول للعمر، أو مؤشر كتلة الجسم. وجدول القياسات تحت المنحنى يسرد كل قياس بتاريخه وعمر الطفل فيه.</p>',
+F(399, 'growth', 'منحنى الوزن للعمر (بنات) ونقطة الطفلة عند 8.6 سنوات.', W(70)),
+F(400, 'measure', 'جدول القياسات: 26.4 كغ، والانحراف ‎-0.11، والمئين 46.', W(70)),
+'  <h3>الوصفة والتوقيع</h3>',
+'  <p>في شاشة الكشف كتبت الطبيبة الشكوى، واختارت التشخيص الرئيسي R50.9 «حمى غير محددة»، ووصفت الباراسيتامول. وقائمة التشخيصات في المستشفى ليس فيها بعد رمز لفحص الطفل الدوري، وفيها رمز فحص الكبار Z00.00 فقط، فيُضاف الرمز من <b>العيادات التخصصية ← رموز التشخيص ICD-10</b> إذا احتاجته العيادة.</p>',
+'  <p>ولا تحمل صيدلية المستشفى شراب باراسيتامول للأطفال، بل أقراص 500 ملغ فقط. فكتبت الطبيبة «ثلاثة أرباع قرص (375 ملغ) كل 6 ساعات عند الحمى أو الألم، ولا تزيد على 4 جرعات في اليوم»، وهي دون الحد بالوزن (15 ملغ لكل كغ، أي 396 ملغ). ولصغار الأطفال يلزم أن يُضاف الشراب إلى مخزون الصيدلية.</p>',
+'  <p>ثم ضغطت <b>توقيع وإغلاق الزيارة</b>، وسأل النظام «توقيع وإغلاق هذه الزيارة؟ لا يمكن تعديلها بعد ذلك.». ومع التوقيع وُقِّع نموذج فحص الطفل السليم، وحُفظت قياساته، وأُضيف الكشف على الفاتورة BILL-000106، ووصلت الوصفة إلى الصيدلية برقم RX-000021.</p>',
+'  <h3>المراجعة والمسح والصرف</h3>',
+'  <p>في <b>الصيدلية ← قائمة الصرف</b> تظهر الوصفة بخطواتها الثلاث: مراجعة الصيدلي، ثم مسح العبوات، ثم الصرف والتحميل على الفاتورة. ويسأل النظام قبل المراجعة «تأكيد مراجعة الروشتة RX-000021؟». ثم مُسح باركود العلبة، فقبله النظام لأنه دواء هذه الوصفة، غير منتهي الصلاحية وغير مسحوب. ثم الصرف، ويسأل قبله مسمّيًا المريضة، وأن المخزون يُخصم من مستودع الصيدلية وأن الأصناف تُضاف على الفاتورة.</p>',
+F(401, 'rxhead', 'الوصفة RX-000021 بعد الصرف: الخطوات الثلاث تمت.', W(70)),
+F(403, 'scan', 'سطر الصرف: علبة واحدة من التشغيلة PARA-2709 (الأقرب انتهاءً)، بإرشادات الطبيبة.', W(80)),
+'  <p>وخرجت من المخزون علبة واحدة فقط، من التشغيلة الأقرب انتهاءً، وأُضيف سطر الدواء على الفاتورة BILL-000106 التي بقيت مفتوحة.</p>',
+'  <p>وبطاقة <b>الصورة السريرية</b> في مراجعة الصيدلي كانت تقرأ الوزن من العلامات الحيوية في شاشة الكشف وحدها، فقالت «غير مسجل» مع أن وزن الطفلة كُتب في نموذج فحص الطفل السليم. ويجري تصحيح ذلك بحيث تقرأ بطاقة الصيدلي وبطاقة الجرعة الوزنَ نفسه: أحدث الوزنين، مع تاريخه ومصدره.</p>',
+F(402, 'clinical', 'الصورة السريرية في مراجعة الصيدلي قبل التصحيح: الوزن «غير مسجل».', W(35)),
+'  <aside class="box"><dl>',
+'    <dt>الطبيبة</dt><dd>د. سارة علي، أخصائية طب الأطفال · فترة الجمعة 18:30–22:00</dd>',
+'    <dt>الزيارة</dt><dd>الموعد 188 · الزيارة 98 · نموذج فحص الطفل السليم 73</dd>',
+'    <dt>التشخيص</dt><dd>R50.9 حمى غير محددة</dd>',
+'    <dt>الوصفة</dt><dd>RX-000021 · باراسيتامول 500 ملغ، ثلاثة أرباع قرص كل 6 ساعات · علبة واحدة</dd>',
+'    <dt>الفاتورة</dt><dd>BILL-000106، مفتوحة: الكشف والدواء</dd>',
+'  </dl></aside>',
+])
+
+EN = '\n'.join([
+'  <p class="open"><span class="w">Sara</span> Khaled Youssef (MRN-100036, test data) is eight years old. She comes for her routine well-child check with a mild fever since yesterday. This chapter takes her visit to the paediatric clinic from start to end: a working day for the doctor, the walk-in, the well-child form with her weight, height and development, the growth chart, the dose by weight, the prescription and the signature, then the pharmacist\'s review, the scan and the dispensing. The doctor is Dr. Sara Ali, specialist in paediatrics.</p>',
+'  <h3>A working day for the doctor</h3>',
+'  <p>The doctor had no clinic on Friday, so she did not show among the walk-in slots. A doctor\'s days are set in <b>Doctors &amp; staff › Practitioners</b>, on the doctor\'s page, in the <b>Weekly presence</b> card. When the doctor has no weekly schedule yet, <b>Set each day\'s hours</b> is pressed: the system copies the doctor\'s current hours onto their days, and asks first. Then the add button beside a day is pressed, the session\'s start, end and minutes per patient are written, and the system asks, naming the day and the hours, before saving.</p>',
+G(395, 'sessions', 'The weekly presence after the weekly schedule started: the doctor\'s usual days 09:00 to 15:00, and the Friday session 18:30 to 22:00.', W(45)),
+'  <p>In the test, starting the weekly schedule copied her five usual days, and the Friday session was added, so she showed among the walk-in slots. The child was then booked as a walk-in from the <b>Front desk</b>, the system asked whether to book her at 18:30 and check her in now, and the visit became appointment 188, encounter 98.</p>',
+'  <h3>The well-child form</h3>',
+'  <p>The doctor opens the visit from her worklist, presses <b>Specialty forms</b>, chooses <b>Well-child check</b> and presses <b>Add a template</b>. The form asks for the weight and the height, the head circumference for the youngest, works out the body mass index at signing, and asks about the development milestones for the child\'s age. What is written in it is saved as a draft by itself until the visit is signed.</p>',
+G(396, 'form', 'The well-child form: weight 26.4 kg, height 129 cm and the milestones.', W(70)),
+G(398, 'dev', 'The development card for age eight: three milestones achieved, one not yet.', W(40)),
+'  <p>In Arabic, one milestone\'s name is written in the concept list with the Arabic-Indic digit for five, which the screen\'s font draws like a zero. This is being corrected by showing concept names with Western digits on screen.</p>',
+'  <h3>The dose by weight</h3>',
+'  <p>For a patient under nineteen the <b>Weight-based dosing</b> card shows. It offers the medicines with a dose per kg in their dose limits, takes the newest recorded weight, and works out the dose in mg, and in mL for a syrup, with the doses a day, never above the adult maximum. With no weight recorded it says so and works out nothing.</p>',
+G(397, 'dose', 'Ibuprofen at 10 mg per kg for a child of 26.4 kg: 264 mg, that is 13.2 mL, every eight hours, at most three doses a day.', W(35)),
+'  <h3>The growth chart</h3>',
+'  <p>Once the visit is signed, the weight becomes a point on the WHO growth chart, for girls or boys by the child\'s sex, with its z-score and percentile worked out by the LMS method. The measure is chosen from the list: weight-for-age, height-for-age or body mass index. The measurements table under the chart lists each one with its date and the child\'s age at the time.</p>',
+G(399, 'growth', 'The weight-for-age chart (girls) and the child\'s point at 8.6 years.', W(70)),
+G(400, 'measure', 'The measurements table: 26.4 kg, z -0.11, percentile 46.', W(70)),
+'  <h3>The prescription and the signature</h3>',
+'  <p>On the consultation the doctor wrote the complaint, chose the primary diagnosis R50.9 «Fever, unspecified», and prescribed paracetamol. The hospital\'s diagnosis list has no code yet for a routine child examination, only the adult one, Z00.00; the clinic adds it in <b>Specialty clinics › ICD-10 diagnosis codes</b> when it needs it.</p>',
+'  <p>The hospital pharmacy holds no paracetamol syrup for children, only 500 mg tablets. So the doctor wrote «three quarters of a tablet (375 mg) every 6 hours for fever or pain, no more than 4 doses a day», which is under the weight limit (15 mg per kg, that is 396 mg). For young children, the syrup needs to be added to the pharmacy\'s stock.</p>',
+'  <p>She then pressed <b>Sign &amp; close visit</b>, and the system asked whether to sign and close the visit, which cannot be changed afterwards. The signature also signed the well-child form, kept its measurements, put the consultation on bill BILL-000106 and sent the prescription to the pharmacy as RX-000021.</p>',
+'  <h3>The review, the scan and the dispensing</h3>',
+'  <p>In <b>Pharmacy › Dispensing queue</b> the prescription shows with its three steps: the pharmacist\'s review, scanning the packs, then dispensing and charging. The system asks before the review is confirmed. The pack\'s barcode was then scanned, and the system accepted it as this prescription\'s medicine, not expired and not recalled. Then the dispensing, which asks first, naming the patient, and saying that the stock leaves the pharmacy store and the items go on the bill.</p>',
+G(401, 'rxhead', 'RX-000021 after dispensing: the three steps are done.', W(70)),
+G(403, 'scan', 'The dispensing line: one pack from batch PARA-2709 (the nearest expiry), with the doctor\'s directions.', W(80)),
+'  <p>Exactly one pack left the stock, from the batch with the nearest expiry, and the medicine\'s line was added to bill BILL-000106, which stays open.</p>',
+'  <p>The <b>Clinical picture</b> card of the pharmacist\'s review read the weight from the consultation\'s vital signs only, so it said «Not recorded» although the child\'s weight was written on the well-child form. This is being corrected so that the pharmacist\'s card and the dose card read the same weight: the newer of the two, with its date and where it came from.</p>',
+G(402, 'clinical', 'The clinical picture of the pharmacist\'s review before the correction: the weight «Not recorded».', W(35)),
+'  <aside class="box"><dl>',
+'    <dt>Doctor</dt><dd>Dr. Sara Ali, specialist in paediatrics · Friday session 18:30–22:00</dd>',
+'    <dt>Visit</dt><dd>Appointment 188 · encounter 98 · well-child form 73</dd>',
+'    <dt>Diagnosis</dt><dd>R50.9 Fever, unspecified</dd>',
+'    <dt>Prescription</dt><dd>RX-000021 · paracetamol 500 mg, three quarters of a tablet every 6 hours · one pack</dd>',
+'    <dt>Bill</dt><dd>BILL-000106, open: the consultation and the medicine</dd>',
+'  </dl></aside>',
+])
