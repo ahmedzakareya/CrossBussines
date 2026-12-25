@@ -7,6 +7,7 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     bool canEdit = ViewBag.CanEdit == true;
     var inUse = ViewBag.InUse as HashSet<int> ?? new HashSet<int>();
+    var rf = CrossBuy.BL.FormRefusal.From(TempData);   // sg62: a refused save, red under its field
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -70,11 +71,11 @@
         <input type="hidden" name="id" id="f_id" value="0" />
         <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New currency"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(isAr ? "إغلاق" : "Close")" aria-label="@(isAr ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">
-            <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Code (ISO)"]</label><input name="code" id="f_code" class="form-control form-control-solid" maxlength="5" required /></div>
+            <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Code (ISO)"]</label><input name="code" id="f_code" class="form-control form-control-solid @rf.Invalid("currency", "code")" maxlength="5" required />@if (rf.For("currency", "code") is string e_code) { <div class="text-danger fs-7 mt-1">@e_code</div> }</div>
             <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Symbol"]</label><input name="symbol" id="f_symbol" class="form-control form-control-solid" /></div>
-            <div class="col-12 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (AR)"]</label><input name="name" id="f_name" class="form-control form-control-solid" required /></div>
+            <div class="col-12 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (AR)"]</label><input name="name" id="f_name" class="form-control form-control-solid @rf.Invalid("currency", "name")" required />@if (rf.For("currency", "name") is string e_name) { <div class="text-danger fs-7 mt-1">@e_name</div> }</div>
             <div class="col-8 mb-2"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (EN)"]</label><input name="nameEn" id="f_nameen" class="form-control form-control-solid" /></div>
-            <div class="col-4 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Decimals"]</label><input name="decimalPlaces" id="f_dp" type="number" min="0" max="4" value="2" class="form-control form-control-solid" required /></div>
+            <div class="col-4 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Decimals"]</label><input name="decimalPlaces" id="f_dp" type="number" min="0" max="4" value="2" class="form-control form-control-solid @rf.Invalid("currency", "decimalPlaces")" required />@if (rf.For("currency", "decimalPlaces") is string e_dp) { <div class="text-danger fs-7 mt-1">@e_dp</div> }</div>
             <div id="f_inuse_note" class="col-12 text-muted fs-7 d-none">@(isAr ? "هذه العملة مستخدمة في قيود أو إعدادات، فلا يتغيّر رمزها ولا عدد منازلها العشرية." : "This currency is in use in entries or settings, so its code and decimals cannot change.")</div>
         </div></div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
@@ -101,5 +102,13 @@ function curEdit(b){ document.getElementById('mTitle').textContent='@Localizer["
     v('f_name',b.getAttribute('data-name'));v('f_nameen',b.getAttribute('data-nameen'));v('f_dp',b.getAttribute('data-dp'));
     lockInUse(b.getAttribute('data-inuse')==='1');
     modal=modal||new bootstrap.Modal(document.getElementById('mNew')); modal.show(); }
+@if (rf.Is("currency"))
+{
+    @* sg62: the shared reopen fills the visible fields; an edit also needs its hidden id, its title and its in-use lock back *@
+    <text>(function(){ var t=@Html.Raw(rf.TypedJson("currency") ?? "null"); if(!t||!t.id||t.id==='0') return;
+    v('f_id',t.id); document.getElementById('mTitle').textContent='@Localizer["Edit currency"]';
+    var b=document.querySelector('[data-id="'+t.id+'"]'); lockInUse(!!b && b.getAttribute('data-inuse')==='1'); })();</text>
+}
 </script>
 }
+@await Html.PartialAsync("_FormRefusalReopen", ("currency", "mNew"))

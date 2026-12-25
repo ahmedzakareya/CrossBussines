@@ -6,6 +6,7 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var currencies = (ViewBag.Currencies as IEnumerable<dynamic>) ?? Enumerable.Empty<dynamic>();
+    var rf = CrossBuy.BL.FormRefusal.From(TempData);   // sg62: a refused rate, red under its field
     string TypeName(string t) => t switch { "Buy" => Localizer["Buy"].Value, "Sell" => Localizer["Sell"].Value, "Central" => Localizer["Central"].Value, _ => t };
     string TypeColor(string t) => t switch { "Buy" => "info", "Sell" => "success", "Central" => "primary", _ => "secondary" };
 }
@@ -83,20 +84,21 @@
         <div class="modal-header"><h2 class="fw-bold">@Localizer["New exchange rate"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">
             <div class="col-12 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Currency"]</label>
-                <select name="currencyId" class="form-select form-select-solid" required>
+                <select name="currencyId" class="form-select form-select-solid @rf.Invalid("rate", "currencyId")" required>
                     <option value="">@Localizer["Select…"]</option>
                     @foreach (var c in currencies) { <option value="@c.ID">@c.Code — @(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }
-                </select></div>
+                </select>@if (rf.For("rate", "currencyId") is string e_cur) { <div class="text-danger fs-7 mt-1">@e_cur</div> }</div>
             <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Type"]</label>
-                <select name="rateType" class="form-select form-select-solid">
+                <select name="rateType" class="form-select form-select-solid @rf.Invalid("rate", "rateType")">
                     <option value="Central">@Localizer["Central"]</option>
                     <option value="Buy">@Localizer["Buy"]</option>
                     <option value="Sell">@Localizer["Sell"]</option>
-                </select></div>
+                </select>@if (rf.For("rate", "rateType") is string e_type) { <div class="text-danger fs-7 mt-1">@e_type</div> }</div>
             <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="rateDate" type="date" class="form-control form-control-solid" required /></div>
-            <div class="col-12 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Rate (EGP per unit)"]</label><input name="rate" type="number" step="0.0001" min="0" class="form-control form-control-solid" required /></div>
+            <div class="col-12 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Rate (EGP per unit)"]</label><input name="rate" type="number" step="0.0001" min="0" class="form-control form-control-solid @rf.Invalid("rate", "rate")" required />@if (rf.For("rate", "rate") is string e_rate) { <div class="text-danger fs-7 mt-1">@e_rate</div> }</div>
         </div></div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
     </form>
 </div></div></div>
 
+@await Html.PartialAsync("_FormRefusalReopen", ("rate", "mNew"))

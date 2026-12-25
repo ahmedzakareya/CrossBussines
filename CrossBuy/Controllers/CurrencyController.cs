@@ -84,8 +84,10 @@ namespace CrossBuy.Controllers
 				return RedirectToAction(nameof(Currencies));
 			}
 			code = (code ?? "").Trim().ToUpperInvariant();
+			// sg62: what was typed wrong is red under its field in the reopened dialog, with what was typed
+			var typed = new { id, code, symbol, name, nameEn, decimalPlaces };
 			if (code.Length < 2 || string.IsNullOrWhiteSpace(name))
-			{ TempData["AccErr"] = L["The code and name are required"].Value; return RedirectToAction(nameof(Currencies)); }
+			{ FormRefusal.Write(TempData, "currency", code.Length < 2 ? "code" : "name", L["The code and name are required"].Value, typed); return RedirectToAction(nameof(Currencies)); }
 			if (decimalPlaces > 4) decimalPlaces = 4;
 
 			if (id > 0)
@@ -94,11 +96,11 @@ namespace CrossBuy.Controllers
 				if (c == null) { TempData["AccErr"] = L["Currency not found"].Value; return RedirectToAction(nameof(Currencies)); }
 				// code stays unique; block rename onto another currency's code
 				if (await _context.Currencies.AnyAsync(x => x.ID != id && x.Code == code))
-				{ TempData["AccErr"] = L["The currency code is already in use"].Value; return RedirectToAction(nameof(Currencies)); }
+				{ FormRefusal.Write(TempData, "currency", "code", L["The currency code is already in use"].Value, typed); return RedirectToAction(nameof(Currencies)); }
 				if ((c.Code != code || c.DecimalPlaces != decimalPlaces) && (await CurrenciesInUseAsync(_context)).Contains(c.ID))
 				{
-					TempData["AccErr"] = Say($"العملة {c.Code} مستخدمة في قيود أو إعدادات، فلا يتغيّر رمزها ولا عدد منازلها العشرية؛ وإلا تغيّر تقريب كل مبلغ سُجّل بها.",
-						$"{c.Code} is in use in entries or settings, so its code and decimals cannot change; that would change how every amount recorded in it is rounded.");
+					FormRefusal.Write(TempData, "currency", c.Code != code ? "code" : "decimalPlaces", Say($"العملة {c.Code} مستخدمة في قيود أو إعدادات، فلا يتغيّر رمزها ولا عدد منازلها العشرية؛ وإلا تغيّر تقريب كل مبلغ سُجّل بها.",
+						$"{c.Code} is in use in entries or settings, so its code and decimals cannot change; that would change how every amount recorded in it is rounded."), typed);
 					return RedirectToAction(nameof(Currencies));
 				}
 				c.Code = code; c.Symbol = symbol; c.Name = name; c.NameEn = nameEn; c.DecimalPlaces = decimalPlaces;
@@ -106,7 +108,7 @@ namespace CrossBuy.Controllers
 			else
 			{
 				if (await _context.Currencies.AnyAsync(x => x.Code == code))
-				{ TempData["AccErr"] = L["The currency code already exists"].Value; return RedirectToAction(nameof(Currencies)); }
+				{ FormRefusal.Write(TempData, "currency", "code", L["The currency code already exists"].Value, typed); return RedirectToAction(nameof(Currencies)); }
 				_context.Currencies.Add(new Currency { Code = code, Symbol = symbol, Name = name, NameEn = nameEn, DecimalPlaces = decimalPlaces });
 			}
 			await _context.SaveChangesAsync();
@@ -132,7 +134,12 @@ namespace CrossBuy.Controllers
 		{
 			var allowed = new[] { "Buy", "Sell", "Central" };
 			if (currencyId <= 0 || rate <= 0 || !allowed.Contains(rateType))
-			{ TempData["AccErr"] = L["Invalid exchange rate data"].Value; return RedirectToAction(nameof(ExchangeRates)); }
+			{
+				// sg62: under the field that is wrong, in the reopened dialog, with what was typed
+				FormRefusal.Write(TempData, "rate", currencyId <= 0 ? "currencyId" : rate <= 0 ? "rate" : "rateType", L["Invalid exchange rate data"].Value,
+					new { currencyId, rateDate = rateDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), rateType, rate });
+				return RedirectToAction(nameof(ExchangeRates));
+			}
 			var d = rateDate.Date;
 			var existing = await _context.ExchangeRates.FirstOrDefaultAsync(x => x.CurrencyId == currencyId && x.RateDate == d && x.RateType == rateType);
 			if (existing != null) existing.Rate = rate;

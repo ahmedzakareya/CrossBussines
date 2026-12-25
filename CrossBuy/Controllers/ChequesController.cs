@@ -72,7 +72,8 @@ namespace CrossBuy.Controllers
 		{
 			var th = await _db.AccountingSettings.AsNoTracking().Where(s => s.CompanyID == co).Select(s => (decimal?)s.ApprovalThreshold).FirstOrDefaultAsync() ?? 0m;
 			if (th > 0 && amount >= th && !(await _access.MyRolesAsync()).Contains("ChiefAccountant"))
-			{ TempData["AccErr"] = L($"المبلغ ({amount:N2}) يتجاوز حد الاعتماد — يلزم رئيس الحسابات", $"The amount ({amount:N2}) exceeds the approval threshold — the chief accountant is required"); return RedirectToAction(nameof(Index)); }
+			{ FormRefusal.Write(TempData, "cheque", "amount", L($"المبلغ ({amount:N2}) يتجاوز حد الاعتماد — يلزم رئيس الحسابات", $"The amount ({amount:N2}) exceeds the approval threshold — the chief accountant is required"),   // sg62: under the amount, the dialog reopened
+					new { customerId, receiptDate = receiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), amount, chequeNo, dueDate = dueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), bank, notes }); return RedirectToAction(nameof(Index)); }
 			var (ok, err, rc) = await Svc.ReceiveAsync(co, customerId, receiptDate, amount, chequeNo, dueDate, bank, notes, null, User?.Identity?.Name, HttpContext.RequestAborted);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L($"سُجّل الشيك وصدر سند القبض {rc!.ReceiptNo}", $"Cheque recorded; receipt {rc!.ReceiptNo} posted") : Translate(err);
 			return RedirectToAction(nameof(Index));

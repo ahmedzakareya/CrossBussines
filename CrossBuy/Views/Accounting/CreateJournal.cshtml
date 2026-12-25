@@ -135,7 +135,7 @@
 
                 <div class="card mb-5">
                     <div class="card-body">
-                        @if (eForm != null) { <div class="text-danger fs-6 fw-semibold mb-5" id="jeFormError">@eForm</div> }
+                        <div class="text-danger fs-6 fw-semibold mb-5 @(eForm == null ? "d-none" : "")" id="jeFormError">@eForm</div>
                         <div class="row g-5">
                             <div class="col-md-4">
                                 <label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label>
@@ -366,7 +366,9 @@
             if (typeof XL !== 'undefined' && XL.on) xlStatus(); else recalc();
             if (!JE_BALANCED) {
                 var why = '@Localizer["The entry is not balanced"]' + ' — ' + '@Localizer["Diff:"] ' + JE_DIFF.toFixed(@Fmt.Decimals);
-                if (window.CB && CB.toast) CB.toast.error(why); else alert(why);
+                /* sg62: said in red at the top of the form, never a toast; nothing is sent */
+                var jeErr = document.getElementById('jeFormError');
+                jeErr.textContent = why; jeErr.classList.remove('d-none'); jeErr.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 return;
             }
             document.getElementById('linesJson').value = JSON.stringify(lines);
