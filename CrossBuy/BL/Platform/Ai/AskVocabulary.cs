@@ -207,6 +207,11 @@ namespace CrossBuy.BL.Platform.Ai
 		/// different problem from a queue nobody has reached yet, and it is asked for separately.
 		public const string RadRooms = "rad.rooms";
 
+		/// p116b: what an imaging machine itself reported (MPPS) and whether it asked that its pictures be kept
+		/// (storage commitment). Without it the radiology screen claimed «هل حفظ الجهاز كل الصور في القسم؟» only by
+		/// «الجهاز», and the emergency board's «في القسم» outweighed it: the board answered with its patients.
+		public const string RadMachine = "rad.machine";
+
 		/// The appointment book: who is booked, on which day.
 		public const string ApptBook = "appt.book";
 
@@ -733,6 +738,16 @@ namespace CrossBuy.BL.Platform.Ai
 				"الغرف", "غرف", "الغرفة", "الاجهزة", "اجهزة", "الجهاز", "متوقفة", "صيانة",
 				"غرف الاشعة", "حالة الاجهزة",
 				"rooms", "the rooms", "machines", "scanners", "maintenance", "out of service",
+			}, Asks: true),
+
+			// WHAT THE MACHINE SAID (p116b). Phrases of two words and more: each must outweigh «في القسم» and
+			// «in the department», which a radiographer says of her own department.
+			new(RadMachine, new[]
+			{
+				"حفظ الجهاز الصور", "حفظت الصور", "حفظ الصور", "حفظ صوره", "حفظت صوره", "تاكيد حفظ الصور",
+				"ابلغ الجهاز", "بلاغ الجهاز", "بلاغات الجهاز", "بلاغات الاجهزة", "رد الجهاز", "ردود الاجهزة", "اسئلة الاجهزة",
+				"mpps", "storage commitment", "machine reported", "machines reported", "pictures kept", "pictures are kept",
+				"images kept", "machines confirm pictures kept", "machine confirm pictures kept", "answers to the machines",
 			}, Asks: true),
 
 			// THE APPOINTMENT BOOK. The DAY words are deliberately not here: they are read off the

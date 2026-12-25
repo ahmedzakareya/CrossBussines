@@ -64,7 +64,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// What this screen is about, so a question that names no screen reaches the right one.
 		/// The same concepts AnswerAsync tests below - declared once, read by both.
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.LabCritical, AskVocabulary.RadQueue, AskVocabulary.RadRooms };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.LabCritical, AskVocabulary.RadQueue, AskVocabulary.RadRooms, AskVocabulary.RadMachine };
 
 		internal static HospitalRadiologyService Svc(IServiceProvider sp)
 			=> ActivatorUtilities.CreateInstance<HospitalRadiologyService>(sp);
@@ -394,6 +394,36 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			_ => AskText.Of(st, st),
 		};
 
+		/// p116b: the order's one-sentence summary. It said «والرد أُرسل الرد» and "answer answered" (the state's own
+		/// words after «الرد»/"answer"), and «بلاغات الجهاز لا بلاغات»; each state now has its own clause.
+		public static AskText MachineSummary(string no, int steps, int asks, int? lastKept, int lastAsked, string? lastState)
+		{
+			var ar = $"الطلب ⁦{no}⁩: " + (steps == 0 ? "لم يصل من الجهاز بلاغ عن الفحص" : $"ورد من الجهاز {PageSay.Ar(steps, Reports)} عن الفحص")
+				+ (asks == 0 ? "، ولم يسأل عن حفظ الصور" : $"، وورد منه {PageSay.Ar(asks, Questions)} عن حفظ الصور");
+			var en = $"{no}: the machine " + (steps == 0 ? "sent no report" : $"sent {PageSay.En(steps, "report", "reports")}")
+				+ (asks == 0 ? " and never asked whether its pictures are kept" : $" and asked {(asks == 1 ? "once" : asks == 2 ? "twice" : asks + " times")} whether its pictures are kept");
+			if (lastKept is int k)
+			{
+				ar += $"؛ وفي آخر سؤال أكّد النظام حفظ ⁦{k}⁩ من ⁦{lastAsked}⁩" + lastState switch
+				{
+					HospitalRadCommitState.Sent => "، ووصل الرد إلى الجهاز",
+					HospitalRadCommitState.Queued => "، والرد ينتظر الإرسال",
+					HospitalRadCommitState.Unreachable => "، ولم يصل الرد إلى الجهاز",
+					HospitalRadCommitState.Refused => "، ورُفض الطلب",
+					_ => "",
+				};
+				en += $"; in the latest question the system confirmed keeping {k} of {lastAsked}" + lastState switch
+				{
+					HospitalRadCommitState.Sent => ", and the answer reached the machine",
+					HospitalRadCommitState.Queued => ", and the answer is waiting to be sent",
+					HospitalRadCommitState.Unreachable => ", and the answer did not reach the machine",
+					HospitalRadCommitState.Refused => ", and the request was refused",
+					_ => "",
+				};
+			}
+			return AskText.Of(ar + ".", en + ".");
+		}
+
 		private static AskText AnswerState(string st) => st switch
 		{
 			HospitalRadCommitState.Queued => AskText.Of("في انتظار الرد", "waiting to answer"),
@@ -458,9 +488,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					Answered = true,
 					Spoken = steps.Count == 0 && asks.Count == 0
 						? AskText.Of($"لم يُبلغ جهاز الأشعة عن الطلب ⁦{no}⁩ بشيء، ولم يسأل عن حفظ صوره.", $"No imaging machine has reported on {no} or asked whether its pictures are kept.")
-						: AskText.Of(
-							$"الطلب ⁦{no}⁩: بلاغات الجهاز {PageSay.Ar(steps.Count, Reports)}، وأسئلته عن حفظ الصور {PageSay.Ar(asks.Count, Questions)}" + (last?.CommittedCount is int lk ? $"؛ وفي آخر سؤال أكّد النظام حفظ ⁦{lk}⁩ من ⁦{last.RequestedCount}⁩، والرد {AnswerState(last.State).Ar}" : "") + ".",
-							$"{no}: the machine sent {PageSay.En(steps.Count, "report", "reports")} and asked {PageSay.En(asks.Count, "time", "times")} whether its pictures are kept" + (last?.CommittedCount is int le ? $"; in the latest question the system confirmed keeping {le} of {last.RequestedCount}, answer {AnswerState(last.State).En}" : "") + "."),
+						: MachineSummary(no, steps.Count, asks.Count, last?.CommittedCount, last?.RequestedCount ?? 0, last?.State),
 					Facts = facts,
 					Notes = how,
 				};

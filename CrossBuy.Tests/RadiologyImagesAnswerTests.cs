@@ -162,6 +162,65 @@ namespace CrossBuy.Tests
 			Assert.Equal("رد واحد", CrossBuy.BL.Platform.Ai.PageSay.Ar(1, RadiologyPage.Answers));
 		}
 
+		// p116b (live 2026-12-25): «هل حفظ الجهاز كل الصور في القسم؟» on /Hospital/Radiology went to the emergency board,
+		// whose «في القسم» outweighed radiology's only claim «الجهاز»; the model then recited the board's patients.
+		[Theory]
+		[InlineData("هل حفظ الجهاز كل الصور في القسم؟")]
+		[InlineData("did the machines confirm the pictures are kept in the department?")]
+		[InlineData("ما بلاغات الاجهزة في القسم")]
+		[InlineData("what did the machines report, mpps?")]
+		public void A_question_about_what_the_machines_said_is_claimed_by_radiology_over_the_emergency_board(string text)
+		{
+			var said = CrossBuy.BL.ArabicLexicon.Said(text);
+			int Claim(params string[] subjects) => subjects.SelectMany(CrossBuy.BL.Platform.Ai.AskVocabulary.Of)
+				.Select(p => CrossBuy.BL.ArabicLexicon.Weigh(said, p)).DefaultIfEmpty(0).Max();
+			var rad = Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.LabCritical, CrossBuy.BL.Platform.Ai.AskVocabulary.RadQueue,
+				CrossBuy.BL.Platform.Ai.AskVocabulary.RadRooms, CrossBuy.BL.Platform.Ai.AskVocabulary.RadMachine);
+			Assert.True(rad > Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.ErBoard), text);
+			Assert.True(RadiologyPage.AsksMachine(text), text);
+		}
+
+		// the reverse (Primary's condition): the new subject must not take the emergency board's own questions
+		[Theory]
+		[InlineData("كم مريض في القسم؟")]
+		[InlineData("how many patients in the department")]
+		[InlineData("مين في القسم")]
+		public void An_emergency_board_question_stays_with_the_board(string text)
+		{
+			var said = CrossBuy.BL.ArabicLexicon.Said(text);
+			int Claim(params string[] subjects) => subjects.SelectMany(CrossBuy.BL.Platform.Ai.AskVocabulary.Of)
+				.Select(p => CrossBuy.BL.ArabicLexicon.Weigh(said, p)).DefaultIfEmpty(0).Max();
+			var rad = Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.LabCritical, CrossBuy.BL.Platform.Ai.AskVocabulary.RadQueue,
+				CrossBuy.BL.Platform.Ai.AskVocabulary.RadRooms, CrossBuy.BL.Platform.Ai.AskVocabulary.RadMachine);
+			Assert.True(Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.ErBoard) > rad, text);
+			Assert.Equal(0, Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.RadMachine));
+			Assert.False(RadiologyPage.AsksMachine(text), text);
+		}
+
+		[Fact]
+		public void The_radiology_screen_declares_the_machine_subject()
+		{
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			Assert.Contains("AskVocabulary.RadRooms, AskVocabulary.RadMachine };", src);
+		}
+
+		[Fact]
+		public void The_orders_summary_says_each_answer_state_once_in_its_own_words()
+		{
+			var s = RadiologyPage.MachineSummary("RAD-000011", 0, 3, 3, 4, CrossBuy.Models.Context.Hospital.HospitalRadCommitState.Sent);
+			Assert.Equal("الطلب ⁦RAD-000011⁩: لم يصل من الجهاز بلاغ عن الفحص، وورد منه 3 أسئلة عن حفظ الصور؛ وفي آخر سؤال أكّد النظام حفظ ⁦3⁩ من ⁦4⁩، ووصل الرد إلى الجهاز.", s.Ar);
+			Assert.Equal("RAD-000011: the machine sent no report and asked 3 times whether its pictures are kept; in the latest question the system confirmed keeping 3 of 4, and the answer reached the machine.", s.En);
+			var u = RadiologyPage.MachineSummary("RAD-000011", 2, 1, 0, 2, CrossBuy.Models.Context.Hospital.HospitalRadCommitState.Unreachable);
+			Assert.Equal("الطلب ⁦RAD-000011⁩: ورد من الجهاز بلاغان عن الفحص، وورد منه سؤال واحد عن حفظ الصور؛ وفي آخر سؤال أكّد النظام حفظ ⁦0⁩ من ⁦2⁩، ولم يصل الرد إلى الجهاز.", u.Ar);
+			Assert.Equal("RAD-000011: the machine sent 2 reports and asked once whether its pictures are kept; in the latest question the system confirmed keeping 0 of 2, and the answer did not reach the machine.", u.En);
+			foreach (var st in new[] { "Queued", "Sent", "Unreachable", "Refused" })
+			{
+				var t = RadiologyPage.MachineSummary("X", 1, 1, 1, 1, st);
+				Assert.DoesNotContain("الرد أُرسل الرد", t.Ar);
+				Assert.DoesNotContain("answer answered", t.En);
+			}
+		}
+
 		static string Root()
 		{
 			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
