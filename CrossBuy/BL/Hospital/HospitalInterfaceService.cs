@@ -78,7 +78,7 @@ namespace CrossBuy.BL.Hospital
 		};
 	}
 	public sealed record HospitalWorklistItem(string Accession, string Mrn, string Patient, string Modality, string Exam, DateTime OrderedAt, string Priority, string Hl7,
-		HospitalWorklistPregnancy? Pregnancy = null);
+		HospitalWorklistPregnancy? Pregnancy = null, HospitalWorklistSafety? Safety = null);
 
 	public static class HospitalInterfaceRules
 	{
@@ -151,7 +151,7 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(modality)) q = q.Where(x => x.o.Modality == modality.Trim());
 			var rows = await q.OrderBy(x => x.o.OrderedAt).Take(500).ToListAsync(ct);
 			var settings = await _db.Set<HospitalPacsSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId)
-				.Select(s => new { s.ReceivingApp, s.WorklistSendsPregnancy }).FirstOrDefaultAsync(ct);
+				.Select(s => new { s.ReceivingApp, s.WorklistSendsPregnancy, s.WorklistSendsSafety, s.WorklistVitalsDays }).FirstOrDefaultAsync(ct);
 			var app = settings?.ReceivingApp;
 			// p120 (SQL-170): only when the company chose it, and only for a patient recorded as female; her active pregnancy,
 			// the latest when there are several, read in one query for the whole list. Active as the report's own lookup
@@ -167,9 +167,26 @@ namespace CrossBuy.BL.Hospital
 						.ToListAsync(ct))
 						.GroupBy(g => g.PatientId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).First());
 			}
+			// p121 (SQL-171): only when the company chose it; every listed patient's active allergy rows in one query (the list
+			// built as the file builds it), the latest weight of the consultations' vitals through the nursing station's own
+			// reader, and the latest height in one query; weight and height only within the window
+			var safety = new Dictionary<int, HospitalWorklistSafety?>();
+			if (settings?.WorklistSendsSafety == true && rows.Count > 0)
+			{
+				var ids = rows.Select(x => x.p.ID).Distinct().ToList();
+				var since = nowUtc.AddDays(-HospitalDicomWorklistRules.VitalsDays(settings.WorklistVitalsDays));
+				var allergyRows = await _db.Set<HospitalPatientAllergy>().AsNoTracking()
+					.Where(a => a.CompanyId == ctx.CompanyId && ids.Contains(a.PatientId) && a.RemovedAt == null).OrderBy(a => a.ID).ToListAsync(ct);
+				var weights = await HospitalFluidService.LatestWeightsAsync(_db, ctx.CompanyId, ids, ct);
+				var heights = await _db.Set<HospitalEncounter>().AsNoTracking()
+					.Where(e => e.CompanyId == ctx.CompanyId && ids.Contains(e.PatientId) && e.HeightCm != null && e.CreatedAt >= since)
+					.Select(e => new HospitalEncounter { ID = e.ID, CompanyId = e.CompanyId, PatientId = e.PatientId, HeightCm = e.HeightCm, CreatedAt = e.CreatedAt }).ToListAsync(ct);
+				safety = HospitalDicomWorklistRules.SafetyOf(ctx.CompanyId, rows.Select(x => x.p), allergyRows, weights, heights, since);
+			}
 			return rows.Select(x => new HospitalWorklistItem(x.o.AccessionNo, x.p.Mrn, string.IsNullOrWhiteSpace(x.p.NameEn) ? x.p.Name : x.p.NameEn, x.o.Modality,
 				string.IsNullOrWhiteSpace(x.o.NameEn) ? x.o.Name : x.o.NameEn, x.o.OrderedAt, x.o.Priority, HospitalPacsRules.Orm(x.o, x.p, app, nowUtc),
-				settings?.WorklistSendsPregnancy == true ? HospitalDicomWorklistRules.Pregnancy(x.p.Sex, pregnancies.GetValueOrDefault(x.p.ID)) : null)).ToList();
+				settings?.WorklistSendsPregnancy == true ? HospitalDicomWorklistRules.Pregnancy(x.p.Sex, pregnancies.GetValueOrDefault(x.p.ID)) : null,
+				safety.GetValueOrDefault(x.p.ID))).ToList();
 		}
 
 		// ---- the administrator's list ----

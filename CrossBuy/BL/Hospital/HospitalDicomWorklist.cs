@@ -42,6 +42,11 @@ namespace CrossBuy.BL.Hospital
 	/// 1 not pregnant, 2 possibly, 3 definitely, 4 unknown) and her Last Menstrual Date when there is one.
 	public sealed record HospitalWorklistPregnancy(int Status, DateTime? Lmp);
 
+	/// p121: the patient's safety facts the worklist may tell the machine: her recorded contrast allergies, other severe
+	/// allergies (Medical Alerts), and the weight (kg) and height (m) of her latest vitals in the window. Each part is
+	/// absent when nothing is recorded.
+	public sealed record HospitalWorklistSafety(IReadOnlyList<string> ContrastAllergies, IReadOnlyList<string> MedicalAlerts, decimal? WeightKg, decimal? HeightM);
+
 	public sealed record HospitalWorklistQuery(string? Modality, DateTime? From, DateTime? To, string? PatientId);
 
 	public static class HospitalDicomWorklistRules
@@ -114,6 +119,73 @@ namespace CrossBuy.BL.Hospital
 			return new HospitalWorklistPregnancy(PregnancyDefinite, lmp);
 		}
 
+		public const int MaxAlerts = 3, LoChars = 64;
+		/// (0010,2110): the standard's "Allergies" (it was "Contrast Allergies"); named by its number, as the library has no
+		/// member for it. The dictionary gives it LO.
+		public static readonly DicomTag AllergiesTag = new(0x0010, 0x2110);
+		public const decimal MinKg = 0.3m, MaxKg = 400m, MinM = 0.2m, MaxM = 2.5m;
+		public const int DefaultVitalsDays = 30;
+
+		/// p121: the safety facts from the patient's allergy list (HospitalAllergenCatalog.Items) and her latest weight (kg)
+		/// and height (cm, as the consultation stores it), each already within the window. Never a guess:
+		///   · Contrast Allergies: the allergies whose printed line or own text mentions contrast or iodine, by the order's
+		///     own rule (HospitalRadiologyService.MentionsContrast);
+		///   · Medical Alerts: the SEVERE allergies that are not contrast ones (no allergy is listed twice), at most three;
+		///   · each value is one LO: no backslash (the DICOM value separator), clipped to 64 characters by whole text
+		///     elements, so a surrogate pair or an Arabic letter with its marks is never cut;
+		///   · a weight outside 0.3-400 kg or a height outside 0.2-2.5 m is dropped; the height goes from cm to m.
+		/// Null when there is nothing at all to tell.
+		public static HospitalWorklistSafety? Safety(IEnumerable<HospitalAllergyItem> allergies, decimal? weightKg, decimal? heightCm)
+		{
+			var list = allergies.Where(a => a.Code != HospitalAllergenCatalog.NoKnownAllergy).ToList();
+			bool IsContrast(HospitalAllergyItem a) => HospitalRadiologyService.MentionsContrast(HospitalAllergenCatalog.Line(a)) || HospitalRadiologyService.MentionsContrast(a.Text);
+			var contrast = list.Where(IsContrast).Select(a => Lo(HospitalAllergenCatalog.Line(a))).Where(s => s.Length > 0).Distinct().ToList();
+			var alerts = list.Where(a => !IsContrast(a) && a.Severity == HospitalAllergenCatalog.Severe)
+				.Select(a => Lo(HospitalAllergenCatalog.Line(a))).Where(s => s.Length > 0).Distinct().Take(MaxAlerts).ToList();
+			decimal? kg = weightKg is decimal w && w >= MinKg && w <= MaxKg ? Math.Round(w, 1) : null;
+			decimal? m = heightCm is decimal h && h / 100m >= MinM && h / 100m <= MaxM ? Math.Round(h / 100m, 2) : null;
+			return contrast.Count == 0 && alerts.Count == 0 && kg == null && m == null ? null : new HospitalWorklistSafety(contrast, alerts, kg, m);
+		}
+
+		/// p121: every listed patient's safety facts from rows already read, keeping only this company's patients and rows (a
+		/// row of another company, or a removed allergy, never reaches the machine even if a reader let it through), the
+		/// weights as the nursing station's reader gives them (this company's, latest per patient) and the heights; a weight
+		/// or a height older than the window is not told.
+		public static Dictionary<int, HospitalWorklistSafety?> SafetyOf(int companyId, IEnumerable<HospitalPatient> patients,
+			IEnumerable<HospitalPatientAllergy> allergies, IReadOnlyDictionary<int, (decimal? Kg, DateTime? On)> weights, IEnumerable<HospitalEncounter> heights, DateTime sinceUtc)
+		{
+			var mine = patients.Where(p => p.CompanyId == companyId).DistinctBy(p => p.ID).ToList();
+			var rowsOf = allergies.Where(a => a.CompanyId == companyId && a.RemovedAt == null).OrderBy(a => a.ID).ToLookup(a => a.PatientId);
+			var heightOf = heights.Where(e => e.CompanyId == companyId && e.HeightCm != null && e.CreatedAt >= sinceUtc)
+				.GroupBy(e => e.PatientId).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.CreatedAt).First().HeightCm);
+			var result = new Dictionary<int, HospitalWorklistSafety?>();
+			foreach (var p in mine)
+			{
+				var w = weights.GetValueOrDefault(p.ID);
+				result[p.ID] = Safety(HospitalAllergenCatalog.Items(rowsOf[p.ID], p.Allergies), w.On is DateTime on && on >= sinceUtc ? w.Kg : null, heightOf.GetValueOrDefault(p.ID));
+			}
+			return result;
+		}
+
+		/// One LO value: no backslash, no control character, at most 64 characters, cut only between whole text elements.
+		public static string Lo(string? text)
+		{
+			if (string.IsNullOrWhiteSpace(text)) return "";
+			var clean = new string(text.Replace('\\', '/').Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+			var sb = new StringBuilder();
+			var e = StringInfo.GetTextElementEnumerator(clean);
+			while (e.MoveNext())
+			{
+				var el = e.GetTextElement();
+				if (sb.Length + el.Length > LoChars) break;
+				sb.Append(el);
+			}
+			return sb.ToString().TrimEnd();
+		}
+
+		/// The vitals window in days: the setting when it is 1-365, else 30.
+		public static int VitalsDays(int? setting) => setting is int d && d >= 1 && d <= 365 ? d : DefaultVitalsDays;
+
 		public static DicomDataset Answer(HospitalWorklistItem item, int companyId, string stationAe)
 		{
 			var at = item.OrderedAt.ToLocalTime();
@@ -143,6 +215,14 @@ namespace CrossBuy.BL.Hospital
 			{
 				ds.Add(DicomTag.PregnancyStatus, (ushort)pg.Status);
 				if (pg.Lmp is DateTime lmp) ds.Add(DicomTag.LastMenstrualDate, lmp.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			}
+			// p121: the safety facts, only when the company chose to tell them; each tag only when something is recorded
+			if (item.Safety is { } sf)
+			{
+				if (sf.ContrastAllergies.Count > 0) ds.Add(AllergiesTag, sf.ContrastAllergies.ToArray());
+				if (sf.MedicalAlerts.Count > 0) ds.Add(DicomTag.MedicalAlerts, sf.MedicalAlerts.ToArray());
+				if (sf.WeightKg is decimal kg) ds.Add(DicomTag.PatientWeight, kg.ToString("0.#", CultureInfo.InvariantCulture));
+				if (sf.HeightM is decimal m) ds.Add(DicomTag.PatientSize, m.ToString("0.00", CultureInfo.InvariantCulture));
 			}
 			return ds;
 		}

@@ -1618,6 +1618,17 @@
       "gatesCorePath": "No: four new nullable columns on HospitalImplants (no data written), one filtered index, one check; no trigger (so no HasTrigger).",
       "requiredByPublishedCode": "HARD from sg73 on: EF maps HospitalImplants.Gtin, Serial, ExpiryDate and Udi, so every read of a dental implant (the implants screen, survival, a lot recall) fails without them. Needs hospital_h17_dental_cases.sql first (THROW 53169). TARGET: this slice goes live BEFORE (or with) the sg73 code, never after.",
       "note": "HospitalImplants + Gtin nvarchar(14) NULL (CK_HospitalImplants_Gtin: NULL or 14 digits), Serial nvarchar(60) NULL, ExpiryDate date NULL, Udi nvarchar(120) NULL; IX_HospitalImplants_GtinLot (CompanyId, Gtin, Lot) WHERE Gtin IS NOT NULL. Guard THROW 53169; read-back THROW 53170."
+    },
+    {
+      "sliceId": "SQL-171",
+      "slice": "hospital_rad_worklist_safety.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p121, Primary 2026-12-25: the worklist tells the imaging machine the patient's safety facts - DICOM Contrast Allergies (0010,2110), other severe allergies as Medical Alerts (0010,2000), and the weight (0010,1030) and height (0010,1020) of the latest vitals within a window - so a CT injector or a dose calculation at the console starts from our record; the company's choice, off by default)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob (sha256 6f0da5acb6a928d67a6fcffa4632173aae9474f278ec3aeb6769fbdd49495dc6, 3004 bytes, ASCII, LF, no BOM) and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 (a broken copy exits 1); a rolled-back dry run on local CrossBuyDB2, the slice run twice inside it (read-back passed both times): both columns there inside and the check trusted, no settings row carrying a value; no row inserted, updated or deleted. After the rollback neither column nor the check existed, trancount 0.",
+      "gatesCorePath": "No: two nullable columns on an existing settings table and one trusted check (WorklistVitalsDays NULL or 1-365), no index, no trigger. No data written.",
+      "requiredByPublishedCode": "HARD from p121 B1 on: EF maps HospitalPacsSettings.WorklistSendsSafety and WorklistVitalsDays, read on every settings read (the imaging archive card, the worklist list, the dose and quality cards): without the columns those reads fail. Needs H199 (hospital_h199_pacs.sql) first. TARGET: this slice goes live BEFORE (or with) the p121 code, never after.",
+      "note": "HospitalPacsSettings + WorklistSendsSafety bit NULL (NULL/0 = none of the four tags sent, as before; 1 = sent, each only when something is recorded) + WorklistVitalsDays int NULL (NULL = 30 days) with CK_HospitalPacsSettings_WorklistVitalsDays. Guard THROW 53609; read-back THROW 53610."
     }
+
   ]
 }

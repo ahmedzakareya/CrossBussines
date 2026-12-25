@@ -123,7 +123,12 @@ namespace CrossBuy.BL.Hospital
 
 		/// A contrast exam on a patient whose recorded allergies mention contrast or iodine.
 		public static bool ContrastAlert(bool contrast, string? allergies)
-			=> contrast && !string.IsNullOrWhiteSpace(allergies) && ContrastWords.Any(w => allergies.Contains(w, StringComparison.OrdinalIgnoreCase));
+			=> contrast && MentionsContrast(allergies);
+
+		/// p121: does an allergy text mention contrast or iodine? The one rule: the order's alert above and the worklist's
+		/// Contrast Allergies (HospitalDicomWorklistRules.Safety) both read it here.
+		public static bool MentionsContrast(string? allergies)
+			=> !string.IsNullOrWhiteSpace(allergies) && ContrastWords.Any(w => allergies.Contains(w, StringComparison.OrdinalIgnoreCase));
 
 		/// The modality a radiology service is taken for when nobody set it up: by the starter codes. H272: read by the
 		/// code's words, not by any letters inside it - "EYE-OCT" holds "CT" and was sent to the CT room.

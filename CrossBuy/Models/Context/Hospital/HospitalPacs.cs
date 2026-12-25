@@ -29,6 +29,11 @@ namespace CrossBuy.Models.Context.Hospital
 		/// (0010,21C0) and her Last Menstrual Date (0010,21D0) - so an ultrasound works the age out from our record and a
 		/// CT or X-ray console shows «pregnant» at the machine. NULL/false: neither is sent (as before).
 		public bool? WorklistSendsPregnancy { get; set; }
+		/// SQL-171 (p121): the worklist tells the machine the patient's safety facts - her recorded contrast allergies
+		/// (0010,2110), other severe allergies as Medical Alerts (0010,2000), and the weight (0010,1030) and height (0010,1020)
+		/// of the latest vitals within WorklistVitalsDays (NULL: 30; 1-365). NULL/false: none of them is sent (as before).
+		public bool? WorklistSendsSafety { get; set; }
+		public int? WorklistVitalsDays { get; set; }
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

@@ -155,11 +155,18 @@ namespace CrossBuy.BL.Hospital
 			if (p == null) return new();
 			var rows = await db.Set<HospitalPatientAllergy>().AsNoTracking().Where(a => a.CompanyId == companyId && a.PatientId == p.ID && a.RemovedAt == null)
 				.OrderBy(a => a.ID).ToListAsync(ct);
+			return Items(rows, p.Allergies);
+		}
+
+		/// p121: the same list from rows already read (the active rows of one patient, in ID order) and the patient's text, so
+		/// a reader of many patients (the worklist) reads every row in one query and builds each list here.
+		public static List<HospitalAllergyItem> Items(IEnumerable<HospitalPatientAllergy> rows, string? allergiesText)
+		{
 			var items = rows.Select(a => new HospitalAllergyItem { Code = a.AllergenCode, Text = a.Text, Reaction = a.Reaction, Severity = a.Severity,
 					Snomed = a.AllergenCode == null ? a.SnomedCode : null })   // sg49: a free-text allergy's own code
 				.GroupBy(HospitalAllergenCatalog.Key).Select(g => g.First()).ToList();
 			var printed = items.Select(HospitalAllergenCatalog.Line).ToHashSet();
-			foreach (var extra in HospitalAllergenCatalog.FromText(p.Allergies))
+			foreach (var extra in HospitalAllergenCatalog.FromText(allergiesText))
 				if (!printed.Contains(HospitalAllergenCatalog.Line(extra)) && !items.Any(i => HospitalAllergenCatalog.Key(i) == HospitalAllergenCatalog.Key(extra))) items.Add(extra);
 			if (items.Count > 1) items.RemoveAll(i => i.Code == HospitalAllergenCatalog.NoKnownAllergy);   // an allergy written since outranks "none"
 			return items;
