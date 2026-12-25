@@ -108,6 +108,16 @@
         var loading = document.getElementById('loadingRow'), empty = document.getElementById('emptyRow');
         // the genuine "no rows" markup, kept so an error can borrow the element and give it back
         var emptyHtml = empty ? empty.innerHTML : '';
+        // Most screens keep #loadingRow/#emptyRow OUTSIDE tbody#rows; some (31 hospital lists) keep them INSIDE it, as
+        // <tr>s. Writing the rows into #rows then wiped them out of the page: no spinner, no "nothing matches", no red
+        // error - an empty or failed list showed a bare table. fill() puts back, first and in their order, only the
+        // ones that were inside; for the screens that keep them outside it is exactly the old innerHTML write.
+        var kept = [loading, empty].filter(function (x) { return x && body && x.parentNode === body; });
+        function fill(html) {
+            if (!body) return;
+            body.innerHTML = html;
+            for (var i = kept.length - 1; i >= 0; i--) body.insertBefore(kept[i], body.firstChild);
+        }
         var lastHeaders = null;
         var pager = document.getElementById('pager'), pageInfo = document.getElementById('pageInfo');
         var resultCount = document.getElementById('resultCount'), grand = document.getElementById('grandValue');
@@ -132,7 +142,7 @@
         function load() {
             if (loading) loading.classList.remove('d-none');
             if (empty) empty.classList.add('d-none');
-            if (body) body.innerHTML = '';
+            fill('');
             fetch(opts.url + '?' + params(), { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' })
                 .then(function (r) {
                     // an expired session answers 200 with the LOGIN PAGE, because fetch follows the
@@ -149,7 +159,7 @@
                 })
                 .then(function (html) {
                     if (loading) loading.classList.add('d-none');
-                    if (body) body.innerHTML = html;
+                    fill(html);
                     // Every row's actions menu arrives with this HTML. Metronic only auto-inits menus that
                     // existed at page load, so without this each injected dropdown is inert: the button is
                     // there, it looks right, and clicking it does nothing. Measured on Inventory/PurchaseOrders
@@ -196,7 +206,7 @@
                 })
                 .catch(function (err) {
                     if (loading) loading.classList.add('d-none');
-                    if (body) body.innerHTML = '';
+                    fill('');
                     var kind = err && err.cbKind;
                     var msg = kind === 'session'
                         ? (isAr ? 'انتهت الجلسة. حدّث الصفحة وسجّل الدخول من جديد.' : 'Your session expired. Refresh the page and sign in again.')
@@ -205,8 +215,12 @@
                             : (isAr ? 'تعذّر الوصول للخادم.' : 'Could not reach the server.');
                     if (empty) {
                         // NOT the "no matching entries" text: an error must never read as an empty table.
-                        empty.innerHTML = '<i class="ki-outline ki-information-5 fs-3x text-danger mb-4 d-block"></i>'
+                        // an #emptyRow that is a <tr> takes the error in its own cell: a <div> straight in a <tr> is not a table
+                        var errHtml = '<i class="ki-outline ki-information-5 fs-3x text-danger mb-4 d-block"></i>'
                             + '<div class="text-danger fw-semibold">' + msg + '</div>';
+                        var cell = null;
+                        if (empty.tagName === 'TR') { empty.innerHTML = emptyHtml; cell = empty.querySelector('td, th'); }
+                        (cell || empty).innerHTML = errHtml;
                         empty.classList.remove('d-none');
                     }
                     if (resultCount) resultCount.textContent = isAr ? 'تعذّر التحميل' : 'could not load';
