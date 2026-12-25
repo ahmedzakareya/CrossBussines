@@ -310,7 +310,7 @@ namespace CrossBuy.BL
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = settleDate.Date, JournalType = "Auto", SourceType = "VatReturn", SourceId = ret.ID,
-				Description = $"تسوية ض.ق.م للفترة {ret.PeriodStart:yyyy/MM/dd} - {ret.PeriodEnd:yyyy/MM/dd}", DescriptionEn = "VAT settlement", Lines = jlines,
+				Description = $"تسوية ض.ق.م للفترة {ret.PeriodStart.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)} - {ret.PeriodEnd.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)}", DescriptionEn = "VAT settlement", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err);
 			ret.Status = "Settled"; ret.JournalEntryId = entry!.ID;

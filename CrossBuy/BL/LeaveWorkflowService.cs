@@ -450,7 +450,7 @@ namespace CrossBuy.BL
 				var tname = conflict.LeaveType?.NameAr ?? "إجازة";
 				var st = conflict.Status == 1 ? "موافَق عليه" : "معلّق";
 				return (false,
-					$"There is a {tname} request ({st}) that overlaps this period ({conflict.StartDate:yyyy/MM/dd} → {conflict.EndDate:yyyy/MM/dd}). You cannot take two leaves on the same days.",
+					$"There is a {tname} request ({st}) that overlaps this period ({conflict.StartDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)} → {conflict.EndDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)}). You cannot take two leaves on the same days.",
 					null);
 			}
 

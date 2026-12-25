@@ -15,7 +15,7 @@
     string Link(int p) => Url.Action("Capacity", new { q, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Tone(decimal? pct) => HospitalCapacityRules.Level(pct) switch { "Critical" => "danger", "Strain" => "info", _ => "primary" };
-    string Day(DateTime d) => d.ToString("ddd dd/MM", System.Globalization.CultureInfo.CurrentUICulture);
+    string Day(DateTime d) => d.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture) + " " + d.ToString("dd/MM", inv);   // the day name in the reader's language, the date without the Arabic separator's RLM
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

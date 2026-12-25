@@ -294,7 +294,7 @@ namespace CrossBuy.BL
 			using var auditSource = AccountingAuditSource.Use(_context, "depreciation-run");
 
 			var exists = await _context.DepreciationRuns.AnyAsync(r => r.CompanyID == companyId && r.PeriodDate == period && r.Status == "Posted");
-			if (exists) return (false, $"Depreciation for this period ({period:yyyy/MM}) has already been calculated", null);
+			if (exists) return (false, $"Depreciation for this period ({period.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)}) has already been calculated", null);
 
 			var assets = await _context.FixedAssets
 				.Where(a => a.CompanyID == companyId && a.Status == "Active" && a.AcquisitionDate <= period)
@@ -358,7 +358,7 @@ namespace CrossBuy.BL
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = period, JournalType = "Auto", SourceType = "Depreciation", SourceId = run.ID,
-				Description = $"إهلاك شهر {period:yyyy/MM}", DescriptionEn = $"Depreciation {period:yyyy/MM}", Lines = jlines,
+				Description = $"إهلاك شهر {period.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)}", DescriptionEn = $"Depreciation {period.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)}", Lines = jlines,
 			}, userId);
 			if (!ok)
 			{
@@ -596,7 +596,7 @@ namespace CrossBuy.BL
 			if (date.Date > DateTime.Today) return new("date", MsgFuture);
 			var monthEnd = DepreciationSchedule.MonthEnd(date);
 			if (a.LastDepreciationDate.HasValue && a.LastDepreciationDate.Value.Date > monthEnd)
-				return new("date", MsgDepreciationAhead, a.LastDepreciationDate.Value.ToString("yyyy/MM"));
+				return new("date", MsgDepreciationAhead, a.LastDepreciationDate.Value.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture));
 			var prev = new DateTime(date.Year, date.Month, 1).AddDays(-1);
 			if (a.AcquisitionDate <= prev && a.Status == "Active")
 			{
@@ -604,14 +604,14 @@ namespace CrossBuy.BL
 				{
 					var since = a.LastDepreciationDate ?? DateTime.MinValue;
 					if (await _context.FixedAssetUsages.AnyAsync(u => u.FixedAssetId == a.ID && u.PeriodDate > since && u.PeriodDate <= prev && u.Units > 0))
-						return new("date", MsgDepreciationBehind, prev.ToString("yyyy/MM"));
+						return new("date", MsgDepreciationBehind, prev.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture));
 				}
 				else if (a.LastDepreciationDate == null || a.LastDepreciationDate.Value.Date < prev)
-					return new("date", MsgDepreciationBehind, prev.ToString("yyyy/MM"));
+					return new("date", MsgDepreciationBehind, prev.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture));
 			}
 			var later = await _context.FixedAssetAdjustments.Where(x => x.FixedAssetId == a.ID && x.EffectiveDate > date.Date)
 				.OrderByDescending(x => x.EffectiveDate).Select(x => (DateTime?)x.EffectiveDate).FirstOrDefaultAsync();
-			if (later.HasValue) return new("date", MsgLaterAdjustment, later.Value.ToString("yyyy/MM/dd"));
+			if (later.HasValue) return new("date", MsgLaterAdjustment, later.Value.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture));
 			return null;
 		}
 
