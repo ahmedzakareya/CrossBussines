@@ -22,6 +22,8 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var moh = ViewBag.Moh as HospitalMohSettingsView;   // H229
     var gateways = ViewBag.PumpGateways as IReadOnlyDictionary<int, string> ?? new Dictionary<int, string>();   // SQL-141
+    var outbox = ViewBag.Outbox as Dictionary<int, (int Waiting, int Stuck)> ?? new();   // p123 B2
+    var analysers = ViewBag.AnalyserDevices as List<string> ?? new();
     bool mohOn = moh is { IsEnabled: true } && HospitalMohGatewayRules.UrlRefusal(moh.Url) == null;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -156,7 +158,15 @@
                                                 @if (st?.Connected == true) {<span class="fw-semibold text-gray-700">@T["connected since {0}", HospitalNursingService.UtcToWard(st.SinceUtc).ToString("HH:mm", inv)]</span>}
                                                 else {<span class="fw-semibold">@T["not connected since {0}", HospitalNursingService.UtcToWard(st?.SinceUtc ?? DateTime.UtcNow).ToString("HH:mm", inv)] — @T["dial:" + (st?.Problem ?? HospitalDialState.NotYet)]</span>}</span>
                                         }
-                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Patient name to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsPatientName != false ? T["is sent"] : T["is not sent"])</span></span>}</td>
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Patient name to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsPatientName != false ? T["is sent"] : T["is not sent"])</span></span>}
+                                        @* p123 B2 (SQL-173): each order sent to the analyser unasked, at a step, with an analyser's codes *@
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated)
+                                        {
+                                            var ob = outbox.GetValueOrDefault(i.ID);
+                                            <span class="d-block text-muted fs-8 mt-1" data-if-orders-line="@i.ID">@T["Orders to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsOrdersOn == HospitalOrderDownloadStep.Collected ? T["sent unasked when the specimen is collected, with the codes of {0}", i.AnalyserDevice ?? ""] : i.SendsOrdersOn == HospitalOrderDownloadStep.Received ? T["sent unasked when the specimen is received in the lab, with the codes of {0}", i.AnalyserDevice ?? ""] : T["sent only when the analyser asks"])</span>
+                                                @if (ob.Waiting > 0) {<span class="d-block">@T["{0} waiting to be sent", ob.Waiting]</span>}
+                                                @if (ob.Stuck > 0) {<span class="d-block text-danger fw-semibold" data-if-stuck>@T["{0} not taken by the analyser after {1} tries", ob.Stuck, HospitalOrderDownload.MaxTries]</span>}</span>
+                                        }</td>
                                     @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
                                     <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
@@ -189,8 +199,9 @@
                                         @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
                                         @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-gw="@i.ID" data-name="@i.Name" data-gw="@(gateways.TryGetValue(i.ID, out var gv) ? gv : "")"><i class="ki-outline ki-send fs-4"></i>@T["Pump gateway"]</button>}
                                         @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-pname="@i.ID" data-name="@i.Name" data-on="@(i.SendsPatientName != false ? "1" : "0")"><i class="ki-outline ki-profile-user fs-4"></i>@(i.SendsPatientName != false ? T["Stop sending the name"] : T["Send the name"])</button>}
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-orders="@i.ID" data-name="@i.Name" data-step="@(i.SendsOrdersOn ?? "")" data-device="@(i.AnalyserDevice ?? "")"><i class="ki-outline ki-send fs-4"></i>@T["Orders to the analyser"]</button>}
                                         <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button></div>
-                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button></div>
+                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID" data-name="@i.Name" data-on="@(i.IsActive ? "1" : "0")"><i class="ki-outline ki-switch fs-3"></i></button></div>
                                     </td>
                                 </tr>
                             }
@@ -223,6 +234,25 @@
                 <div class="text-muted fs-7 mt-2">@T["A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated"]</div></div>
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-if-save>@T["Save"]</button></div>
+    </div>
+</div></div></div>
+
+@* p123 B2 (SQL-173): when each order goes to the analyser unasked, and with whose codes *@
+<div class="modal fade" id="ifOrders" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-3">@T["Orders to the analyser"]</h1><div class="text-muted fw-semibold fs-6" data-ifo-name></div></div>
+        <div class="row g-4">
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["When it is sent"]</label><select class="form-select form-select-solid" name="step" data-ifo="step">
+                <option value="">@T["Only when the analyser asks"]</option>
+                <option value="@HospitalOrderDownloadStep.Collected">@T["When the specimen is collected"]</option>
+                <option value="@HospitalOrderDownloadStep.Received">@T["When the specimen is received in the lab"]</option></select></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Analyser"]</label><select class="form-select form-select-solid" name="device" data-ifo="device">
+                <option value="">@T["Choose the analyser"]</option>
+                @foreach (var d in analysers) {<option value="@d">@d</option>}</select>
+                <div class="text-muted fs-7 mt-2">@T["The analyser named on the analyser codes screen: its codes are the ones sent"]</div></div>
+        </div>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ifo-save>@T["Save"]</button></div>
     </div>
 </div></div></div>
 
@@ -273,6 +303,11 @@
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
                 pnOff: @Json.Serialize(T["Stop sending the patient's name to {0}? The analyser still gets the file number, sex and date of birth."].Value),
                 pnOn: @Json.Serialize(T["Send the patient's name to {0} when it asks for its orders? A restricted file never sends it."].Value),
+                obCollected: @Json.Serialize(T["Send each order to {0} unasked when the specimen is collected, with the codes of {1}?"].Value),
+                obReceived: @Json.Serialize(T["Send each order to {0} unasked when the specimen is received in the lab, with the codes of {1}?"].Value),
+                obOff: @Json.Serialize(T["Stop sending orders to {0} unasked? It is still answered when it asks."].Value),
+                obDevice: @Json.Serialize(T["Name the analyser whose codes are sent"].Value),
+                swOff: @Json.Serialize(T["Switch off {0}? Its messages are refused until it is switched on again."].Value), swOn: @Json.Serialize(T["Switch on {0}?"].Value),
                 addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
                 codeRule: @Json.Serialize(T["Write a code of letters, digits and dashes"].Value), nameRule: @Json.Serialize(T["Write the interface's name"].Value),
                 kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
@@ -332,6 +367,28 @@
                     });
                     return;
                 }
+                var ob = e.target.closest('[data-if-orders]');
+                if (ob) {   // p123 B2: each order to the analyser unasked, at a step, with an analyser's codes
+                    var mo = document.getElementById('ifOrders'); cbFieldError.clear(mo);
+                    mo.setAttribute('data-id', ob.getAttribute('data-if-orders')); mo.setAttribute('data-name', ob.getAttribute('data-name'));
+                    mo.querySelector('[data-ifo-name]').textContent = ob.getAttribute('data-name');
+                    mo.querySelector('[data-ifo="step"]').value = ob.getAttribute('data-step');
+                    mo.querySelector('[data-ifo="device"]').value = ob.getAttribute('data-device');
+                    bootstrap.Modal.getOrCreateInstance(mo).show();
+                    return;
+                }
+                var os = e.target.closest('[data-ifo-save]');
+                if (os) {
+                    var mo2 = document.getElementById('ifOrders'), step = mo2.querySelector('[data-ifo="step"]').value, dev = mo2.querySelector('[data-ifo="device"]').value, nm = mo2.getAttribute('data-name');
+                    cbFieldError.clear(mo2);
+                    if (step && !dev) { cbFieldError.show(mo2, ['device'], W.obDevice); return; }
+                    var ask = !step ? W.obOff.replace('{0}', nm) : (step === 'Collected' ? W.obCollected : W.obReceived).replace('{0}', nm).replace('{1}', dev);
+                    cbConfirm(ask).then(function (ok) {
+                        if (!ok) return; os.disabled = true;
+                        post(root + '/' + mo2.getAttribute('data-id') + '/SendsOrders', { step: step, device: dev }).then(function (res) { os.disabled = false; if (!res.ok) { refuse(os, res, mo2.querySelector('.modal-content') || mo2); return; } location.reload(); });
+                    });
+                    return;
+                }
                 var pn = e.target.closest('[data-if-pname]');
                 if (pn) {   // p122 B2: the patient's name to an analyser asking for its orders
                     var on = pn.getAttribute('data-on') === '1';
@@ -381,8 +438,11 @@
                         post(root + '/' + t.getAttribute('data-if-rotate') + '/Rotate').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } showKey(res.key); }); });
                     return;
                 }
-                t.disabled = true;
-                post(root + '/' + t.getAttribute('data-if-toggle') + '/Toggle').then(function (res) { if (!res.ok) { t.disabled = false; refuse(t, res); return; } location.reload(); });
+                // p123 B2: a themed confirm before switching an interface on or off
+                cbConfirm((t.getAttribute('data-on') === '1' ? W.swOff : W.swOn).replace('{0}', t.getAttribute('data-name') || '')).then(function (ok) {
+                    if (!ok) return; t.disabled = true;
+                    post(root + '/' + t.getAttribute('data-if-toggle') + '/Toggle').then(function (res) { if (!res.ok) { t.disabled = false; refuse(t, res); return; } location.reload(); });
+                });
             });
         })();
     </script>

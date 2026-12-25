@@ -1640,6 +1640,17 @@
       "requiredByPublishedCode": "HARD from p122 B1 on: EF maps HospitalInterface.SendsPatientName, read on every interface read (the interfaces screen, every device message that opens its interface by key): without the column those reads fail. Needs H215 (hospital_h215_interfaces.sql) first. TARGET: this slice goes live BEFORE (or with) the p122 code, never after.",
       "note": "HospitalInterfaces + SendsPatientName bit NULL (NULL/1 = the name is sent to an analyser asking for its orders, the default; 0 = not). The file number, sex and birth date are always sent; a restricted file never sends a name. Guard THROW 53611; read-back THROW 53612."
     }
+,
+    {
+      "sliceId": "SQL-173",
+      "slice": "hospital_astm_order_download.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p123 B2, Primary 2026-12-25: the system sends an analyser its orders unasked - ASTM order download; per laboratory interface, at Collected or Received (never by default), with a named analyser's codes; each order waits in an outbox added in the same save as the step and is sent on the analyser's link when the line is free, six tries, then red on the interfaces screen)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob (sha256 1122b6d645ab330af15efaea448d880dc67871190cffa23f54af5cd64f053b2b, 5927 bytes, ASCII, LF, no BOM) and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 (a broken copy exits 1); a rolled-back dry run on local CrossBuyDB2, the slice run twice inside it (read-back passed both times): both columns and the outbox table there inside, no interface row carrying a value, the outbox empty; no row inserted, updated or deleted. After the rollback neither the columns nor the table existed, trancount 0.",
+      "gatesCorePath": "No: two nullable columns with a trusted check on an existing table; one new empty table with trusted foreign keys (Restrict) to HospitalInterfaces and HospitalLabOrders and a filtered unique index; no trigger. No data written.",
+      "requiredByPublishedCode": "HARD from p123 B2 on: EF maps HospitalInterface.SendsOrdersOn and AnalyserDevice, read on every interface read (the interfaces screen, every device message that opens its interface by key), and collecting or receiving a specimen reads the interfaces and the outbox: without the slice those fail. Needs H215 (hospital_h215_interfaces.sql) and hospital_h8_lab.sql first. TARGET: this slice goes live BEFORE (or with) the p123 B2 code, never after.",
+      "note": "HospitalInterfaces + SendsOrdersOn nvarchar(12) NULL CK IN ('Collected','Received') (NULL = never, the default) + AnalyserDevice nvarchar(60) NULL. New HospitalInterfaceOutbox (ID, CompanyId, InterfaceId FK, LabOrderId FK, AccessionNo, CreatedAt, SentAt NULL, Tries CK >= 0, LastError), UX (CompanyId, InterfaceId, LabOrderId) WHERE SentAt IS NULL. No cancel record: a lab order is cancellable only while Ordered (pinned by HospitalOrderDownloadTests). Guard THROW 53613; read-back THROW 53614."
+    }
 
   ]
 }

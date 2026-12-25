@@ -46,6 +46,32 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-172 (p122): an analyser asking for its orders is told the patient's name (NULL or true, the default) or not
 		/// (false); the file number, sex and birth date always. A restricted file never sends a name.
 		public bool? SendsPatientName { get; set; }
+		/// SQL-173 (p123 B2): the step at which an order is sent to this interface's analyser unasked: NULL (never, the
+		/// default), Collected or Received (HospitalOrderDownloadStep).
+		public string? SendsOrdersOn { get; set; }
+		/// SQL-173: the analyser's name (HospitalDeviceCodeMaps.Device): its codes are the ones sent.
+		public string? AnalyserDevice { get; set; }
+	}
+
+	public static class HospitalOrderDownloadStep
+	{
+		public const string Collected = "Collected", Received = "Received";
+		public static readonly IReadOnlyList<string> All = new[] { Collected, Received };
+	}
+
+	/// SQL-173 (p123 B2): an order waiting to be sent to one interface's analyser, kept until the analyser takes it.
+	/// One waiting row per order and interface (UX_HospitalInterfaceOutbox_Waiting). No name or birth date here.
+	public class HospitalInterfaceOutboxRow
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int InterfaceId { get; set; }
+		public int LabOrderId { get; set; }
+		public string AccessionNo { get; set; } = "";
+		public DateTime CreatedAt { get; set; }
+		public DateTime? SentAt { get; set; }
+		public int Tries { get; set; }
+		public string? LastError { get; set; }
 	}
 
 	/// Device linking (SQL-120): every message a results interface received, with the acknowledgement it got back, so the
@@ -89,6 +115,19 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.KeyHint).HasMaxLength(8);
 				e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
 				e.HasIndex(x => x.KeyHash).IsUnique();
+				e.Property(x => x.SendsOrdersOn).HasMaxLength(12);    // SQL-173
+				e.Property(x => x.AnalyserDevice).HasMaxLength(60);
+			});
+			b.Entity<HospitalInterfaceOutboxRow>(e =>
+			{
+				e.ToTable("HospitalInterfaceOutbox");   // SQL-173 (p123 B2); no DbSet: it names its table
+				e.Property(x => x.AccessionNo).HasMaxLength(30);
+				e.Property(x => x.LastError).HasMaxLength(200);
+				e.HasIndex(x => new { x.CompanyId, x.InterfaceId, x.LabOrderId }).IsUnique().HasFilter("[SentAt] IS NULL");
+				e.HasIndex(x => new { x.InterfaceId, x.SentAt, x.ID });
+				e.HasIndex(x => new { x.CompanyId, x.LabOrderId });
+				e.HasOne<HospitalInterface>().WithMany().HasForeignKey(x => x.InterfaceId).OnDelete(DeleteBehavior.Restrict);
+				e.HasOne<HospitalLabOrder>().WithMany().HasForeignKey(x => x.LabOrderId).OnDelete(DeleteBehavior.Restrict);
 			});
 			b.Entity<HospitalInterfaceMessage>(e =>
 			{

@@ -118,6 +118,10 @@ namespace CrossBuy.BL.Hospital
 			return Validate(all);
 		}
 
+		/// p123: the skipped entries logged as errors: a dialled link, and one interface both listened for and dialled.
+		public const string BothLinks = "is both listened for and dialled";
+		public static bool Loud(string reason) => reason.StartsWith("dial ", StringComparison.Ordinal) || reason.Contains(BothLinks, StringComparison.Ordinal);
+
 		public static (List<HospitalMllpListenerOptions> Ok, List<string> Skipped) Validate(IEnumerable<HospitalMllpListenerOptions> all)
 		{
 			var ok = new List<HospitalMllpListenerOptions>(); var skipped = new List<string>();
@@ -134,11 +138,13 @@ namespace CrossBuy.BL.Hospital
 					if (string.IsNullOrWhiteSpace(l.Host)) { skipped.Add($"{w}: no host to dial"); continue; }
 					if (IPAddress.TryParse(l.Host.Trim(), out var ip) && !DialAllowed(ip, l.AllowPublic)) { skipped.Add($"{w}: {l.Host} is not a private address and AllowPublic is off"); continue; }
 					if (ok.Any(o => IsConnect(o) && string.Equals(o.Interface, l.Interface, StringComparison.OrdinalIgnoreCase))) { skipped.Add($"{w}: interface {l.Interface} is dialled twice"); continue; }
+					if (ok.Any(o => !IsConnect(o) && string.Equals(o.Interface, l.Interface, StringComparison.OrdinalIgnoreCase))) { skipped.Add($"{w}: interface {l.Interface} is both listened for and dialled"); continue; }   // p123 B2: one link per interface
 				}
 				else
 				{
 					if (!IPAddress.TryParse(l.Bind, out _)) { skipped.Add($"{w}: bind '{l.Bind}' is not an address"); continue; }
 					if (ok.Any(o => !IsConnect(o) && o.Port == l.Port)) { skipped.Add($"{w}: configured twice"); continue; }
+					if (ok.Any(o => IsConnect(o) && string.Equals(o.Interface, l.Interface, StringComparison.OrdinalIgnoreCase))) { skipped.Add($"{w}: interface {l.Interface} is both listened for and dialled"); continue; }
 				}
 				if (!string.IsNullOrWhiteSpace(l.Protocol) && !IsAstm(l) && !IsPoct(l) && !string.Equals(l.Protocol.Trim(), Hl7, StringComparison.OrdinalIgnoreCase))
 				{ skipped.Add($"{w}: protocol '{l.Protocol}' is not HL7, ASTM or POCT1A"); continue; }
@@ -201,16 +207,16 @@ namespace CrossBuy.BL.Hospital
 		public const string EmployeeCannotAct = "The interface employee is inactive or not of its company";
 
 		/// The interface a key opens for one of the given kinds, and the context of the employee it acts for (null: refused).
-		public static async Task<(HospitalInterface I, BusinessContext Ctx)?> OpenAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct)
-			=> (await OpenWhyAsync(sp, code, key, kinds, ct)).Open;
+		public static async Task<(HospitalInterface I, BusinessContext Ctx)?> OpenAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct, bool touch = true)
+			=> (await OpenWhyAsync(sp, code, key, kinds, ct, touch)).Open;
 
 		/// As OpenAsync, with the reason when the key opened an interface whose employee may not act (Why null: no interface).
-		public static async Task<((HospitalInterface I, BusinessContext Ctx)? Open, string? Why)> OpenWhyAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct)
+		public static async Task<((HospitalInterface I, BusinessContext Ctx)? Open, string? Why)> OpenWhyAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct, bool touch = true)
 		{
 			var svc = ActivatorUtilities.CreateInstance<HospitalInterfaceService>(sp);
 			foreach (var kind in kinds)
 			{
-				var i = await svc.ByKeyAsync(code, key, kind, DateTime.UtcNow, ct);
+				var i = await svc.ByKeyAsync(code, key, kind, DateTime.UtcNow, ct, touch);
 				if (i == null) continue;
 				var ctx = await BindAsync(sp.GetRequiredService<IBusinessContextAccessor>(), sp.GetRequiredService<IBusinessContextFactory>(), i.ActsAsEmployeeId, i.CompanyId, ct);
 				return ctx == null ? (null, EmployeeCannotAct) : ((i, ctx), null);
@@ -384,6 +390,15 @@ namespace CrossBuy.BL.Hospital
 			string control = "Q-" + q.Fingerprint;
 			if (!await sp.GetRequiredService<IHospitalAccessService>().CanAsync(ctx, HospitalActions.Lab, null, ct))
 			{ await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, control, "AR", "forbidden", ct); return (none, q.Fingerprint); }
+			var a = await BuildAsync(sp, i, q, ct);
+			await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, control, a.Orders.Count == q.Specimens.Count && q.Specimens.Count > 0 ? "AA" : "AE", HospitalAstmQuery.LogLine(q, a), ct);
+			return (HospitalAstmQuery.Answer(a.Orders, nowWard), q.Fingerprint);
+		}
+
+		/// SQL-172/173: what the analyser is told about these specimens, read for the interface's company only (a query's
+		/// answer and an order sent unasked are the same answer).
+		public static async Task<HospitalAstmQueryAnswer> BuildAsync(IServiceProvider sp, HospitalInterface i, HospitalAstmQueryRequest q, CancellationToken ct)
+		{
 			var db = sp.GetRequiredService<CrossDbContext>();
 			int co = i.CompanyId;
 			var asked = q.Specimens.ToList();
@@ -398,9 +413,50 @@ namespace CrossBuy.BL.Hospital
 			var analytes = await db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == co && svcs.Contains(a.ServiceId) && a.IsActive).ToListAsync(ct);
 			var results = await db.HospitalLabResults.AsNoTracking().Where(r => r.CompanyId == co && oids.Contains(r.LabOrderId)).ToListAsync(ct);
 			var maps = await db.Set<HospitalDeviceCodeMap>().AsNoTracking().Where(m => m.CompanyId == co && m.Device == q.Device).ToListAsync(ct);
-			var a = HospitalAstmQuery.Build(co, q, orders, patients, restricted, analytes, results, maps, i.SendsPatientName != false);
-			await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, control, a.Orders.Count == q.Specimens.Count && q.Specimens.Count > 0 ? "AA" : "AE", HospitalAstmQuery.LogLine(q, a), ct);
-			return (HospitalAstmQuery.Answer(a.Orders, nowWard), q.Fingerprint);
+			return HospitalAstmQuery.Build(co, q, orders, patients, restricted, analytes, results, maps, i.SendsPatientName != false);
+		}
+
+		/// SQL-173 (p123 B2): the next order waiting for this link's analyser, as the answer to send (OutboxId 0: none). The
+		/// key is read without counting a use. An order with nothing left to send it (resulted, no codes, gone) is closed
+		/// here with its reason and logged; the next is looked at, at most ten in one look.
+		public static async Task<(string Text, int OutboxId)> AstmDownloadAsync(IServiceProvider sp, HospitalMllpListenerOptions l, CancellationToken ct)
+		{
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct, touch: false);
+			if (open == null || open.Value.I.SendsOrdersOn == null) return ("", 0);
+			var i = open.Value.I; int co = i.CompanyId; int max = HospitalOrderDownload.MaxTries;
+			var db = sp.GetRequiredService<CrossDbContext>();
+			for (int look = 0; look < 10; look++)
+			{
+				var row = await db.Set<HospitalInterfaceOutboxRow>().Where(r => r.CompanyId == co && r.InterfaceId == i.ID && r.SentAt == null && r.Tries < max).OrderBy(r => r.ID).FirstOrDefaultAsync(ct);
+				if (row == null) return ("", 0);
+				var q = new HospitalAstmQueryRequest(i.AnalyserDevice ?? "", new[] { row.AccessionNo }, HospitalOrderDownload.MessageId(row.ID));
+				var a = await BuildAsync(sp, i, q, ct);
+				string id = HospitalOrderDownload.MessageId(row.ID);
+				if (a.Orders.Count == 0)
+				{
+					HospitalOrderDownload.Done(row, DateTime.UtcNow, a.Log.FirstOrDefault());
+					await db.SaveChangesAsync(ct);
+					await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, id, "AE", HospitalOrderDownload.LogLine(a), ct);
+					continue;
+				}
+				await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, id, "AA", HospitalOrderDownload.LogLine(a), ct);
+				return (HospitalAstmQuery.Answer(a.Orders, HospitalNursingService.UtcToWard(DateTime.UtcNow)), row.ID);
+			}
+			return ("", 0);
+		}
+
+		/// SQL-173: the analyser took the order (SentAt), or did not (one more try; logged as a query's lost answer is).
+		public static async Task AstmDownloadDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, int outboxId, bool taken, CancellationToken ct)
+		{
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct, touch: false);
+			if (open == null) return;
+			var i = open.Value.I; int co = i.CompanyId;
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var row = await db.Set<HospitalInterfaceOutboxRow>().FirstOrDefaultAsync(r => r.ID == outboxId && r.CompanyId == co && r.InterfaceId == i.ID, ct);
+			if (row == null || row.SentAt != null) return;
+			if (taken) HospitalOrderDownload.Done(row, DateTime.UtcNow); else HospitalOrderDownload.Failed(row, HospitalAstmQuery.LostText);
+			await db.SaveChangesAsync(ct);
+			if (!taken) await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, HospitalOrderDownload.MessageId(row.ID), "AR", HospitalAstmQuery.LostText, ct);
 		}
 
 		/// SQL-172: an answer the analyser never took (no ACK in time, or NAK six times at one frame): the log says so.
@@ -499,7 +555,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var (listeners, skipped) = HospitalMllp.Read(_config);
 			foreach (var s in skipped)
-				if (s.StartsWith("dial ", StringComparison.Ordinal)) _log.LogError("Hospital MLLP: a dialled link is NOT started — {Reason}. Fix Hospital:Mllp:Listeners; the rest of the application runs.", s);   // p123 B1: refused loudly
+				if (HospitalMllp.Loud(s)) _log.LogError("Hospital MLLP: a dialled link is NOT started — {Reason}. Fix Hospital:Mllp:Listeners; the rest of the application runs.", s);   // p123 B1: refused loudly
 				else _log.LogWarning("Hospital MLLP listener skipped — {Reason}.", s);
 			if (listeners.Count == 0) { _log.LogInformation("Hospital MLLP: no listener configured (Hospital:Mllp:Listeners); no port is open."); return; }
 			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital MLLP is suppressed: this host is a certification runtime."); return; }
@@ -624,19 +680,45 @@ namespace CrossBuy.BL.Hospital
 			var stream = client.GetStream();
 			var rx = new HospitalAstmReceiver(); var chunk = new byte[8192]; var messages = new List<string>();
 			var answers = new Queue<(string Text, string Print)>(); DateTime retryAt = DateTime.MinValue;
+			int outbox = 0;   // p123 B2: the answer at the head of the queue is this order sent unasked (0: a query's answer)
+			DateTime heard = DateTime.UtcNow, pollAt = DateTime.UtcNow;
 			try
 			{
 				while (!stop.IsCancellationRequested)
 				{
+					// p123 B2: nothing to send, the line free: an order waiting for this analyser goes next
+					if (answers.Count == 0 && !rx.InTransfer && DateTime.UtcNow >= pollAt)
+					{
+						pollAt = DateTime.UtcNow.AddSeconds(HospitalOrderDownload.PollSeconds);
+						try
+						{
+							using var scope = _scopes.CreateScope();
+							var (text, id) = await HospitalInterfaceInbound.AstmDownloadAsync(scope.ServiceProvider, l, stop);
+							if (id > 0) { answers.Enqueue((text, "")); outbox = id; }
+						}
+						catch (Exception ex) when (ex is not OperationCanceledException)
+						{
+							_log.LogError(ex, "Hospital ASTM: the orders waiting for the analyser on port {Port} could not be read.", l.Port);
+						}
+						if (answers.Count > 0) continue;
+					}
 					// an answer waiting, the line free: send it now (or when its wait is over)
 					if (answers.Count > 0 && !rx.InTransfer && DateTime.UtcNow >= retryAt)
 					{
 						var (text, print) = answers.Peek();
 						var (outcome, leftover, wait) = await SendAstmAsync(stream, text, stop);
+						heard = DateTime.UtcNow;
 						if (outcome is HospitalAstmSender.State.Done or HospitalAstmSender.State.Failed)
 						{
 							answers.Dequeue(); retryAt = DateTime.MinValue;
-							if (outcome == HospitalAstmSender.State.Failed)
+							if (outbox > 0)
+							{
+								int sent = outbox; outbox = 0;
+								if (outcome == HospitalAstmSender.State.Failed) _log.LogWarning("Hospital ASTM: an order sent unasked on port {Port} was not taken.", l.Port);
+								using var scope = _scopes.CreateScope();
+								await HospitalInterfaceInbound.AstmDownloadDoneAsync(scope.ServiceProvider, l, sent, outcome == HospitalAstmSender.State.Done, stop);
+							}
+							else if (outcome == HospitalAstmSender.State.Failed)
 							{
 								_log.LogWarning("Hospital ASTM: an answer to a query on port {Port} was not taken.", l.Port);
 								using var scope = _scopes.CreateScope();
@@ -654,12 +736,15 @@ namespace CrossBuy.BL.Hospital
 						continue;
 					}
 					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
-					var until = answers.Count > 0 && !rx.InTransfer ? retryAt - DateTime.UtcNow : Idle;
+					var now = DateTime.UtcNow;
+					var until = answers.Count > 0 && !rx.InTransfer ? retryAt - now : heard + Idle - now;
+					if (answers.Count == 0 && !rx.InTransfer && pollAt - now < until) until = pollAt - now;   // p123 B2: wake to look for orders
 					idle.CancelAfter(until < TimeSpan.FromMilliseconds(50) ? TimeSpan.FromMilliseconds(50) : until > Idle ? Idle : until);
 					int n;
 					try { n = await stream.ReadAsync(chunk, idle.Token); }
-					catch (OperationCanceledException) when (!stop.IsCancellationRequested && answers.Count > 0 && !rx.InTransfer) { continue; }   // the wait is over: send
+					catch (OperationCanceledException) when (!stop.IsCancellationRequested && DateTime.UtcNow - heard < Idle) { continue; }   // the wait is over: send, or look (silent for Idle: closed)
 					if (n == 0) return;
+					heard = DateTime.UtcNow;
 					messages.Clear();
 					var reply = rx.Feed(chunk.AsSpan(0, n), messages);
 					if (reply.Length > 0) await stream.WriteAsync(reply, stop);

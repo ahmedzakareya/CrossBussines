@@ -38,6 +38,7 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed class HospitalInterfaceQuietInput { public int? Hours { get; set; } }
 	public sealed class HospitalInterfaceNameInput { public bool Sends { get; set; } }   // p122 B2
+	public sealed class HospitalInterfaceOrdersInput { public string? Step { get; set; } public string? Device { get; set; } }   // p123 B2
 
 	public static class HospitalInterfaceHealthState
 	{
@@ -131,13 +132,14 @@ namespace CrossBuy.BL.Hospital
 		private IQueryable<HospitalInterface> Interfaces(int companyId) => _db.Set<HospitalInterface>().Where(x => x.CompanyId == companyId);
 
 		/// The interface a key opens, if it is active and of this kind and code (else null: refused, nothing said why).
-		public async Task<HospitalInterface?> ByKeyAsync(string? code, string? key, string kind, DateTime nowUtc, CancellationToken ct = default)
+		/// p123 B2: touch false reads without counting a use (an open link looking for orders to send is not the device speaking).
+		public async Task<HospitalInterface?> ByKeyAsync(string? code, string? key, string kind, DateTime nowUtc, CancellationToken ct = default, bool touch = true)
 		{
 			if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(code) || key.Length > 200) return null;
 			string h = HospitalInterfaceRules.Hash(key.Trim());
 			var i = await _db.Set<HospitalInterface>().AsNoTracking().FirstOrDefaultAsync(x => x.KeyHash == h, ct);
 			if (i == null || !i.IsActive || i.Kind != kind || !string.Equals(i.Code, code.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
-			await _db.Set<HospitalInterface>().Where(x => x.ID == i.ID).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastUsedAt, nowUtc).SetProperty(x => x.Uses, x => x.Uses + 1), ct);
+			if (touch) await _db.Set<HospitalInterface>().Where(x => x.ID == i.ID).ExecuteUpdateAsync(u => u.SetProperty(x => x.LastUsedAt, nowUtc).SetProperty(x => x.Uses, x => x.Uses + 1), ct);
 			return i;
 		}
 
@@ -300,6 +302,37 @@ namespace CrossBuy.BL.Hospital
 			i.SendsPatientName = sends;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(i.ID);
+		}
+
+		/// p123 B2 (SQL-173): whether, and at which step, this laboratory interface sends each order to its analyser unasked,
+		/// and the analyser whose codes are sent (a name with codes on the analyser codes screen). Step empty: never.
+		public async Task<HospitalResult> SetSendsOrdersAsync(BusinessContext ctx, int id, string? step, string? device, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			var i = await Interfaces(ctx.CompanyId).FirstOrDefaultAsync(x => x.ID == id, ct);
+			if (i == null) return HospitalResult.Fail("not_found");
+			if (i.Kind != HospitalInterfaceKind.LabResults) return HospitalResult.Fail(NameOnlyLab);
+			step = string.IsNullOrWhiteSpace(step) ? null : step.Trim(); device = string.IsNullOrWhiteSpace(device) ? null : device.Trim();
+			int co = ctx.CompanyId;
+			var devices = step == null ? new List<string>() : await _db.Set<HospitalDeviceCodeMap>().AsNoTracking().Where(m => m.CompanyId == co).Select(m => m.Device).Distinct().ToListAsync(ct);
+			if (HospitalOrderDownload.Refusal(step, device, devices) is string why) return HospitalResult.Fail(why);
+			i.SendsOrdersOn = step;
+			i.AnalyserDevice = step == null ? i.AnalyserDevice : devices.First(d => string.Equals(d, device, StringComparison.OrdinalIgnoreCase));   // as the codes screen spells it
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(i.ID);
+		}
+
+		/// p123 B2: per interface, the orders given up after HospitalOrderDownload.MaxTries and those still waiting.
+		public async Task<Dictionary<int, (int Waiting, int Stuck)>> OutboxCountsAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			int co = ctx.CompanyId; int max = HospitalOrderDownload.MaxTries;
+			try
+			{
+				var rows = await _db.Set<HospitalInterfaceOutboxRow>().AsNoTracking().Where(r => r.CompanyId == co && r.SentAt == null)
+					.GroupBy(r => r.InterfaceId).Select(g => new { g.Key, W = g.Count(r => r.Tries < max), S = g.Count(r => r.Tries >= max) }).ToListAsync(ct);
+				return rows.ToDictionary(x => x.Key, x => (x.W, x.S));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(); }
 		}
 
 		public async Task<HospitalResult> ToggleAsync(BusinessContext ctx, int id, CancellationToken ct = default)

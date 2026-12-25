@@ -34,7 +34,7 @@ namespace CrossBuy.BL.Hospital
 
 	/// p122 B2: what one query told the analyser about one specimen, read back from the interface's log for the lab order:
 	/// the codes sent, the analytes it has no code for, the reason when nothing was sent, and whether the answer was lost.
-	public sealed record HospitalAstmAsk(DateTime At, string Interface, IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason, bool Lost);
+	public sealed record HospitalAstmAsk(DateTime At, string Interface, IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason, bool Lost, bool Unasked = false);   // p123 B2: Unasked, sent without a query
 
 	public static class HospitalAstmQuery
 	{
@@ -129,7 +129,7 @@ namespace CrossBuy.BL.Hospital
 		public static (IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason)? Segment(string? detail, string specimen)
 		{
 			if (string.IsNullOrEmpty(detail) || string.IsNullOrEmpty(specimen)) return null;
-			var body = System.Text.RegularExpressions.Regex.Replace(detail, @"^Asked \d+: ", "");
+			var body = System.Text.RegularExpressions.Regex.Replace(detail, @"^(?:Asked \d+|Sent unasked): ", "");   // p123 B2: an order sent unasked
 			foreach (var seg in System.Text.RegularExpressions.Regex.Split(body, @"; (?=[^;:\s]+: (?:sent |no information \())"))
 			{
 				if (!seg.StartsWith(specimen + ": ", StringComparison.Ordinal)) continue;

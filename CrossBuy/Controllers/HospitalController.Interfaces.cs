@@ -27,6 +27,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Base = $"{Request.Scheme}://{Request.Host}{Url.Content("~/api/hospital/interfaces/")}";
 			ViewBag.Moh = await MohSvc.SettingsAsync(ctx, ct);   // H229
 			ViewBag.PumpGateways = await PumpSvc.GatewaysAsync(ctx, ct);   // SQL-141
+			ViewBag.Outbox = await IfSvc.OutboxCountsAsync(ctx, ct);   // p123 B2: orders waiting for an analyser, and those given up
+			ViewBag.AnalyserDevices = (await DeviceSvc.DevicesAsync(ctx, ct)).ToList();   // p123 B2: the analysers with codes
 			return View(rows);
 		}
 
@@ -107,6 +109,16 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await IfSvc.SetSendsNameAsync(ctx, id, input?.Sends == true, ct));
+		}
+
+		// p123 B2 (SQL-173): whether, and at which step, the analyser is sent each order unasked, and with whose codes
+		[HttpPost("Interfaces/{id:int}/SendsOrders"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
+		public async Task<IActionResult> InterfaceSendsOrders(int id, [FromBody] HospitalInterfaceOrdersInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await IfSvc.SetSendsOrdersAsync(ctx, id, input?.Step, input?.Device, ct));
 		}
 
 		[HttpPost("Interfaces/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]

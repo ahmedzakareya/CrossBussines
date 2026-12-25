@@ -14065,4 +14065,79 @@
   <data name="min:two" xml:space="preserve"><value>دقيقتان</value></data>
   <data name="min:few" xml:space="preserve"><value>{0} دقائق</value></data>
   <data name="min:many" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="Orders to the analyser" xml:space="preserve">
+    <value>الطلبات إلى المحلل</value>
+  </data>
+  <data name="sent unasked when the specimen is collected, with the codes of {0}" xml:space="preserve">
+    <value>تُرسَل دون سؤال عند سحب العينة، برموز ⁨{0}⁩</value>
+  </data>
+  <data name="sent unasked when the specimen is received in the lab, with the codes of {0}" xml:space="preserve">
+    <value>تُرسَل دون سؤال عند استلام العينة في المختبر، برموز ⁨{0}⁩</value>
+  </data>
+  <data name="sent only when the analyser asks" xml:space="preserve">
+    <value>تُرسَل فقط حين يسأل المحلل</value>
+  </data>
+  <data name="{0} waiting to be sent" xml:space="preserve">
+    <value>⁦{0}⁩ بانتظار الإرسال</value>
+  </data>
+  <data name="{0} not taken by the analyser after {1} tries" xml:space="preserve">
+    <value>⁦{0}⁩ لم يأخذها المحلل بعد ⁦{1}⁩ محاولات</value>
+  </data>
+  <data name="Only when the analyser asks" xml:space="preserve">
+    <value>فقط حين يسأل المحلل</value>
+  </data>
+  <data name="When the specimen is collected" xml:space="preserve">
+    <value>عند سحب العينة</value>
+  </data>
+  <data name="When the specimen is received in the lab" xml:space="preserve">
+    <value>عند استلام العينة في المختبر</value>
+  </data>
+  <data name="Choose the analyser" xml:space="preserve">
+    <value>اختر المحلل</value>
+  </data>
+  <data name="The analyser named on the analyser codes screen: its codes are the ones sent" xml:space="preserve">
+    <value>المحلل كما سُمّي في شاشة رموز المحللات، ورموزه هي التي تُرسَل</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is collected, with the codes of {1}?" xml:space="preserve">
+    <value>أتُرسَل كل طلبية إلى ⁨{0}⁩ دون سؤال عند سحب العينة، برموز ⁨{1}⁩؟</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is received in the lab, with the codes of {1}?" xml:space="preserve">
+    <value>أتُرسَل كل طلبية إلى ⁨{0}⁩ دون سؤال عند استلام العينة في المختبر، برموز ⁨{1}⁩؟</value>
+  </data>
+  <data name="Stop sending orders to {0} unasked? It is still answered when it asks." xml:space="preserve">
+    <value>أيُوقَف إرسال الطلبات إلى ⁨{0}⁩ دون سؤال؟ يظل يُجاب حين يسأل.</value>
+  </data>
+  <data name="Name the analyser whose codes are sent" xml:space="preserve">
+    <value>اختر المحلل الذي تُرسَل رموزه</value>
+  </data>
+  <data name="No analyser of that name has codes" xml:space="preserve">
+    <value>لا رموز لمحلل بهذا الاسم</value>
+  </data>
+  <data name="Unknown step" xml:space="preserve">
+    <value>خطوة غير معروفة</value>
+  </data>
+  <data name="Switch off {0}? Its messages are refused until it is switched on again." xml:space="preserve">
+    <value>أيُوقَف ⁨{0}⁩؟ تُرفَض رسائله حتى يُشغَّل من جديد.</value>
+  </data>
+  <data name="Switch on {0}?" xml:space="preserve">
+    <value>أيُشغَّل ⁨{0}⁩؟</value>
+  </data>
+  <data name="Sent to the analyser {0} without its asking" xml:space="preserve">
+    <value>أُرسلت إلى المحلل ⁨{0}⁩ دون أن يسأل</value>
+  </data>
+  <data name="Not sent to the analyser {0}" xml:space="preserve">
+    <value>لم تُرسَل إلى المحلل ⁨{0}⁩</value>
+  </data>
+  <data name="Waiting to be sent to the analyser {0}" xml:space="preserve">
+    <value>بانتظار الإرسال إلى المحلل ⁨{0}⁩</value>
+  </data>
+  <data name="The analyser {0} did not take the order after {1} tries" xml:space="preserve">
+    <value>لم يأخذ المحلل ⁨{0}⁩ الطلبية بعد ⁦{1}⁩ محاولات</value>
+  </data>
+  <data name="Tries: {0}" xml:space="preserve">
+    <value>المحاولات: ⁦{0}⁩</value>
+  </data>
+  <data name="When it is sent" xml:space="preserve">
+    <value>وقت الإرسال</value>
+  </data>
 </root>

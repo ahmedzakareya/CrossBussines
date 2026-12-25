@@ -13892,4 +13892,79 @@
   <data name="min:two" xml:space="preserve"><value>{0} min</value></data>
   <data name="min:few" xml:space="preserve"><value>{0} min</value></data>
   <data name="min:many" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Orders to the analyser" xml:space="preserve">
+    <value>Demandes vers l'analyseur</value>
+  </data>
+  <data name="sent unasked when the specimen is collected, with the codes of {0}" xml:space="preserve">
+    <value>envoyées sans demande au prélèvement, avec les codes de {0}</value>
+  </data>
+  <data name="sent unasked when the specimen is received in the lab, with the codes of {0}" xml:space="preserve">
+    <value>envoyées sans demande à la réception au laboratoire, avec les codes de {0}</value>
+  </data>
+  <data name="sent only when the analyser asks" xml:space="preserve">
+    <value>envoyées seulement quand l'analyseur demande</value>
+  </data>
+  <data name="{0} waiting to be sent" xml:space="preserve">
+    <value>{0} en attente d'envoi</value>
+  </data>
+  <data name="{0} not taken by the analyser after {1} tries" xml:space="preserve">
+    <value>{0} non prises par l'analyseur après {1} essais</value>
+  </data>
+  <data name="Only when the analyser asks" xml:space="preserve">
+    <value>Seulement quand l'analyseur demande</value>
+  </data>
+  <data name="When the specimen is collected" xml:space="preserve">
+    <value>Au prélèvement</value>
+  </data>
+  <data name="When the specimen is received in the lab" xml:space="preserve">
+    <value>À la réception au laboratoire</value>
+  </data>
+  <data name="Choose the analyser" xml:space="preserve">
+    <value>Choisir l'analyseur</value>
+  </data>
+  <data name="The analyser named on the analyser codes screen: its codes are the ones sent" xml:space="preserve">
+    <value>L'analyseur nommé sur l'écran des codes : ce sont ses codes qui sont envoyés</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is collected, with the codes of {1}?" xml:space="preserve">
+    <value>Envoyer chaque demande à {0} sans demande au prélèvement, avec les codes de {1} ?</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is received in the lab, with the codes of {1}?" xml:space="preserve">
+    <value>Envoyer chaque demande à {0} sans demande à la réception au laboratoire, avec les codes de {1} ?</value>
+  </data>
+  <data name="Stop sending orders to {0} unasked? It is still answered when it asks." xml:space="preserve">
+    <value>Arrêter d'envoyer les demandes à {0} sans demande ? Il reçoit toujours une réponse quand il demande.</value>
+  </data>
+  <data name="Name the analyser whose codes are sent" xml:space="preserve">
+    <value>Choisissez l'analyseur dont les codes sont envoyés</value>
+  </data>
+  <data name="No analyser of that name has codes" xml:space="preserve">
+    <value>Aucun analyseur de ce nom n'a de codes</value>
+  </data>
+  <data name="Unknown step" xml:space="preserve">
+    <value>Étape inconnue</value>
+  </data>
+  <data name="Switch off {0}? Its messages are refused until it is switched on again." xml:space="preserve">
+    <value>Désactiver {0} ? Ses messages sont refusés jusqu'à sa réactivation.</value>
+  </data>
+  <data name="Switch on {0}?" xml:space="preserve">
+    <value>Activer {0} ?</value>
+  </data>
+  <data name="Sent to the analyser {0} without its asking" xml:space="preserve">
+    <value>Envoyée à l'analyseur {0} sans sa demande</value>
+  </data>
+  <data name="Not sent to the analyser {0}" xml:space="preserve">
+    <value>Non envoyée à l'analyseur {0}</value>
+  </data>
+  <data name="Waiting to be sent to the analyser {0}" xml:space="preserve">
+    <value>En attente d'envoi à l'analyseur {0}</value>
+  </data>
+  <data name="The analyser {0} did not take the order after {1} tries" xml:space="preserve">
+    <value>L'analyseur {0} n'a pas pris la demande après {1} essais</value>
+  </data>
+  <data name="Tries: {0}" xml:space="preserve">
+    <value>Essais : {0}</value>
+  </data>
+  <data name="When it is sent" xml:space="preserve">
+    <value>Moment de l'envoi</value>
+  </data>
 </root>

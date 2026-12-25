@@ -262,6 +262,7 @@ namespace CrossBuy.BL.Hospital
 			o.Status = HospitalLabStatus.Collected; o.CollectedAt = nowUtc; o.CollectedByEmployeeId = employeeId;
 			scan.DoneId = o.ID;
 			_db.Add(scan);
+			await QueueDownloadAsync(o, HospitalOrderDownloadStep.Collected, nowUtc, ct);   // p123 B2: in the same save as the step
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
 		}
 
@@ -270,7 +271,19 @@ namespace CrossBuy.BL.Hospital
 			var (o, fail) = await LoadAsync(ctx, id, HospitalActions.Lab, ct); if (fail != null) return fail;
 			if (o!.Status != HospitalLabStatus.Collected) return HospitalResult.Fail("Collect the specimen before receiving it in the lab");
 			o.Status = HospitalLabStatus.Received; o.ReceivedAt = nowUtc; o.ReceivedByEmployeeId = employeeId;
+			await QueueDownloadAsync(o, HospitalOrderDownloadStep.Received, nowUtc, ct);   // p123 B2: in the same save as the step
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+		}
+
+		/// SQL-173 (p123 B2): the order waits for every analyser whose interface sends orders at this step (added, not
+		/// saved: the step's own save writes both or neither).
+		private async Task QueueDownloadAsync(HospitalLabOrder o, string step, DateTime nowUtc, CancellationToken ct)
+		{
+			int co = o.CompanyId;
+			var interfaces = await _db.Set<HospitalInterface>().AsNoTracking().Where(i => i.CompanyId == co && i.IsActive && i.Kind == HospitalInterfaceKind.LabResults && i.SendsOrdersOn == step).ToListAsync(ct);
+			if (interfaces.Count == 0) return;
+			var waiting = await _db.Set<HospitalInterfaceOutboxRow>().AsNoTracking().Where(r => r.CompanyId == co && r.LabOrderId == o.ID && r.SentAt == null).ToListAsync(ct);
+			foreach (var row in HospitalOrderDownload.Rows(o, step, interfaces, waiting, nowUtc)) _db.Add(row);
 		}
 
 		public async Task<HospitalResult> SetPriorityAsync(BusinessContext ctx, int id, string priority, CancellationToken ct = default)

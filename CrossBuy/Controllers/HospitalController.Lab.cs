@@ -55,6 +55,7 @@ namespace CrossBuy.Controllers
 			ViewBag.PortalRelease = await PortalRecordsSvc.ReleaseOfAsync(ctx, HospitalPortalResultSource.Lab, id, ct);
 			ViewBag.Micro = await MicroSvc.ViewAsync(ctx, id, ct);   // H230: a culture shows its microbiology panel
 			ViewBag.AnalyserAsks = await DeviceSvc.AsksAsync(ctx, v.Order.AccessionNo, ct);   // p122 B2
+			ViewBag.AnalyserWaits = await DeviceSvc.DownloadsAsync(ctx, id, ct);   // p123 B2: not yet taken by an analyser
 			if (v.Order.OrderedByEmployeeId is int byEmp) ViewBag.OrderedByPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { byEmp }, ct)).GetValueOrDefault(byEmp);   // the requesting doctor shows by photo
 			return View(v);
 		}

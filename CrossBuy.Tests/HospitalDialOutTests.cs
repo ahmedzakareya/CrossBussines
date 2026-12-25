@@ -132,7 +132,8 @@ namespace CrossBuy.Tests
 				"using var client = new TcpClient(addr.AddressFamily);",                       // one client at a time, closed before the next dial
 			}) Assert.Contains(pin, body, StringComparison.Ordinal);
 			Assert.Contains("HospitalMllp.IsConnect(l) ? DialAsync(l, stop) : ListenAsync(l, stop)", src, StringComparison.Ordinal);
-			Assert.Contains("if (s.StartsWith(\"dial \", StringComparison.Ordinal)) _log.LogError(", src, StringComparison.Ordinal);
+			Assert.Contains("if (HospitalMllp.Loud(s)) _log.LogError(", src, StringComparison.Ordinal);   // p123 B2: a dialled link, or one interface on two links
+			Assert.True(HospitalMllp.Loud("dial 10.0.0.8:5000: mode 'Call' is not Listen or Connect"));
 			var view = Src("Views", "Hospital", "Interfaces.cshtml");
 			Assert.Contains("HospitalMllp.Read(Config).Ok.Where(HospitalMllp.IsConnect)", view, StringComparison.Ordinal);
 			Assert.Contains("T[\"dial:\" + (st?.Problem ?? HospitalDialState.NotYet)]", view, StringComparison.Ordinal);

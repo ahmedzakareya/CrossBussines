@@ -13890,4 +13890,79 @@
   <data name="min:two" xml:space="preserve"><value>{0} min</value></data>
   <data name="min:few" xml:space="preserve"><value>{0} min</value></data>
   <data name="min:many" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Orders to the analyser" xml:space="preserve">
+    <value>Orders to the analyser</value>
+  </data>
+  <data name="sent unasked when the specimen is collected, with the codes of {0}" xml:space="preserve">
+    <value>sent unasked when the specimen is collected, with the codes of {0}</value>
+  </data>
+  <data name="sent unasked when the specimen is received in the lab, with the codes of {0}" xml:space="preserve">
+    <value>sent unasked when the specimen is received in the lab, with the codes of {0}</value>
+  </data>
+  <data name="sent only when the analyser asks" xml:space="preserve">
+    <value>sent only when the analyser asks</value>
+  </data>
+  <data name="{0} waiting to be sent" xml:space="preserve">
+    <value>{0} waiting to be sent</value>
+  </data>
+  <data name="{0} not taken by the analyser after {1} tries" xml:space="preserve">
+    <value>{0} not taken by the analyser after {1} tries</value>
+  </data>
+  <data name="Only when the analyser asks" xml:space="preserve">
+    <value>Only when the analyser asks</value>
+  </data>
+  <data name="When the specimen is collected" xml:space="preserve">
+    <value>When the specimen is collected</value>
+  </data>
+  <data name="When the specimen is received in the lab" xml:space="preserve">
+    <value>When the specimen is received in the lab</value>
+  </data>
+  <data name="Choose the analyser" xml:space="preserve">
+    <value>Choose the analyser</value>
+  </data>
+  <data name="The analyser named on the analyser codes screen: its codes are the ones sent" xml:space="preserve">
+    <value>The analyser named on the analyser codes screen: its codes are the ones sent</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is collected, with the codes of {1}?" xml:space="preserve">
+    <value>Send each order to {0} unasked when the specimen is collected, with the codes of {1}?</value>
+  </data>
+  <data name="Send each order to {0} unasked when the specimen is received in the lab, with the codes of {1}?" xml:space="preserve">
+    <value>Send each order to {0} unasked when the specimen is received in the lab, with the codes of {1}?</value>
+  </data>
+  <data name="Stop sending orders to {0} unasked? It is still answered when it asks." xml:space="preserve">
+    <value>Stop sending orders to {0} unasked? It is still answered when it asks.</value>
+  </data>
+  <data name="Name the analyser whose codes are sent" xml:space="preserve">
+    <value>Choose the analyser whose codes are sent</value>
+  </data>
+  <data name="No analyser of that name has codes" xml:space="preserve">
+    <value>No analyser of that name has codes</value>
+  </data>
+  <data name="Unknown step" xml:space="preserve">
+    <value>Unknown step</value>
+  </data>
+  <data name="Switch off {0}? Its messages are refused until it is switched on again." xml:space="preserve">
+    <value>Switch off {0}? Its messages are refused until it is switched on again.</value>
+  </data>
+  <data name="Switch on {0}?" xml:space="preserve">
+    <value>Switch on {0}?</value>
+  </data>
+  <data name="Sent to the analyser {0} without its asking" xml:space="preserve">
+    <value>Sent to the analyser {0} without its asking</value>
+  </data>
+  <data name="Not sent to the analyser {0}" xml:space="preserve">
+    <value>Not sent to the analyser {0}</value>
+  </data>
+  <data name="Waiting to be sent to the analyser {0}" xml:space="preserve">
+    <value>Waiting to be sent to the analyser {0}</value>
+  </data>
+  <data name="The analyser {0} did not take the order after {1} tries" xml:space="preserve">
+    <value>The analyser {0} did not take the order after {1} tries</value>
+  </data>
+  <data name="Tries: {0}" xml:space="preserve">
+    <value>Tries: {0}</value>
+  </data>
+  <data name="When it is sent" xml:space="preserve">
+    <value>When it is sent</value>
+  </data>
 </root>

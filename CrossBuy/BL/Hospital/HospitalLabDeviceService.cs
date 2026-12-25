@@ -215,7 +215,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var rows = await (from m in _db.Set<HospitalInterfaceMessage>().AsNoTracking()
 								  join i in _db.Set<HospitalInterface>().AsNoTracking() on m.InterfaceId equals i.ID
-								  where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm && m.MessageId != null && m.MessageId.StartsWith("Q-") && m.Detail != null && m.Detail.Contains(key)
+								  where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm && m.MessageId != null && (m.MessageId.StartsWith("Q-") || m.MessageId.StartsWith(HospitalOrderDownload.Prefix)) && m.Detail != null && m.Detail.Contains(key)
 								  orderby m.ID descending
 								  select new { m.ID, m.ReceivedAt, m.MessageId, m.Detail, i.Name }).Take(5).ToListAsync(ct);
 				if (rows.Count == 0) return Array.Empty<HospitalAstmAsk>();
@@ -229,12 +229,36 @@ namespace CrossBuy.BL.Hospital
 					if (seg == null) continue;
 					// lost: the next line of the same query after this one is the listener's «not taken»
 					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
-					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail == HospitalAstmQuery.LostText));
+					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail == HospitalAstmQuery.LostText,
+						r.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal)));   // p123 B2: sent unasked
 				}
 				list.Reverse();   // p122d: the latest five, oldest first, as the specimen trail above them reads
 				return list;
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalAstmAsk>(); }
+		}
+
+		/// p123 B2: the analysers named on the analyser codes screen (the names an interface may send orders with).
+		public async Task<IReadOnlyList<string>> DevicesAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return await Maps(ctx).AsNoTracking().Select(m => m.Device).Distinct().OrderBy(d => d).ToListAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<string>(); }
+		}
+
+		/// p123 B2 (SQL-173): this order still waiting to be sent to an analyser unasked, or given up after MaxTries.
+		public async Task<IReadOnlyList<HospitalDownloadWait>> DownloadsAsync(BusinessContext ctx, int labOrderId, CancellationToken ct = default)
+		{
+			int co = ctx.CompanyId; int max = HospitalOrderDownload.MaxTries;
+			try
+			{
+				var rows = await (from w in _db.Set<HospitalInterfaceOutboxRow>().AsNoTracking()
+								  join i in _db.Set<HospitalInterface>().AsNoTracking() on w.InterfaceId equals i.ID
+								  where w.CompanyId == co && i.CompanyId == co && w.LabOrderId == labOrderId && w.SentAt == null
+								  orderby w.ID
+								  select new HospitalDownloadWait(w.CreatedAt, i.Name, w.Tries, w.Tries >= max)).ToListAsync(ct);
+				return rows;
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalDownloadWait>(); }
 		}
 
 		/// p122 B2: the analytes the analysers have no code for (HospitalLabDeviceRules.Missing), named with their test.
