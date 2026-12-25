@@ -266,6 +266,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/BloodBank"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), why: @Json.Serialize(T["Write the reason"].Value),
                 issue: @Json.Serialize(T["Issue the reserved bags of {0} to the ward now?"].Value), discard: @Json.Serialize(T["Why is this bag discarded?"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")) };
@@ -282,7 +286,7 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML; shelf();
                 });
             }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
+            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); swap(); }; }
             // H207: the transfusion starts at the bedside with the patient's wristband and the bag scanned, or the reason
             var TX = { title: @Json.Serialize(T["Start transfusion"].Value), first: @Json.Serialize(T["Wristband"].Value), second: @Json.Serialize(T["Blood bag"].Value),
                 firstHint: @Json.Serialize(T["Scan the wristband"].Value), secondHint: @Json.Serialize(T["Scan the bag's number"].Value) };
@@ -359,14 +363,14 @@
                     var r = function (k) { return rm.querySelector('[data-r=' + k + ']').value; };
                     t.disabled = true;
                     post('/Units', { unitNos: r('nos').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean), bloodGroup: r('group'), product: r('product'), expiresOn: r('expires') || null, note: r('note') || null })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(rm).hide(); rm.querySelector('[data-r=nos]').value = ''; toast('success', W.saved); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(rm).hide(); rm.querySelector('[data-r=nos]').value = ''; toast('success', W.saved); swap(); });
                     return;
                 }
                 if (t.hasAttribute('data-bb-new-save')) {
                     var n = function (k) { return nm.querySelector('[data-n=' + k + ']').value; };
                     t.disabled = true;
                     post('/Requests', { patientId: +n('patientId') || 0, product: n('product'), units: +n('units') || 0, note: n('note') || null })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(nm).hide(); toast('success', W.saved); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(nm).hide(); toast('success', W.saved); swap(); });
                     return;
                 }
                 if (t.hasAttribute('data-bb-discard')) {

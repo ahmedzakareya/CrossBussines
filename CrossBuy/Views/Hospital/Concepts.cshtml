@@ -180,6 +180,13 @@
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
             // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            // the server's refusal (its untranslated key) -> the field it is about, in red under it
+            var FIELDS = { "Write the concept's code": 'code', 'Write the name, in Arabic and in English': 'name', 'Choose the value type': 'valueType',
+                'Choose the code system': 'codeSystem', 'Decimals are between 0 and 4': 'decimals', 'A choice needs at least two answers': 'choices',
+                'Choose the calculator': 'calculator', 'A score is the sum of its items: choose Sum': 'calculator', 'List the codes the calculator reads': 'calcInputs',
+                'The normal low is above the normal high': 'normalLow', 'The critical low must be at or below the normal range': 'criticalLow',
+                'The critical high must be at or above the normal range': 'criticalHigh' };
+            function byC(form, name) { return form.querySelector('[data-c="' + name + '"]'); }
             function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), save: @Json.Serialize(T["Save this concept to the dictionary?"].Value), nw: @Json.Serialize(T["New concept"].Value), ed: @Json.Serialize(T["Edit the concept"].Value) };
             var nums = ['decimals', 'normalLow', 'normalHigh', 'normalHigh2', 'criticalLow', 'criticalHigh', 'criticalHigh2'];
@@ -205,7 +212,7 @@
                 cbConfirm(W.save).then(function (ok) { if (!ok) return; s.disabled = true;
                     fetch(@Json.Serialize(Url.Action("ConceptSave")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (res) { s.disabled = false;
-                            if (!res.ok) { refuse(s, res, m); return; }
+                            if (!res.ok) { cbFieldError.refusal(m, res, { fields: FIELDS, find: byC, at: s, failed: W.failed }); return; }
                             bootstrap.Modal.getOrCreateInstance(m).hide(); location.reload(); }); });
             });
         })();

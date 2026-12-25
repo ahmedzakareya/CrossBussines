@@ -539,6 +539,10 @@
             // H56: sick leave — issue and void ask first, and the tab swaps in place (never a reload)
             (function () {
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var W = { issue: @Json.Serialize(T["Issue a sick leave of {0} days for this patient?"].Value), voidWhy: @Json.Serialize(T["Why is certificate {0} void?"].Value),
                     issued: @Json.Serialize(T["The certificate is issued"].Value), voided: @Json.Serialize(T["The certificate is void"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
                     mohRef: @Json.Serialize(T["The Ministry of Health's authentication reference for certificate {0}"].Value), mohDone: @Json.Serialize(T["The Ministry's authentication is recorded"].Value) };
@@ -557,7 +561,7 @@
                     if (t.hasAttribute('data-sick-mohsend')) {   // H225: sent to the Ministry's system, the reference recorded from its answer
                         t.disabled = true;
                         post(@Json.Serialize(Url.Content("~/Hospital/SickLeaves/")) + t.getAttribute('data-sick-mohsend') + '/MohSend', {})
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.mohDone); swap(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.mohDone); swap(); });
                         return;
                     }
                     if (t.hasAttribute('data-sick-moh')) {   // H208
@@ -565,7 +569,7 @@
                         cbPrompt(W.mohRef.replace('{0}', t.getAttribute('data-no'))).then(function (ref) {
                             if (ref == null) return; t.disabled = true;
                             post(@Json.Serialize(Url.Content("~/Hospital/SickLeaves/")) + mid + '/Moh', { reference: ref })
-                                .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.mohDone); swap(); });
+                                .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.mohDone); swap(); });
                         });
                         return;
                     }
@@ -576,7 +580,7 @@
                         cbConfirm(W.issue.replace('{0}', days)).then(function (ok) {
                             if (!ok) return; t.disabled = true;
                             post(@Json.Serialize(Url.Action("IssueSickLeave", new { id = Model.ID })), { fromDate: from || null, toDate: to || null, kind: v('kind').value, diagnosis: v('diagnosis').value || null, showDiagnosis: v('showDiagnosis').checked, note: v('note').value || null })
-                                .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.issued); swap(); });
+                                .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.issued); swap(); });
                         });
                         return;
                     }
@@ -584,13 +588,17 @@
                     cbPrompt(W.voidWhy.replace('{0}', t.getAttribute('data-no'))).then(function (why) {
                         if (why == null) return; t.disabled = true;
                         post(@Json.Serialize(Url.Content("~/Hospital/SickLeaves/"))+ lid + '/Void', { reason: why })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.voided); swap(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.voided); swap(); });
                     });
                 });
             })();
             // H60: consents — the signature opens in a modal; a withdrawal asks why and the tab swaps in place
             (function () {
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var W = { why: @Json.Serialize(T["Why is consent {0} withdrawn?"].Value), done: @Json.Serialize(T["The consent is withdrawn"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
                 document.addEventListener('click', function (e) {
                     var t = e.target.closest('[data-consent-sign],[data-consent-withdraw]'); if (!t) return;
@@ -608,7 +616,7 @@
                         fetch(@Json.Serialize(Url.Content("~/Hospital/Consents/")) + cid + '/Withdraw', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ reason: why }) })
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                             .then(function (res) {
-                                t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                                t.disabled = false; if (!res.ok) { refuse(t, res); return; }
                                 toastr.success(W.done);
                                 return fetch(location.pathname, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                                     var d = new DOMParser().parseFromString(html, 'text/html');
@@ -625,7 +633,8 @@
             (function () {
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
                 function send(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-                function done(res) { if (!res.ok) { toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; } location.reload(); }
+                function done(res) { if (!res.ok) { cbFieldError.refusal(document.getElementById('kt_app_content'), res, { at: lastBtn, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; } location.reload(); }
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // the refusal goes under the button that was pressed
                 var r = document.querySelector('[data-file-restrict]');
                 if (r) r.addEventListener('click', function () { cbPrompt(r.getAttribute('data-ask')).then(function (why) { if (why != null) send(@Json.Serialize(Url.Action("RestrictFile", new { id = Model.ID })), { reason: why }).then(done); }); });
                 var u = document.querySelector('[data-file-unrestrict]');
@@ -666,7 +675,7 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
                         input.value = '';
-                        if (!res.ok) { if (window.toastr) toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
+                        if (!res.ok) { cbFieldError.refusal(input.closest('.card, .d-flex') || document.getElementById('kt_app_content'), res, { at: input.closest('label') || input, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; }
                         var old = document.querySelector('[data-photo-img]'), img = document.createElement('img');
                         img.src = res.photo; img.alt = ''; img.style.objectFit = 'cover'; img.setAttribute('data-photo-img', '');
                         old.replaceWith(img);

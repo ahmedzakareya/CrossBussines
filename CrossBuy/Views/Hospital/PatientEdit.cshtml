@@ -216,13 +216,13 @@
                 fetch(urls.save, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
-                        if (!res.ok) { b.disabled = false; if (!HospPatientForm.refusal(form, res) && window.toastr) toastr.error(res.error || words.failed); return; }   // H272: under the field
+                        if (!res.ok) { b.disabled = false; if (!HospPatientForm.refusal(form, res)) cbFieldError.refusal(form, res, { at: b, failed: words.failed }); return; }   // H272: under the field
                         uploadPhoto(res.id).then(function (ph) {
-                            if (!ph.ok && window.toastr) toastr.error(ph.error || words.failed);
+                            if (!ph.ok && window.toastr) toastr.warning(ph.error || words.failed);   // the patient is saved; only the photo is missing
                             location.href = urls.file.replace(/0$/, res.id);
                         });
                     })
-                    .catch(function () { b.disabled = false; if (window.toastr) toastr.error(words.failed); });
+                    .catch(function () { b.disabled = false; cbFieldError.refusal(form, {}, { at: b, failed: words.failed }); });
             }
         })();
     </script>

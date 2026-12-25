@@ -523,6 +523,10 @@
                 kit: @Json.Serialize(T["Issue the kit of {0} from the theatre store now?"].Value), incision: @Json.Serialize(T["Record the skin incision of {0} now? The time out is complete."].Value),
                 implant: @Json.Serialize(T["Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier."].Value),
                 needPatient: @Json.Serialize(T["Choose a patient first"].Value), needService: @Json.Serialize(T["Choose the procedure"].Value), needSurgeon: @Json.Serialize(T["Choose the surgeon"].Value), needImplant: @Json.Serialize(T["Choose the implant first"].Value) };
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), book: @Json.Serialize(T["Book this operation?"].Value),
                 start: @Json.Serialize(T["Start this operation? The checklist's before-induction items are done."].Value), done: @Json.Serialize(T["Close this case? The procedure goes on the patient's bill."].Value),
                 cancel: @Json.Serialize(T["Why is the operation cancelled?"].Value),
@@ -586,7 +590,7 @@
                     post(root + '/' + t.getAttribute('data-id') + '/Check', { item: t.getAttribute('data-check'), on: on }).then(function (res) {
                         t.disabled = false;
                         // the refusal in red under the item it is about (SQL-128)
-                        if (!res.ok) { t.checked = !on; if (err) { err.textContent = res.error || W.failed; err.classList.remove('d-none'); } else toast('error', res.error || W.failed); return; }
+                        if (!res.ok) { t.checked = !on; if (err) { err.textContent = res.error || W.failed; err.classList.remove('d-none'); } else refuse(t, res); return; }
                         swap();
                     });
                     });
@@ -638,7 +642,7 @@
                         if (!ok) return; inc.disabled = true;
                         post(root + '/' + inc.getAttribute('data-incision') + '/Incision').then(function (res) {
                             inc.disabled = false;
-                            if (!res.ok) { if (ie) { ie.textContent = res.error || W.failed; ie.classList.remove('d-none'); } else toast('error', res.error || W.failed); return; }
+                            if (!res.ok) { if (ie) { ie.textContent = res.error || W.failed; ie.classList.remove('d-none'); } else refuse(inc, res); return; }
                             toast('success', W.saved); swap();
                         });
                     });

@@ -257,6 +257,10 @@
                 var loc = (document.documentElement.lang || '').indexOf('ar') === 0 && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default';
                 flatpickr(a, { dateFormat: 'Y-m-d', maxDate: new Date(Date.now() - 864e5), locale: loc, onChange: function (d, s) { if (s) location.href = @Json.Serialize(Url.Action("DentalChart", new { patientId = m?.Patient.ID })) + '?asOf=' + s; } });
             }
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { ask: @Json.Serialize(T["The teeth this image shows"].Value + " — " + T[HospitalDentalRules.TeethHint(ViewBag.ToothNotation as string)].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-img-teeth]'); if (!t) return;
@@ -264,7 +268,7 @@
                     if (v == null) return;
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Dental/Images/")) + t.getAttribute('data-img-teeth') + '/Teeth', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value }, body: JSON.stringify({ teeth: v }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); });
+                        .then(function (res) { if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); location.reload(); });
                 });
             });
             // a tooth's radiographs: the filter over the X-rays tab
@@ -277,6 +281,10 @@
         (function () {
             var canConsultW = @(canConsult ? "true" : "false"), HD = window.HospitalDental, tokenEl = document.querySelector('input[name="__RequestVerificationToken"]'), token = tokenEl ? tokenEl.value : '';
             // the renderer's words are the shared ones (the patient's dental report uses the same); these are the dentist's own
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = Object.assign({}, window.HospitalDentalText, { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 add: @Json.Serialize(T["Add a procedure to this tooth"].Value),
                 voidQ: @Json.Serialize(T["Take this mark off the chart? It stays in the record as made in error."].Value), noTooth: @Json.Serialize(T["— no tooth —"].Value),
@@ -361,7 +369,7 @@
                     }
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
 
             function drawChart() {
                 var box = document.getElementById('dn_chart_box'); if (!box) return;
@@ -541,7 +549,7 @@
                 if (sel && window.$ && $.fn.select2 && !$(sel).data('select2')) $(sel).select2({ minimumResultsForSearch: -1, width: '100%' });
                 if (sel && window.CB && CB.onSelectChange) CB.onSelectChange(sel, function () {
                     dentition = sel.value; drawChart();
-                    if (canConsult) cbConfirm(W.dentQ).then(function (ok) { if (ok) post(root + '/Chart/' + patientId + '/Dentition', { dentition: dentition }).then(function (r) { if (!r.ok) toast('error', r.error || W.failed); }); });
+                    if (canConsult) cbConfirm(W.dentQ).then(function (ok) { if (ok) post(root + '/Chart/' + patientId + '/Dentition', { dentition: dentition }).then(function (r) { if (!r.ok) refuse(sel, r); }); });
                 });
             }
             wire();

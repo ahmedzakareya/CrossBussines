@@ -18,20 +18,19 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog", "CanvasSheet",
-			"Capacity", "Cardiology", "Catalog", "CatalogEntry", "Charity", "CheckinGaps", "ChemoCourse", "ChemoRegimens",
-			"ClinicDisruption", "ClinicDisruptions", "ClinicalRules", "Clinics", "Compounding", "ConsentForms", "Consult",
-			"ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants", "DentalLab", "DentalOrtho", "DentalOrthoPhotos",
-			"DentalPlan", "DentalRecall", "Dialysis", "DialysisPatient", "DialysisSession", "Dietary", "DischargeSummary", "Disposals",
-			"Downtime", "Drg", "Duplicates", "Emergency", "Endoscopy", "FhirExchange", "FormularyRequests", "IntakeReview", "Kitchen",
-			"KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard", "Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable",
-			"OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound", "Partograph", "Pathology", "Patient", "PatientEdit",
-			"PatientVaccines", "PortalAccounts", "PortalMessages", "PortalRefills", "PortalRequests", "PortalSettings", "PortalWaitlist",
-			"Practitioner", "Practitioners", "Pregnancy", "Privacy", "Questionnaires", "RadFollowUps", "RadPeerReview", "RadTemplates",
-			"RadiologySetup", "Recall", "Recalls", "Records", "Referrals", "Registries", "Rehab", "RehabEpisode", "Restraints", "Results",
-			"Room", "Services", "SpecialtyCatalog", "SpecialtyVisit", "StaffRoles", "Staffing", "Stewardship", "Supply", "SupplyUnits",
-			"SupportDesk", "Surveillance", "SurveyTake", "Templates", "Theatre", "TheatreBlocks", "Unidentified", "Vaccines", "Vital",
-			"WorkOrders", "Worklist", "_Addenda", "_DialysisPlanModal", "_ErPathways", "_HospitalPortalRelease", "_RadQuality",
+			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BreakGlassGate", "BreakGlassLog", "Capacity", "Cardiology",
+			"CatalogEntry", "Charity", "CheckinGaps", "ChemoCourse", "ChemoRegimens", "ClinicDisruptions", "ClinicalRules",
+			"Clinics", "Compounding", "ConsentForms", "Consult", "ControlledRegister", "Denials", "Dental", "DentalImplants",
+			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dialysis", "DialysisPatient",
+			"DialysisSession", "Dietary", "DischargeSummary", "Disposals", "Downtime", "Drg", "Duplicates", "Emergency",
+			"Endoscopy", "FhirExchange", "FormularyRequests", "IntakeReview", "Kitchen", "KitchenSetting", "LabourWard", "Morgue",
+			"MorgueCase", "Nicu", "NoShowRisk", "Notifiable", "OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound",
+			"Partograph", "Pathology", "PatientVaccines", "PortalMessages", "PortalRefills", "PortalRequests", "PortalSettings",
+			"PortalWaitlist", "Practitioner", "Practitioners", "Pregnancy", "Privacy", "Questionnaires", "RadFollowUps",
+			"RadPeerReview", "RadTemplates", "RadiologySetup", "Recall", "Recalls", "Records", "Referrals", "Registries", "Rehab",
+			"RehabEpisode", "Restraints", "Results", "Room", "Services", "SpecialtyCatalog", "StaffRoles", "Staffing",
+			"Stewardship", "SupplyUnits", "SupportDesk", "Surveillance", "SurveyTake", "Templates", "TheatreBlocks", "Vaccines",
+			"WorkOrders", "_Addenda", "_DialysisPlanModal", "_ErPathways", "_HospitalPortalRelease", "_RadQuality",
 			"_SessionCharge", "_SessionKitScript", "_UnitSettings"
 		};
 
@@ -62,6 +61,36 @@ namespace CrossBuy.Tests
 			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
 				Assert.Contains(key, inc);
 			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_third_batch_writes_its_refusals_under_the_button_or_the_field()
+		{
+			// batch 3: the server's refusals and the screens' own checks go in red under the field or the button, never a toast
+			foreach (var v in new[] { "Supply", "Patient", "Vital", "PortalAccounts", "SpecialtyVisit", "LabTests", "LabQc", "LabDevices", "DentalChart", "ClinicDisruption", "Catalog", "CanvasSheet", "BloodBank", "Worklist", "Unidentified", "Theatre", "PatientEdit" })
+			{
+				Assert.DoesNotContain(v, StillToasting);
+				Assert.Contains("cbFieldError.refusal(", File.ReadAllText(Path.Combine(Views, v + ".cshtml")));
+			}
+			// the screens' own checks too: a missing condition, a second father, an empty join, an unchosen patient
+			var canvas = File.ReadAllText(Path.Combine(Views, "CanvasSheet.cshtml"));
+			Assert.Contains("refuse($('pd_cond'), { error: PT.cond })", canvas);
+			Assert.Contains("refuse($('pd_rel'), { error: PT.hasFather })", canvas);
+			Assert.Contains("refuse(js, { error: W2.choose })", File.ReadAllText(Path.Combine(Views, "Catalog.cshtml")));
+			Assert.Contains("refuse(nm.querySelector('[data-pa-patient]')", File.ReadAllText(Path.Combine(Views, "PortalAccounts.cshtml")));
+			// LabTests' ranges window has its own words (L), so its own refuse()
+			Assert.Contains("failed: L.failed", File.ReadAllText(Path.Combine(Views, "LabTests.cshtml")));
+			// a C# "var W" (the visit's widgets) must not get a JavaScript wrapper
+			var visit = File.ReadAllText(Path.Combine(Views, "SpecialtyVisit.cshtml"));
+			Assert.Single(Regex.Matches(visit, "function refuse\\("));
+			Assert.True(visit.IndexOf("function refuse(") > visit.IndexOf("<script>"));
+			// a photo that failed after the patient was saved is a warning, not a refusal
+			Assert.Contains("toastr.warning(ph.error || words.failed)", File.ReadAllText(Path.Combine(Views, "PatientEdit.cshtml")));
+			// Concepts: its refusal key -> its data-c field
+			var concepts = File.ReadAllText(Path.Combine(Views, "Concepts.cshtml"));
+			Assert.Contains("\"Write the concept's code\": 'code'", concepts);
+			Assert.Contains("'The critical high must be at or above the normal range': 'criticalHigh'", concepts);
+			Assert.Contains("{ fields: FIELDS, find: byC, at: s, failed: W.failed }", concepts);
 		}
 
 		[Fact]

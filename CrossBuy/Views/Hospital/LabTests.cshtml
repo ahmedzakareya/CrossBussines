@@ -140,6 +140,10 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var root = @Json.Serialize(Url.Action("LabTests"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -162,7 +166,7 @@
                 });
                 return o;
             }
-            function done(btn) { return function (res) { btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
+            function done(btn) { return function (res) { btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); swap(); }; }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-seed],[data-seed-micro],[data-fill-loinc],[data-save-test],[data-save-analyte]'); if (!t) return;
                 t.disabled = true;
@@ -183,6 +187,9 @@
         (function () {
             var m = document.getElementById('hp_ranges'); if (!m) return;
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'), root = @Json.Serialize(Url.Content("~/Hospital/LabTests")), current = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: L.failed }); }
             var L = { both: @Json.Serialize(T["Both"].Value), M: @Json.Serialize(T["Male"].Value), F: @Json.Serialize(T["Female"].Value), years: @Json.Serialize(T["years"].Value), days: @Json.Serialize(T["days"].Value),
                 failed: @Json.Serialize(T["The change could not be saved"].Value), del: @Json.Serialize(T["Remove this range?"].Value), canManage: @Json.Serialize(canManage) };
             function age(d) { if (d == null) return '∞'; return d % 365 === 0 || d >= 730 ? (Math.round(d / 365.25 * 10) / 10) + ' ' + L.years : d + ' ' + L.days; }
@@ -200,11 +207,11 @@
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-ranges],[data-rg-add],[data-rg-del]'); if (!t) return;
                 if (t.hasAttribute('data-ranges')) { current = t.getAttribute('data-ranges'); m.querySelector('[data-rg-name]').textContent = t.getAttribute('data-name'); load().then(function () { bootstrap.Modal.getOrCreateInstance(m).show(); }); return; }
-                if (t.hasAttribute('data-rg-del')) { cbConfirm(L.del, { kind: 'danger' }).then(function (ok) { if (!ok) return; post(root + '/Ranges/' + t.getAttribute('data-rg-del') + '/Delete').then(function (res) { if (!res.ok) { toastr.error(res.error || L.failed); return; } load(); }); }); return; }
+                if (t.hasAttribute('data-rg-del')) { cbConfirm(L.del, { kind: 'danger' }).then(function (ok) { if (!ok) return; post(root + '/Ranges/' + t.getAttribute('data-rg-del') + '/Delete').then(function (res) { if (!res.ok) { refuse(t, res); return; } load(); }); }); return; }
                 var row = m.querySelector('[data-rg-new]'); function v(k) { return row.querySelector('[data-r="' + k + '"]').value; }
                 t.disabled = true;
                 post(root + '/Ranges', { analyteId: +current, sex: v('sex') || null, ageFrom: num(v('ageFrom')) || 0, ageTo: num(v('ageTo')), ageUnit: v('ageUnit'), refLow: num(v('refLow')), refHigh: num(v('refHigh')), criticalLow: num(v('criticalLow')), criticalHigh: num(v('criticalHigh')) })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || L.failed); return; } load(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } load(); });
             });
         })();
     </script>

@@ -149,6 +149,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             var url = @Json.Serialize(Url.Action("SaveItemCategories"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -184,7 +188,7 @@
                     if (!ok) return; b.disabled = true;
                     var fd = new FormData(); fd.append('__RequestVerificationToken', token);
                     fetch(@Json.Serialize(Url.Action("SeedDefaultServices")), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
-                        .then(function (res) { b.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                        .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res); return; }
                             toast('success', res.id ? @(Json.Serialize(T["{0} services added"].Value)).replace('{0}', res.id) : @(Json.Serialize(T["Nothing was missing"].Value))); swap(); });
                 });
             });
@@ -237,13 +241,13 @@
                 var js = e.target.closest('[data-join-save]');
                 if (js) {
                     var items = Object.keys(inv.picked).map(function (id) { return { itemId: +id, kind: inv.picked[id] }; });
-                    if (!items.length) { toast('error', W2.choose); return; }
+                    if (!items.length) { refuse(js, { error: W2.choose }); return; }
                     js.disabled = true;
                     fetch(joinUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ items: items }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) {
                             js.disabled = false;
-                            if (!res.ok) { toast('error', res.error || W.failed); return; }
+                            if (!res.ok) { refuse(js, res); return; }
                             bootstrap.Modal.getInstance(document.getElementById('joinModal')).hide();
                             inv.picked = {}; inv.last = []; inv.searched = false; document.querySelector('[data-inv-q]').value = ''; render();
                             toast('success', W.saved); swap();
@@ -256,7 +260,7 @@
                 t.disabled = true;
                 fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ map: map }) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap(); });
             });
         })();
     </script>

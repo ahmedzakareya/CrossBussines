@@ -185,6 +185,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Register this birth on the mother's file? A live birth opens the newborn's file."].Value),
                 done: @Json.Serialize(T["The birth is registered"].Value), voidWhy: @Json.Serialize(T["Why is registration {0} void?"].Value), voided: @Json.Serialize(T["The registration is void"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")), register: @Json.Serialize(Url.Action("RegisterBirth")), voidUrl: @Json.Serialize(Url.Content("~/Hospital/Vital/Births/")) };
@@ -222,14 +226,14 @@
                         if (!ok) return; t.disabled = true;
                         post(D.certify, { patientId: +v('patientId') || 0, diedAt: v('diedAt') || null, place: v('place'), immediateCause: v('immediateCause') || null, dueTo1: v('dueTo1') || null,
                             dueTo2: v('dueTo2') || null, underlyingCause: v('underlyingCause') || null, otherConditions: v('otherConditions') || null, manner: v('manner'), autopsyRequested: v('autopsyRequested') })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', D.done); if (res.stay === 'stay-open') toast('info', D.stayOpen); swapDeaths(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', D.done); if (res.stay === 'stay-open') toast('info', D.stayOpen); swapDeaths(); });
                     });
                     return;
                 }
                 cbPrompt(D.voidWhy.replace('{0}', t.getAttribute('data-no'))).then(function (why) {
                     if (why == null) return; t.disabled = true;
                     post(D.voidUrl + t.getAttribute('data-death-void') + '/Void', { reason: why })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.voided); swapDeaths(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.voided); swapDeaths(); });
                 });
             });
             // H207: the bands of a mother and her baby, scanned together; a wrong pair is stopped and kept
@@ -240,7 +244,7 @@
                 hpScanPair(Object.assign({}, BB, { title: BB.title + ' — ' + b.getAttribute('data-what') })).then(function (r) {
                     if (!r) return;
                     post(@Json.Serialize(Url.Content("~/Hospital/Vital/Births/")) + b.getAttribute('data-birth-bands') + '/Bands', { first: r.first, second: r.second })
-                        .then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', BB.ok); });
+                        .then(function (res) { if (!res.ok) { refuse(b, res); return; } toast('success', BB.ok); });
                 });
             });
             document.addEventListener('click', function (e) {
@@ -253,14 +257,14 @@
                         post(W.register, { motherPatientId: n('motherPatientId') || 0, bornAt: v('bornAt') || null, sex: v('sex'), outcome: v('outcome'), deliveryMode: v('deliveryMode'),
                             gestationWeeks: n('gestationWeeks'), birthOrder: n('birthOrder') || 1, weightGrams: n('weightGrams') || 0, lengthCm: n('lengthCm'), headCm: n('headCm'),
                             apgar1: n('apgar1'), apgar5: n('apgar5'), note: v('note') || null })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.done); swap(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.done); swap(); });
                     });
                     return;
                 }
                 cbPrompt(W.voidWhy.replace('{0}', t.getAttribute('data-no'))).then(function (why) {
                     if (why == null) return; t.disabled = true;
                     post(W.voidUrl + t.getAttribute('data-birth-void') + '/Void', { reason: why })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.voided); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.voided); swap(); });
                 });
             });
         })();

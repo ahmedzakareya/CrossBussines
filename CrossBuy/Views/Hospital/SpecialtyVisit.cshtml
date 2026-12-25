@@ -696,12 +696,16 @@
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var base = @Json.Serialize(Url.Content("~/Hospital/Consult/" + e.ID + "/Specialty"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(string.Format(T["Sign the visit of {0}? The consultation and its forms are signed together and cannot change afterwards."].Value, name)), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
                       tpl: @Json.Serialize(string.Format(T["Add this template to the visit of {0}?"].Value, name)), set: @Json.Serialize(string.Format(T["Add the ticked lines to the orders of the visit of {0}?"].Value, name)), added: @Json.Serialize(T["Lines added: {0}"].Value),
                       order: @Json.Serialize(string.Format(T["Order this test on the visit of {0}?"].Value, name)), probs: @Json.Serialize(string.Format(T["Add this visit's diagnoses to the problem list of {0}?"].Value, name)) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function run(msg, u, b, then) { cbConfirm(msg).then(function (ok) { if (!ok) return; post(u, b).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } then(res); }); }); }
+            function run(msg, u, b, then) { cbConfirm(msg).then(function (ok) { if (!ok) return; post(u, b).then(function (res) { if (!res.ok) { refuse(null, res); return; } then(res); }); }); }
             var form = document.getElementById('visitForm');
             function answers() { var all = {}; form.querySelectorAll('[data-form]').forEach(function (f) { var a = {}; f.querySelectorAll('[data-key]').forEach(function (i) {
                 var box = i.closest('[data-when]'); if (box && box.classList.contains('d-none')) return; var v = (i.value || '').trim(); if (v) a[i.getAttribute('data-key')] = v; }); all[f.getAttribute('data-form')] = a; }); return { forms: all }; }
@@ -760,7 +764,7 @@
                 if (res.nobodyOnCall && !told) { told = true; toastr.error(@Json.Serialize(T["Nobody is on call for this department now: tell a doctor yourself"].Value), '', { timeOut: 0, extendedTimeOut: 0 }); }
                 if (res.added && !opened) { opened = true; var b = document.getElementById('escOpened'); if (b) b.classList.remove('d-none'); }
             }
-            function autosave() { clearTimeout(timer); timer = setTimeout(function () { post(base + '/Save', answers()).then(function (res) { if (st) st.textContent = res.ok ? W.saved : (res.error || W.failed); if (!res.ok) toastr.error(res.error || W.failed); else escalation(res); }); }, 900); }
+            function autosave() { clearTimeout(timer); timer = setTimeout(function () { post(base + '/Save', answers()).then(function (res) { if (st) st.textContent = res.ok ? W.saved : (res.error || W.failed); if (!res.ok) refuse(st, res); else escalation(res); }); }, 900); }
             if (form) { cond();
                 // H272: typed on an Arabic keyboard, a number reads as meant - Arabic digits, the Arabic decimal mark, and the keys
                 // where "." and "/" sit ("ز", "ظ") become 0-9 . / as they are typed (the owner could not write 0.5)
@@ -877,7 +881,7 @@
                     }).then(function (go) { return go ? cbConfirm(W.sign) : false; }).then(function (ok) {
                         if (!ok) return;
                         post(base + '/Sign', answers()).then(function (res) {
-                            if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { refuse(null, res); return; }
                             if (window.HospitalJourney) HospitalJourney.after(@e.PatientId, 'consult', { root: @Json.Serialize(Url.Content("~/Hospital")), onStay: function () { location.reload(); } });
                             else location.reload();
                         });

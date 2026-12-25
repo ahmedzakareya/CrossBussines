@@ -227,6 +227,9 @@
 <script>
     (function () {
         var m = document.getElementById('proxyModal'), cur = null, root = @Json.Serialize(Url.Content("~/Hospital/PortalAccounts/")), W = { failed: @Json.Serialize(T["The change could not be saved"].Value) };
+        // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+        // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+        function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
         document.addEventListener('click', function (e) {
             var t = e.target.closest('[data-proxy],[data-proxy-save]'); if (!t) return;
             if (t.hasAttribute('data-proxy')) {
@@ -239,7 +242,7 @@
             fetch(root + cur.acc + '/Family/' + cur.pat + '/Proxy', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value },
                 body: JSON.stringify({ scope: m.querySelector('[data-proxy-scope]').value, expiresAt: until ? until + 'T23:59:00' : null }) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                .then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                .then(function (res) { if (!res.ok) { refuse(null, res, (m.querySelector('.modal-content') || m)); return; } location.reload(); });
         });
     })();
 </script>
@@ -248,6 +251,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/PortalAccounts"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sent: @Json.Serialize(T["The email was sent"].Value),
                 open: @Json.Serialize(T["Open a portal account for {0} and email the invitation to {1}?"].Value), email: @Json.Serialize(T["The email address the portal's messages go to"].Value),
                 ask: { invite: @Json.Serialize(T["Email {0} an invitation to set the password? An older link stops working."].Value), reset: @Json.Serialize(T["Email {0} a password-reset link?"].Value),
@@ -296,11 +303,11 @@
                 if ((t = e.target.closest('[data-pa-family-del]'))) { e.preventDefault(); family.splice(+t.getAttribute('data-pa-family-del'), 1); drawFamily(); return; }
                 if ((t = e.target.closest('[data-pa-open]'))) {
                     var ps = jQuery(nm.querySelector('[data-pa-patient]')).select2('data')[0], v = function (k) { return nm.querySelector('[data-n=' + k + ']').value.trim(); };
-                    if (!ps || !ps.id) { toast('error', W.failed); return; }
+                    if (!ps || !ps.id) { refuse(nm.querySelector('[data-pa-patient]'), { error: @Json.Serialize(T["Choose the patient"].Value) }); return; }
                     cbConfirm(fmt(W.open, ps.text, v('email'))).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post('/Open', { patientId: +ps.id, email: v('email'), userName: v('userName'), family: family.map(function (f) { return { patientId: f.patientId, relation: f.relation }; }) })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); swap(); return; } bootstrap.Modal.getOrCreateInstance(nm).hide(); toast('success', W.sent); swap(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); swap(); return; } bootstrap.Modal.getOrCreateInstance(nm).hide(); toast('success', W.sent); swap(); });
                     });
                     return;
                 }
@@ -308,17 +315,17 @@
                 e.preventDefault();
                 var act = t.getAttribute('data-pa-act'), id = t.getAttribute('data-id'), name = t.getAttribute('data-name');
                 if (act === 'email') {
-                    cbPrompt(W.email, { value: t.getAttribute('data-email') || '' }).then(function (val) { if (val == null) return; post('/' + id + '/Email', { email: val }).then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                    cbPrompt(W.email, { value: t.getAttribute('data-email') || '' }).then(function (val) { if (val == null) return; post('/' + id + '/Email', { email: val }).then(function (res) { if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap(); }); });
                     return;
                 }
                 if (act === 'invite' && !t.getAttribute('data-user')) {
-                    cbPrompt(W.userName, { value: 'pt.' }).then(function (u) { if (!u) return; post('/' + id + '/Invite', { userName: u }).then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.sent); swap(); }); });
+                    cbPrompt(W.userName, { value: 'pt.' }).then(function (u) { if (!u) return; post('/' + id + '/Invite', { userName: u }).then(function (res) { if (!res.ok) { refuse(t, res); return; } toast('success', W.sent); swap(); }); });
                     return;
                 }
                 cbConfirm(fmt(W.ask[act], name), act === 'disable' ? { kind: 'danger' } : undefined).then(function (ok) {
                     if (!ok) return;
                     post('/' + id + '/' + act.charAt(0).toUpperCase() + act.slice(1), {}).then(function (res) {
-                        if (!res.ok) { toast('error', res.error || W.failed); return; }
+                        if (!res.ok) { refuse(t, res); return; }
                         toast('success', act === 'invite' || act === 'reset' ? W.sent : W.saved); swap();
                     });
                 });

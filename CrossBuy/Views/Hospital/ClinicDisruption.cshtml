@@ -120,14 +120,18 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/ClinicDisruptions/"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { apply: @Json.Serialize(T["Apply the plans now? Kept and informed: {0} · moved: {1} · cancelled: {2}. Every patient is messaged."].Value),
                 close: @Json.Serialize(T["Close this disruption?"].Value), why: @Json.Serialize(T["What happened on the call?"].Value), reached: @Json.Serialize(T["Mark {0} as reached?"].Value),
                 done: @Json.Serialize(T["Applied: {0} · could not be applied: {1}"].Value), saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function reload(r) { if (!r.ok) { toastr.error(r.error || W.failed); return; } location.reload(); }
+            function reload(r) { if (!r.ok) { refuse(null, r); return; } location.reload(); }
             // the plan: select2, and its change through jQuery (select2 never reaches a plain listener)
             document.querySelectorAll('[data-cd-plan]').forEach(function (el) {
-                var send = function () { post(base + 'Rows/' + el.getAttribute('data-cd-plan') + '/Plan', { plan: el.value }).then(function (r) { if (!r.ok) { toastr.error(r.error || W.failed); return; } location.reload(); }); };
+                var send = function () { post(base + 'Rows/' + el.getAttribute('data-cd-plan') + '/Plan', { plan: el.value }).then(function (r) { if (!r.ok) { refuse(el, r); return; } location.reload(); }); };
                 if (window.jQuery && jQuery.fn.select2) { jQuery(el).select2({ width: '100%', minimumResultsForSearch: Infinity, dir: document.documentElement.dir || 'rtl' }); jQuery(el).on('change', send); } else el.addEventListener('change', send);
             });
             document.addEventListener('click', function (e) {
@@ -135,7 +139,7 @@
                 if ((t = e.target.closest('[data-cd-apply]'))) {
                     var msg = W.apply.replace('{0}', t.getAttribute('data-keep')).replace('{1}', t.getAttribute('data-move')).replace('{2}', t.getAttribute('data-cancel'));
                     cbConfirm(msg, { kind: 'primary' }).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(base + @d.ID + '/Apply').then(function (r) { if (!r.ok) { t.disabled = false; toastr.error(r.error || W.failed); return; }
+                        post(base + @d.ID + '/Apply').then(function (r) { if (!r.ok) { t.disabled = false; refuse(t, r); return; }
                             toastr.success(W.done.replace('{0}', r.applied).replace('{1}', r.failed)); setTimeout(function () { location.reload(); }, 700); }); });
                     return;
                 }

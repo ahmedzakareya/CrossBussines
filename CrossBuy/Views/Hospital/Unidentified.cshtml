@@ -110,6 +110,10 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("UnidentifiedData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('filter', document.getElementById('f_filter').value); } });
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), reg: @Json.Serialize(T["Open a file for this unidentified patient?"].Value), id: @Json.Serialize(T["Settle this patient's identity? It cannot be undone."].Value),
                       erFail: @Json.Serialize(T["The file is open, but the emergency visit was not:"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
@@ -129,7 +133,7 @@
                 var rs = e.target.closest('[data-reg-save]');
                 if (rs) { var b = {}; rm.querySelectorAll('[data-r]').forEach(function (i) { var k = i.getAttribute('data-r'); b[k] = i.type === 'checkbox' ? i.checked : (k === 'estimatedAge' ? Number(i.value || 0) : (k === 'esi' ? (i.value ? Number(i.value) : null) : ((i.value || '').trim() || null))); });
                     cbConfirm(W.reg).then(function (ok) { if (!ok) return; rs.disabled = true;
-                        post(@Json.Serialize(Url.Action("RegisterUnidentified")), b).then(function (res) { rs.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        post(@Json.Serialize(Url.Action("RegisterUnidentified")), b).then(function (res) { rs.disabled = false; if (!res.ok) { refuse(rs, res); return; }
                             if (res.erError) toastr.error(W.erFail + ' ' + res.erError);
                             location.href = @Json.Serialize(Url.Content("~/Hospital/Patient/")) + res.id; }); }); return; }
                 var is = e.target.closest('[data-id-save]'); if (!is) return;
@@ -137,7 +141,7 @@
                 im.querySelectorAll('[data-i]').forEach(function (i) { var k = i.getAttribute('data-i'), v = (window.jQuery && k === 'existingPatientId') ? (jQuery(i).val() || '') : (i.value || '').trim(); c[k] = v || null; });
                 if (merge) { c = { existingPatientId: c.existingPatientId ? Number(c.existingPatientId) : 0, how: c.how }; } else { delete c.existingPatientId; }
                 cbConfirm(W.id).then(function (ok) { if (!ok) return; is.disabled = true;
-                    post(@Json.Serialize(Url.Content("~/Hospital/Unidentified/")) + current + '/Identify', c).then(function (res) { is.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    post(@Json.Serialize(Url.Content("~/Hospital/Unidentified/")) + current + '/Identify', c).then(function (res) { is.disabled = false; if (!res.ok) { refuse(is, res); return; }
                         location.href = @Json.Serialize(Url.Content("~/Hospital/Patient/")) + res.id; }); });
             });
         })();
