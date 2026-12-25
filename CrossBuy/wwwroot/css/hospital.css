@@ -1,7 +1,9 @@
 /* Hospital — drawn room plans and the floor/room designer. Only what the theme has no class for; colours
    are the house tokens of crossbuy-brand.css (--cb-brand #3A5795, --cb-brand-ink #1F2D4D, --cb-blue-50 surface). No amber on any control or notice. */
 
-.hp-num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+/* sg79 (F16): plaintext takes each number span's direction from its own first letter, so «3 من 5» or «64 كجم» read in Arabic order;
+   a value with no letter (digits, dates, 112/70) keeps the ltr direction below, as before */
+.hp-num { direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
 .hp-notice { background: var(--cb-blue-50, #E7F0FF); border-color: var(--cb-brand, #3A5795) !important; }
 .hp-notice .symbol-label { background: var(--cb-brand, #3A5795); }
 .hp-badge { background: var(--cb-brand, #3A5795); color: #fff; }

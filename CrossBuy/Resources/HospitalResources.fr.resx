@@ -13888,4 +13888,8 @@
   <data name="dial:the connection failed" xml:space="preserve">
     <value>la connexion a échoué</value>
   </data>
+  <data name="min:one" xml:space="preserve"><value>{0} min</value></data>
+  <data name="min:two" xml:space="preserve"><value>{0} min</value></data>
+  <data name="min:few" xml:space="preserve"><value>{0} min</value></data>
+  <data name="min:many" xml:space="preserve"><value>{0} min</value></data>
 </root>

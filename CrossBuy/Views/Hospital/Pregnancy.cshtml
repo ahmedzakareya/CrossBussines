@@ -77,18 +77,23 @@
                             {
                                 bool highBp = v.BpSystolic >= 140 || v.BpDiastolic >= 90; bool fhBad = v.FetalHeartRate is int f && (f < 110 || f > 160);
                                 <tr>
-                                    <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num d-block">@v.VisitDate.ToString("yyyy-MM-dd")</span><span class="text-gray-500 fw-semibold fs-7">@Who(v.CreatedByEmployeeId)</span></td>
+                                    <td class="ps-4 text-nowrap"><span class="text-gray-900 fw-bold fs-6 hp-num d-block">@v.VisitDate.ToString("yyyy-MM-dd")</span><span class="text-gray-500 fw-semibold fs-7">@Who(v.CreatedByEmployeeId)</span></td>
                                     <td><span class="badge badge-light-primary fs-7 fw-bold hp-num" dir="ltr">@HospitalAntenatalRules.Ga(Math.Max(0, ga))</span></td>
                                     <td>@if (v.BpSystolic != null) {<span class="badge badge-light-@(highBp ? "danger" : "primary") fs-7 fw-bold hp-num" dir="ltr">@v.BpSystolic/@v.BpDiastolic</span>} else {<span class="text-gray-400">—</span>}</td>
                                     <td>@if (v.WeightKg != null) {<span class="text-gray-800 fw-bold hp-num" dir="ltr">@v.WeightKg.Value.ToString("0.0")&nbsp;kg</span>} else {<span class="text-gray-400">—</span>}</td>
                                     <td>@if (v.FundalHeightCm != null) {<span class="text-gray-800 fw-bold hp-num" dir="ltr">@v.FundalHeightCm.Value.ToString("0.#")&nbsp;cm</span>} else {<span class="text-gray-400">—</span>}</td>
                                     <td>@if (v.FetalHeartRate != null) {<span class="badge badge-light-@(fhBad ? "danger" : "primary") fs-7 fw-bold hp-num">@v.FetalHeartRate</span>} else {<span class="text-gray-400">—</span>}</td>
                                     <td><span class="text-gray-800 fw-semibold" dir="auto">@UrineProtein(v.UrineProtein)</span></td>
-                                    <td class="pe-4">@if (warn.Count > 0) {<div class="d-flex flex-wrap gap-1">@foreach (var w in warn) {<span class="badge badge-light-danger fs-8 fw-bold">@T["anw:" + w]</span>}</div>}
-                                        @if (v.Note != null) {<span class="text-gray-500 fw-semibold fs-7 d-block mt-1"><bdi>@v.Note</bdi></span>}
-                                        @if (v.NextVisitOn != null) {<span class="text-gray-500 fw-semibold fs-7 d-block mt-1">@T["Next"]: <span class="hp-num">@v.NextVisitOn.Value.ToString("yyyy-MM-dd")</span></span>}
-                                        @if (warn.Count == 0 && v.Note == null && v.NextVisitOn == null) {<span class="text-gray-400">—</span>}</td>
+                                    <td class="pe-4">@if (warn.Count > 0) {<div class="d-flex flex-wrap gap-1">@foreach (var w in warn) {<span class="badge badge-light-danger fs-8 fw-bold">@T["anw:" + w]</span>}</div>} else {<span class="text-gray-400">—</span>}</td>
                                 </tr>
+                                @* sg79 (F17): the note and the next visit on a line of their own under the visit, so the table fits its card *@
+                                @if (v.Note != null || v.NextVisitOn != null)
+                                {
+                                    <tr class="border-0"><td colspan="8" class="ps-4 pe-4 pt-0">
+                                        @if (v.Note != null) {<span class="text-gray-600 fw-semibold fs-7"><bdi>@v.Note</bdi></span>}
+                                        @if (v.NextVisitOn != null) {<span class="text-gray-500 fw-semibold fs-7 ms-3 text-nowrap">@T["Next"]: <span class="hp-num">@v.NextVisitOn.Value.ToString("yyyy-MM-dd")</span></span>}
+                                    </td></tr>
+                                }
                             }
                             </tbody>
                         </table></div>
