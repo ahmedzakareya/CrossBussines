@@ -76,6 +76,12 @@
                         @* p120 B2: the worklist tells the machine an explicitly female patient's pregnancy (SQL-170); off = nothing is sent *@
                         <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="worklistSendsPregnancy" @(pacs.WorklistSendsPregnancy ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["Tell the machines a patient's pregnancy"]</span></label>
                             <div class="text-muted fs-8 mt-1">@T["The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent."]</div></div>
+                        @* p121 B2: the worklist tells the machine the patient's safety facts (SQL-171); off = nothing is sent *@
+                        <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="worklistSendsSafety" @(pacs.WorklistSendsSafety ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["Tell the machines a patient's allergies, weight and height"]</span></label>
+                            <div class="text-muted fs-8 mt-1">@T["The worklist tells an imaging machine the patient's recorded contrast allergies, other severe allergies, and the weight and height of the latest vitals, so the console starts from the patient's record. Off: none of them is sent."]</div></div>
+                        <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Vitals window (days)"]</label>
+                            <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-k="worklistVitalsDays" data-f="worklistVitalsDays" maxlength="3" value="@pacs.WorklistVitalsDays" placeholder="30" @ro />
+                            <div class="text-muted fs-8 mt-1">@T["A weight or height older than this many days is not sent. Leave it empty for 30 days."]</div></div>
                     </div>
                 }
             </div>

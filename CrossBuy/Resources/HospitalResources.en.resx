@@ -13784,4 +13784,19 @@
   <data name="The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent." xml:space="preserve">
     <value>The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent.</value>
   </data>
+  <data name="Tell the machines a patient&#x27;s allergies, weight and height" xml:space="preserve">
+    <value>Tell the machines a patient's allergies, weight and height</value>
+  </data>
+  <data name="The worklist tells an imaging machine the patient&#x27;s recorded contrast allergies, other severe allergies, and the weight and height of the latest vitals, so the console starts from the patient&#x27;s record. Off: none of them is sent." xml:space="preserve">
+    <value>The worklist tells an imaging machine the patient's recorded contrast allergies, other severe allergies, and the weight and height of the latest vitals, so the console starts from the patient's record. Off: none of them is sent.</value>
+  </data>
+  <data name="Vitals window (days)" xml:space="preserve">
+    <value>Vitals window (days)</value>
+  </data>
+  <data name="A weight or height older than this many days is not sent. Leave it empty for 30 days." xml:space="preserve">
+    <value>A weight or height older than this many days is not sent. Leave it empty for 30 days.</value>
+  </data>
+  <data name="The vitals window is a whole number of days from 1 to 365" xml:space="preserve">
+    <value>The vitals window is a whole number of days from 1 to 365</value>
+  </data>
 </root>

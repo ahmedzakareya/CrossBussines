@@ -109,11 +109,11 @@ namespace CrossBuy.Tests
 			Assert.True(v.IndexOf("data-k=\"worklistSendsPregnancy\"", StringComparison.Ordinal) > v.IndexOf("data-pacs", StringComparison.Ordinal));
 			var c = Src("Controllers", "HospitalController.Pacs.cs");
 			Assert.Contains("public bool? WorklistSendsPregnancy { get; set; }", c);
-			Assert.Contains("input.DoseAlertMsv, input.DoseWindowDays, input.WorklistSendsPregnancy));", c);
+			Assert.Contains("input.DoseAlertMsv, input.DoseWindowDays, input.WorklistSendsPregnancy,", c);   // p121 B2 follows it
 			Assert.Contains("[HttpPost(\"RadiologySetup/Pacs\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]", c);
 			var s = Src("BL", "Hospital", "HospitalPacsService.cs");
 			Assert.Contains("if (worklistSendsPregnancy != null) s.WorklistSendsPregnancy = worklistSendsPregnancy;", s);
-			Assert.Contains("s?.WorklistSendsPregnancy == true);", s);
+			Assert.Contains("s?.WorklistSendsPregnancy == true,", s);   // p121 B2 follows it
 			Assert.False(new HospitalPacsView(null, null, true).WorklistSendsPregnancy);   // off unless chosen
 		}
 

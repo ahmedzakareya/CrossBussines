@@ -13933,4 +13933,19 @@
   <data name="The worklist tells an imaging machine whether a patient recorded as female is pregnant, and her last menstrual date, so an ultrasound works the age out from her record and a CT or X-ray console shows it. Off: nothing about pregnancy is sent." xml:space="preserve">
     <value>تُبلغ قائمة العمل جهاز الأشعة بأن المريضة المسجّلة أنثى حامل، وبتاريخ آخر دورة لها، فيحسب جهاز الموجات عمر الحمل من سجلها وتعرضه شاشة الأشعة المقطعية أو السينية. عند الإيقاف: لا يُرسل شيء عن الحمل.</value>
   </data>
+  <data name="Tell the machines a patient&#x27;s allergies, weight and height" xml:space="preserve">
+    <value>إبلاغ الأجهزة بحساسية المريض ووزنه وطوله</value>
+  </data>
+  <data name="The worklist tells an imaging machine the patient&#x27;s recorded contrast allergies, other severe allergies, and the weight and height of the latest vitals, so the console starts from the patient&#x27;s record. Off: none of them is sent." xml:space="preserve">
+    <value>تُبلغ قائمة العمل جهاز الأشعة بحساسية المريض المسجّلة لمادة التباين، وبحساسياته الشديدة الأخرى، وبوزنه وطوله من آخر علامات حيوية، فتبدأ شاشة الجهاز من سجله. عند الإيقاف: لا يُرسل شيء منها.</value>
+  </data>
+  <data name="Vitals window (days)" xml:space="preserve">
+    <value>مدة العلامات الحيوية (بالأيام)</value>
+  </data>
+  <data name="A weight or height older than this many days is not sent. Leave it empty for 30 days." xml:space="preserve">
+    <value>لا يُرسل وزن أو طول أقدم من هذا العدد من الأيام. اتركه فارغًا لتكون المدة ⁦30⁩ يومًا.</value>
+  </data>
+  <data name="The vitals window is a whole number of days from 1 to 365" xml:space="preserve">
+    <value>مدة العلامات الحيوية عدد صحيح من الأيام بين ⁦1⁩ و⁦365⁩</value>
+  </data>
 </root>

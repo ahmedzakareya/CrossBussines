@@ -18,7 +18,7 @@ namespace CrossBuy.BL.Hospital
 	//   · an address that is not http(s), has no {accession}, or names a placeholder we do not fill is refused.
 	// ==========================================================================================
 	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready, int? PriorRepeatDays = null, bool MppsStartsScan = false, bool MppsDiscontinuedReturns = false,
-		decimal? DoseAlertMsv = null, int? DoseWindowDays = null, bool WorklistSendsPregnancy = false)
+		decimal? DoseAlertMsv = null, int? DoseWindowDays = null, bool WorklistSendsPregnancy = false, bool WorklistSendsSafety = false, int? WorklistVitalsDays = null)
 	{
 		public bool Connected => !string.IsNullOrWhiteSpace(ViewerUrl);
 	}
@@ -58,6 +58,7 @@ namespace CrossBuy.BL.Hospital
 		// p117 B2 (SQL-167): the patient's dose alert and its window
 		public const string DoseAlertRange = "The dose alert is a number of millisieverts from 0.1 to 1000";
 		public const string DoseWindowRange = "The dose window is a whole number of days from 1 to 3650";
+		public const string VitalsDaysRange = "The vitals window is a whole number of days from 1 to 365";
 
 		public static (decimal? Msv, string? Why) ReadDoseAlert(string? text)
 		{
@@ -72,6 +73,14 @@ namespace CrossBuy.BL.Hospital
 			if (string.IsNullOrWhiteSpace(text)) return (null, null);
 			var t = HospitalDrugSafetyRules.NormalizeDigits(text.Trim());
 			return int.TryParse(t, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var d) && d is >= 1 and <= 3650 ? (d, null) : (null, DoseWindowRange);
+		}
+
+		/// p121 B2: the worklist's vitals window (SQL-171's check: 1-365); empty = not set (30 days).
+		public static (int? Days, string? Why) ReadVitalsDays(string? text)
+		{
+			if (string.IsNullOrWhiteSpace(text)) return (null, null);
+			var t = HospitalDrugSafetyRules.NormalizeDigits(text.Trim());
+			return int.TryParse(t, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var d) && d is >= 1 and <= 365 ? (d, null) : (null, VitalsDaysRange);
 		}
 
 		public static (int? Days, string? Why) ReadRepeatDays(string? text)
@@ -143,13 +152,15 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var s = await Settings(ctx).AsNoTracking().FirstOrDefaultAsync(ct);
-				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays, s?.MppsStartsScan == true, s?.MppsDiscontinuedReturns == true, s?.DoseAlertMsv, s?.DoseWindowDays, s?.WorklistSendsPregnancy == true);   // p114 B2, p117 B2, p120 B2
+				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays, s?.MppsStartsScan == true, s?.MppsDiscontinuedReturns == true, s?.DoseAlertMsv, s?.DoseWindowDays, s?.WorklistSendsPregnancy == true,
+					s?.WorklistSendsSafety == true, s?.WorklistVitalsDays);   // p114 B2, p117 B2, p120 B2, p121 B2
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return new HospitalPacsView(null, null, false); }   // the slice is not applied yet
 		}
 
 		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? priorRepeatDays = null,
-			bool? mppsStartsScan = null, bool? mppsDiscontinuedReturns = null, string? doseAlertMsv = null, string? doseWindowDays = null, bool? worklistSendsPregnancy = null)
+			bool? mppsStartsScan = null, bool? mppsDiscontinuedReturns = null, string? doseAlertMsv = null, string? doseWindowDays = null, bool? worklistSendsPregnancy = null,
+			bool? worklistSendsSafety = null, string? worklistVitalsDays = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			var why = HospitalPacsRules.CheckViewer(viewerUrl) ?? HospitalPacsRules.CheckReceiver(receivingApp);
@@ -161,6 +172,8 @@ namespace CrossBuy.BL.Hospital
 			if (alertWhy != null) return HospitalResult.FailAt("doseAlertMsv", alertWhy);
 			var (window, windowWhy) = HospitalPacsRules.ReadDoseWindow(doseWindowDays);
 			if (windowWhy != null) return HospitalResult.FailAt("doseWindowDays", windowWhy);
+			var (vitals, vitalsWhy) = HospitalPacsRules.ReadVitalsDays(worklistVitalsDays);
+			if (vitalsWhy != null) return HospitalResult.FailAt("worklistVitalsDays", vitalsWhy);
 			var s = await Settings(ctx).FirstOrDefaultAsync(ct);
 			if (s == null) { s = new HospitalPacsSettings { CompanyId = ctx.CompanyId }; _db.Add(s); }
 			s.ViewerUrl = string.IsNullOrWhiteSpace(viewerUrl) ? null : viewerUrl.Trim();
@@ -172,6 +185,9 @@ namespace CrossBuy.BL.Hospital
 			if (doseAlertMsv != null) s.DoseAlertMsv = alert;
 			if (doseWindowDays != null) s.DoseWindowDays = window;
 			if (worklistSendsPregnancy != null) s.WorklistSendsPregnancy = worklistSendsPregnancy;   // p120 B2: not sent (an older page) keeps what is stored
+			// p121 B2 (SQL-171): the same for the safety facts and their window; sent empty clears the window (30 days)
+			if (worklistSendsSafety != null) s.WorklistSendsSafety = worklistSendsSafety;
+			if (worklistVitalsDays != null) s.WorklistVitalsDays = vitals;
 			s.UpdatedAt = nowUtc; s.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(s.ID);

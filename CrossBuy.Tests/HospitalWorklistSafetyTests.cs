@@ -222,6 +222,65 @@ namespace CrossBuy.Tests
 			Assert.Contains("return Items(rows, p.Allergies);", cat);
 		}
 
+		// p121 B2: the switch and the window on the imaging archive card, saved through the card's own save (Manage, the
+		// themed confirm); an older page that sends neither keeps what is stored
+		[Theory]
+		[InlineData(null, null, null)]
+		[InlineData("", null, null)]
+		[InlineData("1", 1, null)]
+		[InlineData("٣٠", 30, null)]
+		[InlineData(" 365 ", 365, null)]
+		[InlineData("0", null, HospitalPacsRules.VitalsDaysRange)]
+		[InlineData("366", null, HospitalPacsRules.VitalsDaysRange)]
+		[InlineData("-7", null, HospitalPacsRules.VitalsDaysRange)]
+		[InlineData("7.5", null, HospitalPacsRules.VitalsDaysRange)]
+		public void The_window_is_read_as_the_slice_allows_it(string? text, int? days, string? why) =>
+			Assert.Equal((days, why), HospitalPacsRules.ReadVitalsDays(text));
+
+		[Fact]
+		public void The_switch_and_the_window_are_on_the_archive_card_and_an_older_page_keeps_what_is_stored()
+		{
+			string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+			var v = Src("Views", "Hospital", "RadiologySetup.cshtml");
+			Assert.Contains("data-k=\"worklistSendsSafety\" @(pacs.WorklistSendsSafety ? \"checked\" : \"\") @ro", v);
+			Assert.Contains("data-k=\"worklistVitalsDays\" data-f=\"worklistVitalsDays\" maxlength=\"3\" value=\"@pacs.WorklistVitalsDays\" placeholder=\"30\"", v);
+			Assert.True(v.IndexOf("data-k=\"worklistSendsSafety\"", StringComparison.Ordinal) > v.IndexOf("data-pacs", StringComparison.Ordinal));
+			var c = Src("Controllers", "HospitalController.Pacs.cs");
+			Assert.Contains("public bool? WorklistSendsSafety { get; set; } public string? WorklistVitalsDays { get; set; }", c);
+			Assert.Contains("input.WorklistSendsSafety, input.WorklistVitalsDays));", c);
+			Assert.Contains("[HttpPost(\"RadiologySetup/Pacs\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]", c);
+			var s = Src("BL", "Hospital", "HospitalPacsService.cs");
+			Assert.Contains("if (vitalsWhy != null) return HospitalResult.FailAt(\"worklistVitalsDays\", vitalsWhy);", s);
+			Assert.Contains("if (worklistSendsSafety != null) s.WorklistSendsSafety = worklistSendsSafety;", s);
+			Assert.Contains("if (worklistVitalsDays != null) s.WorklistVitalsDays = vitals;", s);
+			Assert.Contains("s?.WorklistSendsSafety == true, s?.WorklistVitalsDays);", s);
+			var off = new HospitalPacsView(null, null, true);
+			Assert.False(off.WorklistSendsSafety);   // off unless chosen
+			Assert.Null(off.WorklistVitalsDays);
+		}
+
+		[Fact]
+		public void The_card_words_are_in_all_four_languages()
+		{
+			var keys = new[]
+			{
+				"Tell the machines a patient's allergies, weight and height",
+				"The worklist tells an imaging machine the patient's recorded contrast allergies, other severe allergies, and the weight and height of the latest vitals, so the console starts from the patient's record. Off: none of them is sent.",
+				"Vitals window (days)", "A weight or height older than this many days is not sent. Leave it empty for 30 days.", HospitalPacsRules.VitalsDaysRange,
+			};
+			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.ar.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
+			{
+				var x = System.Xml.Linq.XDocument.Parse(File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Resources", f)));
+				var names = x.Root!.Elements("data").ToDictionary(e => (string)e.Attribute("name")!, e => (string?)e.Element("value"));
+				foreach (var k in keys)
+				{
+					Assert.True(names.ContainsKey(k), f + ": " + k);
+					Assert.False(string.IsNullOrWhiteSpace(names[k]), f + ": " + k);
+					if (f.Contains(".ar.")) Assert.Matches("[\\u0600-\\u06FF]", names[k]!);   // Arabic words, not the English key
+				}
+			}
+		}
+
 		[Fact]
 		public void The_slice_adds_two_nullable_columns_and_a_trusted_window_check()
 		{
