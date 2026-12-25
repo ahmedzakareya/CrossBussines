@@ -159,7 +159,10 @@ namespace CrossBuy.Tests
 			var p = rec[1].Split('|');
 			Assert.Equal(("P", "MRN-100040", "Test  Patient  Alpha", "19900506", "F"), (p[0], p[2], p[5], p[7], p[8]));   // a delimiter inside the name is dropped
 			var o = rec[2].Split('|');
-			Assert.Equal(("O", "LAB-000101", "^^^HB\\^^^WBC#", "S", "20261225091500", "N", "O"), (o[0], o[2], o[4], o[5], o[7], o[11], o[25]));
+			// p122c: the collection is stored in UTC and told in the ward's time, the clock of H-14 (live, 16:19 UTC went out as 161924)
+			var ward = HospitalNursingService.UtcToWard(new DateTime(2026, 12, 25, 9, 15, 0)).ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture);
+			Assert.Equal(("O", "LAB-000101", "^^^HB\\^^^WBC#", "S", ward, "N", "O"), (o[0], o[2], o[4], o[5], o[7], o[11], o[25]));
+			Assert.Contains("o.CollectedAt is DateTime c ? HospitalNursingService.UtcToWard(c) : null", Src("BL", "Hospital", "HospitalAstmQuery.cs"));
 			Assert.Equal("L|1|N", rec[3]);
 		}
 

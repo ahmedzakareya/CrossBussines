@@ -111,7 +111,8 @@ namespace CrossBuy.BL.Hospital
 				string miss = missing.Count == 0 ? "" : "; not mapped: " + string.Join(", ", missing);
 				if (sent.Count == 0) { log.Add(s + ": no information (" + NothingToAsk + miss + ")"); continue; }
 				answered.Add(new HospitalAstmQueryOrder(s, p.Mrn, sendsName && !restricted.Contains(p.ID) ? (string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn) : null,
-					p.BirthDate, p.Sex, o.Priority == HospitalLabPriority.Routine ? "R" : "S", o.CollectedAt, sent));
+					p.BirthDate, p.Sex, o.Priority == HospitalLabPriority.Routine ? "R" : "S",
+					o.CollectedAt is DateTime c ? HospitalNursingService.UtcToWard(c) : null, sent));   // p122c: the order keeps UTC; the analyser reads the ward's clock, as H-14 does
 				log.Add(s + ": sent " + string.Join(", ", sent) + miss);
 			}
 			return new HospitalAstmQueryAnswer(answered, log);
