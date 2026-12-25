@@ -135,6 +135,12 @@ namespace CrossBuy.Tests
 			Assert.Contains("return { show: show, clear: clear, firstEmpty: firstEmpty, error: error, refusal: refusal };", js);
 			Assert.False(File.Exists(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-field-refusal.js")));   // one helper, never a second
 			Assert.DoesNotContain("toastr", js);
+			// a select2 field named as "at" gets its line under the box, not between its label and the box, and its red outline
+			Assert.Contains("var after = select2Of(at) || (", js);
+			Assert.Contains("if (at.matches && at.matches('input, select, textarea')) mark(root || at.parentElement, at);", js);
+			// every page that loads the helper versions it, so a change reaches the browser without a hard refresh
+			foreach (var p in new[] { "PatientPortal/Login.cshtml", "PatientPortal/Register.cshtml" })
+				Assert.Contains("<script src=\"~/Backend-assets/js/crossbuy-field-errors.js\" asp-append-version=\"true\"></script>", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", p)));
 			var layout = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_LayoutHospital.cshtml"));
 			Assert.True(layout.IndexOf("crossbuy-field-errors.js", StringComparison.Ordinal) < layout.IndexOf("RenderSectionAsync(\"Scripts\"", StringComparison.Ordinal));
 			var pf = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-patient-form.js"));

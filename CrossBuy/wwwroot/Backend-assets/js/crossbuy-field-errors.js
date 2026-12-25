@@ -81,9 +81,11 @@ window.cbFieldError = window.cbFieldError || (function () {
         var at = opts.at || (root && root.querySelector('[data-refusal-at]'));
         var l = line(message);
         if (at && at !== root) {
-            // under the button's row when it sits in a flex row or a group, never beside it
-            var after = at.parentElement && /(^|\s)(d-flex|input-group|btn-group)(\s|$)/.test(at.parentElement.className || '') ? at.parentElement : at;
+            // under the button's row when it sits in a flex row or a group, never beside it; under a select2 field's box, never
+            // between its label and the box (the hidden <select> comes before the box); a field named as "at" is outlined in red too
+            var after = select2Of(at) || (at.parentElement && /(^|\s)(d-flex|input-group|btn-group)(\s|$)/.test(at.parentElement.className || '') ? at.parentElement : at);
             after.insertAdjacentElement('afterend', l);
+            if (at.matches && at.matches('input, select, textarea')) mark(root || at.parentElement, at);
         } else if (root) root.appendChild(l);
         else return null;
         l.scrollIntoView({ block: 'center', behavior: 'smooth' });
