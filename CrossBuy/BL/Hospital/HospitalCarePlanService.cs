@@ -16,6 +16,8 @@ namespace CrossBuy.BL.Hospital
 		/// ICD-10 from the diagnosis list; or none, with the name written.
 		public string? Code { get; set; }
 		public string? Name { get; set; }
+		/// SNOMED CT concept of a WRITTEN problem only: a picked code takes the catalogue's concept (the catalogue wins).
+		public string? SnomedCode { get; set; }
 		public string? Kind { get; set; }
 		public DateTime? OnsetDate { get; set; }
 		public string? Note { get; set; }
@@ -180,13 +182,15 @@ namespace CrossBuy.BL.Hospital
 				if (dx == null) return HospitalResult.Fail("Choose the diagnosis or write the problem");
 			}
 			if (HospitalCarePlanRules.ProblemRefusal(dx != null, input.Name, input.Kind, input.OnsetDate, Today(nowUtc)) is string why) return HospitalResult.Fail(why);
+			var snomed = dx != null ? dx.SnomedCode : HospitalSnomed.Clean(input.SnomedCode);   // never from the browser when a code is picked
+			if (dx == null && snomed != null && HospitalSnomed.Refusal(snomed) is string badSnomed) return HospitalResult.FailAt("snomedCode", badSnomed);
 			try
 			{
 				if (dx != null && await _db.Set<HospitalProblem>().AnyAsync(p => p.CompanyId == ctx.CompanyId && p.PatientId == adm.PatientId && p.Code == dx.Code && p.Status == HospitalProblemStatus.Active, ct))
 					return HospitalResult.Fail("This problem is already on the list");
 				var row = new HospitalProblem
 				{
-					CompanyId = ctx.CompanyId, PatientId = adm.PatientId, Code = dx?.Code, Name = dx?.Name ?? input.Name!.Trim(), NameEn = dx?.NameEn,
+					CompanyId = ctx.CompanyId, PatientId = adm.PatientId, Code = dx?.Code, Name = dx?.Name ?? input.Name!.Trim(), NameEn = dx?.NameEn, SnomedCode = snomed,
 					Kind = input.Kind!, Status = HospitalProblemStatus.Active, OnsetDate = input.OnsetDate?.Date, Note = Clip(input.Note, 500),
 					CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
 				};

@@ -98,5 +98,57 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_import_example_reads_left_to_right_in_arabic_too()
 			=> Assert.Contains("dir=\"ltr\" style=\"text-align:start\">allergen,member,term", Src("Views", "Hospital", "SnomedMap.cshtml"));
+
+		// ---- 3b (sg52): the concept travels with the picked code, server-side only -----------------------------------
+
+		[Fact]
+		public void A_picked_code_copies_the_catalogues_concept_on_every_path()
+		{
+			Assert.Contains("NameEn = c.NameEn, SnomedCode = c.SnomedCode, IsPrimary = d.Primary", Src("BL", "Hospital", "HospitalConsultationService.cs"));
+			var dis = Src("BL", "Hospital", "HospitalDischargeService.cs");
+			Assert.Contains("NameEn = c.NameEn, SnomedCode = c.SnomedCode, IsPrincipal = principal", dis);
+			Assert.Contains("NameEn = r.NameEn, SnomedCode = r.SnomedCode, IsPrimary = r.IsPrincipal", dis);   // a stay's codes travel like a visit's
+			var cp = Src("BL", "Hospital", "HospitalCarePlanService.cs");
+			Assert.Contains("var snomed = dx != null ? dx.SnomedCode : HospitalSnomed.Clean(input.SnomedCode);", cp);   // the catalogue wins over the box
+			Assert.Contains("if (dx == null && snomed != null && HospitalSnomed.Refusal(snomed) is string badSnomed) return HospitalResult.FailAt(\"snomedCode\", badSnomed);", cp);
+			Assert.Contains("NameEn = dx?.NameEn, SnomedCode = snomed,", cp);
+		}
+
+		[Fact]
+		public void Changing_a_catalogue_concept_never_rewrites_what_was_recorded()
+		{
+			var s = Src("BL", "Hospital", "HospitalDiagnosisCatalogService.cs");
+			foreach (var held in new[] { "HospitalEncounterDiagnos", "HospitalDischargeDiagnos", "HospitalProblem" })
+				Assert.DoesNotContain(held, s);
+		}
+
+		[Fact]
+		public void Fhir_sends_the_concept_after_the_icd10_code()
+		{
+			var both = HospitalFhirResources.Diagnosis("A00.9", "9999991108", "Cholera").ToJsonString();
+			Assert.Equal("{\"coding\":[{\"system\":\"http://hl7.org/fhir/sid/icd-10\",\"code\":\"A00.9\",\"display\":\"Cholera\"},{\"system\":\"http://snomed.info/sct\",\"code\":\"9999991108\"}],\"text\":\"Cholera\"}", both);
+			Assert.DoesNotContain("snomed", HospitalFhirResources.Diagnosis("A00.9", null, "Cholera").ToJsonString());
+			Assert.Equal("{\"coding\":[{\"system\":\"http://snomed.info/sct\",\"code\":\"9999991108\"}],\"text\":\"Test\"}", HospitalFhirResources.Diagnosis(null, "9999991108", "Test").ToJsonString());
+			Assert.Equal("{\"text\":\"Test\"}", HospitalFhirResources.Diagnosis(" ", null, "Test").ToJsonString());
+
+			var p = new HospitalProblem { ID = 7, PatientId = 23, Name = "اختبار", NameEn = "Test", Kind = HospitalProblemKind.All[0], Status = HospitalProblemStatus.Active, CreatedAt = new DateTime(2026, 12, 25), SnomedCode = "9999991108" };
+			Assert.Contains("\"system\":\"http://snomed.info/sct\",\"code\":\"9999991108\"", HospitalFhirResources.Condition(p).ToJsonString());
+			var d = new HospitalDischargeDiagnosis { ID = 3, AdmissionId = 5, Code = "A00.9", Name = "الكوليرا", NameEn = "Cholera", IsPrincipal = true, SnomedCode = "9999991108" };
+			var dj = HospitalFhirResources.DischargeCondition(d, 23, new DateTime(2026, 12, 25)).ToJsonString();
+			Assert.True(dj.IndexOf("icd-10", StringComparison.Ordinal) < dj.IndexOf("snomed.info", StringComparison.Ordinal));
+		}
+
+		[Fact]
+		public void A_written_problem_takes_a_concept_and_a_refusal_goes_under_its_box()
+		{
+			var panel = Src("Views", "Hospital", "_CarePlanPanel.cshtml");
+			Assert.Contains("data-pb=\"snomedCode\"", panel);
+			Assert.Contains("data-pb-snomed>SNOMED CT @p.SnomedCode</bdi>", panel);
+			var n = Src("Views", "Hospital", "Nursing.cshtml");
+			Assert.Contains("(g.snomedCode && !g.code ? ' · SNOMED CT ' + g.snomedCode : '')", n);   // the confirm names the concept it saves
+			Assert.Contains("done(!res.ok && res.field === 'snomedCode' ? mEl.querySelector('[data-pb=\"snomedCode\"]') : p)(res)", n);
+			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.ar.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
+				Assert.Contains("name=\"For a written problem; a picked code brings its own concept from the diagnosis codes\"", Src("Resources", f));
+		}
 	}
 }

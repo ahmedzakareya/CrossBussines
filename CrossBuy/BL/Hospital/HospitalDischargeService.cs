@@ -174,7 +174,7 @@ namespace CrossBuy.BL.Hospital
 				foreach (var (code, principal) in codes)
 				{
 					var c = catalogue[code];
-					_db.Add(new HospitalDischargeDiagnosis { CompanyId = ctx.CompanyId, SummaryId = s.ID, AdmissionId = a.ID, Code = c.Code, Name = c.Name, NameEn = c.NameEn, IsPrincipal = principal, SortOrder = order++ });
+					_db.Add(new HospitalDischargeDiagnosis { CompanyId = ctx.CompanyId, SummaryId = s.ID, AdmissionId = a.ID, Code = c.Code, Name = c.Name, NameEn = c.NameEn, SnomedCode = c.SnomedCode, IsPrincipal = principal, SortOrder = order++ });
 				}
 				await _db.SaveChangesAsync(ct);
 				await tx.CommitAsync();
@@ -230,7 +230,7 @@ namespace CrossBuy.BL.Hospital
 
 		/// A stay's codes in a visit's shape, so what sends a visit's coded diagnoses sends a stay's the same way.
 		public static List<HospitalEncounterDiagnosis> AsVisitDiagnoses(IEnumerable<HospitalDischargeDiagnosis> rows) =>
-			Ordered(rows).Select(r => new HospitalEncounterDiagnosis { CompanyId = r.CompanyId, Code = r.Code, Name = r.Name, NameEn = r.NameEn, IsPrimary = r.IsPrincipal, SortOrder = r.SortOrder }).ToList();
+			Ordered(rows).Select(r => new HospitalEncounterDiagnosis { CompanyId = r.CompanyId, Code = r.Code, Name = r.Name, NameEn = r.NameEn, SnomedCode = r.SnomedCode, IsPrimary = r.IsPrincipal, SortOrder = r.SortOrder }).ToList();
 
 		/// "Code name" of the principal, in the reader's language; null when the stay has no codes.
 		public static string? PrincipalText(IEnumerable<HospitalDischargeDiagnosis>? rows, bool arabic) =>

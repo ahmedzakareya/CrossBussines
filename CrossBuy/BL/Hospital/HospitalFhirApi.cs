@@ -26,6 +26,18 @@ namespace CrossBuy.BL.Hospital
 		private static string Iso(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 		private static string Id(int id) => id.ToString(CultureInfo.InvariantCulture);
 		private static JsonObject Ref(string type, int id) => new() { ["reference"] = type + "/" + Id(id) };
+		public const string SnomedCt = "http://snomed.info/sct";
+
+		/// A diagnosis's code: ICD-10 first, then its SNOMED CT concept when the hospital recorded one; the text alone when
+		/// neither (a written problem without a concept).
+		public static JsonObject Diagnosis(string? icd10, string? snomed, string name)
+		{
+			var coding = new JsonArray();
+			if (!string.IsNullOrWhiteSpace(icd10)) coding.Add(new JsonObject { ["system"] = Icd10, ["code"] = icd10.Trim(), ["display"] = name });
+			if (!string.IsNullOrWhiteSpace(snomed)) coding.Add(new JsonObject { ["system"] = SnomedCt, ["code"] = snomed.Trim() });
+			return coding.Count == 0 ? new JsonObject { ["text"] = name } : new JsonObject { ["coding"] = coding, ["text"] = name };
+		}
+
 		private static JsonObject Cc(string system, string code, string? display) =>
 			new() { ["coding"] = new JsonArray(new JsonObject { ["system"] = system, ["code"] = code, ["display"] = display }), ["text"] = display ?? code };
 
@@ -135,7 +147,7 @@ namespace CrossBuy.BL.Hospital
 				["clinicalStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-clinical", active ? "active" : "resolved", active ? "Active" : "Resolved"),
 				["verificationStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-ver-status", "confirmed", "Confirmed"),
 				["category"] = new JsonArray(Cc("http://terminology.hl7.org/CodeSystem/condition-category", "problem-list-item", "Problem List Item")),
-				["code"] = string.IsNullOrWhiteSpace(p.Code) ? new JsonObject { ["text"] = name } : Cc(Icd10, p.Code!.Trim(), name),
+				["code"] = Diagnosis(p.Code, p.SnomedCode, name),
 				["subject"] = Ref("Patient", p.PatientId),
 				["recordedDate"] = Iso(p.CreatedAt),
 			};
@@ -156,7 +168,7 @@ namespace CrossBuy.BL.Hospital
 				["clinicalStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-clinical", "active", "Active"),
 				["verificationStatus"] = Cc("http://terminology.hl7.org/CodeSystem/condition-ver-status", "confirmed", "Confirmed"),
 				["category"] = new JsonArray(Cc("http://terminology.hl7.org/CodeSystem/condition-category", "encounter-diagnosis", "Encounter Diagnosis")),
-				["code"] = Cc(Icd10, d.Code.Trim(), name),
+				["code"] = Diagnosis(d.Code, d.SnomedCode, name),
 				["subject"] = Ref("Patient", patientId),
 				["encounter"] = Ref("Encounter", d.AdmissionId),
 				["recordedDate"] = Iso(signedAt),

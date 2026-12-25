@@ -13380,4 +13380,5 @@
   <data name="Save the SNOMED CT concept {1} for the ICD-10 code {0}?" xml:space="preserve"><value>Enregistrer le concept SNOMED CT {1} pour le code CIM-10 {0} ?</value></data>
   <data name="Remove the SNOMED CT concept of the ICD-10 code {0}?" xml:space="preserve"><value>Supprimer le concept SNOMED CT du code CIM-10 {0} ?</value></data>
   <data name="The SNOMED CT column of the diagnosis codes is not created yet (SQL-163)" xml:space="preserve"><value>La colonne SNOMED CT des codes de diagnostic n'est pas encore créée (SQL-163)</value></data>
+  <data name="For a written problem; a picked code brings its own concept from the diagnosis codes" xml:space="preserve"><value>Pour un problème écrit ; un code choisi apporte son propre concept depuis les codes de diagnostic</value></data>
 </root>

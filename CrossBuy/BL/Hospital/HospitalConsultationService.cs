@@ -395,7 +395,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var d in input.Diagnoses.Where(d => !string.IsNullOrWhiteSpace(d.Code)))
 			{
 				var c = catalogue[d.Code.Trim()];
-				_db.HospitalEncounterDiagnoses.Add(new HospitalEncounterDiagnosis { CompanyId = ctx.CompanyId, EncounterId = e.ID, Code = c.Code, Name = c.Name, NameEn = c.NameEn, IsPrimary = d.Primary, SortOrder = order++ });
+				_db.HospitalEncounterDiagnoses.Add(new HospitalEncounterDiagnosis { CompanyId = ctx.CompanyId, EncounterId = e.ID, Code = c.Code, Name = c.Name, NameEn = c.NameEn, SnomedCode = c.SnomedCode, IsPrimary = d.Primary, SortOrder = order++ });
 			}
 			order = 0;
 			foreach (var r in lines)

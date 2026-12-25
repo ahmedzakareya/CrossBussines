@@ -85,7 +85,8 @@ else
                     <div class="fw-bold text-gray-800 fs-6 mb-4"><i class="ki-outline ki-notepad-edit fs-4 text-primary me-1"></i>@T["Add to the list"]</div>
                     <div class="row g-4">
                         <div class="col-12"><label class="fs-7 fw-semibold mb-2">@T["Diagnosis (ICD-10)"]</label><select class="form-select form-select-solid form-select-sm" data-pb="code" data-placeholder="@T["Search by code or name…"]"><option></option></select></div>
-                        <div class="col-md-8"><label class="fs-7 fw-semibold mb-2">@T["Or write the problem"]</label><input class="form-control form-control-solid form-control-sm" maxlength="200" data-pb="name" /></div>
+                        <div class="col-md-5"><label class="fs-7 fw-semibold mb-2">@T["Or write the problem"]</label><input class="form-control form-control-solid form-control-sm" maxlength="200" data-pb="name" /></div>
+                        <div class="col-md-3"><label class="fs-7 fw-semibold mb-2">@T["SNOMED CT concept id"]</label><input class="form-control form-control-solid form-control-sm hp-num" dir="ltr" inputmode="numeric" maxlength="24" data-pb="snomedCode" /><div class="form-text fs-8">@T["For a written problem; a picked code brings its own concept from the diagnosis codes"]</div></div>
                         <div class="col-md-4"><label class="fs-7 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid form-select-sm" data-pb="kind">@foreach (var k in HospitalProblemKind.All) {<option value="@k">@T["pk:" + k]</option>}</select></div>
                         <div class="col-md-4"><label class="fs-7 fw-semibold mb-2">@T["Since"]</label><input type="date" class="form-control form-control-solid form-control-sm" dir="ltr" data-pb="onsetDate" max="@Model.Today.ToString("yyyy-MM-dd")" /></div>
                         <div class="col-md-8"><label class="fs-7 fw-semibold mb-2">@T["Notes"]</label><input class="form-control form-control-solid form-control-sm" maxlength="500" data-pb="note" /></div>
@@ -106,7 +107,7 @@ else
                             <td class="ps-4"><div class="d-flex align-items-center">
                                 <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-@(active ? "primary" : "secondary")"><i class="ki-outline ki-notepad fs-3 text-@(active ? "primary" : "gray-600")"></i></span></div>
                                 <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(p.Name, p.NameEn ?? p.Name)</span>
-                                    <span class="text-muted fw-semibold d-block fs-7">@if (p.Code != null) {<bdi class="hp-num me-2" dir="ltr">@p.Code</bdi>}@if (p.Note != null) {<bdi>@p.Note</bdi>}</span></div></div></td>
+                                    <span class="text-muted fw-semibold d-block fs-7">@if (p.Code != null) {<bdi class="hp-num me-2" dir="ltr">@p.Code</bdi>}@if (p.SnomedCode != null) {<bdi class="hp-num me-2" dir="ltr" data-pb-snomed>SNOMED CT @p.SnomedCode</bdi>}@if (p.Note != null) {<bdi>@p.Note</bdi>}</span></div></div></td>
                             <td><span class="badge @(p.Kind == HospitalProblemKind.Chronic ? "badge-light-info" : "badge-light-primary") fs-7 fw-bold">@T["pk:" + p.Kind]</span></td>
                             <td><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@(p.OnsetDate?.ToString("yyyy-MM-dd") ?? "—")</span></td>
                             <td>@if (active) {<span class="badge badge-light-primary fs-7 fw-bold">@T["pbs:Active"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["pbs:Resolved"]</span><div class="fs-8 text-muted hp-num mt-1">@Ltr(D(p.ResolvedAt!.Value))</div>}</td>
