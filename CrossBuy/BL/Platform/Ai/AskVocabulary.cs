@@ -748,6 +748,9 @@ namespace CrossBuy.BL.Platform.Ai
 				"ابلغ الجهاز", "بلاغ الجهاز", "بلاغات الجهاز", "بلاغات الاجهزة", "رد الجهاز", "ردود الاجهزة", "اسئلة الاجهزة",
 				"mpps", "storage commitment", "machine reported", "machines reported", "pictures kept", "pictures are kept",
 				"images kept", "machines confirm pictures kept", "machine confirm pictures kept", "answers to the machines",
+				// p119a: the ultrasound machine's measurements
+				"قياسات الجهاز", "قياسات الجنين", "قياسات الموجات", "قاس الجهاز", "تقارير القياسات", "تقرير القياسات",
+				"machine measurements", "fetal measurements", "measurement reports", "machine measured",
 			}, Asks: true),
 
 			// THE APPOINTMENT BOOK. The DAY words are deliberately not here: they are read off the

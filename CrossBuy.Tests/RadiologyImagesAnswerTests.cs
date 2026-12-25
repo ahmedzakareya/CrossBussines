@@ -221,6 +221,88 @@ namespace CrossBuy.Tests
 			}
 		}
 
+		// ---- p119a: the ultrasound machine's measurements
+		[Theory]
+		[InlineData("ماذا قاس جهاز الموجات لـ RAD-000018؟", true)]
+		[InlineData("قياسات الجنين في RAD-000018", true)]
+		[InlineData("قياسات الجهاز للطلب RAD-000018", true)]
+		[InlineData("تقارير القياسات التي لم تطبق", true)]
+		[InlineData("what did the ultrasound machine measure for RAD-000018", true)]
+		[InlineData("fetal measurements of RAD-000018", true)]
+		[InlineData("BPD of RAD-000018", true)]
+		[InlineData("measurement reports not applied", true)]
+		// the reverse: what the machine said, the pictures, the archive, a dose and the department stay where they were
+		[InlineData("ماذا أبلغ الجهاز عن RAD-000011؟", false)]
+		[InlineData("هل حفظ الجهاز كل الصور في القسم؟", false)]
+		[InlineData("كم صورة في RAD-000010؟", false)]
+		[InlineData("الفحوص السابقة في أرشيف الصور", false)]
+		[InlineData("قياس الجرعة في RAD-000011", false)]
+		[InlineData("كم مريض في القسم؟", false)]
+		[InlineData("كام واحد تحت التصوير؟", false)]
+		public void Only_a_question_about_the_machines_measurements_is_answered_with_them(string text, bool measure)
+			=> Assert.Equal(measure, RadiologyPage.AsksMeasure(text));
+
+		[Theory]
+		[InlineData("ماذا أبلغ الجهاز عن RAD-000011؟")]
+		[InlineData("what did the machine report for RAD-000011")]
+		[InlineData("MPPS of RAD-000016")]
+		public void What_the_machine_said_is_still_answered_as_before(string text)
+		{
+			Assert.False(RadiologyPage.AsksMeasure(text), text);
+			Assert.True(RadiologyPage.AsksMachine(text), text);
+		}
+
+		[Theory]
+		[InlineData("تقارير القياسات التي لم تطبق في القسم")]
+		[InlineData("قياسات الجنين في القسم")]
+		[InlineData("machine measurements not applied in the department")]
+		public void A_question_about_the_measurements_is_claimed_by_radiology_over_the_emergency_board(string text)
+		{
+			var said = CrossBuy.BL.ArabicLexicon.Said(text);
+			int Claim(params string[] subjects) => subjects.SelectMany(CrossBuy.BL.Platform.Ai.AskVocabulary.Of)
+				.Select(p => CrossBuy.BL.ArabicLexicon.Weigh(said, p)).DefaultIfEmpty(0).Max();
+			var rad = Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.LabCritical, CrossBuy.BL.Platform.Ai.AskVocabulary.RadQueue,
+				CrossBuy.BL.Platform.Ai.AskVocabulary.RadRooms, CrossBuy.BL.Platform.Ai.AskVocabulary.RadMachine);
+			Assert.True(rad > Claim(CrossBuy.BL.Platform.Ai.AskVocabulary.ErBoard), text);
+			Assert.True(RadiologyPage.AsksMeasure(text), text);
+		}
+
+		[Fact]
+		public void The_measurements_are_read_under_the_radiology_permission_and_the_order_screens_record_gate()
+		{
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
+			// asked before what the machine said: «قياسات الجهاز» says «الجهاز»
+			int ask = src.IndexOf("if (AsksMeasure(question))", StringComparison.Ordinal);
+			Assert.True(ask > 0 && ask < src.IndexOf("if (AsksMachine(question))", StringComparison.Ordinal));
+			int a = src.IndexOf("private async Task<PageAnswer> MeasureAsync(", StringComparison.Ordinal);
+			var body = src[a..src.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			int perm = body.IndexOf(".CanAsync(ctx, CrossBuy.BL.HospitalActions.Rad, null, ct)", StringComparison.Ordinal);
+			int named = body.IndexOf("OrderNamedAsync(_sp, ctx, question, ct)", StringComparison.Ordinal);
+			int gate = body.IndexOf("HospitalDocumentGate.OpensAsync(_sp, db, ctx, patientId, ct)", StringComparison.Ordinal);
+			int refused = body.IndexOf("HospitalAccessTrail.RefusedAsync(db, co, ctx.EmployeeId, patientId, HospitalRecordKind.RadOrder, id, AssistantScreen, DateTime.UtcNow, ct)", StringComparison.Ordinal);
+			int log = body.IndexOf("HospitalAccessTrail.ReadAsync(db, co, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen)", StringComparison.Ordinal);
+			int read = body.IndexOf(".PanelAsync(ctx, order, \"\", ct)", StringComparison.Ordinal);
+			Assert.True(perm > 0 && named > perm && gate > named && refused > gate && log > refused && read > log, "permission, then the record gate (a refusal logged), then the read logged, then the card's own reader");
+			foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(body, @"db\.Set<HospitalRadMeasureReport>\(\)[^;]*"))
+				Assert.Contains("x.CompanyId == co", m.Value);
+			Assert.DoesNotContain("SopInstanceUid", body);
+			// the department's list names no patient
+			var dept = body[body.IndexOf("// THE DEPARTMENT:", StringComparison.Ordinal)..];
+			foreach (var forbidden in new[] { "Patient", "Mrn", "Name" })
+				Assert.DoesNotContain(forbidden, dept);
+		}
+
+		[Fact]
+		public void The_measurements_counts_read_in_fusha()
+		{
+			Assert.Equal("جنين واحد", CrossBuy.BL.Platform.Ai.PageSay.Ar(1, RadiologyPage.Fetuses));
+			Assert.Equal("جنينان", CrossBuy.BL.Platform.Ai.PageSay.Ar(2, RadiologyPage.Fetuses));
+			Assert.Equal("3 أجنة", CrossBuy.BL.Platform.Ai.PageSay.Ar(3, RadiologyPage.Fetuses));
+			Assert.Equal("تقريران", CrossBuy.BL.Platform.Ai.PageSay.Ar(2, RadiologyPage.MeasureReports));
+			Assert.Equal("3 تقارير", CrossBuy.BL.Platform.Ai.PageSay.Ar(3, RadiologyPage.MeasureReports));
+			Assert.Equal("11 تقريرًا", CrossBuy.BL.Platform.Ai.PageSay.Ar(11, RadiologyPage.MeasureReports));
+		}
+
 		static string Root()
 		{
 			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);

@@ -213,6 +213,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// p110: EARLIER STUDIES FROM THE IMAGE ARCHIVE - before the pictures, because «أرشيف الصور» says «الصور».
 			// Read from what was brought; the archive itself is never asked from here (no record number leaves).
 			// p116: WHAT THE MACHINE SAID - before the archive and the pictures: «حفظ صوره» says «صور».
+			// p119a: THE ULTRASOUND MACHINE'S MEASUREMENTS - before what the machine said: «قياسات الجهاز» says «الجهاز».
+			if (AsksMeasure(question))
+				return await MeasureAsync(question, ctx, isAr, ct);
+
 			if (AsksMachine(question))
 				return await MachineAsync(question, ctx, isAr, ct);
 
@@ -514,6 +518,133 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					? AskText.Of("لا رد عالقًا: كل ما سألت عنه أجهزة الأشعة أُجيب أو ينتظر دوره.", "No answer is stuck: everything the imaging machines asked was answered or is waiting its turn.")
 					: AskText.Of($"ردود لم تصل إلى أجهزة الأشعة: {PageSay.Ar(undelivered.Count, Answers)}.", $"Answers that did not reach the imaging machines: {PageSay.En(undelivered.Count, "answer", "answers")}."),
 				Facts = undelivered.Select(x => "• " + (x.RadOrderId is int o && accs.TryGetValue(o, out var acc) ? "\u2066" + acc + "\u2069 " : "") + x.CallingAe + " — " + (isAr ? AnswerWhy(x.Refusal ?? "").Ar : AnswerWhy(x.Refusal ?? "").En) + " (" + Clock(x.UpdatedAt) + ")").ToList(),
+				Notes = how,
+			};
+		}
+
+		// ---- p119a: THE ULTRASOUND MACHINE'S MEASUREMENTS of an exam (HospitalRadMeasureReports, p118). One named order: the
+		// applied report per fetus, the machine's gestational age beside the age by the pregnancy's dates and the
+		// difference (numbers only, as the card), and the reports kept but not applied with their reasons; read through
+		// the card's own reader (HospitalRadMeasureService.PanelAsync), under the radiology permission and the order
+		// screen's record gate, logged as the assistant's read. The department: the reports kept but not applied, by
+		// order, machine and time - no patient is named.
+
+		private static readonly HashSet<string> MeasureWords = new(StringComparer.Ordinal)
+		{
+			"قياس", "قياسات", "القياسات", "القياس", "قاس", "يقيس",
+			"measure", "measured", "measurement", "measurements",
+		};
+		private static readonly HashSet<string> MeasureContextWords = new(StringComparer.Ordinal)
+		{
+			"جهاز", "الجهاز", "اجهزه", "الاجهزه", "موجات", "الموجات", "سونار", "السونار", "جنين", "الجنين", "اجنه", "الاجنه",
+			"تقرير", "تقارير", "التقرير", "التقارير", "تطبق", "يطبق", "طبقت",
+			"machine", "machines", "ultrasound", "fetus", "fetal", "fetuses", "report", "reports", "applied",
+		};
+		private static readonly HashSet<string> MeasureAloneWords = new(StringComparer.Ordinal) { "bpd", "efw", "biometry" };
+
+		/// <summary>Does the sentence ask what the ultrasound machine measured? Exposed for the tests.</summary>
+		/// A measuring word with the machine, the scan, the fetus or the reports («قياسات الجهاز», «قياسات الجنين»,
+		/// «تقارير القياسات»), or BPD / EFW / biometry by name; a measuring word alone («قياس الجرعة») is not enough.
+		public static bool AsksMeasure(string? question)
+		{
+			var words = ArabicText.Words(question).Select(w => w.ToLowerInvariant()).ToList();
+			return Has(words, MeasureAloneWords) || (Has(words, MeasureWords) && Has(words, MeasureContextWords));
+		}
+
+		public static readonly PageSay.ArNoun Fetuses = new("لا أجنة", "جنين واحد", "جنينان", "أجنة", "جنينًا");
+		public static readonly PageSay.ArNoun MeasureReports = new("لا تقارير", "تقرير واحد", "تقريران", "تقارير", "تقريرًا");
+
+		/// A kept report's reason in the reader's language, from the same resource the card reads; its numbers isolated.
+		private string MeasureWhy(string refusal)
+		{
+			var t = _sp.GetService<Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.HospitalResources>>();
+			var (key, args) = HospitalRadMeasureText.Shown(refusal);
+			return t == null ? refusal : t[key, args.Select(a => (object)("\u2066" + a + "\u2069")).ToArray()].Value;
+		}
+
+		private async Task<PageAnswer> MeasureAsync(string question, CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
+		{
+			var how = AskText.Of(
+				"التفاصيل في الطلب: بطاقة «قياسات الجهاز». ويضيفها كاتب التقرير إلى النتائج بزر «أدرج في التقرير» ما دام التقرير لم يُعتمد.",
+				"The details are on the order: the «Machine measurements» card. The report's writer adds them to the findings with «Insert into the report» while the report is not signed.");
+			// the same permission as the cards on the order
+			if (!await _sp.GetRequiredService<CrossBuy.BL.IHospitalAccessService>().CanAsync(ctx, CrossBuy.BL.HospitalActions.Rad, null, ct))
+				return AccSay.Say(AskText.Of("قياسات جهاز الموجات تحتاج صلاحية الأشعة.", "The ultrasound machine's measurements need the radiology permission."));
+			var db = _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+			int co = ctx.CompanyId;
+
+			// ONE ORDER, NAMED
+			if (await OrderNamedAsync(_sp, ctx, question, ct) is var (id, no, _))
+			{
+				var order = await db.HospitalRadOrders.AsNoTracking().FirstAsync(r => r.ID == id && r.CompanyId == co, ct);
+				int patientId = order.PatientId;
+				// the order screen's own gate (HospitalRecord): a file that does not open is refused and the refusal logged
+				if (!await CrossBuy.BL.Reporting.HospitalDocumentGate.OpensAsync(_sp, db, ctx, patientId, ct))
+				{
+					await HospitalAccessTrail.RefusedAsync(db, co, ctx.EmployeeId, patientId, HospitalRecordKind.RadOrder, id, AssistantScreen, DateTime.UtcNow, ct);
+					return AccSay.Say(AskText.Of($"ملف مريض الطلب ⁦{no}⁩ مقيَّد، ولا يُقرأ من هنا.", $"The file of the patient of {no} is restricted and is not read from here."));
+				}
+				if (order.Modality != HospitalRadModality.Ultrasound)
+					return AccSay.Say(AskText.Of($"الطلب ⁦{no}⁩ ليس فحص موجات فوق صوتية، والقياسات تأتي من جهاز الموجات.", $"{no} is not an ultrasound exam; the measurements come from the ultrasound machine."));
+				// a patient's exam is read: the same line the order screen writes, marked as read through the assistant
+				await HospitalAccessTrail.ReadAsync(db, co, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen);
+				var panel = await ActivatorUtilities.CreateInstance<HospitalRadMeasureService>(_sp, Svc(_sp)).PanelAsync(ctx, order, "", ct);
+				if (!panel.Ready)
+					return AccSay.Say(AskText.Of("تعذّرت قراءة قياسات الجهاز الآن.", "The machine's measurements could not be read just now."));
+				var facts = new List<string>();
+				var a = panel.Applied;
+				if (a != null)
+					foreach (var line in HospitalRadMeasureText.Block(a.ID, a.CallingAe, a.ReceivedAt.ToLocalTime(), panel.Measures, isAr).Split('\n').Skip(1))
+						facts.Add("• " + line);
+				foreach (var k in panel.Kept)
+					facts.Add("• " + k.CallingAe + " — " + (isAr ? "حُفظ ولم يُطبَّق" : "kept, not applied") + $" ({Clock(k.ReceivedAt)}): " + MeasureWhy(k.Refusal!));
+				var ga = panel.Measures.Where(m => m.Measure == HospitalRadMeasure.Ga).ToList();
+				int fetuses = panel.Measures.Select(m => m.Fetus).Distinct().Count();
+				string lang = isAr ? "ar" : "en";
+				string age = "";
+				if (ga.Count == 1 && panel.GaByDates is int gd)
+				{
+					int byMachine = (int)ga[0].Value;
+					age = isAr
+						? $"؛ وعمر الحمل عند الجهاز ⁦{HospitalAntenatalRules.Ga(byMachine)}⁩ وبحسب تواريخ الحمل ⁦{HospitalAntenatalRules.Ga(gd)}⁩، والفرق: {HospitalRadMeasureText.Days(byMachine - gd, lang)}"
+						: $"; the gestational age by the machine {HospitalAntenatalRules.Ga(byMachine)}, by the pregnancy's dates {HospitalAntenatalRules.Ga(gd)}, the difference: {HospitalRadMeasureText.Days(byMachine - gd, lang)}";
+				}
+				string kept = panel.Kept.Count == 0 ? "" : isAr ? $"، وحُفظ ولم يُطبَّق: {PageSay.Ar(panel.Kept.Count, MeasureReports)}" : $", and {PageSay.En(panel.Kept.Count, "report", "reports")} kept but not applied";
+				string inReport = !panel.Inserted ? "" : isAr ? "، والقياسات مدرجة في التقرير" : ", and the measurements are in the report";
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = a == null
+						? (panel.Kept.Count == 0
+							? AskText.Of($"لم يرسل جهاز الموجات قياسات للطلب ⁦{no}⁩.", $"No ultrasound machine has sent measurements for {no}.")
+							: AskText.Of($"لم تُطبَّق قياسات للطلب ⁦{no}⁩{kept}.", $"No measurements were applied to {no}{kept}."))
+						: AskText.Of($"قياسات الجهاز للطلب ⁦{no}⁩: {PageSay.Ar(fetuses, Fetuses)}{age}{kept}{inReport}.",
+							$"The machine's measurements for {no}: {PageSay.En(fetuses, "fetus", "fetuses")}{age}{kept}{inReport}."),
+					Facts = facts,
+					Notes = how,
+				};
+			}
+
+			// THE DEPARTMENT: the reports kept but not applied. Accession, machine and time only - no patient is named.
+			List<HospitalRadMeasureReport> keptAll;
+			try
+			{
+				keptAll = await db.Set<HospitalRadMeasureReport>().AsNoTracking().Where(x => x.CompanyId == co && !x.Applied && x.Refusal != null)
+					.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.ID).Take(25).ToListAsync(ct);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				return AccSay.Say(AskText.Of("تعذّرت قراءة تقارير قياسات الأجهزة الآن.", "The machines' measurement reports could not be read just now."));
+			}
+			var orderIds = keptAll.Select(x => x.RadOrderId).Distinct().ToList();
+			var accNos = await db.HospitalRadOrders.AsNoTracking().Where(r => r.CompanyId == co && orderIds.Contains(r.ID)).Select(r => new { r.ID, r.AccessionNo }).ToDictionaryAsync(r => r.ID, r => r.AccessionNo, ct);
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = keptAll.Count == 0
+					? AskText.Of("لا تقرير قياسات محفوظًا دون تطبيق: كل ما أرسلته أجهزة الموجات طُبِّق.", "No measurement report is kept unapplied: everything the ultrasound machines sent was applied.")
+					: AskText.Of($"تقارير قياسات حُفظت ولم تُطبَّق: {PageSay.Ar(keptAll.Count, MeasureReports)}.", $"Measurement reports kept but not applied: {PageSay.En(keptAll.Count, "report", "reports")}."),
+				Facts = keptAll.Select(x => "• " + (accNos.TryGetValue(x.RadOrderId, out var acc) ? "\u2066" + acc + "\u2069 " : "") + x.CallingAe + " — " + MeasureWhy(x.Refusal!) + " (" + Clock(x.ReceivedAt) + ")").ToList(),
 				Notes = how,
 			};
 		}
