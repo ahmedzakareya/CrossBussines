@@ -344,5 +344,203 @@ namespace CrossBuy.Tests
 			Assert.Equal(1, Regex.Matches(s, @"new HospitalRadImage\b").Count);   // the one place a picture row is made, so every filing is hashed
 			Assert.Equal(1, Regex.Matches(Src("CrossBuy/BL/Hospital/HospitalRadImageService.cs") + Src("CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs") + Src("CrossBuy/BL/Hospital/HospitalImagingInbound.cs"), @"new HospitalRadImage\b").Count);
 		}
+		// ---- p115 B2: the answer ----
+
+		static HospitalRadCommitItem Item(string inst, string? result, string? why = null) =>
+			new() { SopClassUid = CtClass, SopInstanceUid = inst, Result = result, FailReason = why };
+
+		[Fact]
+		public void The_answer_lists_the_kept_pictures_and_each_one_not_kept_with_the_standards_reason()
+		{
+			var (all, a) = HospitalDicomCommitRules.Report("1.2.9", new[] { Item("1.1", HospitalRadCommitResult.Committed), Item("1.2", HospitalRadCommitResult.Committed) });
+			Assert.Equal((ushort)1, all);   // every picture kept
+			Assert.Equal("1.2.9", a.GetSingleValue<string>(DicomTag.TransactionUID));
+			Assert.Equal(new[] { "1.1", "1.2" }, a.GetSequence(DicomTag.ReferencedSOPSequence).Items.Select(i => i.GetSingleValue<string>(DicomTag.ReferencedSOPInstanceUID)));
+			Assert.False(a.Contains(DicomTag.FailedSOPSequence));
+			var (some, b) = HospitalDicomCommitRules.Report("1.2.9", new[]
+			{
+				Item("1.1", HospitalRadCommitResult.Committed), Item("1.3", HospitalRadCommitResult.Failed, HospitalDicomCommitRules.Why.NotHere),
+				Item("1.4", HospitalRadCommitResult.Failed, HospitalDicomCommitRules.Why.Hash), Item("1.5", null),
+			});
+			Assert.Equal((ushort)2, some);
+			Assert.Single(b.GetSequence(DicomTag.ReferencedSOPSequence).Items);
+			var failed = b.GetSequence(DicomTag.FailedSOPSequence).Items.Select(i => (i.GetSingleValue<string>(DicomTag.ReferencedSOPInstanceUID), i.GetSingleValue<ushort>(DicomTag.FailureReason), i.GetSingleValue<string>(DicomTag.ReferencedSOPClassUID))).ToList();
+			Assert.Equal(new[] { ("1.3", (ushort)0x0112, CtClass), ("1.4", (ushort)0x0110, CtClass), ("1.5", (ushort)0x0110, CtClass) }, failed);   // never «kept» unless checked kept
+			var (none, c) = HospitalDicomCommitRules.Report("1.2.9", new[] { Item("1.3", HospitalRadCommitResult.Failed, HospitalDicomCommitRules.Why.NotHere) });
+			Assert.Equal((ushort)2, none);
+			Assert.False(c.Contains(DicomTag.ReferencedSOPSequence));
+		}
+
+		[Fact]
+		public void A_machine_that_cannot_be_reached_is_tried_again_on_the_schedule_and_an_answer_is_final()
+		{
+			var now = new DateTime(2026, 12, 25, 12, 0, 0, DateTimeKind.Utc);
+			var s = HospitalDicomRetrieveRules.RetrySchedule(null);   // p109's own schedule: 1, 5, 15 minutes
+			Assert.Equal((HospitalRadCommitState.Sent, 2, (DateTime?)null, (string?)null), HospitalDicomCommitRules.AfterSend(true, null, 2, s, now));
+			Assert.Equal((HospitalRadCommitState.Queued, 1, (DateTime?)now.AddMinutes(1), HospitalDicomCommitRules.Unreachable), HospitalDicomCommitRules.AfterSend(false, HospitalDicomCommitRules.Unreachable, 0, s, now));
+			Assert.Equal((HospitalRadCommitState.Queued, 3, (DateTime?)now.AddMinutes(15), HospitalDicomCommitRules.Unreachable), HospitalDicomCommitRules.AfterSend(false, HospitalDicomCommitRules.Unreachable, 2, s, now));
+			Assert.Equal((HospitalRadCommitState.Unreachable, 3, (DateTime?)null, HospitalDicomCommitRules.Unreachable), HospitalDicomCommitRules.AfterSend(false, HospitalDicomCommitRules.Unreachable, 3, s, now));
+			Assert.Equal(HospitalRadCommitState.Queued, HospitalDicomCommitRules.AfterSend(false, HospitalDicomCommitRules.Crashed, 0, s, now).State);   // a crash backs off too
+			var declined = string.Format(HospitalDicomCommitRules.Declined, "0x0110");
+			foreach (var final in new[] { declined, HospitalDicomCommitRules.NoAddress, HospitalDicomCommitRules.NotConfigured, HospitalDicomCommitRules.NotOpen, HospitalDicomCommitRules.OtherCompany })
+				Assert.Equal((HospitalRadCommitState.Unreachable, 0, (DateTime?)null, final), HospitalDicomCommitRules.AfterSend(false, final, 0, s, now));
+			Assert.Equal(HospitalRadCommitState.Unreachable, HospitalDicomCommitRules.AfterSend(false, HospitalDicomCommitRules.Unreachable, 0, HospitalDicomRetrieveRules.RetrySchedule("none"), now).State);
+			Assert.All(new[] { HospitalDicomCommitRules.NoAddress, HospitalDicomCommitRules.NotConfigured, HospitalDicomCommitRules.OtherCompany, HospitalDicomCommitRules.Unreachable, HospitalDicomCommitRules.Crashed, declined },
+				m => Assert.True(m.Length <= 200, m));   // Refusal nvarchar(200)
+		}
+
+		[Fact]
+		public void A_devices_answer_address_is_checked_when_the_port_opens()
+		{
+			HospitalDicomStoreOptions O(Action<HospitalDicomStoreDevice> set)
+			{
+				var d = new HospitalDicomStoreDevice { CallingAe = Ct, Interface = "PACS-SIM-CT", Key = "k" }; set(d);
+				return new HospitalDicomStoreOptions { Port = 11113, AeTitle = Own, Devices = new() { d } };
+			}
+			Assert.NotNull(HospitalDicomStoreRules.Validate(O(d => { })).Ok);   // no address: allowed (the question is kept, never answered)
+			var ok = HospitalDicomStoreRules.Validate(O(d => { d.CommitHost = " 127.0.0.1 "; d.CommitPort = 104; d.CommitAe = " CT-SCU "; })).Ok!;
+			Assert.Equal(("127.0.0.1", 104, "CT-SCU"), (ok.Devices[0].CommitHost, ok.Devices[0].CommitPort, ok.Devices[0].CommitAe));
+			Assert.NotNull(HospitalDicomStoreRules.Validate(O(d => { d.CommitHost = "ct-room-1.hospital.local"; d.CommitPort = 11112; })).Ok);
+			foreach (var bad in new Action<HospitalDicomStoreDevice>[]
+			{
+				d => { d.CommitHost = "ct room"; d.CommitPort = 104; }, d => { d.CommitHost = "a/b"; d.CommitPort = 104; },
+				d => { d.CommitHost = "127.0.0.1"; }, d => { d.CommitHost = "127.0.0.1"; d.CommitPort = 70000; },
+				d => { d.CommitPort = 104; }, d => { d.CommitHost = "127.0.0.1"; d.CommitPort = 104; d.CommitAe = new string('A', 17); },
+			})
+				Assert.Null(HospitalDicomStoreRules.Validate(O(bad)).Ok);
+		}
+
+		/// A machine listening for the answer, as a modality does (its own port, OS-chosen).
+		public sealed class FakeMachine : DicomService, IDicomServiceProvider, IDicomNServiceProvider
+		{
+			public static readonly ConcurrentQueue<(string CallingAe, string CalledAe, ushort EventType, DicomDataset Data)> Heard = new();
+			public static ushort Answer = 0x0000;
+			private DicomAssociation? _a;
+			public FakeMachine(INetworkStream stream, System.Text.Encoding fallbackEncoding, Microsoft.Extensions.Logging.ILogger log, DicomServiceDependencies dependencies)
+				: base(stream, fallbackEncoding, log, dependencies) { }
+			public Task OnReceiveAssociationRequestAsync(DicomAssociation association)
+			{
+				_a = association;
+				foreach (var pc in association.PresentationContexts)
+					if (pc.AbstractSyntax == DicomUID.StorageCommitmentPushModel) pc.AcceptTransferSyntaxes(DicomTransferSyntax.ExplicitVRLittleEndian, DicomTransferSyntax.ImplicitVRLittleEndian);
+					else pc.SetResult(DicomPresentationContextResult.RejectAbstractSyntaxNotSupported);
+				return SendAssociationAcceptAsync(association);
+			}
+			public Task OnReceiveAssociationReleaseRequestAsync() => SendAssociationReleaseResponseAsync();
+			public void OnReceiveAbort(DicomAbortSource source, DicomAbortReason reason) { }
+			public void OnConnectionClosed(Exception exception) { }
+			public Task<DicomNEventReportResponse> OnNEventReportRequestAsync(DicomNEventReportRequest request)
+			{
+				Heard.Enqueue((_a!.CallingAE, _a.CalledAE, request.EventTypeID, request.Dataset));
+				return Task.FromResult(new DicomNEventReportResponse(request, Answer == 0 ? DicomStatus.Success : new DicomStatus(Answer.ToString("X4"), DicomState.Failure, "refused")));
+			}
+			public Task<DicomNActionResponse> OnNActionRequestAsync(DicomNActionRequest request) => Task.FromResult(new DicomNActionResponse(request, DicomStatus.NoSuchSOPClass));
+			public Task<DicomNCreateResponse> OnNCreateRequestAsync(DicomNCreateRequest request) => Task.FromResult(new DicomNCreateResponse(request, DicomStatus.NoSuchSOPClass));
+			public Task<DicomNDeleteResponse> OnNDeleteRequestAsync(DicomNDeleteRequest request) => Task.FromResult(new DicomNDeleteResponse(request, DicomStatus.NoSuchSOPClass));
+			public Task<DicomNGetResponse> OnNGetRequestAsync(DicomNGetRequest request) => Task.FromResult(new DicomNGetResponse(request, DicomStatus.NoSuchSOPClass));
+			public Task<DicomNSetResponse> OnNSetRequestAsync(DicomNSetRequest request) => Task.FromResult(new DicomNSetResponse(request, DicomStatus.NoSuchSOPClass));
+		}
+
+		[Fact]
+		public async Task The_answer_reaches_the_machine_at_its_configured_address_and_its_refusal_or_silence_is_told_apart()
+		{
+			HospitalDicomSetup.Ensure();
+			var port = FreePort();
+			using var machine = DicomServerFactory.Create<FakeMachine>("127.0.0.1", port);
+			for (var i = 0; i < 50 && !machine.IsListening; i++) await Task.Delay(100);
+			Assert.True(machine.IsListening);
+			while (FakeMachine.Heard.TryDequeue(out _)) { }
+			var device = new HospitalDicomStoreDevice { CallingAe = Ct, Interface = "PACS-SIM-CT", Key = "k", CommitHost = "127.0.0.1", CommitPort = port, CommitAe = "CT-SCU" };
+			var (ev, data) = HospitalDicomCommitRules.Report("1.2.826.0.1.3680043.115.9", new[] { Item("1.2.826.0.1.3680043.115.1", HospitalRadCommitResult.Committed), Item("1.2.826.0.1.3680043.115.2", HospitalRadCommitResult.Failed, HospitalDicomCommitRules.Why.Size) });
+			FakeMachine.Answer = 0x0000;
+			Assert.Null(await HospitalDicomCommitClient.SendAsync(device, Own, ev, data, CancellationToken.None));
+			var heard = Assert.Single(FakeMachine.Heard);
+			Assert.Equal((Own, "CT-SCU", (ushort)2), (heard.CallingAe, heard.CalledAe, heard.EventType));   // from the store port's AE to the machine's configured AE
+			Assert.Equal("1.2.826.0.1.3680043.115.9", heard.Data.GetSingleValue<string>(DicomTag.TransactionUID));
+			Assert.Equal((ushort)0x0110, heard.Data.GetSequence(DicomTag.FailedSOPSequence).Items[0].GetSingleValue<ushort>(DicomTag.FailureReason));
+			FakeMachine.Answer = 0x0110;
+			Assert.Equal(string.Format(HospitalDicomCommitRules.Declined, "0x0110"), await HospitalDicomCommitClient.SendAsync(device, Own, ev, data, CancellationToken.None));
+			FakeMachine.Answer = 0x0000;
+			// nobody listening: unreachable (tried again), not a refusal
+			var closed = FreePort();
+			Assert.Equal(HospitalDicomCommitRules.Unreachable, await HospitalDicomCommitClient.SendAsync(new HospitalDicomStoreDevice { CallingAe = Ct, Interface = "x", Key = "k", CommitHost = "127.0.0.1", CommitPort = closed }, Own, ev, data, CancellationToken.None));
+			Assert.Equal(HospitalDicomCommitRules.NoAddress, await HospitalDicomCommitClient.SendAsync(new HospitalDicomStoreDevice { CallingAe = Ct, Interface = "x", Key = "k" }, Own, ev, data, CancellationToken.None));
+		}
+
+		[Fact]
+		public void The_worker_is_a_singleton_holding_no_scoped_service_and_is_registered_where_the_gates_look()
+		{
+			var t = typeof(HospitalDicomCommitWorker);
+			Assert.True(typeof(Microsoft.Extensions.Hosting.BackgroundService).IsAssignableFrom(t));
+			var allowed = new[] { typeof(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory), typeof(CrossBuy.BL.Platform.IWorkerGate),
+				typeof(CrossBuy.BL.Platform.CertificationRuntimeState), typeof(Microsoft.Extensions.Logging.ILogger<HospitalDicomCommitWorker>),
+				typeof(Microsoft.Extensions.Configuration.IConfiguration) };
+			foreach (var c in t.GetConstructors())
+				foreach (var prm in c.GetParameters()) Assert.Contains(prm.ParameterType, allowed);
+			Assert.Contains("AddHostedService<CrossBuy.BL.Hospital.HospitalDicomCommitWorker>()", Src("CrossBuy/Program.cs"));
+			var wiring = Src("CrossBuy.Tests/Stage1DiWiringTests.cs");
+			Assert.Contains("AddHostedService<CrossBuy.BL.Hospital.HospitalDicomCommitWorker>()", wiring);
+			Assert.Contains("+ HospitalDicomCommitWorker", wiring);
+		}
+
+		[Fact]
+		public void The_worker_answers_only_due_questions_binds_each_ones_company_first_and_keeps_going_past_a_crash()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalDicomCommit.cs");
+			string Body(string head) { int a = s.IndexOf(head, StringComparison.Ordinal); Assert.True(a >= 0, head); int b = s.IndexOf("\n\t\tprivate ", a + head.Length, StringComparison.Ordinal); return s[a..(b < 0 ? s.Length : b)]; }
+			var run = Body("private async Task<int> RunCompanyAsync(");
+			Assert.Contains("using (var scope = WorkerScope.ForCompany(_scopes, companyId))", run);
+			// NextTryAt lives in the table, so a restart honours it: no retry storm
+			Assert.Contains(".Where(x => x.CompanyId == companyId && x.State == HospitalRadCommitState.Queued && (x.NextTryAt == null || x.NextTryAt <= now) && answerable.Contains(x.CallingAe))", run);
+			Assert.Contains(".Take(PerPass)", run);
+			Assert.Equal(20, HospitalDicomCommitWorker.PerPass);
+			Assert.Contains("catch (Exception ex)", run);
+			Assert.Contains("await BackOffAsync(companyId, id, retry, stop);", run);
+			var answer = Body("private async Task AnswerAsync(");
+			int open = answer.IndexOf("HospitalInterfaceInbound.OpenWhyAsync(", StringComparison.Ordinal);
+			int firstRead = answer.IndexOf("db.Set<HospitalRadCommitRequest>().AsNoTracking()", StringComparison.Ordinal);
+			Assert.True(open > 0 && firstRead > open, "the question is read before its machine's interface binds the company");
+			Assert.Contains("if (ctx.CompanyId != companyId)", answer);
+			Assert.Contains("using var scope = _scopes.CreateScope();", answer);   // a scope of its own per question
+			Assert.Contains("if (rq.CommittedCount == null)", answer);              // checked once; a later try only sends again
+		}
+
+		[Fact]
+		public void With_no_answer_address_the_worker_touches_no_table_and_says_so_once_not_every_pass()
+		{
+			HospitalDicomStoreDevice D(string ae, string? host, int? port) => new() { CallingAe = ae, Interface = "PACS-SIM-CT", Key = "k", CommitHost = host, CommitPort = port };
+			var o = new HospitalDicomStoreOptions { Port = 11113, AeTitle = Own, Devices = new() { D(Ct, null, null), D("MR-ROOM", "10.0.0.7", 104), D("US-ROOM", "10.0.0.8", null) } };
+			Assert.Equal(new[] { "MR-ROOM" }, HospitalDicomCommitRules.Answerable(o));
+			Assert.Empty(HospitalDicomCommitRules.Answerable(new HospitalDicomStoreOptions { Port = 11113, AeTitle = Own, Devices = new() { D(Ct, null, null) } }));
+			var s = Src("CrossBuy/BL/Hospital/HospitalDicomCommit.cs");
+			int a = s.IndexOf("protected override async Task ExecuteAsync(", s.IndexOf("class HospitalDicomCommitWorker", StringComparison.Ordinal), StringComparison.Ordinal);
+			var exec = s[a..s.IndexOf("private async Task<int> RunCompanyAsync(", a, StringComparison.Ordinal)];
+			int gate = exec.IndexOf("if (answerable.Length == 0)", StringComparison.Ordinal), scope = exec.IndexOf("_scopes.CreateScope()", StringComparison.Ordinal);
+			Assert.True(gate > 0 && scope > gate, "the no-address check comes before any scope or query");
+			Assert.Contains("if (told != \"none\")", exec);                       // told once, not every 10 s
+			Assert.DoesNotContain("WorkerCompanyRunner.ForEachCompanyAsync(", exec);                  // its Information line would fire every pass
+			Assert.Equal(3, Regex.Matches(exec, @"_log\.LogInformation\(").Count);   // certification (once), no address (once), answered (only when something was)
+			Assert.Contains("if (answered > 0) _log.LogInformation(", exec);
+		}
+
+		[Fact]
+		public void The_questions_fields_never_reach_the_connect_call()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalDicomCommit.cs");
+			int a = s.IndexOf("public static class HospitalDicomCommitClient", StringComparison.Ordinal);
+			var client = s[a..s.IndexOf("public sealed class HospitalDicomCommitWorker", a, StringComparison.Ordinal)];
+			Assert.Contains("public static async Task<string?> SendAsync(HospitalDicomStoreDevice device, string ownAe, ushort eventType, DicomDataset data, CancellationToken ct)", client);
+			Assert.Contains("if (device.CommitHost is not string host || device.CommitPort is not int port) return HospitalDicomCommitRules.NoAddress;", client);
+			Assert.Contains("DicomClientFactory.Create(host, port, false, ownAe, device.CommitAe ?? device.CallingAe)", client);
+			Assert.Equal(1, Regex.Matches(client, @"DicomClientFactory\.Create\(").Count);
+			Assert.DoesNotContain("HospitalRadCommitRequest", client);
+			Assert.DoesNotContain("data.Get", client);   // the address is never read out of the data set
+			// the worker hands it the CONFIGURED device and the store port's own AE
+			Assert.Contains("var device = HospitalDicomStoreRules.Device(store, ae);", s);
+			Assert.Contains("HospitalDicomCommitClient.SendAsync(device, store.AeTitle, eventType, data, stop)", s);
+			// the configured address is validated with the port, not on use
+			var store = Src("CrossBuy/BL/Hospital/HospitalDicomStore.cs");
+			Assert.Contains("Uri.CheckHostName(d.CommitHost) is UriHostNameType.Unknown or UriHostNameType.Basic", store);
+		}
 	}
 }

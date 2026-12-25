@@ -51,6 +51,12 @@ namespace CrossBuy.BL.Hospital
 		/// p114 B1b: the code of the imaging room the machine stands in (HospitalRadRooms.Code). Its own report of an exam
 		/// moves an order only into THIS room; a machine with no room set never moves an order (the step is still kept).
 		public string? Room { get; set; }
+		/// p115 B2: where the machine hears the answer to its Storage Commitment question (an N-EVENT-REPORT on a new
+		/// association we open): its host (an address or a host name) and port, and its AE title there (default: CallingAe).
+		/// Read from the configuration ONLY - never from the question. No host: the question is kept, never answered.
+		public string? CommitHost { get; set; }
+		public int? CommitPort { get; set; }
+		public string? CommitAe { get; set; }
 	}
 
 	public sealed class HospitalDicomStoreOptions
@@ -96,6 +102,16 @@ namespace CrossBuy.BL.Hospital
 				if (!seen.Add(d.CallingAe)) return (null, $"port {o.Port}: device {d.CallingAe} is configured twice");
 				d.Room = string.IsNullOrWhiteSpace(d.Room) ? null : d.Room.Trim();
 				if (d.Room is { Length: > 20 }) return (null, $"port {o.Port}: device {d.CallingAe}'s room code is longer than 20 characters");
+				// p115 B2: the address the answer to a Storage Commitment question goes to
+				d.CommitHost = string.IsNullOrWhiteSpace(d.CommitHost) ? null : d.CommitHost.Trim();
+				d.CommitAe = string.IsNullOrWhiteSpace(d.CommitAe) ? null : d.CommitAe.Trim();
+				if (d.CommitHost != null)
+				{
+					if (Uri.CheckHostName(d.CommitHost) is UriHostNameType.Unknown or UriHostNameType.Basic) return (null, $"port {o.Port}: device {d.CallingAe}'s commit host '{d.CommitHost}' is not an address or a host name");
+					if (d.CommitPort is not (>= 1 and <= 65535)) return (null, $"port {o.Port}: device {d.CallingAe}'s commit port is not a port");
+				}
+				else if (d.CommitPort != null) return (null, $"port {o.Port}: device {d.CallingAe} has a commit port but no commit host");
+				if (d.CommitAe != null && !IsAe(d.CommitAe)) return (null, $"port {o.Port}: device {d.CallingAe}'s commit AE title '{d.CommitAe}' is not 1-16 characters");
 			}
 			return (o, null);
 		}

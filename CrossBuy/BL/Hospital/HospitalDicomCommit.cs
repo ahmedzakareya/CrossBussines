@@ -6,6 +6,10 @@ using FellowOakDicom;
 using FellowOakDicom.Network;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
+using FellowOakDicom.Network.Client;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -133,6 +137,49 @@ namespace CrossBuy.BL.Hospital
 
 		/// The interface log's message id: the transaction, cut to the column (60).
 		public static string Control(string? tx) => HospitalDicomMppsRules.Clip(string.IsNullOrEmpty(tx) ? "commit" : "commit " + tx, 60)!;
+		// ---- p115 B2: the answer ----
+
+		public const string NoAddress = "No address is configured for this machine to hear the answer";
+		public const string NotConfigured = "The machine is no longer configured on the store port";
+		public const string OtherCompany = "The machine's interface now belongs to another company";
+		public const string Unreachable = "The machine could not be reached";
+		public const string Crashed = "The answer could not be prepared";
+		/// The machine's own refusal of the answer, with its status (an answer: trying again would not change it).
+		public const string Declined = "The machine refused the answer ({0})";
+
+		/// Hospital:Dicom:Store:CommitRetryMinutes - the minutes before each try again, read as p109's schedule
+		/// ("1,5,15" when unset; "0" or "none": no try again).
+		/// The machines that can be answered: those with an answer address. A question from any other machine stays queued,
+		/// untouched, until its machine is given one (then it is answered on the next pass).
+		public static string[] Answerable(HospitalDicomStoreOptions store) =>
+			store.Devices.Where(d => d.CommitHost != null && d.CommitPort != null).Select(d => d.CallingAe).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+		public const string RetryKey = "Hospital:Dicom:Store:CommitRetryMinutes";
+
+		/// The N-EVENT-REPORT for a checked question (PS3.4 J.3.3): event 1 when every picture is kept, else event 2 with
+		/// the pictures not kept and the standard's reason for each. Only UIDs the machine itself asked about go back.
+		public static (ushort EventType, DicomDataset Data) Report(string transactionUid, IEnumerable<HospitalRadCommitItem> items)
+		{
+			var list = items.ToList();
+			var ds = new DicomDataset { { DicomTag.TransactionUID, transactionUid } };
+			var kept = list.Where(i => i.Result == HospitalRadCommitResult.Committed).ToList();
+			var failed = list.Where(i => i.Result != HospitalRadCommitResult.Committed).ToList();
+			if (kept.Count > 0)
+				ds.Add(new DicomSequence(DicomTag.ReferencedSOPSequence, kept.Select(i => new DicomDataset
+					{ { DicomTag.ReferencedSOPClassUID, i.SopClassUid }, { DicomTag.ReferencedSOPInstanceUID, i.SopInstanceUid } }).ToArray()));
+			if (failed.Count > 0)
+				ds.Add(new DicomSequence(DicomTag.FailedSOPSequence, failed.Select(i => new DicomDataset
+					{ { DicomTag.ReferencedSOPClassUID, i.SopClassUid }, { DicomTag.ReferencedSOPInstanceUID, i.SopInstanceUid }, { DicomTag.FailureReason, FailureReason(i.FailReason) } }).ToArray()));
+			return (failed.Count == 0 ? (ushort)1 : (ushort)2, ds);
+		}
+
+		/// What one try to answer comes to: Sent; else, for a machine that could not be reached (or a try that crashed),
+		/// the next try while tries are left (Queued, counted, when due); else Unreachable with why. A machine that
+		/// answered with a refusal, or one with no address, is final at once.
+		public static (string State, int Attempts, DateTime? NextTryAt, string? Refusal) AfterSend(bool sent, string? error, int attempts, IReadOnlyList<int> schedule, DateTime nowUtc) =>
+			sent ? (HospitalRadCommitState.Sent, attempts, null, null)
+			: (error == Unreachable || error == Crashed) && attempts < schedule.Count ? (HospitalRadCommitState.Queued, attempts + 1, nowUtc.AddMinutes(schedule[attempts]), error)
+			: (HospitalRadCommitState.Unreachable, attempts, null, error);
 	}
 
 	/// Records a machine's questions and checks its pictures, in the bound company. Every query on the commit tables, the
@@ -294,5 +341,182 @@ namespace CrossBuy.BL.Hospital
 					r.Ok ? "AA" : "AR", r.Ok ? "Commitment asked for " + a.Pictures.Count + " picture(s)" : r.Error + " (" + a.Pictures.Count + " picture(s))", ct);
 				return r;
 			};
+	}
+
+	/// p115 B2: sending the answer - a new association from the store port's AE to the address the CONFIGURATION gives
+	/// for the machine (never one taken from the question), cut off at fixed times.
+	public static class HospitalDicomCommitClient
+	{
+		public const int ConnectSeconds = 10, AnswerSeconds = 30;
+
+		/// Null: sent and accepted. Else why not: Unreachable (no association, no answer in time) or Declined (an answer).
+		public static async Task<string?> SendAsync(HospitalDicomStoreDevice device, string ownAe, ushort eventType, DicomDataset data, CancellationToken ct)
+		{
+			if (device.CommitHost is not string host || device.CommitPort is not int port) return HospitalDicomCommitRules.NoAddress;
+			HospitalDicomSetup.Ensure();
+			DicomStatus? status = null;
+			var request = new DicomNEventReportRequest(DicomUID.StorageCommitmentPushModel, DicomUID.StorageCommitmentPushModelInstance, eventType) { Dataset = data };
+			request.OnResponseReceived = (_, r) => status = r.Status;
+			using var cut = CancellationTokenSource.CreateLinkedTokenSource(ct);
+			cut.CancelAfter(TimeSpan.FromSeconds(ConnectSeconds + AnswerSeconds));
+			try
+			{
+				var client = DicomClientFactory.Create(host, port, false, ownAe, device.CommitAe ?? device.CallingAe);
+				client.ClientOptions.AssociationRequestTimeoutInMs = ConnectSeconds * 1000;
+				client.ClientOptions.AssociationLingerTimeoutInMs = 0;
+				client.ServiceOptions.RequestTimeout = TimeSpan.FromSeconds(AnswerSeconds);
+				await client.AddRequestAsync(request);
+				await client.SendAsync(cut.Token, DicomClientCancellationMode.ImmediatelyAbortAssociation);
+			}
+			catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return HospitalDicomCommitRules.Unreachable; }
+			catch (Exception ex) when (ex is not OperationCanceledException) { return HospitalDicomCommitRules.Unreachable; }
+			if (status == null) return HospitalDicomCommitRules.Unreachable;
+			return status.State == DicomState.Success ? null : string.Format(HospitalDicomCommitRules.Declined, "0x" + status.Code.ToString("X4"));
+		}
+	}
+
+	/// p115 B2: the worker. Every 10 seconds, for every company, the questions due (Queued, NextTryAt reached - kept in
+	/// the table, so honoured after a restart) are answered, oldest due first, at most 20 a pass. Each question: its
+	/// machine's interface opened (its key checked, its company bound) in a scope of its own BEFORE anything is read;
+	/// its pictures checked once; the answer sent. A question that throws is logged and backed off; the pass goes on.
+	public sealed class HospitalDicomCommitWorker : BackgroundService
+	{
+		public const int PerPass = 20;
+		private readonly IServiceScopeFactory _scopes;
+		private readonly IWorkerGate _gate;
+		private readonly CertificationRuntimeState _certification;
+		private readonly IConfiguration? _config;
+		private readonly ILogger<HospitalDicomCommitWorker> _log;
+
+		public HospitalDicomCommitWorker(IServiceScopeFactory scopes, IWorkerGate gate, CertificationRuntimeState certification, ILogger<HospitalDicomCommitWorker> log, IConfiguration? config = null)
+		{ _scopes = scopes; _gate = gate; _certification = certification; _log = log; _config = config; }
+
+		protected override async Task ExecuteAsync(CancellationToken stop)
+		{
+			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital DICOM commitment is suppressed: this host is a certification runtime."); return; }
+			try { await Task.Delay(TimeSpan.FromSeconds(30), stop); } catch (TaskCanceledException) { return; }
+			if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDicomCommitWorker), stop)) return;
+			using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+			string? told = null;
+			do
+			{
+				if (!await _gate.IsStillAllowedAsync(nameof(HospitalDicomCommitWorker), stop))
+				{
+					if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDicomCommitWorker), stop)) return;
+				}
+				// the store port's devices are read each cycle; with no store port there is no machine to answer
+				var store = HospitalDicomStoreRules.Read(_config).Ok;
+				// only machines with an answer address are answered; with none, the pass touches no table at all
+				var answerable = store == null ? Array.Empty<string>() : HospitalDicomCommitRules.Answerable(store);
+				if (answerable.Length == 0)
+				{
+					if (told != "none") { _log.LogInformation("Hospital DICOM commitment: no machine has an answer address (Hospital:Dicom:Store:Devices:*:CommitHost); nothing is answered."); told = "none"; }
+					continue;
+				}
+				told = null;
+				var retry = HospitalDicomRetrieveRules.RetrySchedule(_config?[HospitalDicomCommitRules.RetryKey]);
+				try
+				{
+					using var root = _scopes.CreateScope();
+					// not WorkerCompanyRunner: it writes an Information line on every pass, every 10 s; this one speaks only when it answered something
+					var companies = await root.ServiceProvider.GetRequiredService<IWorkerCompanyScope>().EligibleCompanyIdsAsync(stop);
+					foreach (var companyId in companies)
+					{
+						stop.ThrowIfCancellationRequested();
+						try
+						{
+							var answered = await RunCompanyAsync(companyId, store!, answerable, retry, stop);
+							if (answered > 0) _log.LogInformation("Hospital DICOM commitment: company {CompanyId} - {Count} question(s) answered or tried.", companyId, answered);
+						}
+						catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
+						catch (Exception ex) { _log.LogError(ex, "Hospital DICOM commitment: company {CompanyId} failed; continuing with the remaining companies.", companyId); }
+					}
+				}
+				catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+				catch (Exception ex) { _log.LogError(ex, "Hospital DICOM commitment: the run failed."); }
+			}
+			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false));
+		}
+
+		private async Task<int> RunCompanyAsync(int companyId, HospitalDicomStoreOptions store, string[] answerable, IReadOnlyList<int> retry, CancellationToken stop)
+		{
+			List<(int Id, string Ae)> due;
+			using (var scope = WorkerScope.ForCompany(_scopes, companyId))
+			{
+				var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
+				var now = DateTime.UtcNow;
+				due = (await db.Set<HospitalRadCommitRequest>().AsNoTracking()
+					.Where(x => x.CompanyId == companyId && x.State == HospitalRadCommitState.Queued && (x.NextTryAt == null || x.NextTryAt <= now) && answerable.Contains(x.CallingAe))
+					.OrderBy(x => x.NextTryAt).ThenBy(x => x.ID).Select(x => new { x.ID, x.CallingAe }).Take(PerPass)
+					.ToListAsync(stop)).Select(x => (x.ID, x.CallingAe)).ToList();
+			}
+			foreach (var (id, ae) in due)
+			{
+				stop.ThrowIfCancellationRequested();
+				try { await AnswerAsync(companyId, id, ae, store, retry, stop); }
+				catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
+				catch (Exception ex)
+				{
+					// one question that throws never stops the others: it is logged and waits for its next try
+					_log.LogError(ex, "Hospital DICOM commitment: company {CompanyId} question {Id} could not be answered.", companyId, id);
+					await BackOffAsync(companyId, id, retry, stop);
+				}
+			}
+			return due.Count;
+		}
+
+		private async Task AnswerAsync(int companyId, int id, string ae, HospitalDicomStoreOptions store, IReadOnlyList<int> retry, CancellationToken stop)
+		{
+			// a scope of its own: the machine's interface binds the company in it before anything of the question is read
+			using var scope = _scopes.CreateScope();
+			var sp = scope.ServiceProvider;
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var device = HospitalDicomStoreRules.Device(store, ae);
+			if (device == null) { await FinishAsync(db, companyId, id, false, HospitalDicomCommitRules.NotConfigured, 0, retry, stop); return; }
+			var (open, _) = await HospitalInterfaceInbound.OpenWhyAsync(sp, device.Interface, device.Key, new[] { HospitalInterfaceKind.ImagingWorklist }, stop);
+			if (open == null) { await FinishAsync(db, companyId, id, false, HospitalDicomCommitRules.NotOpen, 0, retry, stop); return; }
+			var ctx = open.Value.Ctx;
+			if (ctx.CompanyId != companyId) { await FinishAsync(db, companyId, id, false, HospitalDicomCommitRules.OtherCompany, 0, retry, stop); return; }
+			var co = ctx.CompanyId;
+			var rq = await db.Set<HospitalRadCommitRequest>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == co && x.ID == id, stop);
+			if (rq == null || rq.State != HospitalRadCommitState.Queued) return;
+			// the pictures are checked once; a later try only sends again
+			if (rq.CommittedCount == null) await ActivatorUtilities.CreateInstance<HospitalRadCommitService>(sp).CheckAsync(ctx, id, stop);
+			var items = await db.Set<HospitalRadCommitItem>().AsNoTracking().Where(x => x.CompanyId == co && x.RequestId == id).OrderBy(x => x.ID).ToListAsync(stop);
+			var (eventType, data) = HospitalDicomCommitRules.Report(rq.TransactionUid, items);
+			var error = await HospitalDicomCommitClient.SendAsync(device, store.AeTitle, eventType, data, stop);
+			var (state, attempts, _, _) = await FinishAsync(db, co, id, error == null, error, rq.Attempts, retry, stop);
+			int kept = items.Count(i => i.Result == HospitalRadCommitResult.Committed);
+			await HospitalInterfaceInbound.LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Dicom, HospitalDicomCommitRules.Control(rq.TransactionUid),
+				error == null ? "AA" : "AE", error == null ? $"Commitment answered: {kept} kept, {items.Count - kept} not kept"
+					: state == HospitalRadCommitState.Queued ? $"{error} (try {attempts} of {retry.Count + 1})" : error, stop);
+		}
+
+		private static async Task<(string State, int Attempts, DateTime? NextTryAt, string? Refusal)> FinishAsync(CrossDbContext db, int co, int id, bool sent, string? error, int attempts, IReadOnlyList<int> retry, CancellationToken stop)
+		{
+			var now = DateTime.UtcNow;
+			var r = HospitalDicomCommitRules.AfterSend(sent, error, attempts, retry, now);
+			var refusal = HospitalDicomMppsRules.Clip(r.Refusal, 200);
+			var row = db.Set<HospitalRadCommitRequest>().Where(x => x.CompanyId == co && x.ID == id);
+			if (sent)
+				await row.ExecuteUpdateAsync(u => u.SetProperty(x => x.State, r.State).SetProperty(x => x.Attempts, r.Attempts).SetProperty(x => x.NextTryAt, r.NextTryAt)
+					.SetProperty(x => x.SentAt, now).SetProperty(x => x.Refusal, refusal).SetProperty(x => x.UpdatedAt, now), stop);
+			else
+				await row.ExecuteUpdateAsync(u => u.SetProperty(x => x.State, r.State).SetProperty(x => x.Attempts, r.Attempts).SetProperty(x => x.NextTryAt, r.NextTryAt)
+					.SetProperty(x => x.Refusal, refusal).SetProperty(x => x.UpdatedAt, now), stop);
+			return r;
+		}
+
+		private async Task BackOffAsync(int companyId, int id, IReadOnlyList<int> retry, CancellationToken stop)
+		{
+			try
+			{
+				using var scope = WorkerScope.ForCompany(_scopes, companyId);
+				var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
+				var attempts = await db.Set<HospitalRadCommitRequest>().AsNoTracking().Where(x => x.CompanyId == companyId && x.ID == id).Select(x => x.Attempts).FirstOrDefaultAsync(stop);
+				await FinishAsync(db, companyId, id, false, HospitalDicomCommitRules.Crashed, attempts, retry, stop);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Hospital DICOM commitment: company {CompanyId} question {Id} could not be backed off.", companyId, id); }
+		}
 	}
 }
