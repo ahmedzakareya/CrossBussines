@@ -6,7 +6,7 @@
 {
     var row = new { id = m.ID, allergenCode = m.AllergenCode, memberCode = m.MemberCode, term = m.Term, isTest = m.IsTest };
     <tr data-row="@System.Text.Json.JsonSerializer.Serialize(row)">
-        <td class="ps-4"><span class="fw-bold text-gray-800 hp-num" dir="ltr">@m.AllergenCode</span>@if (m.IsTest) {<span class="badge badge-light-primary fs-8 ms-2">@T["Test"]</span>}</td>
+        <td class="ps-4"><span class="fw-bold text-gray-800 hp-num" dir="ltr">@m.AllergenCode</span>@if (m.IsTest) {<span class="badge badge-light-primary fs-8 ms-2">@T["Test row"]</span>}</td>
         <td><span class="fw-semibold text-gray-800 hp-num" dir="ltr">@m.MemberCode</span></td>
         <td class="text-gray-700" dir="auto">@(m.Term ?? "—")</td>
         <td class="text-end pe-4 text-nowrap">

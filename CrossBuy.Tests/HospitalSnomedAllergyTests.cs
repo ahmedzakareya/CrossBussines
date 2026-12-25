@@ -185,6 +185,18 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_test_row_is_badged_as_a_test_row_not_as_a_lab_test()
+		{
+			// "Test" is the lab's key («التحليل» in Arabic); a test row of the map says «صفّ تجريبي»
+			foreach (var view in new[] { "SnomedMap.cshtml", "_SnomedMemberRows.cshtml" })
+			{
+				var src = Src("Views", "Hospital", view);
+				Assert.DoesNotContain("@T[\"Test\"]", src);
+				Assert.Contains("@T[\"Test row\"]", src);
+			}
+		}
+
+		[Fact]
 		public void The_screen_joins_the_assistant_and_says_its_figures()
 		{
 			var program = string.Join("\n", File.ReadAllLines(Path.Combine(Root(), "CrossBuy", "Program.cs")).Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"(^|\s)//.*$", "")));

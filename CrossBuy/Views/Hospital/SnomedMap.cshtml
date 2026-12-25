@@ -58,7 +58,7 @@
                         {
                             var label = HospitalAllergenCatalog.Label(r.Item, lang);
                             <tr data-code-row="@r.Item.Code" data-label="@label" data-find="@(label + " " + r.Item.En + " " + r.Item.Code + " " + r.SnomedCode)">
-                                <td class="ps-4"><span class="fw-bold text-gray-800">@label</span>@if (r.IsTest) {<span class="badge badge-light-primary fs-8 ms-2">@T["Test"]</span>}<span class="text-muted fs-8 d-block hp-num" dir="ltr">@r.Item.Code</span></td>
+                                <td class="ps-4"><span class="fw-bold text-gray-800">@label</span>@if (r.IsTest) {<span class="badge badge-light-primary fs-8 ms-2">@T["Test row"]</span>}<span class="text-muted fs-8 d-block hp-num" dir="ltr">@r.Item.Code</span></td>
                                 <td><span class="badge badge-light fs-8">@T[r.Item.Kind]</span></td>
                                 <td><input class="form-control form-control-solid form-control-sm hp-num" dir="ltr" inputmode="numeric" maxlength="24" name="snomedCode" value="@r.SnomedCode" /></td>
                                 <td><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isTest" @(r.IsTest ? "checked" : "") /></label></td>
