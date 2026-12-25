@@ -16583,8 +16583,8 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			var runs = 0;
 			for (var m = 1; m <= 6; m++)
 			{
-				var (ok, _, _) = await _fa.RunDepreciationAsync(companyId, new DateTime(2026, m, DateTime.DaysInMonth(2026, m)), null);
-				if (ok) runs++;
+				var (refusal, _) = await _fa.RunDepreciationAsync(companyId, new DateTime(2026, m, DateTime.DaysInMonth(2026, m)), null);
+				if (refusal == null) runs++;
 			}
 
 			return Ok(new

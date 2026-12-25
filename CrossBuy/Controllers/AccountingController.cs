@@ -3263,17 +3263,20 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
+			// the run's confirm names the month and how many assets it depreciates
+			ViewBag.ActiveAssets = (await _assets.GetAssetsAsync(co)).Count(a => a.Status == "Active");
 			return View(await _assets.GetRunsAsync(co));
 		}
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> RunDepreciation(DateTime periodDate)
+		public async Task<IActionResult> RunDepreciation(DateTime periodDate, [FromServices] MoneyFormat fmt)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err, _) = await _assets.RunDepreciationAsync(co, periodDate, null);
-			if (ok) TempData["AccMsg"] = L["Depreciation was calculated and posted"].Value; else TempData["AccErr"] = err;
+			var (refusal, _) = await _assets.RunDepreciationAsync(co, periodDate, null);
+			if (refusal == null) TempData["AccMsg"] = L["Depreciation was calculated and posted"].Value;
+			else await FixedAssetRefusedAsync("run", refusal, new { periodDate = periodDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }, fmt);
 			return RedirectToAction(nameof(DepreciationRuns));
 		}
 

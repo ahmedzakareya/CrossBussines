@@ -10957,4 +10957,25 @@
   <data name="The logo must be a JPG, PNG or WebP image of at most 2 MB" xml:space="preserve">
     <value>الشعار يجب أن يكون صورة JPG أو PNG أو WebP لا تتجاوز 2 ميغابايت</value>
   </data>
+  <data name="Depreciation for this period ({0}) has already been calculated" xml:space="preserve">
+    <value>سبق احتساب إهلاك هذه الفترة ({0})</value>
+  </data>
+  <data name="Asset {0} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again." xml:space="preserve">
+    <value>الأصل {0} ليس له مركز تكلفة، وحساب مصروف إهلاكه يتطلّب مركز تكلفة. حدِّد مركز تكلفة الأصل ثم أعِد الاحتساب.</value>
+  </data>
+  <data name="depConfirm:0" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0}؟ لا يوجد الآن أصل نشط يُحتسَب إهلاكه.</value>
+  </data>
+  <data name="depConfirm:1" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0} وترحِّله على أصلٍ نشطٍ واحد؟</value>
+  </data>
+  <data name="depConfirm:2" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0} وترحِّله على أصلَين نشطَين؟</value>
+  </data>
+  <data name="depConfirm:few" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0} وترحِّله على {1} أصول نشطة؟</value>
+  </data>
+  <data name="depConfirm:many" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0} وترحِّله على {1} أصلًا نشطًا؟</value>
+  </data>
 </root>

@@ -9097,4 +9097,25 @@
   <data name="The logo must be a JPG, PNG or WebP image of at most 2 MB" xml:space="preserve">
     <value>Le logo doit être une image JPG, PNG ou WebP de 2 Mo au plus</value>
   </data>
+  <data name="Depreciation for this period ({0}) has already been calculated" xml:space="preserve">
+    <value>L'amortissement de cette période ({0}) a déjà été calculé</value>
+  </data>
+  <data name="Asset {0} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again." xml:space="preserve">
+    <value>L'immobilisation {0} n'a pas de centre de coût, et son compte de charge d'amortissement en exige un. Définissez le centre de coût de l'immobilisation et relancez.</value>
+  </data>
+  <data name="depConfirm:0" xml:space="preserve">
+    <value>Calculer l'amortissement de {0} ? Aucune immobilisation active n'est à amortir pour l'instant.</value>
+  </data>
+  <data name="depConfirm:1" xml:space="preserve">
+    <value>Calculer et comptabiliser l'amortissement de {0} sur une immobilisation active ?</value>
+  </data>
+  <data name="depConfirm:2" xml:space="preserve">
+    <value>Calculer et comptabiliser l'amortissement de {0} sur deux immobilisations actives ?</value>
+  </data>
+  <data name="depConfirm:few" xml:space="preserve">
+    <value>Calculer et comptabiliser l'amortissement de {0} sur {1} immobilisations actives ?</value>
+  </data>
+  <data name="depConfirm:many" xml:space="preserve">
+    <value>Calculer et comptabiliser l'amortissement de {0} sur {1} immobilisations actives ?</value>
+  </data>
 </root>

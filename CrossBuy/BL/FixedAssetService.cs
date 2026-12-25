@@ -39,7 +39,7 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, FixedAsset? asset)> CreateOpeningAssetAsync(int companyId, FixedAssetInput input, decimal openingAccumDep, DateTime cutoff, int? userId);
 		Task<List<DepreciationRun>> GetRunsAsync(int companyId);
 		Task<DepreciationRun?> GetRunAsync(int companyId, int id);
-		Task<(bool ok, string? error, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId);
+		Task<(FaRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId);
 		Task<(bool ok, string? error)> DisposeAssetAsync(int companyId, int assetId, DateTime date, decimal proceeds, int cashAccountId, int? userId, string? reason = null);
 		decimal MonthlyDepreciation(FixedAsset a);
 		// Item 16: categories with their remeasurement accounts, units of production, revaluation, impairment, transfer.
@@ -284,7 +284,7 @@ namespace CrossBuy.BL
 		// month (or its acquisition month), so a month nobody ran is caught up on the next run, in the
 		// open, with the month count on the line — instead of vanishing.
 		// =====================================================================================
-		public async Task<(bool ok, string? error, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
+		public async Task<(FaRefusal? refusal, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
 		{
 			await UseCompanyAsync(companyId);
 			var period = MonthEnd(periodDate);
@@ -294,12 +294,12 @@ namespace CrossBuy.BL
 			using var auditSource = AccountingAuditSource.Use(_context, "depreciation-run");
 
 			var exists = await _context.DepreciationRuns.AnyAsync(r => r.CompanyID == companyId && r.PeriodDate == period && r.Status == "Posted");
-			if (exists) return (false, $"Depreciation for this period ({period.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)}) has already been calculated", null);
+			if (exists) return (new("periodDate", MsgRunExists, period.ToString("yyyy/MM", System.Globalization.CultureInfo.InvariantCulture)), null);
 
 			var assets = await _context.FixedAssets
 				.Where(a => a.CompanyID == companyId && a.Status == "Active" && a.AcquisitionDate <= period)
 				.ToListAsync();
-			if (assets.Count == 0) return (false, "There are no depreciable assets in this period", null);
+			if (assets.Count == 0) return (new("periodDate", MsgRunNoAssets), null);
 
 			// No cost centre is ever guessed. An asset without one posts its expense without one; if the
 			// expense account demands a cost centre the run refuses and names the asset to fix.
@@ -327,7 +327,7 @@ namespace CrossBuy.BL
 				if (amount <= 0) continue;   // nothing owed yet (units of production: no units recorded): the months stay open
 
 				if (a.CostCenterId == null && needsCc.Contains(a.DepExpenseAccountId))
-					return (false, $"Asset {a.AssetNo} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again.", null);
+					return (new("", MsgRunNoCostCentre, a.AssetNo), null);
 
 				a.AccumulatedDepreciation = R(a.AccumulatedDepreciation + amount);
 				a.UnitsUsed += schedule.Sum(m => m.Units);
@@ -348,7 +348,7 @@ namespace CrossBuy.BL
 			{
 				await _context.SaveChangesAsync();  // persist any FullyDepreciated status changes
 				await tx.CommitAsync();
-				return (false, "There are no depreciation amounts to calculate in this period", null);
+				return (new("periodDate", MsgRunNoAmounts), null);
 			}
 
 			run.TotalAmount = R(total); run.AssetCount = count;
@@ -365,7 +365,7 @@ namespace CrossBuy.BL
 				// Undoes the asset updates, the run and its lines together, and clears the tracker so no
 				// half-applied asset is written by a later save in this request.
 				await tx.RollbackAsync();
-				return (false, err, null);
+				return (new("", err ?? ""), null);   // the journal's own refusal: a resource key where it is one, shown through the same localizer
 			}
 			run.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
@@ -383,7 +383,7 @@ namespace CrossBuy.BL
 				});
 			}
 			await tx.CommitAsync();
-			return (true, null, run);
+			return (null, run);
 		}
 
 		/// How many months of depreciation an asset owes through <paramref name="period"/>: every month
@@ -523,6 +523,11 @@ namespace CrossBuy.BL
 		public const string MsgUsageFuture = "Units can be recorded only for this month or an earlier one";
 		public const string MsgUsageBeforeAcquired = "The month is before the asset was acquired";
 		public const string MsgAccount = "The account was not found";
+		// sg57: the monthly run's refusals, as resource keys with their values apart (shown red under the month field)
+		public const string MsgRunExists = "Depreciation for this period ({0}) has already been calculated";
+		public const string MsgRunNoAssets = "There are no depreciable assets in this period";
+		public const string MsgRunNoAmounts = "There are no depreciation amounts to calculate in this period";
+		public const string MsgRunNoCostCentre = "Asset {0} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again.";
 
 		public async Task<List<(int id, string name)>> BranchesAsync(int companyId) =>
 			(await _context.Branches.AsNoTracking().Where(b => b.CompanyID == companyId).OrderBy(b => b.Name).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync())

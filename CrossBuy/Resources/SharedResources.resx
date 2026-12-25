@@ -2871,4 +2871,25 @@
   <data name="The logo must be a JPG, PNG or WebP image of at most 2 MB" xml:space="preserve">
     <value>The logo must be a JPG, PNG or WebP image of at most 2 MB</value>
   </data>
+  <data name="Depreciation for this period ({0}) has already been calculated" xml:space="preserve">
+    <value>Depreciation for this period ({0}) has already been calculated</value>
+  </data>
+  <data name="Asset {0} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again." xml:space="preserve">
+    <value>Asset {0} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again.</value>
+  </data>
+  <data name="depConfirm:0" xml:space="preserve">
+    <value>Compute depreciation for {0}? There is no active asset to depreciate yet.</value>
+  </data>
+  <data name="depConfirm:1" xml:space="preserve">
+    <value>Compute and post depreciation for {0} on one active asset?</value>
+  </data>
+  <data name="depConfirm:2" xml:space="preserve">
+    <value>Compute and post depreciation for {0} on two active assets?</value>
+  </data>
+  <data name="depConfirm:few" xml:space="preserve">
+    <value>Compute and post depreciation for {0} on {1} active assets?</value>
+  </data>
+  <data name="depConfirm:many" xml:space="preserve">
+    <value>Compute and post depreciation for {0} on {1} active assets?</value>
+  </data>
 </root>

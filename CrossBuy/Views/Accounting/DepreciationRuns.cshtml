@@ -4,6 +4,22 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // sg57: a refusal comes back as "run|<field>|<message>" with the month typed, and reopens the form
+    var err = (TempData["FaErr"] as string)?.Split('|', 3);
+    bool reopen = err != null && err.Length == 3 && err[0] == "run";
+    var eMonth = reopen && err![1] == "periodDate" ? err[2] : null;
+    var eForm = reopen && err![1] != "periodDate" ? err[2] : null;
+    string? typedMonth = null;
+    if (reopen && TempData["FaForm"] is string tf && System.Text.Json.JsonDocument.Parse(tf).RootElement.TryGetProperty("periodDate", out var pv)) typedMonth = pv.GetString();
+    // the month offered: the one after the last posted run, else this month
+    var lastRun = Model.Where(r => r.Status == "Posted").Select(r => (DateTime?)r.PeriodDate).Max();
+    var offered = lastRun is DateTime lr ? new DateTime(lr.Year, lr.Month, 1).AddMonths(2).AddDays(-1) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
+    var monthValue = typedMonth ?? offered.ToString("yyyy-MM-dd", inv);
+    // the confirm names the month and how many active assets the run depreciates (Fusha count forms: 1 / 2 / 3-10 / 11+)
+    int n = ViewBag.ActiveAssets is int c ? c : 0;
+    var confirmKey = n switch { 0 => "depConfirm:0", 1 => "depConfirm:1", 2 => "depConfirm:2", <= 10 => "depConfirm:few", _ => "depConfirm:many" };
+    var confirmTpl = SR.GetString(confirmKey, "__PERIOD__", n).Value;
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -26,7 +42,7 @@
                         <td class="text-muted">@r.RunDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                         <td class="text-center">@r.AssetCount</td>
                         <td class="text-end fw-bold">@r.TotalAmount.ToString(Fmt.N)</td>
-                        <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@r.Status</span></td>
+                        <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@(r.Status == "Posted" ? SR["Posted"].Value : r.Status)</span></td>
                         <td class="text-center"><a href="@Url.Action("DepreciationRunDetail","Accounting", new { id = r.ID })" class="btn btn-sm btn-icon" style="background:#E7F0FF;" title="@Localizer["Open"]"><i class="ki-outline ki-eye fs-6" style="color:#0E4A9E;"></i></a></td>
                     </tr>
                 }
@@ -37,13 +53,24 @@
     </div></div>
 </div>
 
-<div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <form asp-action="RunDepreciation" method="post">@Html.AntiForgeryToken()
+<div class="modal fade" id="mNew" tabindex="-1" data-reopen="@(reopen ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="RunDepreciation" method="post" id="fRun" data-cb-confirm data-cb-action="save" data-run-tpl="@confirmTpl" data-cb-text="@confirmTpl" data-cb-confirm-text="@Localizer["Compute & post"]">@Html.AntiForgeryToken()
         <div class="modal-header"><h2 class="fw-bold">@Localizer["Run monthly depreciation"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["One month's depreciation is computed for all active assets and posted as a single entry."]</div>
-            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Depreciation month"]</label><input name="periodDate" type="date" class="form-control form-control-solid" value="2026-06-30" required /></div>
+            @if (eForm != null) { <div class="text-danger fs-7 fw-semibold mb-4">@eForm</div> }
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Depreciation month"]</label><input name="periodDate" id="runMonth" type="date" class="form-control form-control-solid @(eMonth != null ? "is-invalid" : "")" value="@monthValue" required />
+                @if (eMonth != null) { <div class="text-danger fs-7 mt-1">@eMonth</div> }</div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@Localizer["Compute & post"]</button></div>
     </form>
 </div></div></div>
+@section Scripts {<script>
+(function () {
+    var m = document.getElementById('mNew'), f = document.getElementById('fRun'), i = document.getElementById('runMonth');
+    // the confirm names the chosen month (yyyy/MM, kept in its own direction inside an Arabic sentence)
+    function sync() { var v = (i.value || '').slice(0, 7).replace('-', '/'); f.setAttribute('data-cb-text', f.getAttribute('data-run-tpl').replace('__PERIOD__', '\u2066' + v + '\u2069')); }
+    i.addEventListener('change', sync); i.addEventListener('input', sync); sync();
+    if (m.getAttribute('data-reopen') === '1') new bootstrap.Modal(m).show();
+})();
+</script>}
