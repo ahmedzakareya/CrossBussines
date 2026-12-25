@@ -43,7 +43,7 @@
                 </h3>
                 <div class="card-toolbar gap-2">
                     @if (pacs.Connected) {<span class="badge badge-light-primary fs-7 fw-bold">@T["Connected"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["Not connected yet"]</span>}
-                    @if (canManage && pacs.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-save-pacs><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button>}
+                    @if (canManage && pacs.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-save-pacs data-confirm="@T["Save the image archive settings?"]"><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button>}
                 </div>
             </div>
             <div class="card-body pt-2">
@@ -57,6 +57,10 @@
                         <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Receiving system (HL7)"]</label>
                             <input class="form-control form-control-solid" dir="ltr" data-k="receivingApp" maxlength="60" value="@pacs.ReceivingApp" placeholder="PACS" @ro />
                             <div class="text-muted fs-8 mt-1">@T["The name the order messages are addressed to"]</div></div>
+                        @* p103 B2: how close before an order an earlier study of its kind is pointed out on the order *@
+                        <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Repeat window (days)"]</label>
+                            <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-k="priorRepeatDays" maxlength="3" value="@pacs.PriorRepeatDays" placeholder="30" @ro />
+                            <div class="text-muted fs-8 mt-1">@T["An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days."]</div></div>
                     </div>
                 }
             </div>

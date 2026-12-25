@@ -17,7 +17,7 @@ namespace CrossBuy.BL.Hospital
 	//     and the pictures come back under the right accession;
 	//   · an address that is not http(s), has no {accession}, or names a placeholder we do not fill is refused.
 	// ==========================================================================================
-	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready)
+	public sealed record HospitalPacsView(string? ViewerUrl, string? ReceivingApp, bool Ready, int? PriorRepeatDays = null)
 	{
 		public bool Connected => !string.IsNullOrWhiteSpace(ViewerUrl);
 	}
@@ -50,6 +50,15 @@ namespace CrossBuy.BL.Hospital
 			app = app.Trim();
 			if (app.Length > 60 || app.IndexOfAny(new[] { '|', '^', '~', '\\', '&', '\r', '\n' }) >= 0) return "The receiving system's name may not hold HL7 delimiters";
 			return null;
+		}
+
+		/// p103 B2: the repeat window as written on the setup screen (empty: the default), or why it cannot be kept.
+		public const string RepeatDaysRange = "The repeat window is a whole number of days from 1 to 365";
+		public static (int? Days, string? Why) ReadRepeatDays(string? text)
+		{
+			if (string.IsNullOrWhiteSpace(text)) return (null, null);
+			var t = HospitalDrugSafetyRules.NormalizeDigits(text.Trim());
+			return int.TryParse(t, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var d) && d is >= 1 and <= 365 ? (d, null) : (null, RepeatDaysRange);
 		}
 
 		/// The study's address in the viewer, or null when no viewer is set.
@@ -114,20 +123,23 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var s = await Settings(ctx).AsNoTracking().FirstOrDefaultAsync(ct);
-				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true);
+				return new HospitalPacsView(s?.ViewerUrl, s?.ReceivingApp, true, s?.PriorRepeatDays);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException) { return new HospitalPacsView(null, null, false); }   // the slice is not applied yet
 		}
 
-		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		public async Task<HospitalResult> SaveAsync(BusinessContext ctx, string? viewerUrl, string? receivingApp, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? priorRepeatDays = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			var why = HospitalPacsRules.CheckViewer(viewerUrl) ?? HospitalPacsRules.CheckReceiver(receivingApp);
 			if (why != null) return HospitalResult.Fail(why, HospitalPacsRules.Accession);   // the one refusal with a {0} names the placeholder
+			var (days, daysWhy) = HospitalPacsRules.ReadRepeatDays(priorRepeatDays);
+			if (daysWhy != null) return HospitalResult.FailAt("priorRepeatDays", daysWhy);
 			var s = await Settings(ctx).FirstOrDefaultAsync(ct);
 			if (s == null) { s = new HospitalPacsSettings { CompanyId = ctx.CompanyId }; _db.Add(s); }
 			s.ViewerUrl = string.IsNullOrWhiteSpace(viewerUrl) ? null : viewerUrl.Trim();
 			s.ReceivingApp = string.IsNullOrWhiteSpace(receivingApp) ? null : receivingApp.Trim();
+			s.PriorRepeatDays = days;   // p103 B2
 			s.UpdatedAt = nowUtc; s.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(s.ID);

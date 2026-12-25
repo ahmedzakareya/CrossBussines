@@ -12,7 +12,7 @@ namespace CrossBuy.Controllers
 	// screen (`manage`); an imaging order is handed to the archive's worklist as an HL7 ORM^O01 file (`rad`).
 	public partial class HospitalController
 	{
-		public sealed class HospitalPacsInput { public string? ViewerUrl { get; set; } public string? ReceivingApp { get; set; } }
+		public sealed class HospitalPacsInput { public string? ViewerUrl { get; set; } public string? ReceivingApp { get; set; } public string? PriorRepeatDays { get; set; } }
 
 		private HospitalPacsService? _pacsSvc;
 		private HospitalPacsService PacsSvc => _pacsSvc ??= ActivatorUtilities.CreateInstance<HospitalPacsService>(HttpContext.RequestServices);
@@ -22,7 +22,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct));
+			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct, input.PriorRepeatDays));
 		}
 
 		[HttpGet("Radiology/{id:int}/Hl7"), HospitalPerm(HospitalActions.Rad)]
@@ -51,19 +51,52 @@ namespace CrossBuy.Controllers
 			if (!answer.Ok) return Json(new { ok = false, error = _t[answer.Error!, answer.Args].Value, key = answer.Error });
 			var viewer = (await PacsSvc.GetAsync(ctx, ct)).ViewerUrl;
 			var shown = HospitalDicomQueryRules.Shown(answer.Studies, v.Order.AccessionNo);
+			// p103 B2: what has been brought already, and whether this reader may bring one (the POST's own guard)
+			var brought = (await PriorSvc.OfPatientAsync(ctx, v.Patient.ID, ct)).ToDictionary(b => b.Study.StudyUid);
+			bool canBring = v.Order.Status != CrossBuy.Models.Context.Hospital.HospitalRadStatus.Signed && await _access.CanAsync(ctx, HospitalActions.Rad, null, ct)
+				&& HospitalDicomStoreRules.Read(HttpContext.RequestServices.GetService<IConfiguration>()).Ok != null;
 			var day = HospitalNursingService.UtcToWard(v.Order.OrderedAt);
 			int days = HospitalDicomRetrieveRules.RepeatDays(await PacsSvc.PriorRepeatDaysAsync(ctx, ct), o!.RepeatDays);   // p103: the hospital's setting first
 			return Json(new
 			{
-				ok = true, days,
+				ok = true, days, canBring,
 				studies = shown.Select(s => new
 				{
 					date = s.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), modalities = string.Join(", ", s.Modalities),
 					description = s.Description, accession = s.Accession, images = s.Images,
 					link = s.Accession == null ? null : HospitalPacsRules.ViewerLink(viewer, s.Accession, v.Patient.Mrn),
 					repeat = HospitalDicomQueryRules.Repeat(s, v.Order.Modality, day, days),
+					uid = s.StudyUid, brought = brought.TryGetValue(s.StudyUid, out var b) ? Brought(b) : null,
 				}),
 			});
+		}
+
+		private HospitalRadPriorService? _priorSvc;
+		private HospitalRadPriorService PriorSvc => _priorSvc ??= ActivatorUtilities.CreateInstance<HospitalRadPriorService>(HttpContext.RequestServices);
+
+		/// A brought study for the card: its state, its reason in the reader's language, its pictures for the viewer.
+		private object Brought(HospitalBroughtStudy b)
+		{
+			int minutes = HospitalDicomRetrieveRules.Minutes(HttpContext.RequestServices.GetService<IConfiguration>()?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
+			var s = b.Study;
+			return new
+			{
+				id = s.ID, uid = s.StudyUid, status = s.Status, received = s.Received, expected = s.Expected, failed = s.FailedCount,
+				error = s.Error == null ? null : _t[s.Error, minutes].Value,
+				pictures = b.Pictures.Select(p => new { id = p.Id, url = Url.Action("RadImage", new { id = p.Id }), name = p.FileName, type = p.ContentType, isDicom = p.ContentType == HospitalRadImageRules.Dicom }),
+			};
+		}
+
+		/// p103 B2: the brought studies' state, read while one is on its way (no question to the archive).
+		[HttpGet("Radiology/{id:int}/Priors/Brought"), HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
+		public async Task<IActionResult> RadOrderPriorsBrought(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var v = await _rad.OrderAsync(ctx, id, ct);
+			if (v == null) return NotFound(new { ok = false, code = "not_found" });
+			return Json(new { ok = true, items = (await PriorSvc.OfPatientAsync(ctx, v.Patient.ID, ct)).Select(Brought) });
 		}
 
 		public sealed class HospitalPriorRetrieveInput { public string? StudyUid { get; set; } }
@@ -79,8 +112,7 @@ namespace CrossBuy.Controllers
 			var config = HttpContext.RequestServices.GetService<IConfiguration>();
 			var (archive, _) = HospitalDicomQueryRules.Read(config);
 			var store = HospitalDicomStoreRules.Read(config).Ok;
-			var svc = ActivatorUtilities.CreateInstance<HospitalRadPriorService>(HttpContext.RequestServices);
-			return Result(await svc.RequestAsync(ctx, id, input.StudyUid, archive, store?.AeTitle, ctx.EmployeeId, DateTime.UtcNow, ct));
+			return Result(await PriorSvc.RequestAsync(ctx, id, input.StudyUid, archive, store?.AeTitle, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 	}
 }

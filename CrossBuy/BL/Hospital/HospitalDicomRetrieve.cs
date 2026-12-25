@@ -71,6 +71,9 @@ namespace CrossBuy.BL.Hospital
 		}
 	}
 
+	/// p103 B2: a brought study and its pictures (id, file name, type).
+	public sealed record HospitalBroughtStudy(HospitalRadPriorStudy Study, IReadOnlyList<(int Id, string FileName, string ContentType)> Pictures);
+
 	/// What one C-MOVE came to.
 	public sealed record HospitalRetrieveRun(DicomStatus? Final, int Completed, int Failed, int? Expected, string? Error);
 
@@ -167,6 +170,23 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(row.ID);
 		}
 
+		/// p103 B2: the patient's studies brought (or being brought), each with its pictures in their order.
+		public async Task<IReadOnlyList<HospitalBroughtStudy>> OfPatientAsync(BusinessContext ctx, int patientId, CancellationToken ct = default)
+		{
+			try
+			{
+				int co = ctx.CompanyId;
+				var rows = await _db.Set<HospitalRadPriorStudy>().AsNoTracking().Where(x => x.CompanyId == co && x.PatientId == patientId).ToListAsync(ct);
+				if (rows.Count == 0) return Array.Empty<HospitalBroughtStudy>();
+				var ids = rows.Select(r => r.ID).ToList();
+				var pics = await _db.Set<HospitalRadImage>().AsNoTracking().Where(i => i.CompanyId == co && i.PriorStudyId != null && ids.Contains(i.PriorStudyId.Value))
+					.OrderBy(i => i.DicomSeries).ThenBy(i => i.DicomInstance).ThenBy(i => i.ID)
+					.Select(i => new { i.ID, i.PriorStudyId, i.FileName, i.ContentType }).ToListAsync(ct);
+				return rows.Select(r => new HospitalBroughtStudy(r, pics.Where(p => p.PriorStudyId == r.ID).Select(p => (p.ID, p.FileName, p.ContentType)).ToList())).ToList();
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalBroughtStudy>(); }   // the slice is not applied here
+		}
+
 		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(n, s.Trim().Length)];
 	}
 
@@ -229,7 +249,7 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return; }   // the slice is not applied here: nothing to bring
 			foreach (var s in busy.Where(s => HospitalDicomRetrieveRules.Stale(s.StartedAt, now, minutes)))
 			{
-				s.Status = HospitalRadPriorStatus.Failed; s.Error = string.Format(HospitalDicomRetrieveRules.Stalled, minutes); s.FinishedAt = now;
+				s.Status = HospitalRadPriorStatus.Failed; s.Error = HospitalDicomRetrieveRules.Stalled; s.FinishedAt = now;   // the key: shown translated, with the minutes
 				_log.LogWarning("Hospital DICOM retrieve: company {CompanyId} study {Id} did not finish in {Minutes} min; failed.", companyId, s.ID, minutes);
 			}
 			await db.SaveChangesAsync(stop);
@@ -239,7 +259,7 @@ namespace CrossBuy.BL.Hospital
 			next.Status = HospitalRadPriorStatus.Retrieving; next.StartedAt = DateTime.UtcNow; next.Error = null;
 			await db.SaveChangesAsync(stop);
 			var run = await HospitalDicomRetrieveClient.MoveAsync(archive, storeAe, next.StudyUid, TimeSpan.FromMinutes(minutes), stop);
-			var (status, error) = run.Error != null ? (HospitalRadPriorStatus.Failed, run.Error == HospitalDicomRetrieveRules.Stalled ? string.Format(run.Error, minutes) : run.Error)
+			var (status, error) = run.Error != null ? (HospitalRadPriorStatus.Failed, run.Error)
 				: HospitalDicomRetrieveRules.Outcome(run.Final, run.Completed, run.Failed);
 			// the store port counted what it filed (Received) in its own scope: only the worker's columns are written here
 			await studies.Where(x => x.ID == next.ID).ExecuteUpdateAsync(u => u

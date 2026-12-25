@@ -13232,4 +13232,61 @@
   <data name="The image archive refused the question" xml:space="preserve">
     <value>L'archive d'images a refusé la requête</value>
   </data>
+  <data name="The image archive does not hold this study for this patient" xml:space="preserve">
+    <value>L'archive d'images ne détient pas cet examen pour ce patient</value>
+  </data>
+  <data name="The hospital's DICOM store port is not set, so the archive has nowhere to send the pictures" xml:space="preserve">
+    <value>Le port de réception DICOM de l'hôpital n'est pas configuré : l'archive n'a nulle part où envoyer les images</value>
+  </data>
+  <data name="The image archive could not send the study" xml:space="preserve">
+    <value>L'archive d'images n'a pas pu envoyer l'examen</value>
+  </data>
+  <data name="The archive did not finish sending the study within {0} minutes" xml:space="preserve">
+    <value>L'archive n'a pas fini d'envoyer l'examen en {0} minutes</value>
+  </data>
+  <data name="This picture names no patient" xml:space="preserve">
+    <value>Cette image ne nomme aucun patient</value>
+  </data>
+  <data name="The repeat window is a whole number of days from 1 to 365" xml:space="preserve">
+    <value>La fenêtre de répétition est un nombre entier de jours de 1 à 365</value>
+  </data>
+  <data name="Asked by the patient's record number only; a study is copied into the patient's file only when you bring it" xml:space="preserve">
+    <value>L'archive est interrogée par le seul numéro de dossier ; un examen n'est copié dans le dossier du patient que lorsque vous le rapatriez</value>
+  </data>
+  <data name="Bring the study" xml:space="preserve">
+    <value>Rapatrier l'examen</value>
+  </data>
+  <data name="Bring the study {1} from the image archive into the file of {0}?" xml:space="preserve">
+    <value>Rapatrier l'examen {1} de l'archive d'images dans le dossier de {0} ?</value>
+  </data>
+  <data name="Being brought: {0} of {1}" xml:space="preserve">
+    <value>Rapatriement : {0} sur {1}</value>
+  </data>
+  <data name="Asked for; waiting for the archive" xml:space="preserve">
+    <value>Demandé ; en attente de l'archive</value>
+  </data>
+  <data name="Pictures: {0}" xml:space="preserve">
+    <value>Images : {0}</value>
+  </data>
+  <data name="Not sent by the archive: {0}" xml:space="preserve">
+    <value>Non envoyées par l'archive : {0}</value>
+  </data>
+  <data name="Try again" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="The study could not be brought" xml:space="preserve">
+    <value>L'examen n'a pas pu être rapatrié</value>
+  </data>
+  <data name="You do not have permission to do this" xml:space="preserve">
+    <value>Vous n'avez pas l'autorisation de faire ceci</value>
+  </data>
+  <data name="Save the image archive settings?" xml:space="preserve">
+    <value>Enregistrer les réglages de l'archive d'images ?</value>
+  </data>
+  <data name="Repeat window (days)" xml:space="preserve">
+    <value>Fenêtre de répétition (jours)</value>
+  </data>
+  <data name="An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days." xml:space="preserve">
+    <value>Un examen antérieur du même type dans ce nombre de jours est signalé sur la demande d'imagerie. Laissez vide pour la valeur par défaut de 30 jours.</value>
+  </data>
 </root>

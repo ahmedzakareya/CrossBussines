@@ -13405,4 +13405,61 @@
   <data name="The image archive refused the question" xml:space="preserve">
     <value>رفض أرشيف الصور السؤال</value>
   </data>
+  <data name="The image archive does not hold this study for this patient" xml:space="preserve">
+    <value>لا يحفظ أرشيف الصور هذا الفحص لهذا المريض</value>
+  </data>
+  <data name="The hospital's DICOM store port is not set, so the archive has nowhere to send the pictures" xml:space="preserve">
+    <value>لم يُضبط منفذ استقبال صور DICOM في المستشفى، فليس للأرشيف مكان يرسل إليه الصور</value>
+  </data>
+  <data name="The image archive could not send the study" xml:space="preserve">
+    <value>تعذّر على أرشيف الصور إرسال الفحص</value>
+  </data>
+  <data name="The archive did not finish sending the study within {0} minutes" xml:space="preserve">
+    <value>لم يُتمّ الأرشيف إرسال الفحص خلال المهلة (بالدقائق): {0}</value>
+  </data>
+  <data name="This picture names no patient" xml:space="preserve">
+    <value>لا تذكر هذه الصورة أي مريض</value>
+  </data>
+  <data name="The repeat window is a whole number of days from 1 to 365" xml:space="preserve">
+    <value>نافذة التكرار عدد صحيح من الأيام بين 1 و365</value>
+  </data>
+  <data name="Asked by the patient's record number only; a study is copied into the patient's file only when you bring it" xml:space="preserve">
+    <value>يُسأل الأرشيف برقم ملف المريض وحده، ولا يُنسخ فحص إلى ملف المريض إلا حين تُحضره</value>
+  </data>
+  <data name="Bring the study" xml:space="preserve">
+    <value>أحضِر الفحص</value>
+  </data>
+  <data name="Bring the study {1} from the image archive into the file of {0}?" xml:space="preserve">
+    <value>أتُحضِر فحص {1} من أرشيف الصور إلى ملف {0}؟</value>
+  </data>
+  <data name="Being brought: {0} of {1}" xml:space="preserve">
+    <value>جارٍ الإحضار: {0} من {1}</value>
+  </data>
+  <data name="Asked for; waiting for the archive" xml:space="preserve">
+    <value>طُلب، وبانتظار الأرشيف</value>
+  </data>
+  <data name="Pictures: {0}" xml:space="preserve">
+    <value>الصور: {0}</value>
+  </data>
+  <data name="Not sent by the archive: {0}" xml:space="preserve">
+    <value>ما لم يرسله الأرشيف: {0}</value>
+  </data>
+  <data name="Try again" xml:space="preserve">
+    <value>أعِد المحاولة</value>
+  </data>
+  <data name="The study could not be brought" xml:space="preserve">
+    <value>تعذّر إحضار الفحص</value>
+  </data>
+  <data name="You do not have permission to do this" xml:space="preserve">
+    <value>ليست لديك صلاحية القيام بهذا</value>
+  </data>
+  <data name="Save the image archive settings?" xml:space="preserve">
+    <value>أتحفظ إعدادات أرشيف الصور؟</value>
+  </data>
+  <data name="Repeat window (days)" xml:space="preserve">
+    <value>نافذة التكرار (بالأيام)</value>
+  </data>
+  <data name="An earlier study of the same kind within this many days is pointed out on the imaging order. Leave it empty for the default of 30 days." xml:space="preserve">
+    <value>يُنبَّه في طلب الأشعة إلى أي فحص سابق من النوع نفسه ضمن هذه المدة بالأيام. اتركه فارغًا لتكون المدة الافتراضية 30 يومًا.</value>
+  </data>
 </root>

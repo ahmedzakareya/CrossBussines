@@ -181,7 +181,7 @@
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label fw-bold text-gray-800">@T["Earlier studies at the image archive"] <span class="badge badge-light-primary fs-7 fw-bold hp-num ms-1 d-none" data-priors-count></span></span>
-                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Asked by the patient's record number only; nothing is copied into this system"]</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Asked by the patient's record number only; a study is copied into the patient's file only when you bring it"]</span>
                         </h3>
                         <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-priors-ask><i class="ki-outline ki-magnifier fs-4"></i>@T["Ask the archive"]</button></div>
                     </div>
@@ -498,9 +498,18 @@
             var W = { asking: @Json.Serialize(T["Asking the archive…"].Value), none: @Json.Serialize(T["The archive holds no earlier study of this patient"].Value),
                 date: @Json.Serialize(T["Date"].Value), kind: @Json.Serialize(T["Kind"].Value), desc: @Json.Serialize(T["Description"].Value), acc: @Json.Serialize(T["Accession"].Value),
                 images: @Json.Serialize(T["Images"].Value), open: @Json.Serialize(T["Open"].Value), win: @Json.Serialize(T["Within the repeat window"].Value),
-                repeat: @Json.Serialize(T["Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again."].Value) };
+                repeat: @Json.Serialize(T["Studies of the same kind within the repeat window ({0} days): {1}. Check them before scanning again."].Value),
+                // p103 B2: bringing a study into the patient's file
+                bring: @Json.Serialize(T["Bring the study"].Value), confirm: @Json.Serialize(T["Bring the study {1} from the image archive into the file of {0}?"].Value),
+                who: @Json.Serialize(name + " (\u2066" + p.Mrn + "\u2069)"),   // the file number kept left-to-right inside the Arabic sentence
+                coming: @Json.Serialize(T["Being brought: {0} of {1}"].Value), asked: @Json.Serialize(T["Asked for; waiting for the archive"].Value),
+                pictures: @Json.Serialize(T["Pictures: {0}"].Value), notSent: @Json.Serialize(T["Not sent by the archive: {0}"].Value), again: @Json.Serialize(T["Try again"].Value),
+                failedBring: @Json.Serialize(T["The study could not be brought"].Value),
+                denied: @Json.Serialize(T["You do not have permission to see this"].Value), gone: @Json.Serialize(T["The imaging order was not found"].Value) };
             var btn = card.querySelector('[data-priors-ask]'), body = card.querySelector('.card-body'), at = card.querySelector('[data-priors-at]'), list = card.querySelector('[data-priors-list]'),
                 rep = card.querySelector('[data-priors-repeat]'), count = card.querySelector('[data-priors-count]');
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Content("~/Hospital/Radiology/")) + card.getAttribute('data-priors') + '/Priors';
+            var shown = {}, canBring = false, polling = null, pollUntil = 0;
             function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
             // a refusal in red in the card through the shared helper, never a toast
             function fail(res) { list.innerHTML = ''; cbFieldError.refusal(body, res, { at: at, failed: @Json.Serialize(T["The image archive could not be reached"].Value) }); }
@@ -521,17 +530,91 @@
                         var n = r.studies.filter(function (x) { return x.repeat; }).length;
                         if (n) { rep.textContent = W.repeat.replace('{0}', r.days).replace('{1}', n); rep.classList.remove('d-none'); }
                         list.innerHTML = '<div class="table-responsive"><table class="table table-row-dashed align-middle fs-7 gy-3 mb-0"><thead><tr class="text-gray-500 fw-bold text-uppercase fs-8">'
-                            + '<th>' + esc(W.date) + '</th><th>' + esc(W.kind) + '</th><th>' + esc(W.desc) + '</th><th>' + esc(W.acc) + '</th><th class="text-end">' + esc(W.images) + '</th><th></th></tr></thead><tbody>'
+                            + '<th>' + esc(W.date) + '</th><th>' + esc(W.kind) + '</th><th>' + esc(W.desc) + '</th><th>' + esc(W.acc) + '</th><th class="text-end">' + esc(W.images) + '</th><th></th><th></th></tr></thead><tbody>'
                             + r.studies.map(function (x) {
                                 return '<tr data-prior-row' + (x.repeat ? ' data-prior-repeat' : '') + '><td class="hp-num text-nowrap" dir="ltr">' + esc(x.date || '—') + '</td>'
                                     + '<td><span class="badge badge-light-primary">' + esc(x.modalities || '—') + '</span>' + (x.repeat ? ' <span class="badge badge-primary">' + esc(W.win) + '</span>' : '') + '</td>'
                                     + '<td class="text-gray-800 fw-semibold">' + esc(x.description || '—') + '</td><td class="hp-num" dir="ltr">' + esc(x.accession || '—') + '</td>'
                                     + '<td class="text-end hp-num">' + esc(x.images == null ? '—' : x.images) + '</td>'
-                                    + '<td class="text-end">' + (x.link && /^https?:\/\//i.test(x.link) ? '<a class="btn btn-sm btn-light-primary py-1" target="_blank" rel="noopener noreferrer" href="' + esc(x.link) + '">' + esc(W.open) + '</a>' : '') + '</td></tr>';
+                                    + '<td class="text-end text-nowrap">' + (x.link && /^https?:\/\//i.test(x.link) ? '<a class="btn btn-sm btn-light-primary py-1" target="_blank" rel="noopener noreferrer" href="' + esc(x.link) + '">' + esc(W.open) + '</a>' : '') + '</td>'
+                                    + '<td class="text-end" data-prior-act="' + esc(x.uid) + '"></td></tr>';
                             }).join('') + '</tbody></table></div>';
+                        canBring = !!r.canBring; shown = {};
+                        r.studies.forEach(function (x) { shown[x.uid] = x; act(x); });
+                        watch();
                     })
                     .catch(function () { fail(null); })
                     .finally(function () { btn.disabled = false; });
+            });
+
+            // ---- p103 B2: bring a study, follow it, open its pictures ----
+            function cell(uid) { return Array.prototype.filter.call(list.querySelectorAll('[data-prior-act]'), function (c) { return c.getAttribute('data-prior-act') === uid; })[0]; }
+            function going(b) { return b && (b.status === 'Requested' || b.status === 'Retrieving'); }
+            function act(x) {
+                var c = cell(x.uid); if (!c) return;
+                cbFieldError.clear(c);
+                var b = x.brought, h = '';
+                if (going(b)) h = '<span class="badge badge-light-primary fs-8 fw-bold" data-prior-going>' + esc(b.status === 'Requested' ? W.asked : W.coming.replace('{0}', b.received).replace('{1}', b.expected == null ? '—' : b.expected)) + '</span>';
+                else if (b && b.status === 'Done')
+                    h = '<button type="button" class="btn btn-sm btn-primary py-1" data-prior-show="' + esc(x.uid) + '"' + (b.pictures.length ? '' : ' disabled') + '><i class="ki-outline ki-picture fs-5"></i>' + esc(W.pictures.replace('{0}', b.pictures.length)) + '</button>'
+                        + (b.failed ? '<div class="text-gray-600 fs-8 mt-1">' + esc(W.notSent.replace('{0}', b.failed)) + '</div>' : '');
+                else if (canBring) h = '<button type="button" class="btn btn-sm btn-light-primary py-1" data-prior-bring="' + esc(x.uid) + '"><i class="ki-outline ki-cloud-download fs-5"></i>' + esc(b ? W.again : W.bring) + '</button>';
+                c.innerHTML = '<div data-prior-at>' + h + '</div>';
+                // a study that could not be brought says why, in red under its row's action, never a toast
+                if (b && b.status === 'Failed') cbFieldError.refusal(c, { ok: false, error: b.error }, { at: c.querySelector('[data-prior-at]'), failed: W.failedBring });
+            }
+            function watch() {
+                var any = Object.keys(shown).some(function (k) { return going(shown[k].brought); });
+                if (!any) { if (polling) { clearInterval(polling); polling = null; } return; }
+                if (polling) return;
+                pollUntil = Date.now() + 15 * 60 * 1000;
+                polling = setInterval(function () {
+                    if (Date.now() > pollUntil) { clearInterval(polling); polling = null; return; }
+                    fetch(url + '/Brought', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) {
+                        // signed out, refused or gone: stop asking, and say so once in red under the first study on its way
+                        if (r.status === 401 || r.status === 403 || r.status === 404 || r.redirected) {
+                            clearInterval(polling); polling = null;
+                            var g = list.querySelector('[data-prior-going]'), c = g && g.closest('[data-prior-act]');
+                            if (c) cbFieldError.refusal(c, { ok: false, error: r.status === 404 ? W.gone : W.denied }, { at: c.querySelector('[data-prior-at]'), failed: W.failedBring });
+                            return null;
+                        }
+                        return r.ok ? r.json() : null;
+                    }).then(function (r) {
+                        if (!r || !r.ok) return;
+                        r.items.forEach(function (b) { var x = shown[b.uid]; if (x) { x.brought = b; act(x); } });
+                        watch();
+                    }).catch(function () { });
+                }, 4000);
+            }
+            list.addEventListener('click', function (e) {
+                var s = e.target.closest('[data-prior-show]');
+                if (s) {
+                    var x = shown[s.getAttribute('data-prior-show')]; if (!x || !x.brought) return;
+                    var key = 'prior-' + x.brought.id, DCM = window.HP_DCM_WORDS;
+                    CbDicomViewer.words(DCM);
+                    CbDicomViewer.open({ groups: [{ key: key, title: (x.description || x.modalities || '') + (x.date ? ' — ' + x.date : ''), modality: x.modalities, items: x.brought.pictures }], start: key, words: DCM, title: DCM.title + ' — ' + (x.accession || x.date || '') });
+                    return;
+                }
+                var t = e.target.closest('[data-prior-bring]'); if (!t) return;
+                var uid = t.getAttribute('data-prior-bring'), c = cell(uid);
+                // the confirm names the patient and the study (the owner's rule)
+                var x0 = shown[uid], what = '\u2066' + (x0.description || x0.modalities || x0.accession || '') + (x0.date ? ' — ' + x0.date : '') + '\u2069';
+                cbConfirm(W.confirm.replace('{0}', W.who).replace('{1}', what)).then(function (ok) {
+                    if (!ok) return;
+                    t.disabled = true; cbFieldError.clear(c);
+                    fetch(url + '/Retrieve', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ studyUid: uid }) })
+                        .then(function (r) {
+                            if (r.status === 403) return { ok: false, error: @Json.Serialize(T["You do not have permission to do this"].Value) };
+                            if (r.status === 404) return { ok: false, error: @Json.Serialize(T["The imaging order was not found"].Value) };
+                            return r.json();
+                        })
+                        .then(function (r) {
+                            if (!r || !r.ok) { t.disabled = false; cbFieldError.refusal(c, r, { at: c.querySelector('[data-prior-at]'), failed: W.failedBring }); return; }
+                            shown[uid].brought = { id: r.id, uid: uid, status: 'Requested', received: 0, expected: null, failed: 0, error: null, pictures: [] };
+                            act(shown[uid]); watch();
+                        })
+                        .catch(function () { t.disabled = false; cbFieldError.refusal(c, null, { at: c.querySelector('[data-prior-at]'), failed: W.failedBring }); });
+                });
             });
         })();
     </script>

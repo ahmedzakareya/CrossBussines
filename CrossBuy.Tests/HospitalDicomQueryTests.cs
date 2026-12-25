@@ -357,6 +357,48 @@ namespace CrossBuy.Tests
 			Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), watch.Elapsed.ToString());
 		}
 
+		// ---- p103 B2: no English on an Arabic page ----
+
+		/// Every sentence the archive's question, the bringing and the repeat window can answer with (the card shows them,
+		/// the worker stores them as keys) is in the four resource files, with the same placeholders, and in Arabic in .ar.
+		[Fact]
+		public void Every_refusal_of_the_archive_has_its_four_translations()
+		{
+			var sentences = new[] { typeof(HospitalDicomQueryRules), typeof(HospitalDicomRetrieveRules) }
+				.SelectMany(t => t.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetRawConstantValue()!))
+				.Where(s => s != HospitalDicomQueryRules.Section)
+				.Append(HospitalPacsRules.RepeatDaysRange).Append(HospitalImagingInboundRules.OtherPatient)
+				// the card's own sentences that carry placeholders (filled in the page with .replace)
+				.Concat(new[] { "Bring the study {1} from the image archive into the file of {0}?", "Being brought: {0} of {1}", "Pictures: {0}", "Not sent by the archive: {0}" }).Distinct().ToList();
+			Assert.True(sentences.Count >= 16, sentences.Count.ToString());
+			// the page fills exactly these placeholders: a translation that drops one would show «{1}»
+			var page = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			Assert.Contains("W.confirm.replace('{0}', W.who).replace('{1}', what)", page);
+			var dir = Path.Combine(Root(), "CrossBuy", "Resources");
+			foreach (var suffix in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var values = System.Xml.Linq.XDocument.Load(Path.Combine(dir, "HospitalResources" + suffix + ".resx")).Root!.Elements("data")
+					.ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
+				foreach (var s in sentences)
+				{
+					Assert.True(values.TryGetValue(s, out var v) && v.Trim().Length > 0, $"HospitalResources{suffix}.resx has no «{s}»");
+					foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s, @"\{\d\}")) Assert.Contains(m.Value, v);
+					if (suffix == ".ar") Assert.Matches(@"[\u0600-\u06FF]", v);
+				}
+			}
+		}
+
+		[Fact]
+		public void The_repeat_window_is_empty_or_a_day_count_from_1_to_365()
+		{
+			Assert.Equal(((int?)null, (string?)null), HospitalPacsRules.ReadRepeatDays(" "));
+			Assert.Equal(((int?)14, (string?)null), HospitalPacsRules.ReadRepeatDays(" 14 "));
+			Assert.Equal(((int?)7, (string?)null), HospitalPacsRules.ReadRepeatDays("٧"));   // Arabic-Indic digits
+			Assert.Equal(((int?)365, (string?)null), HospitalPacsRules.ReadRepeatDays("365"));
+			foreach (var bad in new[] { "0", "366", "-3", "1.5", "abc", "1e2" })
+				Assert.Equal(((int?)null, HospitalPacsRules.RepeatDaysRange), HospitalPacsRules.ReadRepeatDays(bad));
+		}
+
 		// ---- p103: every reader of the pictures, pinned ----
 
 		static string Root()
@@ -371,6 +413,7 @@ namespace CrossBuy.Tests
 		static readonly string[] Readers =
 		{
 			"CrossBuy/BL/Hospital/HospitalConsultSessionService.cs", "CrossBuy/BL/Hospital/HospitalDentalCasesService.Ceph.cs",
+			"CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs",   // p103 B2: the earlier studies' own pictures, and only those
 			"CrossBuy/BL/Hospital/HospitalImagingInbound.cs", "CrossBuy/BL/Hospital/HospitalRadImageService.cs", "CrossBuy/BL/Hospital/HospitalRecordPatients.cs",
 		};
 
@@ -393,6 +436,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("OwnImages(ctx)", Body("public async Task<Dictionary<int, IReadOnlyList<HospitalRadImageRow>>> OfOrdersAsync("));
 			Assert.Contains("OwnImages(ctx)", Body("public async Task<(Stream Content, string Type)?> OpenForPatientAsync("));
 			Assert.Contains("Where(i => i.PriorStudyId == null)", svc);
+			Assert.Contains("i.PriorStudyId != null && ids.Contains(i.PriorStudyId.Value)", Text("CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs"));
 		}
 	}
 }
