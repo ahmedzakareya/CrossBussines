@@ -166,6 +166,8 @@ namespace CrossBuy.Tests
 				Assert.True(perm != null, n + " has no HospitalPerm");
 				Assert.Equal(CrossBuy.BL.HospitalActions.Pharmacy, perm!.PermissionAction);
 			}
+			// sg61: the screen is on the Pharmacy menu, so the assistant can say where it is
+			Assert.Contains("LabelEn = \"SNOMED CT allergy codes\", Action = \"SnomedMap\", Controller = \"Hospital\"", Src("Models", "Menu", "MainMenu.cs"));
 			var view = Src("Views", "Hospital", "SnomedMap.cshtml");
 			// every save asks first, naming the allergen and the code (or the pair) it saves
 			Assert.Contains("W.askCode.replace('{0}', label).replace('{1}', code)", view);
