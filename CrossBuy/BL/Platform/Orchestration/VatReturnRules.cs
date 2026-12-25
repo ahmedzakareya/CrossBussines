@@ -58,6 +58,22 @@ namespace CrossBuy.BL.Platform.Orchestration
 			return months is 1 or 2 or 3 or 6 or 12 ? months : null;
 		}
 
+		/// The period a new return form offers (sg58 B4): the day after the latest return's end, for the same length (the
+		/// company's own cycle, as MonthsOf reads it above). No return, or an irregular latest period, offers the half-year
+		/// that contains today - six months is the length the form always offered. Only a default: the user may change both.
+		public static (DateTime Start, DateTime End) NextOf(IEnumerable<(DateTime Start, DateTime End)> returns, DateTime today)
+		{
+			var latest = returns.OrderByDescending(r => r.End).Select(r => ((DateTime Start, DateTime End)?)r).FirstOrDefault();
+			if (latest is { } l)
+			{
+				var start = l.End.Date.AddDays(1);
+				int months = MonthsOf(l.Start.Date, l.End.Date) ?? 6;
+				return (start, start.AddMonths(months).AddDays(-1));
+			}
+			var half = new DateTime(today.Year, today.Month <= 6 ? 1 : 7, 1);
+			return (half, half.AddMonths(6).AddDays(-1));
+		}
+
 		/// File and pay by the last day of the month after the period ends.
 		public static DateTime DueOf(DateTime periodEnd) => new DateTime(periodEnd.Year, periodEnd.Month, 1).AddMonths(2).AddDays(-1);
 

@@ -422,7 +422,8 @@ namespace CrossBuy.BL
 							"credit_block", customerId);
 					}
 					catch { /* notifications never block the business flow */ }
-					return (false, $"Credit limit exceeded: the current outstanding {outstanding:N2} + uncleared cheques {cheques:N2} + this invoice {grandBase:N2} = {(outstanding + cheques + grandBase):N2}, which exceeds the customer limit {cust.CreditLimit.Value:N2}", null);
+					return (false, L["Credit limit exceeded: the current outstanding {0:N2} + uncleared cheques {1:N2} + this invoice {2:N2} = {3:N2}, which exceeds the customer limit {4:N2}",
+						outstanding, cheques, grandBase, outstanding + cheques + grandBase, cust.CreditLimit.Value].Value, null);
 				}
 			}
 

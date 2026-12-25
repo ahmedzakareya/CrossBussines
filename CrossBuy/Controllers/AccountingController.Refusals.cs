@@ -29,6 +29,14 @@ namespace CrossBuy.Controllers
 			["The original invoice is not posted"] = "originalInvoiceId",
 		};
 
+		// An edited sales invoice that can no longer be edited: no form to draw again, the list says it.
+		private static readonly HashSet<string> SalesInvoiceGone = new()
+		{
+			"Invoice not found",
+			"An invoice that is not posted, or is cancelled, cannot be edited",
+			"The invoice cannot be edited because a collection is allocated to it — unallocate it first",
+		};
+
 		private void RefuseDocument(string form, string? err)
 		{
 			if (string.IsNullOrWhiteSpace(err)) return;

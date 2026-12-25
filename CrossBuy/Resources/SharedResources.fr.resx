@@ -9166,4 +9166,37 @@
   <data name="A return that is not posted cannot be edited" xml:space="preserve">
     <value>Un retour non comptabilisé ne peut pas être modifié</value>
   </data>
+  <data name="Invoice not found" xml:space="preserve">
+    <value>Facture introuvable</value>
+  </data>
+  <data name="An invoice that is not posted, or is cancelled, cannot be edited" xml:space="preserve">
+    <value>Une facture non comptabilisée ou annulée ne peut pas être modifiée</value>
+  </data>
+  <data name="The invoice cannot be edited because a collection is allocated to it — unallocate it first" xml:space="preserve">
+    <value>La facture ne peut pas être modifiée car un encaissement lui est affecté — annulez d&#x27;abord l&#x27;affectation</value>
+  </data>
+  <data name="The invoice must contain at least one line" xml:space="preserve">
+    <value>La facture doit contenir au moins une ligne</value>
+  </data>
+  <data name="Could not issue the stock" xml:space="preserve">
+    <value>Impossible de sortir le stock</value>
+  </data>
+  <data name="Could not reverse the stock issue" xml:space="preserve">
+    <value>Impossible d&#x27;annuler la sortie de stock</value>
+  </data>
+  <data name="Could not reverse the invoice entry" xml:space="preserve">
+    <value>Impossible d&#x27;extourner l&#x27;écriture de la facture</value>
+  </data>
+  <data name="Credit limit exceeded: the current outstanding {0:N2} + uncleared cheques {1:N2} + this invoice {2:N2} = {3:N2}, which exceeds the customer limit {4:N2}" xml:space="preserve">
+    <value>Limite de crédit dépassée : l&#x27;encours actuel {0:N2} + chèques non encaissés {1:N2} + cette facture {2:N2} = {3:N2}, ce qui dépasse la limite du client {4:N2}</value>
+  </data>
+  <data name="Customer name is required" xml:space="preserve">
+    <value>Le nom du client est obligatoire</value>
+  </data>
+  <data name="The customer details are already stamped on the invoice and cannot be changed (a one-time stamp)" xml:space="preserve">
+    <value>Les données du client sont déjà apposées sur la facture et ne peuvent pas être modifiées (apposition unique)</value>
+  </data>
+  <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
+    <value>La facture comporte de la taxe — elle exige un client enregistré, pas seulement un nom sur le document (le bénéficiaire doit correspondre au titulaire du compte dans le grand livre)</value>
+  </data>
 </root>

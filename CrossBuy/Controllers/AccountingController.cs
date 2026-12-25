@@ -387,7 +387,7 @@ namespace CrossBuy.Controllers
 			if (inv == null) { TempData["AccErr"] = L["Sales invoice not found"].Value; return RedirectToAction(nameof(SalesInvoices)); }
 			// The actor recorded is the RESOLVED employee, not the session-parsed one.
 			var (ok, err) = CrossBuy.BL.OfficialInvoiceHelper.StampCustomer(inv, name, taxNo, scope.EmployeeId?.ToString());
-			if (!ok) { TempData["AccErr"] = err; return RedirectToAction(nameof(PrintInvoice), new { id }); }
+			if (!ok) { TempData["AccErr"] = L[err ?? ""].Value; return RedirectToAction(nameof(PrintInvoice), new { id }); }   // sg58 B4: in the reader's language
 			await _context.SaveChangesAsync();
 			TempData["AccMsg"] = L["The invoice beneficiary was stamped"].Value;
 			return RedirectToAction(nameof(PrintInvoice), new { id });
@@ -1996,16 +1996,17 @@ namespace CrossBuy.Controllers
 			try { lines = JsonSerializer.Deserialize<List<SalesLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(NewSalesInvoice)); }
+			{ FormRefusal.Write(TempData, "sales", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(NewSalesInvoice)); }
 			// Pricing 2A — gross-margin floor: Block rejects the invoice; Warn proceeds and notifies.
 			var (mBlock, mWarn) = await CheckLineMarginsAsync(co, lines.Select(l => (l.ItemId, l.Qty, l.UnitPrice, l.DiscountAmount)), currencyId, exchangeRate, invoiceDate);
-			if (mBlock != null) { TempData["AccErr"] = mBlock; return RedirectToAction(nameof(NewSalesInvoice)); }
+			// sg58 B4: the margin and discount blocks are about the lines, so they stand at the top of the form (red, not a toast)
+			if (mBlock != null) { FormRefusal.Write(TempData, "sales", "", mBlock, null); return RedirectToAction(nameof(NewSalesInvoice)); }
 			// Pricing 2D — discount approval ceiling.
 			var (dBlock, dWarn) = await _pricing.EvaluateLineDiscountsAsync(co, lines.Select(l => (l.Qty, l.UnitPrice, l.DiscountAmount)), await _access.CanAsync("manage"));
-			if (dBlock != null) { TempData["AccErr"] = dBlock; return RedirectToAction(nameof(NewSalesInvoice)); }
+			if (dBlock != null) { FormRefusal.Write(TempData, "sales", "", dBlock, null); return RedirectToAction(nameof(NewSalesInvoice)); }
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(NewSalesInvoice));
 			var (ok, err, _) = await _ar.CreateSalesInvoiceAsync(co, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, null, branchId);
-			if (!ok) { TempData["AccErr"] = err; return RedirectToAction(nameof(NewSalesInvoice)); }
+			if (!ok) { RefuseDocument("sales", err); return RedirectToAction(nameof(NewSalesInvoice)); }
 			var okMsg2 = string.Join(" · ", new[] { mWarn, dWarn }.Where(m => m != null));
 			TempData[okMsg2.Length > 0 ? "AccWarn" : "AccMsg"] = okMsg2.Length > 0 ? okMsg2 : L["The sales invoice was issued and posted"].Value;
 			return RedirectToAction(nameof(SalesInvoices));
@@ -2066,14 +2067,16 @@ namespace CrossBuy.Controllers
 			try { lines = JsonSerializer.Deserialize<List<SalesLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
-			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
+			{ FormRefusal.Write(TempData, "sales", "currencyId", L["You do not have permission to issue a document in a currency other than the branch currency"].Value, null); return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			var (mBlock, mWarn) = await CheckLineMarginsAsync(co, lines.Select(l => (l.ItemId, l.Qty, l.UnitPrice, l.DiscountAmount)), currencyId, exchangeRate, invoiceDate);
-			if (mBlock != null) { TempData["AccErr"] = mBlock; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
+			if (mBlock != null) { FormRefusal.Write(TempData, "sales", "", mBlock, null); return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			var (dBlock, dWarn) = await _pricing.EvaluateLineDiscountsAsync(co, lines.Select(l => (l.Qty, l.UnitPrice, l.DiscountAmount)), await _access.CanAsync("manage"));
-			if (dBlock != null) { TempData["AccErr"] = dBlock; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
+			if (dBlock != null) { FormRefusal.Write(TempData, "sales", "", dBlock, null); return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(EditSalesInvoice), new { id });
 			var (ok, err, _) = await _ar.EditSalesInvoiceAsync(co, id, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
-			if (!ok) { TempData["AccErr"] = err; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
+			// an invoice that can no longer be edited has no form to draw again: the list says it
+			if (!ok && err != null && SalesInvoiceGone.Contains(err)) { TempData["AccErr"] = L[err].Value; return RedirectToAction(nameof(SalesInvoices)); }
+			if (!ok) { RefuseDocument("sales", err); return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			var okMsg = string.Join(" · ", new[] { mWarn, dWarn }.Where(m => m != null));
 			TempData[okMsg.Length > 0 ? "AccWarn" : "AccMsg"] = okMsg.Length > 0 ? okMsg : L["The sales invoice was updated"].Value;
 			return RedirectToAction(nameof(SalesInvoices));

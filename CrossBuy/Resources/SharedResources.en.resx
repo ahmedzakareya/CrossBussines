@@ -7949,5 +7949,38 @@
   <data name="A return that is not posted cannot be edited" xml:space="preserve">
     <value>A return that is not posted cannot be edited</value>
   </data>
+  <data name="Invoice not found" xml:space="preserve">
+    <value>Invoice not found</value>
+  </data>
+  <data name="An invoice that is not posted, or is cancelled, cannot be edited" xml:space="preserve">
+    <value>An invoice that is not posted, or is cancelled, cannot be edited</value>
+  </data>
+  <data name="The invoice cannot be edited because a collection is allocated to it — unallocate it first" xml:space="preserve">
+    <value>The invoice cannot be edited because a collection is allocated to it — unallocate it first</value>
+  </data>
+  <data name="The invoice must contain at least one line" xml:space="preserve">
+    <value>The invoice must contain at least one line</value>
+  </data>
+  <data name="Could not issue the stock" xml:space="preserve">
+    <value>Could not issue the stock</value>
+  </data>
+  <data name="Could not reverse the stock issue" xml:space="preserve">
+    <value>Could not reverse the stock issue</value>
+  </data>
+  <data name="Could not reverse the invoice entry" xml:space="preserve">
+    <value>Could not reverse the invoice entry</value>
+  </data>
+  <data name="Credit limit exceeded: the current outstanding {0:N2} + uncleared cheques {1:N2} + this invoice {2:N2} = {3:N2}, which exceeds the customer limit {4:N2}" xml:space="preserve">
+    <value>Credit limit exceeded: the current outstanding {0:N2} + uncleared cheques {1:N2} + this invoice {2:N2} = {3:N2}, which exceeds the customer limit {4:N2}</value>
+  </data>
+  <data name="Customer name is required" xml:space="preserve">
+    <value>Customer name is required</value>
+  </data>
+  <data name="The customer details are already stamped on the invoice and cannot be changed (a one-time stamp)" xml:space="preserve">
+    <value>The customer details are already stamped on the invoice and cannot be changed (a one-time stamp)</value>
+  </data>
+  <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
+    <value>The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)</value>
+  </data>
 </root>
 

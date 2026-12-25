@@ -14,6 +14,9 @@
     int funcCur = (int)(ViewBag.FunctionalCurrencyId ?? 0);
     var edit = ViewBag.EditInvoice as SalesInvoice;   // P3: edit mode reuses this screen
     bool isEdit = edit != null;
+    // sg58 B4: a refused save comes back with what was typed (_DocumentBranchField); the refusal is red under its field
+    // (customer, currency) or at the top of the form (the margin and discount blocks, which are about the lines)
+    var rf = FormRefusal.From(TempData);
     var itemBc = ViewBag.ItemBarcodes as Dictionary<int, string> ?? new();
     var editLines = isEdit ? edit!.Lines.OrderBy(l => l.LineNo).Select(l => new {
         itemId = l.ItemId, name = l.ItemDescription, wh = l.WarehouseId, d = l.ItemDescription,
@@ -47,15 +50,17 @@
         <div class="d-flex gap-2"><a href="@Url.Action("SalesInvoices","Accounting")" class="btn btn-light">@SR["Cancel"]</a><button type="button" class="btn btn-primary" id="save"><i class="ki-outline ki-check fs-2"></i>@(isEdit ? SR["Save changes"].Value : Localizer["Issue & post"].Value)</button></div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-            <div class="card mb-5"><div class="card-body"><div class="row g-5">
+            <div class="card mb-5"><div class="card-body">
+                @if (rf.FormLevel("sales") is string eTop) { <div class="text-danger fs-6 fw-semibold mb-5" id="salesFormError">@eTop</div> }
+                <div class="row g-5">
                 <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label>
-                    <select name="customerId" id="custSel" class="form-select form-select-solid" required>
+                    <select name="customerId" id="custSel" class="form-select form-select-solid @rf.Invalid("sales", "customerId")" required>
                         <option value="">@Localizer["Select customer"]</option>
                         @foreach (var c in customers) { <option value="@c.ID" selected="@(isEdit && edit!.CustomerId == c.ID)">@(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }
-                    </select></div>
-                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@(isEdit ? edit!.InvoiceDate.ToString("yyyy-MM-dd") : "2026-05-01")" required /></div>
+                    </select>@if (rf.For("sales", "customerId") is string e_customerId) { <div class="text-danger fs-7 mt-1">@e_customerId</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@((isEdit ? edit!.InvoiceDate : DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))" required /></div>
                 <div class="col-md-2"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label>
-                    <select name="currencyId" id="curSel" class="form-select form-select-solid">@foreach (var c in currencies) { <option value="@c.ID" selected="@(isEdit ? edit!.CurrencyId == c.ID : c.ID == funcCur)">@c.Code</option> }</select></div>
+                    <select name="currencyId" id="curSel" class="form-select form-select-solid @rf.Invalid("sales", "currencyId")">@foreach (var c in currencies) { <option value="@c.ID" selected="@(isEdit ? edit!.CurrencyId == c.ID : c.ID == funcCur)">@c.Code</option> }</select>@if (rf.For("sales", "currencyId") is string e_currencyId) { <div class="text-danger fs-7 mt-1">@e_currencyId</div> }</div>
                 <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@Localizer["Project"]</label><select name="projectId" class="form-select form-select-solid" data-control="select2" data-placeholder="@Localizer["None"]"><option value="">@Localizer["None"]</option>@foreach (var p in (ViewBag.Projects as List<(int id, string text)> ?? new())) { <option value="@p.id" selected="@(isEdit && edit!.ProjectId == p.id)">@p.text</option> }</select></div>
                 @await Html.PartialAsync("_DocumentBranchField", ((int?)edit?.BranchId, "col-md-3", true))
                 <div class="col-md-2" id="rateWrap" style="display:none"><label class="fw-semibold fs-6 mb-2">@Localizer["FX rate"]</label>

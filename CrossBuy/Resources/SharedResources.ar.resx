@@ -11026,4 +11026,37 @@
   <data name="A return that is not posted cannot be edited" xml:space="preserve">
     <value>لا يُعدَّل مرتجعٌ غير مُرحَّل</value>
   </data>
+  <data name="Invoice not found" xml:space="preserve">
+    <value>الفاتورة غير موجودة</value>
+  </data>
+  <data name="An invoice that is not posted, or is cancelled, cannot be edited" xml:space="preserve">
+    <value>لا تُعدَّل فاتورةٌ غير مُرحَّلة أو ملغاة</value>
+  </data>
+  <data name="The invoice cannot be edited because a collection is allocated to it — unallocate it first" xml:space="preserve">
+    <value>لا يمكن تعديل الفاتورة لأن تحصيلًا مخصَّصٌ لها؛ ألغِ التخصيص أولًا</value>
+  </data>
+  <data name="The invoice must contain at least one line" xml:space="preserve">
+    <value>يجب أن تحتوي الفاتورة على بندٍ واحدٍ على الأقل</value>
+  </data>
+  <data name="Could not issue the stock" xml:space="preserve">
+    <value>تعذَّر صرف المخزون</value>
+  </data>
+  <data name="Could not reverse the stock issue" xml:space="preserve">
+    <value>تعذَّر عكس صرف المخزون</value>
+  </data>
+  <data name="Could not reverse the invoice entry" xml:space="preserve">
+    <value>تعذَّر عكس قيد الفاتورة</value>
+  </data>
+  <data name="Credit limit exceeded: the current outstanding {0:N2} + uncleared cheques {1:N2} + this invoice {2:N2} = {3:N2}, which exceeds the customer limit {4:N2}" xml:space="preserve">
+    <value>تجاوز حدّ الائتمان: الرصيد القائم {0:N2} + الشيكات غير المحصَّلة {1:N2} + هذه الفاتورة {2:N2} = {3:N2}، وهو يتجاوز حدّ العميل {4:N2}</value>
+  </data>
+  <data name="Customer name is required" xml:space="preserve">
+    <value>اسم العميل مطلوب</value>
+  </data>
+  <data name="The customer details are already stamped on the invoice and cannot be changed (a one-time stamp)" xml:space="preserve">
+    <value>بيانات العميل مختومةٌ على الفاتورة ولا تتغيَّر (ختمٌ لمرةٍ واحدة)</value>
+  </data>
+  <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
+    <value>الفاتورة تحمل ضريبة؛ فهي تتطلَّب عميلًا مسجَّلًا لا مجرَّد اسمٍ على المستند (يجب أن يطابق المستفيدُ صاحبَ الحساب في الدفتر)</value>
+  </data>
 </root>
