@@ -44,6 +44,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? RequestedByEmployeeId { get; set; }
 		public DateTime? StartedAt { get; set; }
 		public DateTime? FinishedAt { get; set; }
+		/// SQL-161 (p109): the tries made again after the archive could not be reached, and when the next one is due
+		/// (null: no try waiting). A study asked for again from the card starts from 0.
+		public byte Attempts { get; set; }
+		public DateTime? NextTryAt { get; set; }
 	}
 
 	public static class HospitalRadPriorStatus

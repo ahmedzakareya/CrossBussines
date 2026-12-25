@@ -73,7 +73,7 @@ namespace CrossBuy.Tests
 			// p103: the earlier studies brought from the archive
 			var p = HospitalSliceParity.Slice("hospital_rad_prior_retrieve.sql");
 			HospitalSliceParity.NamesItsTable(model, p, typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies");
-			HospitalSliceParity.ColumnsMatch(model, p, typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies");
+			HospitalSliceParity.ColumnsMatch(model, p + HospitalSliceParity.Slice("hospital_pacs_trail.sql"), typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies");   // p109 (SQL-161) adds Attempts, NextTryAt
 			Assert.Equal(new[] { "HospitalPatients", "HospitalRadOrders" }, HospitalSliceParity.CheckedPrerequisites(p).OrderBy(x => x));
 			foreach (var st in HospitalRadPriorStatus.All) Assert.Contains($"N'{st}'", p);
 		}

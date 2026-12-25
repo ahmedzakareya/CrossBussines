@@ -436,6 +436,46 @@ namespace CrossBuy.Tests
 			}
 		}
 
+		// ---- p109: an archive that could not be reached is tried again, on a schedule that is a setting ----
+
+		[Fact]
+		public void The_retry_schedule_is_a_setting_with_1_5_15_minutes_by_default()
+		{
+			Assert.Equal(new[] { 1, 5, 15 }, HospitalDicomRetrieveRules.RetrySchedule(null));
+			Assert.Equal(new[] { 1, 5, 15 }, HospitalDicomRetrieveRules.RetrySchedule(" "));
+			Assert.Equal(new[] { 2, 10 }, HospitalDicomRetrieveRules.RetrySchedule(" 2, 10 "));
+			Assert.Empty(HospitalDicomRetrieveRules.RetrySchedule("0"));
+			Assert.Empty(HospitalDicomRetrieveRules.RetrySchedule("none"));
+			foreach (var bad in new[] { "1,,5", "1,0", "-1", "1,1441", "x", "1.5", "1,2,3,4,5,6,7,8,9,10,11" })
+				Assert.Equal(new[] { 1, 5, 15 }, HospitalDicomRetrieveRules.RetrySchedule(bad));
+			Assert.Equal("Hospital:Dicom:Query:RetryMinutes", HospitalDicomRetrieveRules.RetryKey);
+			Assert.Equal(10, HospitalDicomRetrieveRules.RetrySchedule(string.Join(",", Enumerable.Repeat(1440, 10))).Count);
+			Assert.True(HospitalDicomRetrieveRules.MaxRetries <= 50);   // CK_HospitalRadPriorStudies_Attempts
+		}
+
+		[Fact]
+		public void Only_an_archive_that_could_not_be_reached_is_tried_again_and_only_while_tries_are_left()
+		{
+			var now = new DateTime(2026, 12, 25, 8, 0, 0, DateTimeKind.Utc);
+			var s = new[] { 1, 5, 15 };
+			Assert.Equal((HospitalRadPriorStatus.Requested, (byte)1, (DateTime?)now.AddMinutes(1)), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Failed, HospitalDicomQueryRules.Unreachable, 0, s, now));
+			Assert.Equal((HospitalRadPriorStatus.Requested, (byte)3, (DateTime?)now.AddMinutes(15)), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Failed, HospitalDicomQueryRules.Unreachable, 2, s, now));
+			Assert.Equal((HospitalRadPriorStatus.Failed, (byte)3, (DateTime?)null), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Failed, HospitalDicomQueryRules.Unreachable, 3, s, now));
+			Assert.Equal((HospitalRadPriorStatus.Failed, (byte)0, (DateTime?)null), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Failed, HospitalDicomQueryRules.Unreachable, 0, Array.Empty<int>(), now));
+			foreach (var answer in new[] { HospitalDicomQueryRules.Refused, HospitalDicomRetrieveRules.ArchiveFailed, HospitalDicomRetrieveRules.Stalled, HospitalDicomRetrieveRules.NotHeld })
+				Assert.Equal((HospitalRadPriorStatus.Failed, (byte)0, (DateTime?)null), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Failed, answer, 0, s, now));
+			Assert.Equal((HospitalRadPriorStatus.Done, (byte)1, (DateTime?)null), HospitalDicomRetrieveRules.AfterRun(HospitalRadPriorStatus.Done, null, 1, s, now));
+			// the worker: bounded, ordered reads; a waiting study is not taken before it is due; a person asking again starts over
+			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalDicomRetrieve.cs"));
+			Assert.Contains("x.Status == HospitalRadPriorStatus.Retrieving).OrderBy(x => x.ID).Take(20).ToListAsync(stop)", src);
+			Assert.Contains("x.Status == HospitalRadPriorStatus.Requested && (x.NextTryAt == null || x.NextTryAt <= now))", src);
+			Assert.Contains(".OrderBy(x => x.RequestedAt).ThenBy(x => x.ID).FirstOrDefaultAsync(stop)", src);
+			Assert.Contains("row.Attempts = 0; row.NextTryAt = null;", src);
+			Assert.Contains("(b.retry || W.asked)", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml")));
+			// the retry time is isolated (LRI…PDI) so «hh:mm» never flips inside the Arabic sentence
+			Assert.Contains("\"\\u2066\" + HospitalNursingService.UtcToWard(at).ToString(\"HH:mm\", System.Globalization.CultureInfo.InvariantCulture) + \"\\u2069\"", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Pacs.cs")));
+		}
+
 		// ---- p103: every reader of the pictures, pinned ----
 
 		static string Root()

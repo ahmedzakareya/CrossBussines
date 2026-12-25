@@ -13332,4 +13332,7 @@
   <data name="pala:pacs-bring" xml:space="preserve">
     <value>Archive d'images (examen rapatrié)</value>
   </data>
+  <data name="The image archive could not be reached; it will be tried again at {0} (try {1} of {2})" xml:space="preserve">
+    <value>L'archive d'images est injoignable ; nouvelle tentative à {0} (tentative {1} sur {2})</value>
+  </data>
 </root>

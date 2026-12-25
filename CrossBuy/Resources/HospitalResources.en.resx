@@ -13356,4 +13356,7 @@
   <data name="pala:pacs-bring" xml:space="preserve">
     <value>Image archive (study brought)</value>
   </data>
+  <data name="The image archive could not be reached; it will be tried again at {0} (try {1} of {2})" xml:space="preserve">
+    <value>The image archive could not be reached; it will be tried again at {0} (try {1} of {2})</value>
+  </data>
 </root>

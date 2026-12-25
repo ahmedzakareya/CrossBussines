@@ -13505,4 +13505,7 @@
   <data name="pala:pacs-bring" xml:space="preserve">
     <value>أرشيف الصور (إحضار فحص)</value>
   </data>
+  <data name="The image archive could not be reached; it will be tried again at {0} (try {1} of {2})" xml:space="preserve">
+    <value>تعذّر الوصول إلى أرشيف الصور؛ ستُعاد المحاولة الساعة {0} (المحاولة {1} من {2})</value>
+  </data>
 </root>

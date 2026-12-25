@@ -29,6 +29,40 @@ namespace CrossBuy.BL.Hospital
 		public const string ArchiveFailed = "The image archive could not send the study";
 		public const string Stalled = "The archive did not finish sending the study within {0} minutes";
 		public const string NoPatient = "This picture names no patient";
+		/// p109: the card's line while a try is waiting: the ward time, the next try's number, the number of tries in all.
+		public const string Retrying = "The image archive could not be reached; it will be tried again at {0} (try {1} of {2})";
+
+		/// p109: Hospital:Dicom:Query:RetryMinutes - the minutes before each try again, comma separated ("1,5,15" when
+		/// unset; "0" or "none": no try again). Each 1-1440, at most 10 of them; anything else reads as the default.
+		public static readonly string RetryKey = HospitalDicomQueryRules.Section + ":RetryMinutes";
+		public static readonly IReadOnlyList<int> DefaultRetry = new[] { 1, 5, 15 };
+		public const int MaxRetries = 10, MaxRetryMinutes = 1440;
+
+		public static IReadOnlyList<int> RetrySchedule(string? configured)
+		{
+			var t = (configured ?? "").Trim();
+			if (t.Length == 0) return DefaultRetry;
+			if (t == "0" || t.Equals("none", StringComparison.OrdinalIgnoreCase)) return Array.Empty<int>();
+			var parts = t.Split(',', StringSplitOptions.TrimEntries);
+			var list = new List<int>();
+			foreach (var p in parts)
+			{
+				if (!int.TryParse(p, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var m) || m < 1 || m > MaxRetryMinutes) return DefaultRetry;
+				list.Add(m);
+			}
+			return list.Count > MaxRetries ? DefaultRetry : list;
+		}
+
+		/// Only an archive that could not be reached is tried again: a refusal, a study it does not hold or a picture it
+		/// could not send is an answer, and trying again would not change it.
+		public static bool TriedAgain(string? error) => error == HospitalDicomQueryRules.Unreachable;
+
+		/// What a run's outcome becomes: a study the archive could not be reached for waits for its next try while tries
+		/// are left (Requested, the try counted, when it is due); otherwise the outcome stands and no try waits.
+		public static (string Status, byte Attempts, DateTime? NextTryAt) AfterRun(string status, string? error, byte attempts, IReadOnlyList<int> schedule, DateTime nowUtc) =>
+			status == HospitalRadPriorStatus.Failed && TriedAgain(error) && attempts < schedule.Count
+				? (HospitalRadPriorStatus.Requested, (byte)(attempts + 1), nowUtc.AddMinutes(schedule[attempts]))
+				: (status, attempts, null);
 
 		/// How long one study may take, in minutes (1-60, else 10).
 		public static int Minutes(int? configured) => configured is >= 1 and <= MaxMinutes ? configured.Value : DefaultMinutes;
@@ -148,6 +182,7 @@ namespace CrossBuy.BL.Hospital
 				if (row.PatientId != o.PatientId) return HospitalResult.Fail(HospitalDicomRetrieveRules.NotHeld);
 				if (row.Status != HospitalRadPriorStatus.Failed) return HospitalResult.Success(row.ID);
 				row.Status = HospitalRadPriorStatus.Requested; row.Error = null; row.StartedAt = null; row.FinishedAt = null; row.FailedCount = 0;
+				row.Attempts = 0; row.NextTryAt = null;   // p109: asked again by a person: the tries start over
 				row.RequestedAt = nowUtc; row.RequestedByEmployeeId = employeeId; row.RadOrderId = o.ID;
 			}
 			else
@@ -228,11 +263,12 @@ namespace CrossBuy.BL.Hospital
 				}
 				told = false;
 				int minutes = HospitalDicomRetrieveRules.Minutes(_config?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
+				var retry = HospitalDicomRetrieveRules.RetrySchedule(_config?[HospitalDicomRetrieveRules.RetryKey]);
 				try
 				{
 					using var root = _scopes.CreateScope();
 					await WorkerCompanyRunner.ForEachCompanyAsync(root.ServiceProvider.GetRequiredService<IWorkerCompanyScope>(), _log, nameof(HospitalDicomRetrieveService),
-						async companyId => await RunCompanyAsync(companyId, archive, store.AeTitle, minutes, stop), stop);
+						async companyId => await RunCompanyAsync(companyId, archive, store.AeTitle, minutes, retry, stop), stop);
 				}
 				catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
 				catch (Exception ex) { _log.LogError(ex, "Hospital DICOM retrieve: the run failed."); }
@@ -240,14 +276,14 @@ namespace CrossBuy.BL.Hospital
 			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false));
 		}
 
-		private async Task RunCompanyAsync(int companyId, HospitalDicomQueryOptions archive, string storeAe, int minutes, CancellationToken stop)
+		private async Task RunCompanyAsync(int companyId, HospitalDicomQueryOptions archive, string storeAe, int minutes, IReadOnlyList<int> retry, CancellationToken stop)
 		{
 			using var scope = WorkerScope.ForCompany(_scopes, companyId);
 			var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
 			var studies = db.Set<HospitalRadPriorStudy>().Where(x => x.CompanyId == companyId);
 			DateTime now = DateTime.UtcNow;
 			List<HospitalRadPriorStudy> busy;
-			try { busy = await studies.Where(x => x.Status == HospitalRadPriorStatus.Retrieving).ToListAsync(stop); }
+			try { busy = await studies.Where(x => x.Status == HospitalRadPriorStatus.Retrieving).OrderBy(x => x.ID).Take(20).ToListAsync(stop); }   // bounded: one runs at a time
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return; }   // the slice is not applied here: nothing to bring
 			foreach (var s in busy.Where(s => HospitalDicomRetrieveRules.Stale(s.StartedAt, now, minutes)))
 			{
@@ -256,18 +292,24 @@ namespace CrossBuy.BL.Hospital
 			}
 			await db.SaveChangesAsync(stop);
 			if (busy.Any(s => s.Status == HospitalRadPriorStatus.Retrieving)) return;   // one study at a time
-			var next = await studies.Where(x => x.Status == HospitalRadPriorStatus.Requested).OrderBy(x => x.RequestedAt).ThenBy(x => x.ID).FirstOrDefaultAsync(stop);
+			// p109: a study waiting for its next try is not taken before it is due
+			var next = await studies.Where(x => x.Status == HospitalRadPriorStatus.Requested && (x.NextTryAt == null || x.NextTryAt <= now))
+				.OrderBy(x => x.RequestedAt).ThenBy(x => x.ID).FirstOrDefaultAsync(stop);
 			if (next == null) return;
 			next.Status = HospitalRadPriorStatus.Retrieving; next.StartedAt = DateTime.UtcNow; next.Error = null;
 			await db.SaveChangesAsync(stop);
 			var run = await HospitalDicomRetrieveClient.MoveAsync(archive, storeAe, next.StudyUid, TimeSpan.FromMinutes(minutes), stop);
-			var (status, error) = run.Error != null ? (HospitalRadPriorStatus.Failed, run.Error)
+			var (outcome, error) = run.Error != null ? (HospitalRadPriorStatus.Failed, run.Error)
 				: HospitalDicomRetrieveRules.Outcome(run.Final, run.Completed, run.Failed);
+			var finished = DateTime.UtcNow;
+			var (status, attempts, nextTry) = HospitalDicomRetrieveRules.AfterRun(outcome, error, next.Attempts, retry, finished);
 			// the store port counted what it filed (Received) in its own scope: only the worker's columns are written here
 			await studies.Where(x => x.ID == next.ID).ExecuteUpdateAsync(u => u
-				.SetProperty(x => x.Status, status).SetProperty(x => x.Error, error).SetProperty(x => x.FinishedAt, DateTime.UtcNow)
+				.SetProperty(x => x.Status, status).SetProperty(x => x.Error, error).SetProperty(x => x.FinishedAt, nextTry == null ? finished : (DateTime?)null)
+				.SetProperty(x => x.Attempts, attempts).SetProperty(x => x.NextTryAt, nextTry)
 				.SetProperty(x => x.FailedCount, run.Failed).SetProperty(x => x.Expected, x => run.Expected ?? x.Expected), stop);
 			_log.LogInformation("Hospital DICOM retrieve: company {CompanyId} study {Id} {Status} ({Completed} sent, {Failed} failed).", companyId, next.ID, status, run.Completed, run.Failed);
+			if (nextTry != null) _log.LogWarning("Hospital DICOM retrieve: company {CompanyId} study {Id}: the archive could not be reached; try {Try} of {Of} at {At:u}.", companyId, next.ID, attempts + 1, retry.Count + 1, nextTry);
 		}
 	}
 }

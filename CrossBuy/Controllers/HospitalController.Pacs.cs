@@ -79,12 +79,18 @@ namespace CrossBuy.Controllers
 		/// A brought study for the card: its state, its reason in the reader's language, its pictures for the viewer.
 		private object Brought(HospitalBroughtStudy b)
 		{
-			int minutes = HospitalDicomRetrieveRules.Minutes(HttpContext.RequestServices.GetService<IConfiguration>()?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
+			var config = HttpContext.RequestServices.GetService<IConfiguration>();
+			int minutes = HospitalDicomRetrieveRules.Minutes(config?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
 			var s = b.Study;
+			// p109: a try waiting: when (ward time), which try, of how many
+			string? retry = s.Status == CrossBuy.Models.Context.Hospital.HospitalRadPriorStatus.Requested && s.NextTryAt is DateTime at
+				? _t[HospitalDicomRetrieveRules.Retrying, "\u2066" + HospitalNursingService.UtcToWard(at).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "\u2069",   // LRI…PDI: the time never flips in Arabic
+					s.Attempts + 1, HospitalDicomRetrieveRules.RetrySchedule(config?[HospitalDicomRetrieveRules.RetryKey]).Count + 1].Value
+				: null;
 			return new
 			{
 				id = s.ID, uid = s.StudyUid, status = s.Status, received = s.Received, expected = s.Expected, failed = s.FailedCount,
-				error = s.Error == null ? null : _t[s.Error, minutes].Value,
+				error = s.Error == null ? null : _t[s.Error, minutes].Value, retry,
 				pictures = b.Pictures.Select(p => new { id = p.Id, url = Url.Action("RadImage", new { id = p.Id }), name = p.FileName, type = p.ContentType, isDicom = p.ContentType == HospitalRadImageRules.Dicom }),
 			};
 		}
