@@ -112,6 +112,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalFhirMessage), "HospitalFhirMessages"),        // H242: eligibility and pre-authorisation messages
 			(typeof(HospitalRadFollowUp), "HospitalRadFollowUps"),        // H243: imaging follow-ups and doses follow the patient
 			(typeof(HospitalRadDose), "HospitalRadDoses"),
+			(typeof(HospitalRadMeasureReport), "HospitalRadMeasureReports"), // p118: the machine's measurement reports follow the patient
 			(typeof(HospitalAcuityScore), "HospitalAcuityScores"),        // H246: acuity classifications follow the patient
 			(typeof(HospitalOutboundMessage), "HospitalOutboundMessages"),// H247: outbound HL7 messages follow the patient
 			(typeof(HospitalPortalThread), "HospitalPortalThreads"),      // H249: portal conversations follow the patient
