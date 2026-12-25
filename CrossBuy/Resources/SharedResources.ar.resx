@@ -11059,4 +11059,37 @@
   <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
     <value>الفاتورة تحمل ضريبة؛ فهي تتطلَّب عميلًا مسجَّلًا لا مجرَّد اسمٍ على المستند (يجب أن يطابق المستفيدُ صاحبَ الحساب في الدفتر)</value>
   </data>
+  <data name="Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line." xml:space="preserve">
+    <value>الصنف ({0}) صنفٌ مخزني، فيحتاج بندُه إلى مخزن؛ فبدونه تُرحَّل الفاتورة إلى حساب المخزون ولا تدخل البضاعة المخزن. حدِّد مخزن الاستلام في أمر الشراء أو في البند.</value>
+  </data>
+  <data name="Goods receipt ({0}) not found" xml:space="preserve">
+    <value>إيصال الاستلام ({0}) غير موجود</value>
+  </data>
+  <data name="Goods receipt ({0}) is not posted — it cannot be invoiced" xml:space="preserve">
+    <value>إيصال الاستلام ({0}) غير مُرحَّل؛ فلا تُصدَر عليه فاتورة</value>
+  </data>
+  <data name="Goods receipt ({0}) is already invoiced — it cannot be invoiced twice" xml:space="preserve">
+    <value>إيصال الاستلام ({0}) صدرت عليه فاتورةٌ من قبل؛ فلا يُفوتَر مرتين</value>
+  </data>
+  <data name="Goods receipt ({0}) belongs to a different supplier" xml:space="preserve">
+    <value>إيصال الاستلام ({0}) يخصّ موردًا آخر</value>
+  </data>
+  <data name="item ({0}) in category ({1})" xml:space="preserve">
+    <value>الصنف ({0}) في الفئة ({1})</value>
+  </data>
+  <data name="a line on this invoice" xml:space="preserve">
+    <value>أحد بنود هذه الفاتورة</value>
+  </data>
+  <data name="line ({0})" xml:space="preserve">
+    <value>البند ({0})</value>
+  </data>
+  <data name="No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line" xml:space="preserve">
+    <value>تعذَّر تحديد حسابٍ لـ{0}؛ حدِّد حساب المخزون في فئة ذلك الصنف، أو اختر حساب مصروفٍ في البند</value>
+  </data>
+  <data name="The invoice value ({0}) differs from the received value ({1}); price-variance matching is not supported — the match was rejected" xml:space="preserve">
+    <value>قيمة الفاتورة ({0}) تختلف عن القيمة المستلمة ({1})؛ ولا تُدعَم المطابقة مع فرق السعر، فرُفضت المطابقة</value>
+  </data>
+  <data name="Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first." xml:space="preserve">
+    <value>الفئة ({0}) ليس لها حسابُ بضاعةٍ مستلمة غير مفوترة. والاستلام على حساب المخزون بدلًا منه يُحمِّل قيمةً على المخزون لبضاعةٍ لا تدخله، ولا يمكن تسويتها أبدًا؛ اضبط حساب البضاعة المستلمة غير المفوترة للفئة أولًا.</value>
+  </data>
 </root>

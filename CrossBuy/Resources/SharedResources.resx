@@ -2973,4 +2973,37 @@
   <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
     <value>The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)</value>
   </data>
+  <data name="Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line." xml:space="preserve">
+    <value>Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line.</value>
+  </data>
+  <data name="Goods receipt ({0}) not found" xml:space="preserve">
+    <value>Goods receipt ({0}) not found</value>
+  </data>
+  <data name="Goods receipt ({0}) is not posted — it cannot be invoiced" xml:space="preserve">
+    <value>Goods receipt ({0}) is not posted — it cannot be invoiced</value>
+  </data>
+  <data name="Goods receipt ({0}) is already invoiced — it cannot be invoiced twice" xml:space="preserve">
+    <value>Goods receipt ({0}) is already invoiced — it cannot be invoiced twice</value>
+  </data>
+  <data name="Goods receipt ({0}) belongs to a different supplier" xml:space="preserve">
+    <value>Goods receipt ({0}) belongs to a different supplier</value>
+  </data>
+  <data name="item ({0}) in category ({1})" xml:space="preserve">
+    <value>item ({0}) in category ({1})</value>
+  </data>
+  <data name="a line on this invoice" xml:space="preserve">
+    <value>a line on this invoice</value>
+  </data>
+  <data name="line ({0})" xml:space="preserve">
+    <value>line ({0})</value>
+  </data>
+  <data name="No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line" xml:space="preserve">
+    <value>No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line</value>
+  </data>
+  <data name="The invoice value ({0}) differs from the received value ({1}); price-variance matching is not supported — the match was rejected" xml:space="preserve">
+    <value>The invoice value ({0}) differs from the received value ({1}); price-variance matching is not supported — the match was rejected</value>
+  </data>
+  <data name="Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first." xml:space="preserve">
+    <value>Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first.</value>
+  </data>
 </root>

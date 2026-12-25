@@ -9199,4 +9199,37 @@
   <data name="The invoice carries tax — it requires a registered customer, not just a name on the document (the beneficiary must match the account holder in the ledger)" xml:space="preserve">
     <value>La facture comporte de la taxe — elle exige un client enregistré, pas seulement un nom sur le document (le bénéficiaire doit correspondre au titulaire du compte dans le grand livre)</value>
   </data>
+  <data name="Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line." xml:space="preserve">
+    <value>L&#x27;article ({0}) est un article stocké, sa ligne a donc besoin d&#x27;un entrepôt - sans lui la facture serait comptabilisée en stock sans que la marchandise n&#x27;entre en stock. Indiquez l&#x27;entrepôt de réception sur la commande ou sur la ligne.</value>
+  </data>
+  <data name="Goods receipt ({0}) not found" xml:space="preserve">
+    <value>Réception de marchandises ({0}) introuvable</value>
+  </data>
+  <data name="Goods receipt ({0}) is not posted — it cannot be invoiced" xml:space="preserve">
+    <value>La réception ({0}) n&#x27;est pas comptabilisée — elle ne peut pas être facturée</value>
+  </data>
+  <data name="Goods receipt ({0}) is already invoiced — it cannot be invoiced twice" xml:space="preserve">
+    <value>La réception ({0}) est déjà facturée — elle ne peut pas être facturée deux fois</value>
+  </data>
+  <data name="Goods receipt ({0}) belongs to a different supplier" xml:space="preserve">
+    <value>La réception ({0}) appartient à un autre fournisseur</value>
+  </data>
+  <data name="item ({0}) in category ({1})" xml:space="preserve">
+    <value>l&#x27;article ({0}) de la catégorie ({1})</value>
+  </data>
+  <data name="a line on this invoice" xml:space="preserve">
+    <value>une ligne de cette facture</value>
+  </data>
+  <data name="line ({0})" xml:space="preserve">
+    <value>la ligne ({0})</value>
+  </data>
+  <data name="No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line" xml:space="preserve">
+    <value>Aucun compte n&#x27;a pu être déterminé pour {0} - définissez le compte de stock de cette catégorie d&#x27;articles, ou choisissez un compte de charge sur la ligne</value>
+  </data>
+  <data name="The invoice value ({0}) differs from the received value ({1}); price-variance matching is not supported — the match was rejected" xml:space="preserve">
+    <value>La valeur de la facture ({0}) diffère de la valeur reçue ({1}) ; le rapprochement avec écart de prix n&#x27;est pas pris en charge — le rapprochement a été refusé</value>
+  </data>
+  <data name="Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first." xml:space="preserve">
+    <value>La catégorie ({0}) n&#x27;a pas de compte de marchandises reçues non facturées. Réceptionner sur le stock à la place débiterait une valeur de stock pour des marchandises qui n&#x27;y entrent jamais, sans jamais pouvoir la solder - configurez d&#x27;abord le compte GRNI de la catégorie.</value>
+  </data>
 </root>

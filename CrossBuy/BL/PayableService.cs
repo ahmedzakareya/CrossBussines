@@ -69,7 +69,15 @@ namespace CrossBuy.BL
 		private readonly ICurrencyService _currency;
 		private readonly ICurrencyRounding _rounding;
 		private readonly CrossBuy.BL.Platform.IBusinessEventService _events;   // Platform Kernel: durable business facts (in-transaction)
-		public PayableService(CrossDbContext context, IJournalEntryService journals, IStockService stock, INotificationService notify, ICurrencyService currency, ICurrencyRounding rounding, CrossBuy.BL.Platform.IBusinessEventService events) { _context = context; _journals = journals; _stock = stock; _notify = notify; _currency = currency; _rounding = rounding; _events = events; }
+		// sg60: the refusals that carry a value are said in the reader's language. Optional and last, so a hand-built
+		// service (the SqlServer tests) still compiles and answers in English; DI always supplies it.
+		private readonly Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources>? _l;
+		public PayableService(CrossDbContext context, IJournalEntryService journals, IStockService stock, INotificationService notify, ICurrencyService currency, ICurrencyRounding rounding, CrossBuy.BL.Platform.IBusinessEventService events,
+			Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources>? localizer = null) { _context = context; _journals = journals; _stock = stock; _notify = notify; _currency = currency; _rounding = rounding; _events = events; _l = localizer; }
+
+		// The English sentence is the key; without a localizer it is formatted as it always read.
+		private string Say(string key, params object?[] args) =>
+			_l != null ? _l[key, args].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, key, args);
 
 		private static decimal R4(decimal v) => Math.Round(v, 4, MidpointRounding.AwayFromZero);
 
@@ -226,7 +234,7 @@ namespace CrossBuy.BL
 					{
 						var __t = __types.FirstOrDefault(x => x.ID == l.ItemId!.Value);
 						if (__t == null || !CrossBuy.Models.Context.Inventory.ItemTypes.RequiresStock(__t.ItemType)) continue;
-						return (false, $"Item ({__t.ItemCode}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line.", null);
+						return (false, Say("Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line.", __t.ItemCode), null);
 					}
 				}
 			}
@@ -242,10 +250,10 @@ namespace CrossBuy.BL
 				foreach (var id in grnIds)
 				{
 					var g = grns.FirstOrDefault(x => x.ID == id);
-					if (g == null) return (false, $"Goods receipt ({id}) not found", null);
-					if (g.Status != "Posted") return (false, $"Goods receipt ({g.ReceiptNo}) is not posted — it cannot be invoiced", null);
-					if (g.InvoiceId != null) return (false, $"Goods receipt ({g.ReceiptNo}) is already invoiced — it cannot be invoiced twice", null);   // SET-ONCE guard
-					if (g.VendorId != null && g.VendorId != vendorId) return (false, $"Goods receipt ({g.ReceiptNo}) belongs to a different supplier", null);
+					if (g == null) return (false, Say("Goods receipt ({0}) not found", id), null);
+					if (g.Status != "Posted") return (false, Say("Goods receipt ({0}) is not posted — it cannot be invoiced", g.ReceiptNo), null);
+					if (g.InvoiceId != null) return (false, Say("Goods receipt ({0}) is already invoiced — it cannot be invoiced twice", g.ReceiptNo), null);   // SET-ONCE guard
+					if (g.VendorId != null && g.VendorId != vendorId) return (false, Say("Goods receipt ({0}) belongs to a different supplier", g.ReceiptNo), null);
 				}
 			}
 
@@ -301,9 +309,9 @@ namespace CrossBuy.BL
 							(i, c) => new { i.ItemCode, Category = c.Name })
 						.FirstOrDefaultAsync();
 					var __subj = __am != null
-						? $"item ({__am.ItemCode}) in category ({__am.Category})"
-						: (string.IsNullOrWhiteSpace(l.ItemDescription) ? "a line on this invoice" : $"line ({l.ItemDescription})");
-					return (false, $"No account could be determined for {__subj} - set the inventory account on that item category, or choose an expense account on the line", null);
+						? Say("item ({0}) in category ({1})", __am.ItemCode, __am.Category)
+						: (string.IsNullOrWhiteSpace(l.ItemDescription) ? Say("a line on this invoice") : Say("line ({0})", l.ItemDescription));
+					return (false, Say("No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line", __subj), null);
 				}
 				inv.Lines.Add(new PurchaseInvoiceLine { LineNo = ln++, ItemDescription = l.ItemDescription, Qty = l.Qty, UnitPrice = l.UnitPrice, DiscountAmount = l.DiscountAmount, TaxRate = l.TaxRate, ExpenseAccountId = acct, CostCenterId = l.CostCenterId, ItemId = l.ItemId, WarehouseId = l.WarehouseId, BinLocationId = l.BinLocationId, LineTotal = lineTotal });
 			}
@@ -373,7 +381,7 @@ namespace CrossBuy.BL
 			// the guard honest against a racing match (the earlier read was pre-tx). grns were loaded tracked above.
 			foreach (var g in grns)
 			{
-				if (g.InvoiceId != null) return (false, $"Goods receipt ({g.ReceiptNo}) is already invoiced — it cannot be invoiced twice", null);
+				if (g.InvoiceId != null) return (false, Say("Goods receipt ({0}) is already invoiced — it cannot be invoiced twice", g.ReceiptNo), null);
 				g.InvoiceId = inv.ID;
 			}
 			if (grns.Count > 0) await _context.SaveChangesAsync();
@@ -428,7 +436,7 @@ namespace CrossBuy.BL
 			int __fdp = await _rounding.DecimalsAsync(companyId, null);
 			decimal Rf(decimal v) => Math.Round(v, __fdp, MidpointRounding.AwayFromZero);
 			if (Rf(invoiceAmount) != Rf(gr.TotalCost))
-				return (false, $"The invoice value ({Rf(invoiceAmount)}) differs from the received value ({Rf(gr.TotalCost)}); price-variance matching is not supported — the match was rejected", null);
+				return (false, Say("The invoice value ({0}) differs from the received value ({1}); price-variance matching is not supported — the match was rejected", Rf(invoiceAmount), Rf(gr.TotalCost)), null);
 			// build the GRNI-clearing lines from the receipt: ExpenseAccountId = category GRNI, ItemId = null (no re-receipt),
 			// GoodsReceiptId set so CreatePurchaseInvoiceAsync enforces set-once and stamps the GRN Invoiced in-transaction.
 			var lines = new List<PurchaseLineInput>();
@@ -446,7 +454,7 @@ namespace CrossBuy.BL
 					.Join(_context.ItemCategories, i => i.ItemCategoryId, c => c.ID, (i, c) => new { c.Code, c.GrniAccountId }).FirstOrDefaultAsync();
 				var grni = grniCat?.GrniAccountId;
 				if (grni == null || grni == 0)
-					return (false, $"Category ({grniCat?.Code}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category's GRNI account first.", null);
+					return (false, Say("Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category's GRNI account first.", grniCat?.Code), null);
 				var name = await _context.Items.AsNoTracking().Where(i => i.ID == l.ItemId).Select(i => i.Name).FirstOrDefaultAsync();
 				lines.Add(new PurchaseLineInput { ItemDescription = name ?? $"GRN {gr.ReceiptNo} #{l.LineNo}", Qty = l.Qty, UnitPrice = l.UnitCost, DiscountAmount = 0, TaxRate = 0, ExpenseAccountId = grni.Value, ItemId = null, WarehouseId = null, GoodsReceiptId = gr.ID });
 			}
@@ -500,7 +508,7 @@ namespace CrossBuy.BL
 					{
 						var __t = __types.FirstOrDefault(x => x.ID == l.ItemId!.Value);
 						if (__t == null || !CrossBuy.Models.Context.Inventory.ItemTypes.RequiresStock(__t.ItemType)) continue;
-						return (false, $"Item ({__t.ItemCode}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line.", null);
+						return (false, Say("Item ({0}) is a stock item, so its line needs a warehouse - without one the invoice would post to the inventory account while the goods never enter stock. Set the receiving warehouse on the purchase order, or on the line.", __t.ItemCode), null);
 					}
 				}
 			}
@@ -620,9 +628,9 @@ namespace CrossBuy.BL
 							(i, c) => new { i.ItemCode, Category = c.Name })
 						.FirstOrDefaultAsync();
 					var __subj = __am != null
-						? $"item ({__am.ItemCode}) in category ({__am.Category})"
-						: (string.IsNullOrWhiteSpace(l.ItemDescription) ? "a line on this invoice" : $"line ({l.ItemDescription})");
-					return (false, $"No account could be determined for {__subj} - set the inventory account on that item category, or choose an expense account on the line", null);
+						? Say("item ({0}) in category ({1})", __am.ItemCode, __am.Category)
+						: (string.IsNullOrWhiteSpace(l.ItemDescription) ? Say("a line on this invoice") : Say("line ({0})", l.ItemDescription));
+					return (false, Say("No account could be determined for {0} - set the inventory account on that item category, or choose an expense account on the line", __subj), null);
 				}
 				inv.Lines.Add(new PurchaseInvoiceLine { LineNo = ln++, ItemDescription = l.ItemDescription, Qty = l.Qty, UnitPrice = l.UnitPrice, DiscountAmount = l.DiscountAmount, TaxRate = l.TaxRate, ExpenseAccountId = acct, CostCenterId = l.CostCenterId, ItemId = l.ItemId, WarehouseId = l.WarehouseId, BinLocationId = l.BinLocationId, LineTotal = lineTotal });
 			}
