@@ -35,7 +35,7 @@ namespace CrossBuy.Tests
 			var save = view[view.IndexOf("function saveRegistration(", StringComparison.Ordinal)..];
 			save = save[..save.IndexOf("\n            }", StringComparison.Ordinal)];
 			Assert.Contains("cbConfirm(dupHits.length ? W3.dupAsk : ask, ", save);
-			Assert.Contains("var who = body.name || body.nameEn || '';", save);
+			Assert.Contains("var who = W3.ar ? (body.name || body.nameEn || '') : (body.nameEn || body.name || '');", save);   // sg76: the screen's language first
 			Assert.DoesNotContain("else go();", save);
 		}
 
