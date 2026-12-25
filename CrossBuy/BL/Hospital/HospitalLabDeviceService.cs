@@ -22,6 +22,9 @@ namespace CrossBuy.BL.Hospital
 	/// p122 B2: an analyte an analyser has no code for, while it has codes for other analytes of the same test.
 	public sealed record HospitalMissingCode(string Device, int AnalyteId, string Code, string Name, string NameEn, string Test);
 
+	/// p124e: a device code linked to an analyte, with who linked it and when (the map's own columns).
+	public sealed record HospitalDeviceMapRow(int Id, string Device, string Code, string AnalyteCode, string Name, string NameEn, string? By, DateTime At);
+
 	public static class HospitalLabDeviceRules
 	{
 		/// p122 B2: for each analyser with codes, the active analytes of the tests it has codes in that it has no code for
@@ -203,10 +206,59 @@ namespace CrossBuy.BL.Hospital
 			if (string.IsNullOrEmpty(device) || string.IsNullOrEmpty(code) || device.Length > 60 || code.Length > 40) return HospitalResult.Fail("Name the device and its code");
 			if (!await _db.HospitalLabAnalytes.AnyAsync(a => a.ID == analyteId && a.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
 			var m = await Maps(ctx).FirstOrDefaultAsync(x => x.Device == device && x.DeviceCode == code, ct);
-			if (m == null) { m = new HospitalDeviceCodeMap { CompanyId = ctx.CompanyId, Device = device, DeviceCode = code, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId }; _db.Add(m); }
-			m.AnalyteId = analyteId;
+			// p124e: a code is never moved to another analyte in place (a wrong link files wrong results, and a move left no
+			// trail): it is unlinked first, with its reason in the security log, then linked again
+			if (m != null && m.AnalyteId != analyteId)
+			{
+				var now = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.ID == m.AnalyteId && a.CompanyId == ctx.CompanyId).Select(a => a.Code).FirstOrDefaultAsync(ct);
+				return HospitalResult.Fail(MovedRefusal, code, now ?? "?");
+			}
+			if (m != null) return HospitalResult.Success(m.ID);
+			m = new HospitalDeviceCodeMap { CompanyId = ctx.CompanyId, Device = device, DeviceCode = code, AnalyteId = analyteId, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId };
+			_db.Add(m);
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(m.ID);
+		}
+
+		public const string MovedRefusal = "The code {0} is linked to {1}; unlink it first";
+		public const string UnlinkReason = "Write why the code is unlinked (5 to 400 characters)";
+		public const string UnlinkScope = "HospitalDeviceCodeMap";
+
+		/// p124e: a device code unlinked from its analyte. A code linked to the wrong analyte files wrong results, so the lab
+		/// can undo a link; the reason is required and one dbo.SecurityAuditLog row (ControlChangeAudit, append-only) says who,
+		/// when, which code from which analyte and why, in the same save. Results already filed stay as they are; the code
+		/// is unknown in the messages that come after, until it is linked again.
+		public async Task<HospitalResult> UnlinkAsync(BusinessContext ctx, int mapId, string? reason, string? ip, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Lab, null, ct)) return HospitalResult.Fail("forbidden");
+			var m = await Maps(ctx).FirstOrDefaultAsync(x => x.ID == mapId, ct);
+			if (m == null) return HospitalResult.Fail("not_found");
+			if (CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(reason) != null) return HospitalResult.FailAt("reason", UnlinkReason);
+			var was = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.ID == m.AnalyteId && a.CompanyId == ctx.CompanyId).Select(a => a.Code).FirstOrDefaultAsync(ct);
+			_db.Remove(m);
+			_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, UnlinkScope, ctx.EmployeeId, null,
+				new[] { new CrossBuy.BL.Platform.ControlChangeAudit.Change(m.Device + " " + m.DeviceCode, was ?? "#" + m.AnalyteId, null) }, reason, ip));
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(m.ID);
+		}
+
+		/// p124e: the codes linked, searched by analyser, code or analyte, a page at a time.
+		public async Task<(IReadOnlyList<HospitalDeviceMapRow> Rows, int Total)> MapsAsync(BusinessContext ctx, string? q, int page, int size, CancellationToken ct = default)
+		{
+			try
+			{
+				var query = from m in Maps(ctx).AsNoTracking()
+							join a in _db.HospitalLabAnalytes.AsNoTracking() on m.AnalyteId equals a.ID
+							join e0 in _db.Employee.AsNoTracking() on m.CreatedByEmployeeId equals e0.ID into ee
+							from e in ee.DefaultIfEmpty()
+							where a.CompanyId == ctx.CompanyId
+							select new { m, a, e };
+				if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.m.Device.Contains(t) || x.m.DeviceCode.Contains(t) || x.a.Code.Contains(t) || x.a.Name.Contains(t) || x.a.NameEn.Contains(t)); }
+				int total = await query.CountAsync(ct);
+				var rows = await query.OrderBy(x => x.m.Device).ThenBy(x => x.m.DeviceCode).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
+				return (rows.Select(x => new HospitalDeviceMapRow(x.m.ID, x.m.Device, x.m.DeviceCode, x.a.Code, x.a.Name, x.a.NameEn, x.e == null ? null : EmployeeNames.Of(x.e), x.m.CreatedAt)).ToList(), total);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalDeviceMapRow>(), 0); }
 		}
 
 		public async Task<(IReadOnlyList<HospitalDeviceMessageRow> Rows, int Total, bool Ready)> ListAsync(BusinessContext ctx, string? q, string? status, int page, int pageSize, CancellationToken ct = default)

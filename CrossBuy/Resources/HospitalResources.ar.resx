@@ -14148,4 +14148,14 @@
   <data name="Refused by the analyser" xml:space="preserve"><value>رفضها المحلل</value></data>
   <data name="Receive this message and file its results?" xml:space="preserve"><value>استلام هذه الرسالة وتسجيل نتائجها؟</value></data>
   <data name="Apply the message {0} again?" xml:space="preserve"><value>إعادة تطبيق الرسالة ⁦{0}⁩؟</value></data>
+  <data name="Linked codes" xml:space="preserve"><value>الرموز المربوطة</value></data>
+  <data name="Codes linked: {0}" xml:space="preserve"><value>الرموز المربوطة: {0}</value></data>
+  <data name="Analyser, code or analyte" xml:space="preserve"><value>المحلل أو الرمز أو المكوّن</value></data>
+  <data name="Linked by" xml:space="preserve"><value>ربطه</value></data>
+  <data name="Unlink" xml:space="preserve"><value>إلغاء الربط</value></data>
+  <data name="No code linked yet." xml:space="preserve"><value>لم يُربط أي رمز بعد.</value></data>
+  <data name="Why is the code unlinked?" xml:space="preserve"><value>سبب إلغاء الربط</value></data>
+  <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>إلغاء ربط الرمز ⁦{0}⁩ على ⁦{1}⁩ بالمكوّن ⁨{2}⁩؟ النتائج المسجّلة من قبل تبقى كما هي.</value></data>
+  <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>اكتب سبب إلغاء الربط (من 5 إلى 400 حرف)</value></data>
+  <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>الرمز ⁦{0}⁩ مربوط بالمكوّن ⁦{1}⁩؛ ألغِ ربطه أولًا</value></data>
 </root>

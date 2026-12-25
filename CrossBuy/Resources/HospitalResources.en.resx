@@ -13999,4 +13999,14 @@
   <data name="Refused by the analyser" xml:space="preserve"><value>Refused by the analyser</value></data>
   <data name="Receive this message and file its results?" xml:space="preserve"><value>Receive this message and file its results?</value></data>
   <data name="Apply the message {0} again?" xml:space="preserve"><value>Apply the message {0} again?</value></data>
+  <data name="Linked codes" xml:space="preserve"><value>Linked codes</value></data>
+  <data name="Codes linked: {0}" xml:space="preserve"><value>Codes linked: {0}</value></data>
+  <data name="Analyser, code or analyte" xml:space="preserve"><value>Analyser, code or analyte</value></data>
+  <data name="Linked by" xml:space="preserve"><value>Linked by</value></data>
+  <data name="Unlink" xml:space="preserve"><value>Unlink</value></data>
+  <data name="No code linked yet." xml:space="preserve"><value>No code linked yet.</value></data>
+  <data name="Why is the code unlinked?" xml:space="preserve"><value>Why is the code unlinked?</value></data>
+  <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>Unlink the code {0} on {1} from {2}? Results already filed stay as they are.</value></data>
+  <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>Write why the code is unlinked (5 to 400 characters)</value></data>
+  <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>The code {0} is linked to {1}; unlink it first</value></data>
 </root>

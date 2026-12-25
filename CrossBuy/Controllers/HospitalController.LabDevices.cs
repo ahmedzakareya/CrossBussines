@@ -12,12 +12,13 @@ namespace CrossBuy.Controllers
 	{
 		public sealed class HospitalDeviceRawInput { public string? Raw { get; set; } }
 		public sealed class HospitalDeviceMapInput { public string? Device { get; set; } public string? Code { get; set; } public int AnalyteId { get; set; } }
+		public sealed class HospitalDeviceUnlinkInput { public string? Reason { get; set; } }
 
 		private HospitalLabDeviceService DeviceSvc => ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(HttpContext.RequestServices);
 
 		[HttpGet("Lab/Devices")]
 		[HospitalPerm(HospitalActions.Lab)]
-		public async Task<IActionResult> LabDevices(string? q, string? status, int page = 1, CancellationToken ct = default)
+		public async Task<IActionResult> LabDevices(string? q, string? status, int page = 1, string? mq = null, int mp = 1, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
@@ -27,6 +28,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Q = q; ViewBag.Status = status; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size); ViewBag.Total = total; ViewBag.Ready = ready;
 			ViewBag.Analytes = await DeviceSvc.AnalytesAsync(ctx, ct);
 			ViewBag.MissingCodes = await DeviceSvc.MissingCodesAsync(ctx, ct);   // p122 B2
+			var (maps, mtotal) = await DeviceSvc.MapsAsync(ctx, mq, mp, size, ct);   // p124e: the codes linked, each can be unlinked
+			ViewBag.Maps = maps; ViewBag.MQ = mq; ViewBag.MPage = Math.Max(1, mp); ViewBag.MPages = Math.Max(1, (mtotal + size - 1) / size); ViewBag.MTotal = mtotal;
 			return View(rows);
 		}
 
@@ -55,6 +58,14 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await DeviceSvc.MapAsync(ctx, input.Device, input.Code, input.AnalyteId, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Lab/Devices/Map/{id:int}/Unlink"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		public async Task<IActionResult> LabDeviceUnlink(int id, [FromBody] HospitalDeviceUnlinkInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DeviceSvc.UnlinkAsync(ctx, id, input?.Reason, HttpContext.Connection.RemoteIpAddress?.ToString(), ct));
 		}
 
 		private async Task<IActionResult> ReceiptJson(BusinessContext ctx, HospitalResult r, CancellationToken ct)

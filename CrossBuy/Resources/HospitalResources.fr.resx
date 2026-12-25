@@ -13975,4 +13975,14 @@
   <data name="Refused by the analyser" xml:space="preserve"><value>Refusées par l'analyseur</value></data>
   <data name="Receive this message and file its results?" xml:space="preserve"><value>Recevoir ce message et enregistrer ses résultats ?</value></data>
   <data name="Apply the message {0} again?" xml:space="preserve"><value>Appliquer de nouveau le message {0} ?</value></data>
+  <data name="Linked codes" xml:space="preserve"><value>Codes liés</value></data>
+  <data name="Codes linked: {0}" xml:space="preserve"><value>Codes liés : {0}</value></data>
+  <data name="Analyser, code or analyte" xml:space="preserve"><value>Analyseur, code ou constituant</value></data>
+  <data name="Linked by" xml:space="preserve"><value>Lié par</value></data>
+  <data name="Unlink" xml:space="preserve"><value>Délier</value></data>
+  <data name="No code linked yet." xml:space="preserve"><value>Aucun code lié pour l’instant.</value></data>
+  <data name="Why is the code unlinked?" xml:space="preserve"><value>Pourquoi ce code est-il délié ?</value></data>
+  <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>Délier le code {0} de {1} du constituant {2} ? Les résultats déjà enregistrés restent tels quels.</value></data>
+  <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>Indiquez pourquoi le code est délié (5 à 400 caractères)</value></data>
+  <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>Le code {0} est lié à {1} ; déliez-le d’abord</value></data>
 </root>

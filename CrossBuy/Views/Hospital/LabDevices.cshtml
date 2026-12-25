@@ -16,7 +16,10 @@
     bool ready = ViewBag.Ready == true;
     var missing = ViewBag.MissingCodes as IReadOnlyList<HospitalMissingCode> ?? Array.Empty<HospitalMissingCode>();   // p122 B2
     string Tone(string s) => s switch { HospitalDeviceMessageStatus.Accepted => "primary", HospitalDeviceMessageStatus.Partial => "info", HospitalDeviceMessageStatus.Refused => "danger", _ => "secondary" };
-    string Link(int p) => Url.Action("LabDevices", new { q, status, page = p })!;
+    var maps = ViewBag.Maps as IReadOnlyList<HospitalDeviceMapRow> ?? Array.Empty<HospitalDeviceMapRow>();   // p124e
+    string mq = ViewBag.MQ as string ?? ""; int mpage = (ViewBag.MPage as int?) ?? 1, mpages = (ViewBag.MPages as int?) ?? 1, mtotal = (ViewBag.MTotal as int?) ?? 0;
+    string Link(int p) => Url.Action("LabDevices", new { q, status, page = p, mq, mp = mpage })!;
+    string MLink(int p) => Url.Action("LabDevices", new { q, status, page, mq, mp = p })!;
     // the stored detail is the service's own words: a whole refusal is a resource key; a list names each code with why
     string Why(string? d)
     {
@@ -88,6 +91,7 @@
                 <form class="card-toolbar gap-2" method="get" action="@Url.Action("LabDevices")">
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="q" value="@q" class="form-control form-control-solid w-225px ps-12" placeholder="@T["Device, accession, patient"]" /></div>
                     <div class="w-150px"><select name="status" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@T["All"]" onchange="this.form.submit()"><option value="">@T["All"]</option>@foreach (var s in HospitalDeviceMessageStatus.All) {<option value="@s" selected="@(s == status)">@T["dev:" + s]</option>}</select></div>
+                    <input type="hidden" name="mq" value="@mq" />
                     <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
                 </form>
             </div>
@@ -133,6 +137,55 @@
                 }
             </div>
         </div>
+        @* p124e: the codes linked. A code linked to the wrong analyte files wrong results, so each can be unlinked, with its
+           reason kept in the security log; the results already filed stay. *@
+        <div class="card card-flush mb-5" data-maps>
+            <div class="card-header pt-5">
+                <h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-800">@T["Linked codes"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Codes linked: {0}", mtotal]</span>
+                </h3>
+                <form class="card-toolbar gap-2" method="get" action="@Url.Action("LabDevices")">
+                    <input type="hidden" name="q" value="@q" /><input type="hidden" name="status" value="@status" /><input type="hidden" name="page" value="@(page)" />
+                    <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" name="mq" value="@mq" class="form-control form-control-solid w-225px ps-12" placeholder="@T["Analyser, code or analyte"]" /></div>
+                    <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
+                </form>
+            </div>
+            <div class="card-body pt-2">
+                @if (maps.Count == 0)
+                {
+                    <div class="text-center py-8 fs-6 fw-bold text-gray-600">@T["No code linked yet."]</div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0">
+                        <thead><tr class="fw-bold text-muted bg-light">
+                            <th class="ps-4 rounded-start">@T["Analyser"]</th><th>@T["Code"]</th><th>@T["Analyte"]</th><th>@T["Linked by"]</th><th class="text-end pe-4 rounded-end"></th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var x in maps)
+                            {
+                                <tr>
+                                    <td class="ps-4"><bdi class="text-gray-900 fw-bold fs-7 hp-num" dir="ltr">@x.Device</bdi></td>
+                                    <td><bdi class="text-gray-800 fw-semibold fs-7 hp-num" dir="ltr">@x.Code</bdi></td>
+                                    <td><span class="fw-semibold text-gray-800">@HospitalUi.Name(x.Name, x.NameEn)</span> <bdi class="text-muted fs-8 hp-num" dir="ltr">@x.AnalyteCode</bdi></td>
+                                    <td class="text-gray-700 fs-7">@(x.By == null ? "—" : HospitalUi.LatinDigits(x.By))<div class="text-muted fs-8 hp-num" dir="ltr">@HospitalNursingService.UtcToWard(x.At).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div></td>
+                                    <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-light-danger text-nowrap" data-map-unlink="@x.Id" data-device="@HospitalUi.LatinDigits(x.Device)" data-code="@HospitalUi.LatinDigits(x.Code)" data-label="@HospitalUi.Name(x.Name, x.NameEn) (@HospitalUi.LatinDigits(x.AnalyteCode))"><i class="ki-outline ki-disconnect fs-4"></i>@T["Unlink"]</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table></div>
+                    @if (mpages > 1)
+                    {
+                        <ul class="pagination pt-6 justify-content-end">
+                            <li class="page-item previous @(mpage <= 1 ? "disabled" : "")"><a class="page-link" href="@MLink(mpage - 1)"><i class="previous"></i></a></li>
+                            @for (int p = Math.Max(1, mpage - 3); p <= Math.Min(mpages, mpage + 3); p++) {<li class="page-item @(p == mpage ? "active" : "")"><a class="page-link" href="@MLink(p)">@p</a></li>}
+                            <li class="page-item next @(mpage >= mpages ? "disabled" : "")"><a class="page-link" href="@MLink(mpage + 1)"><i class="next"></i></a></li>
+                        </ul>
+                    }
+                }
+            </div>
+        </div>
     </div></div>
 </div>
 
@@ -168,7 +221,7 @@
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 linkAsk: @Json.Serialize(T["The code of {0} on the analyser {1}"].Value), linkTitle: @Json.Serialize(T["Link its code"].Value),
-                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), recvAsk: @Json.Serialize(T["Receive this message and file its results?"].Value), againAsk: @Json.Serialize(T["Apply the message {0} again?"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
+                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), unlinkAsk: @Json.Serialize(T["Unlink the code {0} on {1} from {2}? Results already filed stay as they are."].Value), unlinkWhy: @Json.Serialize(T["Why is the code unlinked?"].Value), unlinkRule: @Json.Serialize(T["Write why the code is unlinked (5 to 400 characters)"].Value), recvAsk: @Json.Serialize(T["Receive this message and file its results?"].Value), againAsk: @Json.Serialize(T["Apply the message {0} again?"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
             var dv = document.getElementById('dvModal'), mm = document.getElementById('mapModal'), mapping = null;
@@ -181,6 +234,14 @@
                     '<div class="text-muted fs-8 mt-3">' + esc(W.ack) + '</div><pre class="fs-8 mb-0 mt-1" dir="ltr" style="white-space:pre-wrap">' + esc(res.ack) + '</pre></div></div>';
             }
             document.addEventListener('click', function (e) {
+                var ul = e.target.closest('[data-map-unlink]');
+                if (ul) {   // p124e: unlinking names the code and the analyte and needs its reason; a refusal stays red in the window
+                    cbPrompt(W.unlinkAsk.replace('{0}', ul.getAttribute('data-code')).replace('{1}', ul.getAttribute('data-device')).replace('{2}', ul.getAttribute('data-label')), {
+                        kind: 'danger', textarea: true, placeholder: W.unlinkWhy, failed: W.failed, check: function (v) { return v.length >= 5 && v.length <= 400 ? null : W.unlinkRule; },
+                        save: function (why) { return post(@Json.Serialize(Url.Content("~/Hospital/Lab/Devices/Map/")) + ul.getAttribute('data-map-unlink') + '/Unlink', { reason: why }).then(function (r) { return r && r.ok === false && !r.error ? { ok: false, error: W.failed } : r; }); }
+                    }).then(function (why) { if (why) location.reload(); });
+                    return;
+                }
                 var lk = e.target.closest('[data-dv-link]');
                 if (lk) {   // p122 B2: the analyser's code for an analyte it has none for
                     var dev = lk.getAttribute('data-device'), lab = lk.getAttribute('data-label');
