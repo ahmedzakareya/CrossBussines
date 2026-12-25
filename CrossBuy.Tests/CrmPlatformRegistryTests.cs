@@ -359,6 +359,8 @@ namespace CrossBuy.Tests
                 EntityRegistry.TaskRequest,
                 // 2026-12-16, dental phase 1: an orthodontic case, files only (its progress photos).
                 EntityRegistry.HospitalOrthoCase,
+                // 2026-12-25, SNOMED CT imports (sg50a, sg53): the CSV files of the allergy map and of the diagnosis codes, files only.
+                EntityRegistry.HospitalSnomedImport, EntityRegistry.HospitalSnomedDxImport,
             };
 
             Assert.All(preCrm, c => Assert.Contains(c, codes));

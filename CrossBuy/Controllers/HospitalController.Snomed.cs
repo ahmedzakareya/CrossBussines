@@ -26,7 +26,7 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
-			ViewBag.SnomedImports = await SnomedImportService.RecentAsync(ctx, 10, ct);   // sg50b: the latest imports, each with its file
+			ViewBag.SnomedImports = await SnomedImportService.RecentAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Pairs, 10, ct);   // sg50b: the latest imports, each with its file
 			return View(await SnomedMapService.CodesAsync(ctx, ct));
 		}
 

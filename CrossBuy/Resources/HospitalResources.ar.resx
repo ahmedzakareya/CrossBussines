@@ -13557,4 +13557,20 @@
   <data name="pala:ai" xml:space="preserve">
     <value>عبر المساعد</value>
   </data>
+  <data name="Import SNOMED CT concepts from a CSV file" xml:space="preserve"><value>استيراد مفاهيم SNOMED CT من ملف CSV</value></data>
+  <data name="One code a line: the ICD-10 code, then its SNOMED CT concept id. A first line of headings is skipped." xml:space="preserve"><value>رمز في كل سطر: رمز ICD-10، ثم رقم مفهوم SNOMED CT الخاص به. ويُتجاوَز سطر أول من العناوين.</value></data>
+  <data name="Up to 2 MB and 20,000 lines. Nothing in the diagnosis codes changes until you apply it." xml:space="preserve"><value>حتى 2 ميغابايت و20,000 سطر. لا يتغيّر شيء في رموز التشخيص حتى تطبّقه.</value></data>
+  <data name="Codes whose recorded concept differs from the file's" xml:space="preserve"><value>رموز يختلف مفهومها المسجَّل عن مفهوم الملف</value></data>
+  <data name="Recorded concept" xml:space="preserve"><value>المفهوم المسجَّل</value></data>
+  <data name="In the file" xml:space="preserve"><value>في الملف</value></data>
+  <data name="Replace the concepts already recorded" xml:space="preserve"><value>استبدال المفاهيم المسجَّلة من قبل</value></data>
+  <data name="Apply to the diagnosis codes" xml:space="preserve"><value>تطبيق على رموز التشخيص</value></data>
+  <data name="Each file is kept in the File Manager; an import adds concepts, replaces them only when asked, and never removes one" xml:space="preserve"><value>يُحفظ كل ملف في مدير الملفات؛ والاستيراد يضيف المفاهيم، ولا يستبدلها إلا إذا طُلب ذلك، ولا يحذف أيًّا منها</value></data>
+  <data name="Apply the file {0} to the diagnosis codes: {1} new concepts? Concepts already recorded and refused lines are left out." xml:space="preserve"><value>أتطبّق الملف {0} على رموز التشخيص: {1} من المفاهيم الجديدة؟ وتُترك المفاهيم المسجَّلة من قبل والأسطر المرفوضة.</value></data>
+  <data name="Apply the file {0} to the diagnosis codes: {1} new concepts and {2} replaced? Refused lines are left out." xml:space="preserve"><value>أتطبّق الملف {0} على رموز التشخيص: {1} من المفاهيم الجديدة و{2} من المفاهيم المستبدَلة؟ وتُترك الأسطر المرفوضة.</value></data>
+  <data name="Choose a CSV file of ICD-10 codes and their SNOMED CT concepts" xml:space="preserve"><value>اختر ملف CSV لرموز ICD-10 ومفاهيمها في SNOMED CT</value></data>
+  <data name="The file has no ICD-10 code to import" xml:space="preserve"><value>لا يحوي الملف أي رمز ICD-10 للاستيراد</value></data>
+  <data name="The line needs the ICD-10 code, then its SNOMED CT concept id" xml:space="preserve"><value>يحتاج السطر إلى رمز ICD-10، ثم رقم مفهوم SNOMED CT الخاص به</value></data>
+  <data name="This ICD-10 code is already on an earlier line of the file" xml:space="preserve"><value>رمز ICD-10 هذا مذكور في سطر سابق من الملف</value></data>
+  <data name="This ICD-10 code is not in the hospital's diagnosis codes" xml:space="preserve"><value>رمز ICD-10 هذا ليس في رموز التشخيص في المستشفى</value></data>
 </root>

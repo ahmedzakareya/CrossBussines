@@ -309,7 +309,10 @@ namespace CrossBuy.Tests
 			var m = HospitalSliceParity.Model(HospitalSnomedAllergyModel.Configure);
 			var s = HospitalSliceParity.Slice("hospital_snomed_import.sql");
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSnomedImport), "HospitalSnomedImports");
-			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSnomedImport), "HospitalSnomedImports");
+			// sg53: SQL-164 adds Kind ('pairs' or 'dx') to the same table
+			var kind = HospitalSliceParity.Slice("hospital_snomed_import_kind.sql");
+			HospitalSliceParity.ColumnsMatch(m, s + "\n" + kind, typeof(HospitalSnomedImport), "HospitalSnomedImports");
+			Assert.Contains("CHECK (Kind IN ('pairs', 'dx'))", kind);
 			Assert.Contains("REFERENCES dbo.PlatformDocuments", s);
 			Assert.Contains("CK_HospitalSnomedImports_Counts", s);
 		}
@@ -346,6 +349,51 @@ namespace CrossBuy.Tests
 			}
 			Assert.NotNull(text);
 			Assert.Contains("IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedImportDocumentOwnerResolver>()", text);
+			Assert.Contains("IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedDxImportDocumentOwnerResolver>()", text);
+		}
+
+		// ---- sg53 (SQL-164): the diagnosis codes' import is its own owner, so one kind's file never opens through the other ----
+
+		[Fact]
+		public void The_diagnosis_import_is_a_files_only_entity_of_the_diagnosis_codes()
+		{
+			var d = new EntityRegistry(null!).GetDefinitions().Single(x => x.Code == EntityRegistry.HospitalSnomedDxImport);
+			Assert.True(d.SupportsFiles);
+			Assert.False(d.SupportsSearch || d.SupportsTimeline || d.SupportsComments || d.SupportsFollowers || d.ListedInRecordPicker);
+			Assert.Equal("Hospital", d.Module);
+			Assert.Equal("/Hospital/Settings/DiagnosisCodes", d.RouteTemplate);
+			Assert.NotEqual(EntityRegistry.HospitalSnomedImport, EntityRegistry.HospitalSnomedDxImport);
+		}
+
+		[Fact]
+		public void The_diagnosis_import_file_is_the_managers_and_is_never_replaced_or_deleted()
+		{
+			var r = new HospitalSnomedDxImportDocumentOwnerResolver(null!);
+			Assert.Equal(EntityRegistry.HospitalSnomedDxImport, r.EntityType);
+			foreach (var a in new[] { DocumentAction.Upload, DocumentAction.View, DocumentAction.Download })
+				Assert.Equal(CrossBuy.BL.HospitalActions.Manage, r.ModuleActionFor(a));
+			foreach (var a in new[] { DocumentAction.Replace, DocumentAction.Delete, DocumentAction.Manage })
+				Assert.Equal("hospital-document-unsupported", r.ModuleActionFor(a));
+		}
+
+		[Fact]
+		public void Each_owner_and_each_registry_case_reads_only_its_own_kind()
+		{
+			string Src(params string[] parts)
+			{
+				for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+				{
+					var f = Path.Combine(new[] { dir.FullName, "CrossBuy" }.Concat(parts).ToArray());
+					if (File.Exists(f)) return File.ReadAllText(f);
+				}
+				throw new FileNotFoundException(string.Join("/", parts));
+			}
+			var owners = Src("BL", "Hospital", "HospitalSnomed.cs");
+			Assert.Contains("&& x.Kind == HospitalSnomedImportKind.Pairs", owners);
+			Assert.Contains("&& x.Kind == HospitalSnomedImportKind.Dx", owners);
+			var reg = Src("BL", "Platform", "EntityRegistry.cs");
+			Assert.Contains("x.CompanyId == companyId && x.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Pairs", reg);
+			Assert.Contains("x.CompanyId == companyId && x.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx", reg);
 		}
 	}
 }

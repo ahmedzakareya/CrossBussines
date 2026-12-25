@@ -45,6 +45,8 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public int ID { get; set; }
 		public int CompanyId { get; set; }
+		/// SQL-164: what the file feeds: the allergen pairs ("pairs") or the diagnosis catalogue's concepts ("dx").
+		public string Kind { get; set; } = HospitalSnomedImportKind.Pairs;
 		public long? DocumentId { get; set; }
 		public string FileName { get; set; } = "";
 		public int Lines { get; set; }
@@ -56,6 +58,14 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? CreatedByEmployeeId { get; set; }
 		public DateTime? AppliedAt { get; set; }
 		public int? AppliedByEmployeeId { get; set; }
+	}
+
+	/// SQL-164: the two kinds of SNOMED CT import, each with its own file owner (entity type) and permission.
+	public static class HospitalSnomedImportKind
+	{
+		public const string Pairs = "pairs";   // the allergen "falls under" pairs (pharmacy)
+		public const string Dx = "dx";         // the ICD-10 diagnosis catalogue's concepts (hospital management)
+		public static readonly IReadOnlyList<string> All = new[] { Pairs, Dx };
 	}
 
 	public static class HospitalSnomedAllergyModel
@@ -82,6 +92,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalSnomedImports");   // SQL-162; no DbSet: it names its table
 				e.Property(x => x.FileName).HasMaxLength(200);
+				e.Property(x => x.Kind).HasMaxLength(10).IsUnicode(false);   // SQL-164
 				e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
 				e.HasIndex(x => x.DocumentId);
 			});

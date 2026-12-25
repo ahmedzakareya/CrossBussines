@@ -13382,4 +13382,20 @@
   <data name="pala:ai" xml:space="preserve">
     <value>Through the assistant</value>
   </data>
+  <data name="Import SNOMED CT concepts from a CSV file" xml:space="preserve"><value>Import SNOMED CT concepts from a CSV file</value></data>
+  <data name="One code a line: the ICD-10 code, then its SNOMED CT concept id. A first line of headings is skipped." xml:space="preserve"><value>One code a line: the ICD-10 code, then its SNOMED CT concept id. A first line of headings is skipped.</value></data>
+  <data name="Up to 2 MB and 20,000 lines. Nothing in the diagnosis codes changes until you apply it." xml:space="preserve"><value>Up to 2 MB and 20,000 lines. Nothing in the diagnosis codes changes until you apply it.</value></data>
+  <data name="Codes whose recorded concept differs from the file's" xml:space="preserve"><value>Codes whose recorded concept differs from the file's</value></data>
+  <data name="Recorded concept" xml:space="preserve"><value>Recorded concept</value></data>
+  <data name="In the file" xml:space="preserve"><value>In the file</value></data>
+  <data name="Replace the concepts already recorded" xml:space="preserve"><value>Replace the concepts already recorded</value></data>
+  <data name="Apply to the diagnosis codes" xml:space="preserve"><value>Apply to the diagnosis codes</value></data>
+  <data name="Each file is kept in the File Manager; an import adds concepts, replaces them only when asked, and never removes one" xml:space="preserve"><value>Each file is kept in the File Manager; an import adds concepts, replaces them only when asked, and never removes one</value></data>
+  <data name="Apply the file {0} to the diagnosis codes: {1} new concepts? Concepts already recorded and refused lines are left out." xml:space="preserve"><value>Apply the file {0} to the diagnosis codes: {1} new concepts? Concepts already recorded and refused lines are left out.</value></data>
+  <data name="Apply the file {0} to the diagnosis codes: {1} new concepts and {2} replaced? Refused lines are left out." xml:space="preserve"><value>Apply the file {0} to the diagnosis codes: {1} new concepts and {2} replaced? Refused lines are left out.</value></data>
+  <data name="Choose a CSV file of ICD-10 codes and their SNOMED CT concepts" xml:space="preserve"><value>Choose a CSV file of ICD-10 codes and their SNOMED CT concepts</value></data>
+  <data name="The file has no ICD-10 code to import" xml:space="preserve"><value>The file has no ICD-10 code to import</value></data>
+  <data name="The line needs the ICD-10 code, then its SNOMED CT concept id" xml:space="preserve"><value>The line needs the ICD-10 code, then its SNOMED CT concept id</value></data>
+  <data name="This ICD-10 code is already on an earlier line of the file" xml:space="preserve"><value>This ICD-10 code is already on an earlier line of the file</value></data>
+  <data name="This ICD-10 code is not in the hospital's diagnosis codes" xml:space="preserve"><value>This ICD-10 code is not in the hospital's diagnosis codes</value></data>
 </root>

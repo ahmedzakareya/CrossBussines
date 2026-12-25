@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -61,7 +62,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (c.Installed && c.Codes == 0 && c.Pairs == 0)
 				findings.Add(new PageFinding(AskText.Of("لم يُدخَل أي رمز بعد: فحوص الحساسية تعمل بالأسماء وحدها حتى تُدخَل رموز من إصدار SNOMED CT المرخَّص للمستشفى.",
 					"No code entered yet: allergy checks run on names only until codes from the hospital's licensed SNOMED CT release are entered.")));
-			var waiting = await ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(_sp).WaitingAsync(ctx, ct);   // sg50b
+			var waiting = await ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(_sp).WaitingAsync(ctx, HospitalSnomedImportKind.Pairs, ct);   // sg50b; sg53: the pairs' imports only
 			if (waiting > 0)
 				findings.Add(new PageFinding(Waiting(waiting)));
 			if (c.TestCodes + c.TestPairs > 0)

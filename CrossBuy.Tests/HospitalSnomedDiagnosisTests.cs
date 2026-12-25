@@ -97,7 +97,7 @@ namespace CrossBuy.Tests
 
 		[Fact]
 		public void The_import_example_reads_left_to_right_in_arabic_too()
-			=> Assert.Contains("dir=\"ltr\" style=\"text-align:start\">allergen,member,term", Src("Views", "Hospital", "SnomedMap.cshtml"));
+			=> Assert.Contains("dir=\"ltr\" style=\"text-align:start\">allergen,member,term", Src("Views", "Hospital", "_SnomedImport.cshtml"));   // sg53: the shared import
 
 		// ---- 3b (sg52): the concept travels with the picked code, server-side only -----------------------------------
 

@@ -1,0 +1,95 @@
+@using CrossBuy.BL.Hospital
+@model HospitalSnomedImportScreen
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    sg53 — ONE import of a SNOMED CT CSV file, shared by its two screens (no second copy): the allergen pairs (SNOMED CT
+    allergy codes, the pharmacy) and the ICD-10 diagnosis codes' concepts (hospital management). The card lists the latest
+    imports of the screen's own kind, each with its file (the File Manager's own download, under the kind's own permission);
+    the modal reads a file (checked, counted and kept: nothing changes yet), then applies it once. Its behaviour is
+    ~/js/hospital/snomed-import.js, which the screen includes in its Scripts section (a partial has none). Every refusal is
+    written in red under its field or the button asked; the confirm names the file and what it will do.
+*@
+@{
+    bool dx = Model.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
+    var w = new Dictionary<string, string?>
+    {
+        ["failed"] = T["The change could not be saved"].Value, ["saved"] = T["Saved"].Value,
+        ["askApply"] = dx ? T["Apply the file {0} to the diagnosis codes: {1} new concepts? Concepts already recorded and refused lines are left out."].Value
+                          : T["Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out."].Value,
+        ["askApplyOpt"] = dx ? T["Apply the file {0} to the diagnosis codes: {1} new concepts and {2} replaced? Refused lines are left out."].Value : null,
+        ["moreRefused"] = T["Only the first 50 refused lines are listed."].Value,
+    };
+}
+<div class="card card-flush mt-5" data-imports>
+    <div class="card-header align-items-center pt-5 border-0">
+        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["The latest imports"]</span>
+            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(dx ? T["Each file is kept in the File Manager; an import adds concepts, replaces them only when asked, and never removes one"] : T["Each file is kept in the File Manager; an import adds and updates pairs and never removes one"])</span></h3>
+    </div>
+    <div class="card-body pt-2">
+        <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+            <thead><tr class="fw-bold text-muted bg-light">
+                <th class="ps-4 min-w-200px rounded-start">@T["File"]</th><th>@T["Lines read"]</th><th>@T["New"]</th><th>@T["Changed"]</th><th>@T["Unchanged"]</th><th>@T["Refused"]</th><th class="text-end pe-4 rounded-end">@T["State"]</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var x in Model.Rows)
+                {
+                    <tr data-import-row="@x.Id" data-file="@x.FileName" data-added="@x.Added" data-changed="@x.Changed">
+                        <td class="ps-4">@if (x.DocumentId is long d) {<a class="fw-bold text-gray-800 text-hover-primary" href="@Url.Content("~/Documents/" + d.ToString(inv) + "/content")" dir="auto"><i class="ki-outline ki-file-down fs-5 me-1"></i>@x.FileName</a>} else {<span class="fw-bold text-gray-800" dir="auto">@x.FileName</span>}
+                            <span class="text-muted fs-8 d-block hp-num" dir="ltr">@Local(x.CreatedAt)</span></td>
+                        <td class="hp-num">@x.Lines.ToString(inv)</td><td class="hp-num">@x.Added.ToString(inv)</td><td class="hp-num">@x.Changed.ToString(inv)</td><td class="hp-num">@x.Unchanged.ToString(inv)</td>
+                        <td class="hp-num @(x.Refused > 0 ? "text-danger fw-bold" : "")">@x.Refused.ToString(inv)</td>
+                        <td class="text-end pe-4">@if (x.AppliedAt is DateTime at) {<span class="badge badge-light-primary fs-8">@T["Applied"]</span><span class="text-muted fs-8 d-block hp-num" dir="ltr">@Local(at)</span>}
+                            else if (x.DocumentId != null) {<button type="button" class="btn btn-sm btn-light-primary" data-import-apply><i class="ki-outline ki-check fs-5"></i>@T["Apply"]</button>}
+                            else {<span class="badge badge-light fs-8">@T["No file"]</span>}</td>
+                    </tr>
+                }
+                @if (Model.Rows.Count == 0) {<tr><td colspan="7" class="text-center text-muted py-8">@T["No import yet."]</td></tr>}
+            </tbody>
+        </table></div>
+    </div>
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true" data-preview-url="@Model.PreviewUrl" data-apply-url="@Model.ApplyUrl" data-option="@(dx ? "replace" : "isTest")" data-w="@System.Text.Json.JsonSerializer.Serialize(w)"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-2">@(dx ? T["Import SNOMED CT concepts from a CSV file"] : T["Import pairs from a CSV file"])</h1>
+            <div class="text-muted fw-semibold fs-6">@(dx ? T["One code a line: the ICD-10 code, then its SNOMED CT concept id. A first line of headings is skipped."] : T["One pair a line: the allergen's concept id, the concept id that falls under it, then the term if you wish. A first line of headings is skipped."])</div></div>
+        @if (dx) {<div class="bg-light rounded p-4 mb-6 fs-7 hp-num" dir="ltr" style="text-align:start">icd10,snomed<br />A00.9,9999991108</div>}
+        else {<div class="bg-light rounded p-4 mb-6 fs-7 hp-num" dir="ltr" style="text-align:start">allergen,member,term<br />9999991108,9999992100,Amoxicillin</div>}
+        <div data-import-step="file">
+            <label class="fs-6 fw-semibold mb-2 required">@T["The CSV file"]</label>
+            <input type="file" class="form-control form-control-solid" name="file" accept=".csv,.txt,text/csv" />
+            <div class="text-muted fs-7 mt-2">@(dx ? T["Up to 2 MB and 20,000 lines. Nothing in the diagnosis codes changes until you apply it."] : T["Up to 2 MB and 20,000 lines. Nothing on the map changes until you apply it."])</div>
+            <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-import-read><i class="ki-outline ki-file-up fs-4"></i>@T["Read the file"]</button></div>
+        </div>
+        <div data-import-step="plan" class="d-none">
+            <div class="row g-3 mb-6 text-center">
+                <div class="col"><div class="border border-dashed rounded p-3"><div class="fs-2 fw-bold hp-num" data-n="lines"></div><div class="fs-7 text-muted">@T["Lines read"]</div></div></div>
+                <div class="col"><div class="border border-dashed rounded p-3"><div class="fs-2 fw-bold text-primary hp-num" data-n="added"></div><div class="fs-7 text-muted">@T["New"]</div></div></div>
+                <div class="col"><div class="border border-dashed rounded p-3"><div class="fs-2 fw-bold hp-num" data-n="changed"></div><div class="fs-7 text-muted">@T["Changed"]</div></div></div>
+                <div class="col"><div class="border border-dashed rounded p-3"><div class="fs-2 fw-bold text-gray-600 hp-num" data-n="unchanged"></div><div class="fs-7 text-muted">@T["Unchanged"]</div></div></div>
+                <div class="col"><div class="border border-dashed rounded p-3"><div class="fs-2 fw-bold text-danger hp-num" data-n="refused"></div><div class="fs-7 text-muted">@T["Refused"]</div></div></div>
+            </div>
+            <div data-import-refused class="d-none mb-6">
+                <div class="fw-bold text-danger mb-2">@T["Lines that will not be imported"]</div>
+                <div class="table-responsive mh-250px scroll-y"><table class="table table-sm align-middle gs-0 gy-2 mb-0"><thead><tr class="fw-bold text-muted"><th class="w-75px">@T["Line no."]</th><th>@T["Why"]</th></tr></thead><tbody></tbody></table></div>
+                <div class="text-muted fs-8 mt-1" data-import-more></div>
+            </div>
+            @if (dx)
+            {
+                <div data-import-changes class="d-none mb-6">
+                    <div class="fw-bold text-gray-800 mb-2">@T["Codes whose recorded concept differs from the file's"]</div>
+                    <div class="table-responsive mh-250px scroll-y"><table class="table table-sm align-middle gs-0 gy-2 mb-0"><thead><tr class="fw-bold text-muted"><th class="w-75px">@T["Line no."]</th><th>@T["ICD-10"]</th><th>@T["Recorded concept"]</th><th>@T["In the file"]</th></tr></thead><tbody></tbody></table></div>
+                </div>
+                <label class="form-check form-switch form-check-custom form-check-solid mb-2"><input class="form-check-input" type="checkbox" name="importOption" /><span class="form-check-label fw-semibold text-gray-700">@T["Replace the concepts already recorded"]</span></label>
+            }
+            else
+            {
+                <label class="form-check form-switch form-check-custom form-check-solid mb-2"><input class="form-check-input" type="checkbox" name="importOption" /><span class="form-check-label fw-semibold text-gray-700">@T["Mark the new pairs as test rows"]</span></label>
+            }
+            <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-import-go><i class="ki-outline ki-check fs-4"></i>@(dx ? T["Apply to the diagnosis codes"] : T["Apply to the map"])</button></div>
+        </div>
+    </div>
+</div></div></div>

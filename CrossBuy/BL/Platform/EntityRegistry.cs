@@ -83,6 +83,7 @@ namespace CrossBuy.BL.Platform
         public const string HospitalConsent = "HospitalConsent";   // H60: a signed consent, files only (its signature)
         public const string HospitalCall = "HospitalCall";         // H176: an internal call, files only (its recordings)
         public const string HospitalSnomedImport = "HospitalSnomedImport";   // SQL-162: a SNOMED CT map import, files only (its CSV)
+        public const string HospitalSnomedDxImport = "HospitalSnomedDxImport";   // SQL-164: a diagnosis catalogue SNOMED CT import, files only (its CSV)
         // Hospital record conversations (owner 2026-11-24): every record the care team works on carries one
         public const string HospitalEncounter = "HospitalEncounter";
         public const string HospitalLabOrder = "HospitalLabOrder";
@@ -1122,6 +1123,20 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
+                // Hospital SQL-164 (sg53). A diagnosis catalogue SNOMED CT import, FILES ONLY: the CSV (ICD-10 code, concept id)
+                // uploaded on the ICD-10 diagnosis codes screen, owned through HospitalSnomedDxImportDocumentOwnerResolver under
+                // the hospital management's permission. Same table as the pairs' imports (Kind = 'dx'), its own owner.
+                Code = HospitalSnomedDxImport,
+                DisplayNameAr = "استيراد مفاهيم SNOMED CT لرموز التشخيص", DisplayNameEn = "SNOMED CT diagnosis codes import",
+                Module = "Hospital", Icon = "ki-outline ki-file-up", Color = "primary",
+                RouteTemplate = "/Hospital/Settings/DiagnosisCodes",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
                 // HR recruitment (2026-11-08). A job application, FILES ONLY: the applicant's photo and documents live on
                 // the document platform (owner rule — every file in the File Manager), owned through
                 // JobApplicationDocumentOwnerResolver. No search, comments or picker: an application is reached from the
@@ -1905,7 +1920,12 @@ namespace CrossBuy.BL.Platform
                     break;
                 case HospitalSnomedImport:   // SQL-162: resolved with its company, or it is "not in company" to the platform
                     label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalSnomedImport>().AsNoTracking()
-                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId && x.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Pairs)
+                        .Select(x => x.FileName).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalSnomedDxImport:   // SQL-164: with its company AND its kind, or the platform denies every capability
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalSnomedImport>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId && x.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx)
                         .Select(x => x.FileName).FirstOrDefaultAsync(cancellationToken);
                     break;
 

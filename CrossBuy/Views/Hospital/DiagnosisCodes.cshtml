@@ -6,6 +6,8 @@
     ICD-10 -> SNOMED CT map, entered under its own licence (the product ships no SNOMED code). A diagnosis or problem picked
     from the catalogue copies the concept with the code's names. Searched and paged by cbServerList; each row saves on its own,
     asking first and naming the code and the concept; a refusal is written in red under the row's own box.
+    sg53: or read from a CSV file (ICD-10 code, concept id), checked and counted first, then applied once, its file kept in
+    the File Manager: the shared import (_SnomedImport.cshtml + ~/js/hospital/snomed-import.js), under this screen's gate.
 *@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
@@ -14,6 +16,7 @@
     ViewData["PageAiTitle"] = T["ICD-10 diagnosis codes"].Value;
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var imports = ViewBag.SnomedImports as IReadOnlyList<HospitalSnomedImportRow> ?? Array.Empty<HospitalSnomedImportRow>();
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -48,6 +51,7 @@
                         <option value="">@T["All codes"]</option><option value="yes">@T["With a SNOMED CT concept"]</option><option value="no">@T["Without a SNOMED CT concept"]</option></select></div>
                     <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
                     <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-light-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-3"></i></button>
+                    <button type="button" class="btn btn-sm btn-light-primary" data-import-open><i class="ki-outline ki-file-up fs-4"></i>@T["Import a CSV file"]</button>
                 </div>
             </div>
             <div class="card-body pt-2">
@@ -61,10 +65,14 @@
                 <div class="d-flex flex-stack flex-wrap pt-5"><div class="fs-7 text-muted" id="pageInfo"></div><ul class="pagination" id="pager"></ul></div>
             </div>
         </div>
+
+        @* sg53: the latest imports and the import modal, shared with the SNOMED CT allergy codes screen *@
+        <partial name="_SnomedImport" model="@(new HospitalSnomedImportScreen(CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx, imports, Url.Action("DiagnosisCodeImportPreview")!, Url.Content("~/Hospital/Settings/DiagnosisCodes/Import/")))" />
     </div></div>
 </div>
 
 @section Scripts {
+    <script src="~/js/hospital/snomed-import.js" asp-append-version="true"></script>
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;

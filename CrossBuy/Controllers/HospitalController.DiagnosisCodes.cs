@@ -22,6 +22,7 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
+			ViewBag.SnomedImports = await SnomedImportService.RecentAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx, 10, ct);   // sg53: the latest imports, each with its file
 			return View(await DxCatalogService.CountsAsync(ctx, ct));
 		}
 
@@ -46,6 +47,37 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await DxCatalogService.SaveSnomedAsync(ctx, id, input, ct));
+		}
+
+		// sg53 (SQL-164): a CSV of "ICD-10 code, SNOMED CT concept". Upload = checked, counted against the catalogue and kept (an
+		// import row + its file in the File Manager, under this screen's own gate); nothing changes until Apply, which is done once.
+		private object DxPlan(int id, HospitalSnomedDxPlan p) => new
+		{
+			ok = true, id, lines = p.Total, added = p.Added, changed = p.Changed, unchanged = p.Unchanged, refused = p.Refused,
+			refusedLines = p.RefusedLines.Take(50).Select(l => new { line = l.Line, why = _t[l.Refusal!].Value }),
+			changes = p.Changes.Take(50).Select(c => new { line = c.Line, code = c.Icd10, recorded = c.Recorded, inFile = c.InFile }),
+		};
+
+		[HttpPost("Settings/DiagnosisCodes/Import"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[RequestSizeLimit(3_000_000)]
+		[NotAPatientRecord("a SNOMED CT import file of the ICD-10 diagnosis codes")]
+		public async Task<IActionResult> DiagnosisCodeImportPreview(IFormFile? file, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			await using var st = file?.OpenReadStream();
+			var (r, plan) = await SnomedImportService.PreviewDxAsync(ctx, file?.FileName, st, file?.Length ?? 0, ctx.EmployeeId, DateTime.UtcNow, ct);
+			return r.Ok && plan != null ? Json(DxPlan(r.Id!.Value, plan)) : Result(r);
+		}
+
+		[HttpPost("Settings/DiagnosisCodes/Import/{id:int}/Apply"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("the hospital's ICD-10 diagnosis catalogue")]
+		public async Task<IActionResult> DiagnosisCodeImportApply(int id, bool replace = false, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var (r, plan) = await SnomedImportService.ApplyDxAsync(ctx, id, replace, ctx.EmployeeId, DateTime.UtcNow, ct);
+			return r.Ok && plan != null ? Json(DxPlan(id, plan)) : Result(r);
 		}
 	}
 }

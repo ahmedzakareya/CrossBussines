@@ -16,11 +16,32 @@ namespace CrossBuy.BL.Hospital
 	{
 		public string EntityType => EntityRegistry.HospitalSnomedImport;
 		public Task<int?> OwningCompanyIdAsync(int entityId, CancellationToken cancellationToken = default)
-			=> db.Set<HospitalSnomedImport>().AsNoTracking().Where(x => x.ID == entityId && entityId > 0).Select(x => (int?)x.CompanyId).FirstOrDefaultAsync(cancellationToken);
+			=> db.Set<HospitalSnomedImport>().AsNoTracking().Where(x => x.ID == entityId && entityId > 0 && x.Kind == HospitalSnomedImportKind.Pairs)   // SQL-164: a pairs' import only
+				.Select(x => (int?)x.CompanyId).FirstOrDefaultAsync(cancellationToken);
 		public PermissionTarget TargetFor(int entityId, int companyId) => PermissionTarget.ForEntity(EntityRegistry.HospitalSnomedImport, entityId);
 		public string ModuleActionFor(DocumentAction action) => action switch
 		{
 			DocumentAction.Upload or DocumentAction.View or DocumentAction.Download => HospitalActions.Pharmacy,
+			_ => "hospital-document-unsupported",   // replace, delete, manage: the imported file is evidence
+		};
+	}
+
+	/// <summary>
+	/// SQL-164 (sg53): the owner of a DIAGNOSIS CATALOGUE import's CSV (ICD-10 code, SNOMED CT concept). Same table as the
+	/// pairs' imports, another kind, so another owner: a resolver's permission is per entity type, and this file is the
+	/// hospital management's (the diagnosis codes screen's gate), never the pharmacy's. It finds its owner only on a "dx" row,
+	/// as the pairs' owner only on a "pairs" row, so a file can never be opened under the other kind's permission.
+	/// </summary>
+	public sealed class HospitalSnomedDxImportDocumentOwnerResolver(CrossDbContext db) : IDocumentOwnerResolver
+	{
+		public string EntityType => EntityRegistry.HospitalSnomedDxImport;
+		public Task<int?> OwningCompanyIdAsync(int entityId, CancellationToken cancellationToken = default)
+			=> db.Set<HospitalSnomedImport>().AsNoTracking().Where(x => x.ID == entityId && entityId > 0 && x.Kind == HospitalSnomedImportKind.Dx)
+				.Select(x => (int?)x.CompanyId).FirstOrDefaultAsync(cancellationToken);
+		public PermissionTarget TargetFor(int entityId, int companyId) => PermissionTarget.ForEntity(EntityRegistry.HospitalSnomedDxImport, entityId);
+		public string ModuleActionFor(DocumentAction action) => action switch
+		{
+			DocumentAction.Upload or DocumentAction.View or DocumentAction.Download => HospitalActions.Manage,
 			_ => "hospital-document-unsupported",   // replace, delete, manage: the imported file is evidence
 		};
 	}

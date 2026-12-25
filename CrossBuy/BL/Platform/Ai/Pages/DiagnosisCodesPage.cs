@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -44,6 +45,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			: AskText.Of($"رموز التشخيص ICD-10 الفعّالة: {N(c.Codes)}، يحمل منها مفهوم SNOMED CT: {N(c.WithSnomed)}.",
 				$"Active ICD-10 diagnosis codes: {N(c.Codes)}, {N(c.WithSnomed)} of them with a SNOMED CT concept.");
 
+		/// sg53: diagnosis catalogue imports read but not applied. Exposed for the tests.
+		public static AskText Waiting(int n) => AskText.Of($"ملفات استيراد لرموز التشخيص قُرئت ولم تُطبَّق بعد: {N(n)} — طبّقها من «آخر عمليات الاستيراد» أو اتركها.",
+			$"{N(n)} diagnosis code import files read but not applied yet — apply them from “The latest imports”, or leave them.");
+
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
 			var ctx = await _context.TryGetCurrentAsync(ct);
@@ -56,6 +61,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (c.Installed && c.Codes > 0 && c.WithSnomed == 0)
 				findings.Add(new PageFinding(AskText.Of("لا يحمل أي رمز مفهوم SNOMED CT بعد: التشخيصات تُسجَّل بـ ICD-10 وحده حتى تُدخَل المفاهيم من إصدار SNOMED CT المرخَّص للمستشفى.",
 					"No code carries a SNOMED CT concept yet: diagnoses are recorded with ICD-10 alone until concepts from the hospital's licensed SNOMED CT release are entered.")));
+			var waiting = await ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(_sp).WaitingAsync(ctx, HospitalSnomedImportKind.Dx, ct);   // sg53
+			if (waiting > 0) findings.Add(new PageFinding(Waiting(waiting)));
 			return new PageReport
 			{
 				Answered = true,
@@ -70,7 +77,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Provenance = new AskProvenance
 				{
 					CompanyId = scope.CompanyId,
-					Sources = new[] { "HospitalDiagnosisCodes" },
+					Sources = new[] { "HospitalDiagnosisCodes", "HospitalSnomedImports" },
 					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.Manage,
 				},
 			};
