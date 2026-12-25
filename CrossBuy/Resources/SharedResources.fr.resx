@@ -9118,4 +9118,34 @@
   <data name="depConfirm:many" xml:space="preserve">
     <value>Calculer et comptabiliser l'amortissement de {0} sur {1} immobilisations actives ?</value>
   </data>
+  <data name="The entry is out of balance: debit {0} ≠ credit {1}" xml:space="preserve">
+    <value>L'écriture n'est pas équilibrée : débit {0} ≠ crédit {1}</value>
+  </data>
+  <data name="Account {0} does not exist in this company" xml:space="preserve">
+    <value>Le compte {0} n'existe pas dans cette société</value>
+  </data>
+  <data name="Account {0} is a group/control account and cannot be posted to directly" xml:space="preserve">
+    <value>Le compte {0} est un compte collectif ou de contrôle : on n'y comptabilise pas directement</value>
+  </data>
+  <data name="Branch {0} does not belong to this company" xml:space="preserve">
+    <value>La succursale {0} n'appartient pas à cette société</value>
+  </data>
+  <data name="The VAT return for {0} – {1} has been filed: an entry that touches VAT cannot be dated inside it. Date it in a period with no filed return." xml:space="preserve">
+    <value>La déclaration de TVA du {0} au {1} a été déposée : une écriture qui touche la TVA ne peut pas être datée dans cette période. Datez-la dans une période sans déclaration déposée.</value>
+  </data>
+  <data name="Could not post the reversing entry: {0}" xml:space="preserve">
+    <value>Impossible de comptabiliser l'écriture d'extourne : {0}</value>
+  </data>
+  <data name="Could not reserve the journal entry number (numbering sequence or database connection) — the entry was not posted, please try again" xml:space="preserve">
+    <value>Impossible de réserver le numéro de l'écriture (séquence de numérotation ou connexion à la base) — l'écriture n'a pas été comptabilisée, veuillez réessayer</value>
+  </data>
+  <data name="Posting payroll needs HR's payroll-manage right (the Payroll officer role)." xml:space="preserve">
+    <value>La comptabilisation de la paie exige le droit RH « gérer la paie » (rôle de gestionnaire de paie).</value>
+  </data>
+  <data name="Payroll is HR data: viewing it needs HR's payroll-view right." xml:space="preserve">
+    <value>La paie relève des données RH : la consulter exige le droit RH « consulter la paie ».</value>
+  </data>
+  <data name="Choose a role" xml:space="preserve">
+    <value>Choisissez un rôle</value>
+  </data>
 </root>

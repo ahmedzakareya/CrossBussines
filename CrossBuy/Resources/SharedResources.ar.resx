@@ -10978,4 +10978,34 @@
   <data name="depConfirm:many" xml:space="preserve">
     <value>أتحتسب إهلاك شهر {0} وترحِّله على {1} أصلًا نشطًا؟</value>
   </data>
+  <data name="The entry is out of balance: debit {0} ≠ credit {1}" xml:space="preserve">
+    <value>القيد غير متوازن: المدين {0} لا يساوي الدائن {1}</value>
+  </data>
+  <data name="Account {0} does not exist in this company" xml:space="preserve">
+    <value>الحساب {0} غير موجود في هذه الشركة</value>
+  </data>
+  <data name="Account {0} is a group/control account and cannot be posted to directly" xml:space="preserve">
+    <value>الحساب {0} حساب تجميعي أو رقابي لا يُرحَّل إليه مباشرةً</value>
+  </data>
+  <data name="Branch {0} does not belong to this company" xml:space="preserve">
+    <value>الفرع {0} لا يتبع هذه الشركة</value>
+  </data>
+  <data name="The VAT return for {0} – {1} has been filed: an entry that touches VAT cannot be dated inside it. Date it in a period with no filed return." xml:space="preserve">
+    <value>قُدِّم إقرار ضريبة القيمة المضافة عن الفترة من {0} إلى {1}، فلا يجوز أن يُؤرَّخ فيها قيدٌ يمسّ حسابات الضريبة. أرِّخه في فترة لم يُقدَّم عنها إقرار.</value>
+  </data>
+  <data name="Could not post the reversing entry: {0}" xml:space="preserve">
+    <value>تعذّر ترحيل القيد العكسي: {0}</value>
+  </data>
+  <data name="Could not reserve the journal entry number (numbering sequence or database connection) — the entry was not posted, please try again" xml:space="preserve">
+    <value>تعذّر حجز رقم القيد (تسلسل الترقيم أو الاتصال بقاعدة البيانات)، فلم يُرحَّل القيد؛ أعد المحاولة</value>
+  </data>
+  <data name="Posting payroll needs HR's payroll-manage right (the Payroll officer role)." xml:space="preserve">
+    <value>ترحيل الرواتب يحتاج صلاحية «إدارة الرواتب» من الموارد البشرية (دور موظف رواتب).</value>
+  </data>
+  <data name="Payroll is HR data: viewing it needs HR's payroll-view right." xml:space="preserve">
+    <value>الرواتب بيانات موارد بشرية: عرضها يحتاج صلاحية «عرض الرواتب».</value>
+  </data>
+  <data name="Choose a role" xml:space="preserve">
+    <value>اختر دورًا</value>
+  </data>
 </root>

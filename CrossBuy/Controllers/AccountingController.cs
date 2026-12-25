@@ -1275,10 +1275,10 @@ namespace CrossBuy.Controllers
 				// The service layer has no localizer by design, so its message arrives in English. A
 				// localizer returns the key unchanged when there is no entry, so passing the service's
 				// own sentence through L is safe and translates wherever a key exists.
-				TempData["AccErr"] = string.IsNullOrWhiteSpace(err) ? err : L[err].Value;
-				ViewBag.Accounts = await _coa.GetFlatAsync(co, postableOnly: true);
-				ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
-				ViewBag.Projects = await PrjSvc.ForPickAsync(co);   // the GET sets all three; this path was dropping the Project column's options
+				// sg58: the refusal is red in the form (under the date when it is the date's), and the form is drawn
+				// again with what was typed: the date, the description and every line.
+				RefuseJournal(err);
+				await JournalFormAsync(co, entryDate, description, lines);
 				return View();
 			}
 			TempData["AccMsg"] = forcedDraft ? L["The entry ({0:N2}) exceeds the approval threshold — saved as a draft awaiting the chief accountant's approval", total].Value
@@ -1347,8 +1347,13 @@ namespace CrossBuy.Controllers
 			{
 				// The service layer has no localizer by design; a localizer returns the key unchanged when
 				// there is no entry, so passing its sentence through L is safe and translates where a key exists.
-				TempData["AccErr"] = string.IsNullOrWhiteSpace(err) ? err : L[err].Value;
-				return RedirectToAction(nameof(EditJournal), new { id });
+				// sg58: an entry that can no longer be edited goes back to the list (red at the top of the page);
+				// any other refusal draws the edit again with what was typed, not the entry as it was saved.
+				if (JournalGone(err)) { TempData["AccErr"] = L[err!].Value; return RedirectToAction(nameof(Journals)); }
+				RefuseJournal(err);
+				await JournalFormAsync(scope.CompanyId, entryDate, description, lines);
+				ViewBag.EditId = id;
+				return View("CreateJournal");
 			}
 			TempData["AccMsg"] = L["The draft entry was updated"].Value;
 			return RedirectToAction(nameof(Journals));
@@ -1387,7 +1392,7 @@ namespace CrossBuy.Controllers
 			if (!decision.Allowed) { TempData["AccErr"] = L[decision.Refusal!, decision.Total].Value; return RedirectToAction(nameof(Journals)); }
 
 			var (ok, err) = await _journals.PostAsync(id, co, empId);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["Posted and approved"].Value : err;
+			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["Posted and approved"].Value : (string.IsNullOrWhiteSpace(err) ? err : L[err].Value);
 			return RedirectToAction(nameof(Journals));
 		}
 
@@ -1543,10 +1548,9 @@ namespace CrossBuy.Controllers
 
 		private IActionResult PayrollRefused(bool manage)
 		{
-			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			TempData["AccErr"] = manage
-				? (ar ? "ترحيل الرواتب يحتاج صلاحية «إدارة الرواتب» من الموارد البشرية (دور موظف رواتب)." : "Posting payroll needs HR's payroll-manage right (the Payroll officer role).")
-				: (ar ? "الرواتب بيانات موارد بشرية: عرضها يحتاج صلاحية «عرض الرواتب»." : "Payroll is HR data: viewing it needs HR's payroll-view right.");
+				? L["Posting payroll needs HR's payroll-manage right (the Payroll officer role)."].Value
+				: L["Payroll is HR data: viewing it needs HR's payroll-view right."].Value;
 			return RedirectToAction(nameof(Index));
 		}
 
@@ -1710,7 +1714,14 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			if (toAmount.HasValue && toAmount.Value <= fromAmount) { TempData["AccErr"] = L["The bracket's upper limit must exceed the lower limit"].Value; return RedirectToAction(nameof(PayrollTaxSettings)); }
+			if (toAmount.HasValue && toAmount.Value <= fromAmount)
+			{
+				// sg58: red under the upper limit of the bracket that was being saved (the new one, or its row), with what was typed
+				var inv = System.Globalization.CultureInfo.InvariantCulture;
+				FormRefusal.Write(TempData, "bracket:" + id, "toAmount", L["The bracket's upper limit must exceed the lower limit"].Value,
+					new { ordinal = ordinal.ToString(inv), fromAmount = fromAmount.ToString(inv), toAmount = toAmount.Value.ToString(inv), rate = rate.ToString(inv) });
+				return RedirectToAction(nameof(PayrollTaxSettings));
+			}
 			var b = id > 0 ? await _context.PayrollTaxBrackets.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == co) : null;
 			if (b == null) { b = new Models.Context.Accounting.PayrollTaxBracket { CompanyID = co, CreatedAt = DateTime.UtcNow }; _context.PayrollTaxBrackets.Add(b); }
 			b.Ordinal = ordinal; b.FromAmount = fromAmount < 0 ? 0 : fromAmount; b.ToAmount = toAmount; b.Rate = rate < 0 ? 0 : rate;
@@ -3553,7 +3564,14 @@ namespace CrossBuy.Controllers
             var scope = await _company.ResolveAsync();
             if (!scope.Ok) return NotFound();
 			var allowed = new[] { "ChiefAccountant", "Accountant", "Cashier", "Auditor", AccountingActions.CustomerDocumentUploader, AccountingActions.CustomerDocumentPublisher };
-			if (employeeId <= 0 || !allowed.Contains(role)) { TempData["AccErr"] = L["Invalid data"].Value; return RedirectToAction(nameof(AccountingRoles)); }
+			// sg58: each refusal under its own field (the form's existing RoleErr_ slots), with the reason kept
+			if (employeeId <= 0 || !allowed.Contains(role))
+			{
+				if (employeeId <= 0) TempData["RoleErr_Employee"] = L["Pick an employee"].Value;
+				else TempData["RoleErr_Role"] = L["Choose a role"].Value;
+				TempData["RoleReason"] = reason;
+				return RedirectToAction(nameof(AccountingRoles));
+			}
 			if (!await _context.Employee.AsNoTracking().AnyAsync(e => e.ID == employeeId && e.EmpCompanyID == scope.CompanyId)) return NotFound();
 			// GAPS §21 0.7: no self-grant, a reason, and a SecurityAuditLog row in the same save.
 			var actor = _access.CurrentEmployeeId();

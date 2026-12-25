@@ -13,6 +13,10 @@
     var editId = ViewBag.EditId as int?;
     var isEdit = editId != null;
     var entryDateValue = ((DateTime?)ViewBag.EntryDate)?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd");
+    // sg58: a refused save draws this form again with what was typed; the refusal is red under the date, or at the top of the form
+    var rf = FormRefusal.From(TempData);
+    var eDate = rf.For("journal", "entryDate");
+    var eForm = rf.FormLevel("journal");
 }
 
 <style>
@@ -131,10 +135,12 @@
 
                 <div class="card mb-5">
                     <div class="card-body">
+                        @if (eForm != null) { <div class="text-danger fs-6 fw-semibold mb-5" id="jeFormError">@eForm</div> }
                         <div class="row g-5">
                             <div class="col-md-4">
                                 <label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label>
-                                <input type="date" name="entryDate" id="entryDate" class="form-control form-control-solid" value="@entryDateValue" required />
+                                <input type="date" name="entryDate" id="entryDate" class="form-control form-control-solid @rf.Invalid("journal", "entryDate")" value="@entryDateValue" required />
+                                @if (eDate != null) { <div class="text-danger fs-7 mt-1">@eDate</div> }
                             </div>
                             <div class="col-md-8">
                                 <label class="fw-semibold fs-6 mb-2">@SR["Description"]</label>

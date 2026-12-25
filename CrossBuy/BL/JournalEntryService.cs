@@ -384,6 +384,11 @@ namespace CrossBuy.BL
 			return (true, null, entry);
 		}
 
+		// sg58: a value inside a refusal sentence is isolated (U+2066 ... U+2069), so an account code, an amount or a
+		// date keeps its own order inside an Arabic sentence. The sentence itself goes through L, so the reader gets it
+		// in their language; an interpolated English sentence could never be translated.
+		private static string V(object v) => "\u2066" + Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) + "\u2069";
+
 		// validate → resolve/lock period → reserve number → mark posted. Caller owns the transaction.
 		private async Task<(bool ok, string? error)> PostInternalAsync(JournalEntry entry, int? userId)
 		{
@@ -400,7 +405,7 @@ namespace CrossBuy.BL
 			// so this is the pure sum of rounded values — zero tolerance stays absolute.
 			var totalD = lines.Sum(l => l.Debit);
 			var totalC = lines.Sum(l => l.Credit);
-			if (totalD != totalC) return (false, $"The entry is out of balance: debit {totalD} ≠ credit {totalC}");
+			if (totalD != totalC) return (false, L["The entry is out of balance: debit {0} ≠ credit {1}", V(totalD), V(totalC)]);
 			if (totalD <= 0) return (false, "The entry total must be greater than zero");
 
 			// accounts: must exist in the company, be active and postable (control/header accounts blocked)
@@ -414,12 +419,12 @@ namespace CrossBuy.BL
 			var isSystem = !string.IsNullOrWhiteSpace(entry.SourceType);
 			foreach (var id in accIds)
 			{
-				if (!byId.TryGetValue(id, out var a)) return (false, $"Account {id} does not exist in this company");
-				if (!a.IsActive) return (false, $"Account {a.Code} is not active");
+				if (!byId.TryGetValue(id, out var a)) return (false, L["Account {0} does not exist in this company", V(id)]);
+				if (!a.IsActive) return (false, L["Account {0} is not active", V(a.Code)]);
 				if (!JournalPostingRule.AcceptsLine(a.IsPostable, a.IsControl, isSystem))
 					return (false, isSystem
-						? $"Account {a.Code} ({a.Name}) is a heading account — no entry may post to it; choose an account under it"
-						: $"Account {a.Code} ({a.Name}) is a group/control account — it cannot be posted to directly");
+						? L["Account {0} is a heading account and takes no entries; choose an account under it", V(a.Code)]
+						: L["Account {0} is a group/control account and cannot be posted to directly", V(a.Code)]);
 			}
 			// Item 17: every branch named on the entry or a line must belong to the entry's company. SQL-96 refuses the
 			// same in the database (composite key, trigger 52176); this answers in words before it gets that far.
@@ -431,7 +436,7 @@ namespace CrossBuy.BL
 				var own = await _context.Branches.AsNoTracking()
 					.Where(b => b.CompanyID == entry.CompanyID && branchIds.Contains(b.ID)).Select(b => b.ID).ToListAsync();
 				var stray = branchIds.Except(own).ToList();
-				if (stray.Count > 0) return (false, $"Branch {stray[0]} does not belong to this company");
+				if (stray.Count > 0) return (false, L["Branch {0} does not belong to this company", V(stray[0])]);
 			}
 			// A FILED VAT period is closed to VAT. Once a return has declared a period's output and input tax,
 			// an entry dated inside it that touches a VAT account would change a figure already reported to the
@@ -444,13 +449,14 @@ namespace CrossBuy.BL
 					.Where(r => r.CompanyID == entry.CompanyID && r.PeriodStart <= d && r.PeriodEnd >= d)
 					.Select(r => new { r.PeriodStart, r.PeriodEnd }).FirstOrDefaultAsync();
 				if (filed != null)
-					return (false, $"The VAT return for {filed.PeriodStart:yyyy-MM-dd} – {filed.PeriodEnd:yyyy-MM-dd} has been filed: an entry that touches VAT cannot be dated inside it. Date it in a period with no filed return.");
+					return (false, L["The VAT return for {0} – {1} has been filed: an entry that touches VAT cannot be dated inside it. Date it in a period with no filed return.",
+						V(filed.PeriodStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), V(filed.PeriodEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))]);
 			}
 
 			// cost-center requirement (cost centers arrive in Phase 2; enforced here for correctness)
 			foreach (var l in lines)
 				if (byId[l.AccountId].RequireCostCenter && l.CostCenterId == null)
-					return (false, $"Account {byId[l.AccountId].Code} requires a cost centre");
+					return (false, L["Account {0} requires a cost centre", V(byId[l.AccountId].Code)]);
 
 			// fiscal period must exist and not be Closed
 			var period = await _periods.ResolveAsync(entry.CompanyID, entry.EntryDate);
@@ -472,7 +478,7 @@ namespace CrossBuy.BL
 			}
 			catch (Exception)
 			{
-				return (false, "Could not reserve the journal entry number (numbering sequence or database connection) — the entry was not posted, please try again");
+				return (false, L["Could not reserve the journal entry number (numbering sequence or database connection) — the entry was not posted, please try again"]);
 			}
 			entry.Status = "Posted";
 			entry.PostedBy = userId;
@@ -599,7 +605,7 @@ UPDATE dbo.NumberSequences SET NextNumber = NextNumber + 1 OUTPUT deleted.NextNu
 			await _context.SaveChangesAsync();
 
 			var (ok, err) = await PostInternalAsync(reversal, userId);
-			if (!ok) { await tx.RollbackAsync(); return (false, $"Could not post the reversing entry: {err}", null); }
+			if (!ok) { await tx.RollbackAsync(); return (false, L["Could not post the reversing entry: {0}", err ?? ""], null); }
 
 			entry.Status = "Reversed";
 			entry.ReversedByEntryId = reversal.ID;
