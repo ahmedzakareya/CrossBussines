@@ -17,7 +17,8 @@ namespace CrossBuy.BL.Hospital
 	// one whose lot or expiry contradicts what was typed, one for another product than the item, or an expired one.
 	// ==========================================================================================
 	public sealed record HospitalConsignmentRow(HospitalConsignment Row, string ItemCode, string Item, string ItemEn, string Vendor, string VendorEn,
-		string? PatientName, string? PatientNameEn, string? PatientPhoto, string? Mrn, string? CaseNo, string? PoNo, string? PoStatus);
+		string? PatientName, string? PatientNameEn, string? PatientPhoto, string? Mrn, string? CaseNo, string? PoNo, string? PoStatus,
+		string? RecallNo = null);   // sg72: the open recall of its lot (H134) - an implant of it is never used
 
 	/// One implant to receive: its serial, and from a UDI its GTIN, lot, expiry and the code itself.
 	public sealed record HospitalImplantLine(string Serial, string? Gtin, string? Lot, DateTime? Expiry, string? Udi);
@@ -152,6 +153,7 @@ namespace CrossBuy.BL.Hospital
 				var vens = await _db.Vendors.AsNoTracking().Where(v => venIds.Contains(v.ID) && v.CompanyID == ctx.CompanyId).Select(v => new { v.ID, v.Name, v.NameEn }).ToDictionaryAsync(v => v.ID, ct);
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => patIds.Contains(p.ID) && p.CompanyId == ctx.CompanyId).Select(p => new { p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn }).ToDictionaryAsync(p => p.ID, ct);
 				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the consignment log: a restricted file keeps its number
+				var recalls = await OpenRecallsAsync(ctx, itemIds, ct);   // sg72
 				var cases = await _db.Set<HospitalSurgery>().AsNoTracking().Where(s => caseIds.Contains(s.ID) && s.CompanyId == ctx.CompanyId).Select(s => new { s.ID, s.CaseNo }).ToDictionaryAsync(s => s.ID, s => s.CaseNo, ct);
 				var pos = await _db.PurchaseOrders.AsNoTracking().Where(p => poIds.Contains(p.ID) && p.CompanyID == ctx.CompanyId).Select(p => new { p.ID, p.OrderNo, p.Status }).ToDictionaryAsync(p => p.ID, ct);
 				return (rows.Select(r =>
@@ -160,7 +162,8 @@ namespace CrossBuy.BL.Hospital
 					var p = r.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
 					var po = r.PurchaseOrderId is int oid ? pos.GetValueOrDefault(oid) : null;
 					return new HospitalConsignmentRow(r, it?.ItemCode ?? "", it?.Name ?? "", it?.NameEn ?? it?.Name ?? "", v?.Name ?? "", v?.NameEn ?? v?.Name ?? "",
-						p?.Name == null ? null : mask.Name(r.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(r.PatientId, p.NameEn), mask.Detail(r.PatientId, p?.PhotoPath), p?.Mrn, r.SurgeryId is int c ? cases.GetValueOrDefault(c) : null, po?.OrderNo, po?.Status);
+						p?.Name == null ? null : mask.Name(r.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(r.PatientId, p.NameEn), mask.Detail(r.PatientId, p?.PhotoPath), p?.Mrn, r.SurgeryId is int c ? cases.GetValueOrDefault(c) : null, po?.OrderNo, po?.Status,
+						r.Lot is { Length: > 0 } lt ? recalls.GetValueOrDefault((r.ItemId, lt)) : null);
 				}).ToList(), true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return (Array.Empty<HospitalConsignmentRow>(), false); }
@@ -194,6 +197,20 @@ namespace CrossBuy.BL.Hospital
 
 		/// An implant used on a case (`consult` — the theatre team — or `manage`): claimed, charged to the patient, and a
 		/// draft purchase order raised to its supplier; all or nothing.
+		/// sg72: the open recalls (H134, quarantined) of these items, by item and lot; empty when the recall tables are not installed.
+		private async Task<Dictionary<(int ItemId, string Lot), string>> OpenRecallsAsync(BusinessContext ctx, IEnumerable<int> itemIds, CancellationToken ct)
+		{
+			var ids = itemIds.Distinct().ToList();
+			if (ids.Count == 0) return new();
+			try
+			{
+				return (await _db.Set<HospitalLotRecall>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && ids.Contains(r.ItemId) && r.Status == HospitalLotRecallStatus.Quarantined)
+					.Select(r => new { r.ItemId, r.BatchNo, r.RecallNo }).ToListAsync(ct))
+					.GroupBy(r => (r.ItemId, r.BatchNo)).ToDictionary(g => g.Key, g => g.First().RecallNo);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return new(); }
+		}
+
 		public async Task<HospitalResult> UseAsync(BusinessContext ctx, int consignmentId, int surgeryId, int? employeeId, string? userId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Consult, ct) && !await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
@@ -201,6 +218,9 @@ namespace CrossBuy.BL.Hospital
 			var s = await _db.Set<HospitalSurgery>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == surgeryId && x.CompanyId == ctx.CompanyId, ct);
 			if (row == null || s == null) return HospitalResult.Fail("not_found");
 			if (HospitalConsignmentRules.UseRefusal(row.Status, row.ExpiryDate, s.Status, s.CaseDate) is string why) return HospitalResult.Fail(why);
+			// sg72: a lot under an open recall is refused before the claim, so nothing is charged and no order is raised
+			if (row.Lot is { Length: > 0 } lot && (await OpenRecallsAsync(ctx, new[] { row.ItemId }, ct)).GetValueOrDefault((row.ItemId, lot)) is string recall)
+				return HospitalResult.Fail("Lot {0} of this implant is under recall {1}; it cannot be used", lot, recall);
 			var item = await _db.Items.AsNoTracking().FirstAsync(i => i.ID == row.ItemId && i.CompanyID == ctx.CompanyId, ct);
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);

@@ -33,7 +33,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalLotRecallPatient(int PatientId, string Name, string? NameEn, string Mrn, string? Photo, string? Phone, decimal Qty, DateTime LastAt, IReadOnlyList<string> Ways);
 
 	public sealed record HospitalLotRecallView(HospitalLotRecall Recall, string ItemCode, string ItemName, string? ItemNameEn, DateTime? Expiry,
-		IReadOnlyList<HospitalLotRecallPlace> Places, IReadOnlyList<HospitalLotRecallPatient> Patients, IReadOnlyDictionary<int, string> People, string? QuarantineStore);
+		IReadOnlyList<HospitalLotRecallPlace> Places, IReadOnlyList<HospitalLotRecallPatient> Patients, IReadOnlyDictionary<int, string> People, string? QuarantineStore,
+		int ImplantsInStore = 0);
 
 	public sealed class HospitalLotRecallInput
 	{
@@ -51,6 +52,8 @@ namespace CrossBuy.BL.Hospital
 	public static class HospitalLotRecallWays
 	{
 		public const string Dispensed = "Dispensed", Delivered = "Delivered", Kit = "Kit";
+		/// sg72: a consignment implant of the lot, used on a theatre case (one unit, into that patient).
+		public const string Implanted = "Implanted";
 	}
 
 	public static class HospitalLotRecallRules
@@ -151,7 +154,7 @@ namespace CrossBuy.BL.Hospital
 		public async Task<List<HospitalLotRecallIssue>> IssuesAsync(BusinessContext ctx, int itemId, string batchNo, CancellationToken ct = default)
 		{
 			var batchId = await BatchIdAsync(ctx, itemId, batchNo, ct);
-			if (batchId == null) return new();
+			if (batchId == null) return await ImplantedAsync(ctx, itemId, batchNo, ct);   // sg72: a lot held only as consignment
 			string[] sources = { HospitalPharmacyService.MovementSource, HospitalMedRoutingService.MovementSource, HospitalMedRoutingService.ReturnSource, KitDialysis, KitChemo, KitRehab };
 			var mv = await _db.StockMovements.AsNoTracking().Where(m => m.CompanyID == ctx.CompanyId && m.BatchId == batchId && m.SourceId != null && sources.Contains(m.SourceType!))
 				.Select(m => new { m.SourceType, SourceId = m.SourceId!.Value, m.Direction, m.QtyBase, m.MovementDate }).ToListAsync(ct);
@@ -180,7 +183,35 @@ namespace CrossBuy.BL.Hospital
 				};
 				if (map.TryGetValue(m.SourceId, out var pid)) list.Add(new HospitalLotRecallIssue(pid, m.Direction, m.QtyBase, m.MovementDate, way));
 			}
+			list.AddRange(await ImplantedAsync(ctx, itemId, batchNo, ct));
 			return list;
+		}
+
+		// sg72: the consignment implants of the lot (H38) - the supplier's serials, not the hospital's stock, so they are matched by
+		// the item and the lot, never through the stock batch. A used one reached its patient as one unit.
+		private IQueryable<HospitalConsignment> Implants(BusinessContext ctx, int itemId, string batchNo)
+			=> _db.Set<HospitalConsignment>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.ItemId == itemId && c.Lot == batchNo);
+
+		private async Task<List<HospitalLotRecallIssue>> ImplantedAsync(BusinessContext ctx, int itemId, string batchNo, CancellationToken ct)
+		{
+			try
+			{
+				return (await Implants(ctx, itemId, batchNo).Where(c => c.Status == HospitalConsignmentStatus.Used && c.PatientId != null)
+					.Select(c => new { PatientId = c.PatientId!.Value, c.UsedAt }).ToListAsync(ct))
+					.Select(c => new HospitalLotRecallIssue(c.PatientId, -1, 1, (c.UsedAt ?? DateTime.UtcNow).ToLocalTime(), HospitalLotRecallWays.Implanted)).ToList();
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return new(); }   // the consignment tables are not installed
+		}
+
+		private async Task<List<(string Lot, DateTime? Expiry, int InStore)>> ImplantLotsAsync(BusinessContext ctx, int itemId, CancellationToken ct)
+		{
+			try
+			{
+				return (await _db.Set<HospitalConsignment>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.ItemId == itemId && c.Lot != null && c.Lot != "")
+					.GroupBy(c => c.Lot!).Select(g => new { Lot = g.Key, Expiry = g.Max(c => c.ExpiryDate), InStore = g.Count(c => c.Status == HospitalConsignmentStatus.InStore) }).ToListAsync(ct))
+					.Select(x => (x.Lot, x.Expiry, x.InStore)).ToList();
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return new(); }
 		}
 
 		public async Task<HospitalLotRecallView?> ViewAsync(BusinessContext ctx, int id, CancellationToken ct = default)
@@ -202,7 +233,10 @@ namespace CrossBuy.BL.Hospital
 			var people = await _db.Employee.AsNoTracking().Where(e => emp.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			var qName = await _db.Warehouses.AsNoTracking().Where(w => w.ID == r.QuarantineWarehouseId && w.CompanyID == ctx.CompanyId).Select(w => w.Code + " · " + (DisplayName.IsArabic ? w.Name : w.NameEn ?? w.Name)).FirstOrDefaultAsync(ct);
 			var expiry = await _db.StockBatches.AsNoTracking().Where(b => b.CompanyID == ctx.CompanyId && b.ItemId == r.ItemId && b.BatchNo == r.BatchNo).Select(b => b.ExpiryDate).FirstOrDefaultAsync(ct);
-			return new HospitalLotRecallView(r, item.ItemCode, item.Name, item.NameEn, expiry, await PlacesAsync(ctx, r.ItemId, r.BatchNo, ct), patients, people, qName);
+			// sg72: a consignment lot's expiry is on its implants; the ones still in the store are counted (their use is refused)
+			var lot = (await ImplantLotsAsync(ctx, r.ItemId, ct)).FirstOrDefault(l => l.Lot == r.BatchNo);
+			expiry ??= lot.Expiry;
+			return new HospitalLotRecallView(r, item.ItemCode, item.Name, item.NameEn, expiry, await PlacesAsync(ctx, r.ItemId, r.BatchNo, ct), patients, people, qName, lot.InStore);
 		}
 
 		/// The new-recall form's batches of a medicine: every batch the inventory knows, with what is on hand anywhere.
@@ -212,7 +246,10 @@ namespace CrossBuy.BL.Hospital
 			var ids = batches.Select(b => b.ID).ToList();
 			var qty = await _db.StockMovements.AsNoTracking().Where(m => m.CompanyID == ctx.CompanyId && m.BatchId != null && ids.Contains(m.BatchId!.Value))
 				.GroupBy(m => m.BatchId).Select(g => new { g.Key, Qty = g.Sum(m => m.Direction * m.QtyBase) }).ToDictionaryAsync(x => x.Key!.Value, x => x.Qty, ct);
-			return batches.Select(b => (b.BatchNo, b.ExpiryDate, qty.GetValueOrDefault(b.ID))).OrderByDescending(b => b.Item3 > 0).ThenBy(b => b.ExpiryDate).ToList();
+			// sg72: a consignment implant's lot is offered too (its count is the implants still in the store)
+			var have = batches.Select(b => b.BatchNo).ToHashSet(StringComparer.Ordinal);
+			var lots = (await ImplantLotsAsync(ctx, itemId, ct)).Where(l => !have.Contains(l.Lot)).Select(l => (l.Lot, l.Expiry, (decimal)l.InStore));
+			return batches.Select(b => (b.BatchNo, b.ExpiryDate, qty.GetValueOrDefault(b.ID))).Concat(lots).OrderByDescending(b => b.Item3 > 0).ThenBy(b => b.Item2).ToList();
 		}
 
 		// ====================================================================================
@@ -247,7 +284,9 @@ namespace CrossBuy.BL.Hospital
 			if (input == null) return HospitalResult.Fail("not_found");
 			var refusal = HospitalLotRecallRules.Validate(input);
 			if (refusal != null) return refusal;
-			if (!await _db.StockBatches.AnyAsync(b => b.CompanyID == ctx.CompanyId && b.ItemId == input.ItemId && b.BatchNo == input.BatchNo, ct)) return HospitalResult.Fail("not_found");
+			// sg72: the batch is in the stock, or it is a consignment implant lot (nothing of it to move; its use is refused while open)
+			if (!await _db.StockBatches.AnyAsync(b => b.CompanyID == ctx.CompanyId && b.ItemId == input.ItemId && b.BatchNo == input.BatchNo, ct)
+				&& !(await ImplantLotsAsync(ctx, input.ItemId, ct)).Any(l => l.Lot == input.BatchNo)) return HospitalResult.Fail("not_found");
 			var settings = await _pharmacy.SettingsAsync(ctx, ct);
 			if (settings.QuarantineWarehouseId is not int q) return HospitalResult.Fail("Choose the quarantine store in the pharmacy settings first");
 			var open = await Recalls(ctx).AsNoTracking().Where(r => r.ItemId == input.ItemId && r.BatchNo == input.BatchNo && r.Status == HospitalLotRecallStatus.Quarantined).Select(r => r.RecallNo).FirstOrDefaultAsync(ct);

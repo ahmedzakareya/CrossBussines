@@ -6898,6 +6898,10 @@
   <data name="rway:Delivered" xml:space="preserve"><value>Livré au service</value></data>
   <data name="rway:Dispensed" xml:space="preserve"><value>Ordonnance dispensée</value></data>
   <data name="rway:Kit" xml:space="preserve"><value>Kit de séance</value></data>
+  <data name="rway:Implanted" xml:space="preserve"><value>Implanté lors d'une intervention</value></data>
+  <data name="Lot {0} of this implant is under recall {1}; it cannot be used" xml:space="preserve"><value>Le lot {0} de cet implant fait l'objet du rappel {1} ; il ne peut pas être utilisé</value></data>
+  <data name="under recall {0}" xml:space="preserve"><value>en rappel {0}</value></data>
+  <data name="implants in the store, their use refused" xml:space="preserve"><value>implants en stock, utilisation refusée</value></data>
   <data name="{0} patients received units of this batch." xml:space="preserve"><value>{0} patients ont reçu ce lot.</value></data>
   <data name="{0} units of this batch are outside quarantine" xml:space="preserve"><value>{0} unités de ce lot sont hors quarantaine</value></data>
   <data name="Received how" xml:space="preserve"><value>Reçu comment</value></data>

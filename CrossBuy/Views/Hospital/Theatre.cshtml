@@ -267,7 +267,7 @@
                                         <div class="col-md-8"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Implants"]</label>
                                             <select class="form-select form-select-sm form-select-solid" data-implant-pick data-control="select2" data-placeholder="@T["A consignment implant in the store..."]">
                                                 <option></option>
-                                                @foreach (var c in storeImplants) { <option value="@c.Row.ID">SN @c.Row.SerialNo · @DisplayName.Of(c.Item, c.ItemEn)</option> }
+                                                @foreach (var c in storeImplants) { <option value="@c.Row.ID" disabled="@(c.RecallNo != null)">SN @c.Row.SerialNo · @DisplayName.Of(c.Item, c.ItemEn)@if (c.RecallNo != null) {<text> — @T["under recall {0}", c.RecallNo]</text>}</option> }
                                             </select></div>
                                         <div class="col-md-4"><button type="button" class="btn btn-sm btn-light-primary w-100" data-implant-use="@sc.ID"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Record the implant"]</button></div>
                                     </div>

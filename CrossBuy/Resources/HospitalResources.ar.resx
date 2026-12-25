@@ -6898,6 +6898,10 @@
   <data name="rway:Delivered" xml:space="preserve"><value>توصيل للجناح</value></data>
   <data name="rway:Dispensed" xml:space="preserve"><value>صرف روشتة</value></data>
   <data name="rway:Kit" xml:space="preserve"><value>مستلزمات جلسة</value></data>
+  <data name="rway:Implanted" xml:space="preserve"><value>زُرعت في عملية</value></data>
+  <data name="Lot {0} of this implant is under recall {1}; it cannot be used" xml:space="preserve"><value>التشغيلة {0} من هذه الغرسة قيد الاستدعاء {1}؛ لا يجوز استخدامها</value></data>
+  <data name="under recall {0}" xml:space="preserve"><value>قيد الاستدعاء {0}</value></data>
+  <data name="implants in the store, their use refused" xml:space="preserve"><value>غرسات في المخزن، استخدامها مرفوض</value></data>
   <data name="{0} patients received units of this batch." xml:space="preserve"><value>⁦{0}⁩ مريض أخذوا من هذه التشغيلة.</value></data>
   <data name="{0} units of this batch are outside quarantine" xml:space="preserve"><value>⁦{0}⁩ وحدة من هذه التشغيلة خارج الحجر</value></data>
   <data name="Received how" xml:space="preserve"><value>كيف وصلته</value></data>

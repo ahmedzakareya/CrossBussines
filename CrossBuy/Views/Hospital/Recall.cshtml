@@ -82,6 +82,8 @@
                         <div class="d-flex flex-wrap flex-center mb-5">
                             <div class="border border-gray-300 border-dashed rounded py-3 px-4 mx-2 mb-3 text-center"><div class="fs-3 fw-bold text-gray-800 hp-num">@held.ToString("0.###", inv)</div><div class="fw-semibold text-muted fs-7">@T["held in quarantine"]</div></div>
                             <div class="border border-gray-300 border-dashed rounded py-3 px-4 mx-2 mb-3 text-center"><div class="fs-3 fw-bold text-@(Model.Patients.Count > 0 ? "danger" : "gray-800") hp-num">@Model.Patients.Count</div><div class="fw-semibold text-muted fs-7">@T["patients reached"]</div></div>
+                            @* sg72: consignment implants of this lot still in the store - their use on a case is refused while the recall is open *@
+                            @if (Model.ImplantsInStore > 0) {<div class="border border-gray-300 border-dashed rounded py-3 px-4 mx-2 mb-3 text-center" data-recall-implants><div class="fs-3 fw-bold text-gray-800 hp-num">@Model.ImplantsInStore</div><div class="fw-semibold text-muted fs-7">@T["implants in the store, their use refused"]</div></div>}
                         </div>
                         <div class="separator separator-dashed my-3"></div>
                         <div class="fs-6">
