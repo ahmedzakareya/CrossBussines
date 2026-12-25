@@ -60,6 +60,17 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_root_canal_record_that_cannot_load_is_said_in_its_dialog()
+		{
+			// sg68: the general line exists only after a successful draw, so a failed first load reset the body to it; a network
+			// failure was never caught at all
+			var v = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "DentalChart.cshtml"));
+			Assert.Contains(".then(function (d) { if (!d.ok) { rcFailed(); return; } rcDraw(d); rcRestore(kept); })", v);
+			Assert.Contains(".catch(rcFailed);", v);
+			Assert.Contains("function rcFailed() { rcM.querySelector('[data-rc-body]').innerHTML = '<div class=\"text-danger fs-7 mb-4 d-none\" data-rc-err=\"general\"></div>'; rcShow('general', W.failed); }", v);
+		}
+
+		[Fact]
 		public void The_file_manager_name_refusal_is_red_and_the_hold_reason_has_its_own_words()
 		{
 			var fm = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "FileManager", "Index.cshtml"));

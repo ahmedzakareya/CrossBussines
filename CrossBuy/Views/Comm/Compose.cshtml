@@ -289,7 +289,8 @@
         var form = document.getElementById('cbComposeForm');
         if (form) form.addEventListener('submit', function (e) {
             var to = document.querySelector('input[name="to"]');
-            if (to && !to.value.trim()) { e.preventDefault(); if (window.toastr) toastr.error('@Localizer["Recipient and subject are required"]'); }
+            // sg68: an empty To is said in red under the recipient box (the hidden input cannot carry the mark), never a toast
+            if (to && !to.value.trim()) { e.preventDefault(); var box = form.querySelector('.cbrecip'); cbFieldError.refusal(form, { error: '@Localizer["Recipient and subject are required"]' }, { at: box }); }
         });
     })();
 </script>

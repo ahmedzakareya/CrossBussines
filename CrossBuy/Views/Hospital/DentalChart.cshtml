@@ -787,7 +787,12 @@
                     rcTooth = n; rcM.querySelector('[data-rc-title]').textContent = R.title.replace('{0}', HD.label(n));
                     return fetch(root + '/RootCanal?patientId=' + patientId + '&tooth=' + n, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (d) { if (!d.ok) { rcShow('general', W.failed); return; } rcDraw(d); rcRestore(kept); });   // sg67: in the dialog, never a toast
+                        .then(function (d) { if (!d.ok) { rcFailed(); return; } rcDraw(d); rcRestore(kept); })
+                        .catch(rcFailed);
+                    // sg68: a record that cannot load - refused, or the network failed - is said in red in the dialog, which
+                    // opens on it. The general line exists only once rcDraw ran, so the body is reset to that line alone: never a
+                    // toast, never silence, and never the previous tooth's form left open under this tooth's title.
+                    function rcFailed() { rcM.querySelector('[data-rc-body]').innerHTML = '<div class="text-danger fs-7 mb-4 d-none" data-rc-err="general"></div>'; rcShow('general', W.failed); }
                 }
                 // a refusal goes under the field it is about (a canal's, under its own row); anything else above the form
                 function rcDone(btn, rowKey) {

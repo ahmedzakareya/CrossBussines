@@ -156,7 +156,7 @@
                     return r.json();
                 })
                 .then(function (j) { if (!j) return; if (window.toastr) toastr.success('@Localizer["Published"]'); setTimeout(function () { location.reload(); }, 700); })
-                .catch(function (e) { if (window.toastr) toastr.error('@SR["Send failed"]' + ' (' + e.message + ')'); btn.disabled = false; });
+                .catch(function (e) { btn.disabled = false; cbFieldError.refusal(btn.parentElement, { error: '@SR["Send failed"]' + ' (' + e.message + ')' }, { at: btn }); });   // sg68: under Publish, never a toast
         });
     });
     document.querySelectorAll('.cb-toggle').forEach(function (b) {
@@ -170,7 +170,7 @@
                 fd.append('__RequestVerificationToken', cbAnnToken());
                 fetch('@Url.Action("Toggle","Announcements")', { method: 'POST', credentials: 'same-origin', body: fd })
                     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); if (window.toastr) toastr.success('@Localizer["Updated"]'); setTimeout(function () { location.reload(); }, 700); })
-                    .catch(function (e) { if (window.toastr) toastr.error('@SR["Send failed"]' + ' (' + e.message + ')'); });
+                    .catch(function (e) { cbFieldError.refusal(b.parentElement, { error: '@SR["Send failed"]' + ' (' + e.message + ')' }, { at: b }); });   // sg68: under the row's button, never a toast
             });
         });
     });
