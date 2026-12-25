@@ -84,7 +84,7 @@
                                        class="d-flex flex-stack rounded px-3 py-2 text-decoration-none @(sel ? "bg-light-primary" : "bg-light")">
                                         <span class="min-w-0">
                                             <span class="fw-bold text-gray-900 d-block">@termOf(sh.TerminalId) · @sh.ShiftType</span>
-                                            <span class="fs-8 text-muted" style="font-variant-numeric:tabular-nums">@sh.OpenedAt.ToString("yyyy/MM/dd HH:mm")</span>
+                                            <span class="fs-8 text-muted" style="font-variant-numeric:tabular-nums">@sh.OpenedAt.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
                                         </span>
                                         @if (sh.Status == "Open")
                                         {
@@ -158,7 +158,7 @@
                                 <div class="text-end">
                                     <div class="fs-7 text-muted">@z.TerminalCode · @z.ShiftType</div>
                                     <div class="fs-8 text-muted" style="font-variant-numeric:tabular-nums">
-                                        @z.OpenedAt.ToString("yyyy/MM/dd HH:mm")
+                                        @z.OpenedAt.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
                                         @if (z.ClosedAt.HasValue) { <text> — @z.ClosedAt.Value.ToString("HH:mm")</text> }
                                     </div>
                                     <span class="badge @(z.Status == "Open" ? "badge-light-success" : "badge-light") fs-8 mt-1">@(z.Status == "Open" ? (isAr ? "مفتوحة" : "Open") : (isAr ? "مغلقة" : "Closed"))</span>

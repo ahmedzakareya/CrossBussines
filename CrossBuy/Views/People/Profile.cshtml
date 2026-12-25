@@ -76,7 +76,7 @@
                                             <div class="fw-semibold fs-6 text-gray-500">@Localizer["Employee No."]</div>
                                         </div>
                                         <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                            <div class="fs-2 fw-bold text-gray-900">@(e.DateOfJoining?.ToString("yyyy/MM/dd") ?? "—")</div>
+                                            <div class="fs-2 fw-bold text-gray-900">@(e.DateOfJoining?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</div>
                                             <div class="fw-semibold fs-6 text-gray-500">@Localizer["Joining Date"]</div>
                                         </div>
                                         <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 mb-3">
@@ -174,12 +174,12 @@
                             <div class="separator separator-dashed my-3"></div>
                             <div class="row mb-7">
                                 <label class="col-lg-4 fw-semibold text-muted">@Localizer["Joining Date"]</label>
-                                <div class="col-lg-8"><span class="fw-bold fs-6 text-gray-900">@(e.DateOfJoining?.ToString("yyyy/MM/dd") ?? "—")</span></div>
+                                <div class="col-lg-8"><span class="fw-bold fs-6 text-gray-900">@(e.DateOfJoining?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</span></div>
                             </div>
                             <div class="separator separator-dashed my-3"></div>
                             <div class="row mb-2">
                                 <label class="col-lg-4 fw-semibold text-muted">@Localizer["Date of Birth"]</label>
-                                <div class="col-lg-8"><span class="fw-bold fs-6 text-gray-900">@(e.DateOfBirth?.ToString("yyyy/MM/dd") ?? "—")</span></div>
+                                <div class="col-lg-8"><span class="fw-bold fs-6 text-gray-900">@(e.DateOfBirth?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</span></div>
                             </div>
                         </div>
                     </div>

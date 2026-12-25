@@ -8,7 +8,7 @@
     string img = !string.IsNullOrWhiteSpace(Model.ProfileImage) ? Url.Content("~" + Model.ProfileImage.Replace("\\", "/")) : Url.Content("~/Backend-assets/media/svg/avatars/blank.svg");
     string job = ViewBag.JobTitle as string;
     string branch = ViewBag.Branch as string;
-    string D(DateTime? x) => x?.ToString("yyyy/MM/dd") ?? "—";
+    string D(DateTime? x) => x?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
     string V(string s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
 }
 <div class="d-flex flex-column flex-column-fluid">

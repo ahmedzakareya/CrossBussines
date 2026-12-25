@@ -295,10 +295,10 @@ License: For each use you must have a valid license purchased only from above li
 																<span class="fw-bold">@q.Total.ToString("N2")</span>
 															</td>
 															<td class="text-end" data-order="@q.Date.ToString("yyyy-MM-dd")">
-																<span class="fw-bold">@q.Date.ToString("dd/MM/yyyy")</span>
+																<span class="fw-bold">@q.Date.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
 															</td>
 															<td class="text-end" data-order="@(q.ValidUntil?.ToString("yyyy-MM-dd") ?? "")">
-																<span class="fw-bold">@(q.ValidUntil?.ToString("dd/MM/yyyy") ?? "—")</span>
+																<span class="fw-bold">@(q.ValidUntil?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</span>
 															</td>
 															@* The theme's Actions menu offered View / Edit / Delete on demo pages. A customer
 															   neither edits nor deletes a quotation, and the portal has no detail route yet,

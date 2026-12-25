@@ -64,7 +64,7 @@
                             <tr class="r" data-s="@r.Code @r.Name @r.NameEn @r.RateType">
                                 <td class="ps-9"><span class="badge badge-light fs-8 fw-semibold me-2">@r.Code</span><span class="text-gray-900 fw-bold">@(isAr ? r.Name : (r.NameEn ?? r.Name))</span></td>
                                 <td class="text-center"><span class="badge badge-light-@TypeColor(r.RateType)">@TypeName(r.RateType)</span></td>
-                                <td class="text-muted fw-semibold">@r.RateDate.ToString("yyyy/MM/dd")</td>
+                                <td class="text-muted fw-semibold">@r.RateDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                 <td class="text-end pe-9 fw-bold text-gray-900">@r.Rate.ToString("0.####")</td>
                             </tr>
                         }

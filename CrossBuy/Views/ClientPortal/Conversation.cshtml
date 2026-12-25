@@ -175,7 +175,7 @@ License: For each use you must have a valid license purchased only from above li
 															@* "You" or the company. No employee identity crosses this boundary. *@
 															@(c.IsMine ? (isAr ? "أنت" : "You") : (isAr ? "فريقنا" : "Our team"))
 														</span>
-														<span class="text-muted fs-7">@(c.CreatedAt?.ToString("yyyy/MM/dd HH:mm") ?? "")</span>
+														<span class="text-muted fs-7">@(c.CreatedAt?.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "")</span>
 														@if (c.AttachmentCount > 0)
 														{
 															<span class="badge badge-light fw-bold">

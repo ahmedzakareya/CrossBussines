@@ -173,7 +173,7 @@
                                         var bc = m.Direction == 1 ? "success" : "danger";
                                         <tr>
                                             <td class="min-w-200px"><div class="position-relative ps-5"><div class="position-absolute start-0 top-0 w-4px h-100 rounded-2 bg-@bc"></div><span class="d-block fw-bold text-gray-900 text-truncate mw-300px">@(Model.ItemName.TryGetValue(m.ItemId, out var n) ? n : ("#"+m.ItemId))</span><span class="fs-7 text-muted fw-semibold">@(Model.WhName.TryGetValue(m.WarehouseId, out var w) ? w : "")</span></div></td>
-                                            <td class="text-muted fw-semibold">@m.MovementDate.ToString("yyyy/MM/dd")</td>
+                                            <td class="text-muted fw-semibold">@m.MovementDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                             <td class="text-center"><span class="badge badge-light-@bc">@srcName(m.SourceType)</span></td>
                                             <td class="text-end fw-bold text-@bc">@(m.Direction==1?"+":"−")@m.QtyBase.ToString("0.##")</td>
                                             <td class="text-end fw-bold text-gray-800">@Money(m.TotalCost)</td>

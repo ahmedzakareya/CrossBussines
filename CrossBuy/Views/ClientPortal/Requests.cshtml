@@ -173,8 +173,8 @@ License: For each use you must have a valid license purchased only from above li
 													<tr>
 														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@r.Id</td>
 														<td><div class="text-gray-900 fw-bold fs-6" style="unicode-bidi:plaintext">@r.Subject</div><div class="fs-7 text-muted">@(isAr ? r.TypeAr : r.TypeEn)</div></td>
-														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@r.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd")</td>
-														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@(r.Status == "Done" ? (r.CompletedAt?.ToLocalTime().ToString("yyyy/MM/dd") ?? "") : (r.DueDate?.ToString("yyyy/MM/dd") ?? "—"))</td>
+														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@r.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@(r.Status == "Done" ? (r.CompletedAt?.ToLocalTime().ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "") : (r.DueDate?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—"))</td>
 														<td class="text-end"><span class="badge @b.cls fw-bold">@b.text</span></td>
 													</tr>
 												}

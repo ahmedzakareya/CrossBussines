@@ -167,12 +167,12 @@ License: For each use you must have a valid license purchased only from above li
 														var expired = d.ExpiryDate.HasValue && d.ExpiryDate.Value.Date < DateTime.UtcNow.Date;
 														<tr>
 															<td class="text-gray-900 fw-bold">@d.FileName</td>
-															<td class="text-gray-700 fw-semibold">@(d.IssueDate?.ToString("yyyy/MM/dd") ?? "—")</td>
+															<td class="text-gray-700 fw-semibold">@(d.IssueDate?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
 															<td>
 																@if (d.ExpiryDate.HasValue)
 																{
 																	<span class="badge @(expired ? "badge-light-danger" : "badge-light-success") fw-bold">
-																		@d.ExpiryDate.Value.ToString("yyyy/MM/dd")
+																		@d.ExpiryDate.Value.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)
 																	</span>
 																}
 																else

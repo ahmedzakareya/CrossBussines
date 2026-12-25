@@ -163,7 +163,7 @@
                         <tbody class="fs-6 fw-semibold text-gray-700">
                         @foreach (var h in history)
                         {
-                            <tr><td class="ps-9 fw-bold text-gray-900">@h.ID</td><td class="text-muted fw-semibold">@h.AsOfDate.ToString("yyyy/MM/dd")</td><td class="text-center"><span class="badge badge-light-primary">@h.RateType</span></td>
+                            <tr><td class="ps-9 fw-bold text-gray-900">@h.ID</td><td class="text-muted fw-semibold">@h.AsOfDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td><td class="text-center"><span class="badge badge-light-primary">@h.RateType</span></td>
                                 <td class="text-end text-gray-800">@Money(h.TotalArDiff)</td><td class="text-end text-gray-800">@Money(h.TotalApDiff)</td>
                                 <td class="text-center pe-9 text-muted fs-7">#@h.JournalEntryId · #@h.ReversalEntryId</td></tr>
                         }

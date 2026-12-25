@@ -257,7 +257,7 @@ License: For each use you must have a valid license purchased only from above li
 																					<td class="d-flex align-items-center pt-6">
 																						<i class="fa fa-genderless @(i.Outstanding > 0 ? "text-primary" : "text-success") fs-2 me-2"></i>@i.Number
 																					</td>
-																					<td class="pt-6" data-order="@i.Date.ToString("yyyy-MM-dd")">@i.Date.ToString("dd/MM/yyyy")</td>
+																					<td class="pt-6" data-order="@i.Date.ToString("yyyy-MM-dd")">@i.Date.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
 																					<td class="pt-6">@i.Total.ToString("N2")</td>
 																					<td class="pt-6">@i.Paid.ToString("N2")</td>
 																					<td class="pt-6 text-gray-900 fw-bolder">@i.Outstanding.ToString("N2")</td>
@@ -315,7 +315,7 @@ License: For each use you must have a valid license purchased only from above li
 														<div class="mb-6">
 															<div class="fw-semibold text-gray-600 fs-7">@(isAr ? "أقدم فاتورة غير مسددة" : "Oldest open invoice")</div>
 															<div class="fw-bold text-gray-800 fs-6">
-																@(oldestOpen == null ? "—" : $"{oldestOpen.Number} · {oldestOpen.Date:dd/MM/yyyy}")
+																@(oldestOpen == null ? "—" : $"{oldestOpen.Number} · {oldestOpen.Date.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)}")
 															</div>
 														</div>
 														<div class="m-0">

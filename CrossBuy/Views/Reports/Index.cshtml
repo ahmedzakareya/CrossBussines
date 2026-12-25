@@ -318,7 +318,7 @@
                                         </td>
                                         <td class="text-muted">@saved.ReportTitle</td>
                                         <td><span class="badge badge-light fs-8">@Localizer[saved.Scope.ToString()]</span></td>
-                                        <td class="text-end text-muted pe-4">@saved.UpdatedAt?.ToString("yyyy/MM/dd")</td>
+                                        <td class="text-end text-muted pe-4">@saved.UpdatedAt?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -373,7 +373,7 @@
                                             </span>
                                         </td>
                                         <td class="text-end">@(run.Failed ? "—" : run.RowCount.ToString("N0"))</td>
-                                        <td class="text-end text-muted pe-4">@run.StartedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                                        <td class="text-end text-muted pe-4">@run.StartedAt.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -411,7 +411,7 @@
                                     <tr>
                                         <td class="ps-4">
                                             <span class="fw-bold text-gray-900 d-block">@entry.ReportTitle</span>
-                                            <span class="fs-8 text-muted">@entry.FileName@(entry.RetainUntil.HasValue ? $" · {Localizer["kept until"].Value} {entry.RetainUntil.Value:yyyy/MM/dd}" : "")</span>
+                                            <span class="fs-8 text-muted">@entry.FileName@(entry.RetainUntil.HasValue ? $" · {Localizer["kept until"].Value} {entry.RetainUntil.Value.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)}" : "")</span>
                                         </td>
                                         <td class="text-end text-muted">@((entry.Length / 1024).ToString("N0")) KB</td>
                                         <td class="text-end pe-4">

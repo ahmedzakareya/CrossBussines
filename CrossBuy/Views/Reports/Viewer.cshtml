@@ -717,7 +717,7 @@
                                            reorder around the colon. *@
                                         <td class="ps-4 text-muted text-nowrap"
                                             dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:tabular-nums">
-                                            @run.StartedAt.ToString("yyyy/MM/dd HH:mm")
+                                            @run.StartedAt.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
                                         </td>
 
                                         @* The person, with their picture. EmployeeName is the fallback for a run
@@ -775,7 +775,7 @@
                                 {
                                     <tr>
                                         <td class="ps-4 text-gray-900 fw-bold">@entry.FileName</td>
-                                        <td class="text-end text-muted">@entry.CreatedAt?.ToString("yyyy/MM/dd HH:mm")</td>
+                                        <td class="text-end text-muted">@entry.CreatedAt?.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
                                         <td class="text-end pe-4">
                                             @* THREE outcomes, not two. Retrieval re-checks the report permission, so
                                                an archived artifact is not a permanent grant — and a swept file is a

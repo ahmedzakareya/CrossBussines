@@ -192,7 +192,7 @@ License: For each use you must have a valid license purchased only from above li
 															<td class="text-gray-700 fw-semibold">@(string.IsNullOrWhiteSpace(subject) ? "—" : subject)</td>
 															@* A stamp with no zone is UTC; it is rendered as a plain date so
 															   no client-side assumption about the reader's zone is smuggled in. *@
-															<td class="text-gray-600 fw-semibold">@(c.LastActivityAt?.ToString("yyyy/MM/dd") ?? "—")</td>
+															<td class="text-gray-600 fw-semibold">@(c.LastActivityAt?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
 															<td class="text-end">
 																@if (c.UnreadCount > 0)
 																{

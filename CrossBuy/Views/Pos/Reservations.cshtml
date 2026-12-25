@@ -98,7 +98,7 @@
                         @foreach (var r in reservations)
                         {
                             <tr>
-                                <td class="fw-bold text-gray-800">@r.ReservedAt.ToString("MM/dd HH:mm") <span class="text-muted fs-8">(@r.DurationMinutes@Localizer["m"])</span></td>
+                                <td class="fw-bold text-gray-800">@r.ReservedAt.ToString("MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) <span class="text-muted fs-8">(@r.DurationMinutes@Localizer["m"])</span></td>
                                 <td><span class="badge badge-light-primary">@r.TableCode</span></td>
                                 <td class="text-gray-800">@(string.IsNullOrWhiteSpace(r.CustomerName) ? r.GuestName : r.CustomerName)</td>
                                 <td class="text-muted">@(string.IsNullOrWhiteSpace(r.GuestPhone) ? "—" : r.GuestPhone)</td>

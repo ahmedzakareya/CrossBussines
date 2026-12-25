@@ -315,7 +315,7 @@
                                     </td>
                                     @* text-nowrap because "10/08 14:44" was breaking after the slash and rendering as two
                                        stacked fragments - a date that wraps is not a date. *@
-                                    <td class="w-90px text-end fs-7 pe-4 text-muted text-nowrap">@(m.At?.ToLocalTime().ToString("MM/dd HH:mm"))</td>
+                                    <td class="w-90px text-end fs-7 pe-4 text-muted text-nowrap">@(m.At?.ToLocalTime().ToString("MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture))</td>
                                 </tr>
                             }
                             </tbody>
