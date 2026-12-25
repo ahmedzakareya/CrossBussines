@@ -53,7 +53,12 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Pharmacy = "pharmacy";
 		/// another system through the FHIR API (the line names the employee its interface acts for)
 		public const string Fhir = "fhir";
-		public static readonly IReadOnlyList<string> All = new[] { Lab, Radiology, Pharmacy, Fhir };
+		/// p108: the patient's record number was sent to the hospital's image archive to ask what it holds (C-FIND)
+		public const string Pacs = "pacs";
+		/// p108: a study was asked for from the archive (the record number sent again, then a C-MOVE): its own area, so
+		/// a bring within ten minutes of an ask still leaves its line
+		public const string PacsBring = "pacs-bring";
+		public static readonly IReadOnlyList<string> All = new[] { Lab, Radiology, Pharmacy, Fhir, Pacs, PacsBring };
 	}
 
 	public class HospitalPatient

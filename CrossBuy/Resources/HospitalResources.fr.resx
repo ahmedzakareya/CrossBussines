@@ -13326,4 +13326,10 @@
   <data name="Your hospital's own SNOMED CT licence" xml:space="preserve"><value>La licence SNOMED CT de votre hôpital</value></data>
   <data name="e.g. Amoxicillin under Penicillin" xml:space="preserve"><value>p. ex. Amoxicilline sous Pénicilline</value></data>
   <data name="Optional, from your SNOMED CT release" xml:space="preserve"><value>Facultatif, d'après votre version de SNOMED CT</value></data>
+  <data name="pala:pacs" xml:space="preserve">
+    <value>Archive d'images (interrogée)</value>
+  </data>
+  <data name="pala:pacs-bring" xml:space="preserve">
+    <value>Archive d'images (examen rapatrié)</value>
+  </data>
 </root>

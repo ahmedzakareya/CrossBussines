@@ -135,6 +135,8 @@ namespace CrossBuy.BL.Hospital
 			if (archive == null) return HospitalResult.Fail(HospitalDicomQueryRules.NotConfigured);
 			if (HospitalDicomRetrieveRules.RequestRefusal(o.Status, !string.IsNullOrWhiteSpace(storeAe)) is string why) return HospitalResult.Fail(why);
 			var uid = (studyUid ?? "").Trim();
+			// p108: the record number goes to the archive again, and a study may follow: a line in the access log first
+			await HospitalAccessTrail.ReadAsync(_db, ctx.CompanyId, employeeId, HospitalAccessArea.PacsBring, o.PatientId, nowUtc, ct);
 			// the archive is asked again: only a study it holds for this record number is brought, never the page's word
 			var held = await HospitalDicomQueryClient.FindAsync(archive, o.Mrn, ct);
 			if (!held.Ok) return HospitalResult.Fail(held.Error!, held.Args);

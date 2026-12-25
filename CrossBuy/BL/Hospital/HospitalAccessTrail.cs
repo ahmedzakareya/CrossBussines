@@ -1,6 +1,8 @@
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -21,10 +23,21 @@ namespace CrossBuy.BL.Hospital
 		/// The patients still to log: each once, and not one this person read in this area within the quiet time.
 		public static IReadOnlyList<int> ToLog(IEnumerable<int> patients, IEnumerable<int> readLately) =>
 			patients.Where(p => p > 0).Distinct().Except(readLately).ToList();
+
+		/// p108: the line was refused by the area check - the database does not know this area yet (its slice is behind the
+		/// code). The read goes on, but the gap must be visible: the trail warns once per process.
+		public static bool AreaRefused(Exception ex)
+		{
+			for (var e = ex; e != null; e = e.InnerException)
+				if (e.Message.Contains("CK_HospitalPatientAccessLogs_Area", StringComparison.Ordinal)) return true;
+			return false;
+		}
 	}
 
 	public static class HospitalAccessTrail
 	{
+		private static int _warnedAreaRefused;
+
 		/// One line per patient read in an area (lab, radiology, pharmacy, fhir), unless the same person read them there
 		/// in the last 10 minutes. Never throws: the read goes on whatever the log does.
 		public static async Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, IEnumerable<int> patientIds, DateTime nowUtc, CancellationToken ct = default)
@@ -48,6 +61,15 @@ namespace CrossBuy.BL.Hospital
 			catch (Exception ex) when (ex is not OperationCanceledException)
 			{
 				foreach (var r in rows) db.Entry(r).State = EntityState.Detached;
+				if (HospitalAccessTrailRules.AreaRefused(ex) && Interlocked.Exchange(ref _warnedAreaRefused, 1) == 0)
+				{
+					try
+					{
+						db.GetService<ILoggerFactory>()?.CreateLogger("CrossBuy.BL.Hospital.HospitalAccessTrail").LogWarning(ex,
+							"Hospital access trail: a line in area {Area} was refused by CK_HospitalPatientAccessLogs_Area - apply the slice that allows it (hospital_pacs_trail.sql for pacs/pacs-bring). Reads of this area leave NO audit line until then. Warned once per process.", area);
+					}
+					catch (Exception) { }   // the warning never breaks the read either
+				}
 			}
 		}
 

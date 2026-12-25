@@ -401,6 +401,41 @@ namespace CrossBuy.Tests
 				Assert.Equal(((int?)null, HospitalPacsRules.RepeatDaysRange), HospitalPacsRules.ReadRepeatDays(bad));
 		}
 
+		// ---- p108: the record number never leaves for the archive without a line in the access log ----
+
+		[Fact]
+		public void Every_question_to_the_archive_leaves_a_line_in_the_patients_access_log_first()
+		{
+			Assert.Contains(HospitalAccessArea.Pacs, HospitalAccessArea.All);
+			Assert.Contains(HospitalAccessArea.PacsBring, HospitalAccessArea.All);
+			Assert.NotEqual(HospitalAccessArea.Pacs, HospitalAccessArea.PacsBring);   // a bring is its own act: the quiet time is per area
+			Assert.All(HospitalAccessArea.All, a => Assert.InRange(a.Length, 1, 12));   // HospitalPatientAccessLogs.Area varchar(12)
+			// a line the area check refuses (the slice behind the code) is told apart, so the trail can warn
+			Assert.True(HospitalAccessTrailRules.AreaRefused(new InvalidOperationException("save failed", new Exception("The INSERT statement conflicted with the CHECK constraint \"CK_HospitalPatientAccessLogs_Area\"."))));
+			Assert.False(HospitalAccessTrailRules.AreaRefused(new InvalidOperationException("save failed", new Exception("deadlock victim"))));
+			// the slice's check allows every area the code writes, and its pre-check names the same list
+			var sql = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "deploy", "sql", "hospital_pacs_trail.sql"));
+			var check = System.Text.RegularExpressions.Regex.Match(sql, @"CHECK \(Area IS NULL OR Area IN \(([^)]*)\)\)").Groups[1].Value.Replace("''", "'");
+			var pre = System.Text.RegularExpressions.Regex.Match(sql, @"Area NOT IN \(([^)]*)\)").Groups[1].Value;
+			string[] List(string s) => s.Split(',').Select(x => x.Trim().Trim('\'')).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+			Assert.Equal(HospitalAccessArea.All.OrderBy(x => x, StringComparer.Ordinal), List(check));
+			Assert.Equal(HospitalAccessArea.All.OrderBy(x => x, StringComparer.Ordinal), List(pre));
+			// both ways out write the line before the archive is asked
+			var ctl = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Pacs.cs"));
+			int a = ctl.IndexOf("HospitalAccessArea.Pacs,", StringComparison.Ordinal), f = ctl.IndexOf("HospitalDicomQueryClient.FindAsync(o, v.Patient.Mrn", StringComparison.Ordinal);
+			Assert.True(a > 0 && f > a, "the Priors action logs before it asks the archive");
+			var svc = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalDicomRetrieve.cs"));
+			int b = svc.IndexOf("HospitalAccessArea.PacsBring,", StringComparison.Ordinal), g = svc.IndexOf("HospitalDicomQueryClient.FindAsync(archive, o.Mrn", StringComparison.Ordinal);
+			Assert.True(b > 0 && g > b, "a bring logs before it asks the archive again");
+			// the access-log screen names both areas in every language
+			foreach (var suffix in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var doc = System.Xml.Linq.XDocument.Load(Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + suffix + ".resx"));
+				foreach (var area in HospitalAccessArea.All)
+					Assert.True(doc.Root!.Elements("data").Any(d => (string?)d.Attribute("name") == "pala:" + area && ((string?)d.Element("value") ?? "").Trim().Length > 0), $"HospitalResources{suffix}.resx has no pala:{area}");
+			}
+		}
+
 		// ---- p103: every reader of the pictures, pinned ----
 
 		static string Root()

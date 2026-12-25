@@ -1518,6 +1518,16 @@
       "gatesCorePath": "No: one new table, two nullable columns (dbo.HospitalRadImages.PriorStudyId with a company-scoped FK, dbo.HospitalPacsSettings.PriorRepeatDays with a 1..365 check). No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "HARD - EF maps HospitalRadImages.PriorStudyId, so every read of the imaging pictures fails without the column. Needs SQL-146 (hospital_dicom_store.sql) and hospital_h199_pacs.sql first. Blast radius: the retrieve worker reads dbo.HospitalRadPriorStudies every 10 seconds for every company (one indexed read on (CompanyId, Status)), but only while Hospital:Dicom:Query and Hospital:Dicom:Store are both configured.",
       "note": "Creates dbo.HospitalRadPriorStudies (UX (CompanyId, StudyUid): one row per study, owned by the patient; FKs to HospitalPatients and HospitalRadOrders; status check Requested/Retrieving/Done/Failed). Adds HospitalRadImages.PriorStudyId (FK (CompanyId, PriorStudyId) -> (CompanyId, ID)) and HospitalPacsSettings.PriorRepeatDays. Guard THROW 53590; read-back THROW 53591."
+    },
+    {
+      "sliceId": "SQL-161",
+      "slice": "hospital_pacs_trail.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p108/p109, Primary 2026-12-25: the patient's record number sent to the image archive - an ask (C-FIND) or a bring (C-MOVE) - leaves a line in the patient's access log; the columns for retrying a study the archive could not be reached for)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). Not yet applied to local CrossBuyDB2 (on Primary's word, before the restart). PARSEONLY exit 0; a broken copy exits 1. sha256 e79dac307bb2fbb4ca1e24073927157db673af9c25f7eb08261dc5a131c81d2b, 5219 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one check re-added WITH CHECK over existing rows (a pre-check refuses by count, THROW 53593, before anything changes), one NOT NULL column with a default, one nullable column. No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD for deploy order (audit), Primary 2026-12-25: EF does not read the columns yet (Attempts, NextTryAt are SOFT until p109 maps them, then HARD for reads too), but code ahead of the slice writes access-log lines in the areas pacs / pacs-bring that CK_HospitalPatientAccessLogs_Area refuses: the read goes on and the audit line is LOST (the trail warns once per process). Apply it before (or with) the p108 code. Needs SQL-123 (hospital_access_areas.sql) and SQL-160 (hospital_rad_prior_retrieve.sql) first.",
+      "note": "Re-adds CK_HospitalPatientAccessLogs_Area WITH CHECK allowing lab, radiology, pharmacy, fhir, pacs, pacs-bring (dropped and re-added only when it does not name pacs-bring). Adds HospitalRadPriorStudies.Attempts tinyint NOT NULL DEFAULT 0 (CK_HospitalRadPriorStudies_Attempts <= 50) and NextTryAt datetime2 NULL. Guard THROW 53592; existing rows in an unknown area THROW 53593 (with the count); read-back THROW 53594 (check trusted and enabled and naming the areas; both columns; their check trusted)."
     }
   ]
 }

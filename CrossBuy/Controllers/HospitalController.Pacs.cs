@@ -47,6 +47,8 @@ namespace CrossBuy.Controllers
 			var v = await _rad.OrderAsync(ctx, id, ct);
 			if (v == null) return NotFound(new { ok = false, code = "not_found" });
 			var (o, _) = HospitalDicomQueryRules.Read(HttpContext.RequestServices.GetService<IConfiguration>());
+			// p108: the record number leaves the system for the archive: a line in the patient's access log first
+			if (o != null) await HospitalAccessTrail.ReadAsync(_db, ctx.CompanyId, ctx.EmployeeId, CrossBuy.Models.Context.Hospital.HospitalAccessArea.Pacs, v.Patient.ID, DateTime.UtcNow, ct);
 			var answer = o == null ? HospitalPriorsAnswer.Fail(HospitalDicomQueryRules.NotConfigured) : await HospitalDicomQueryClient.FindAsync(o, v.Patient.Mrn, ct);
 			if (!answer.Ok) return Json(new { ok = false, error = _t[answer.Error!, answer.Args].Value, key = answer.Error });
 			var viewer = (await PacsSvc.GetAsync(ctx, ct)).ViewerUrl;
