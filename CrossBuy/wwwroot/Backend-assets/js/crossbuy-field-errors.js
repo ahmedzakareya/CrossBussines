@@ -90,10 +90,19 @@ window.cbFieldError = window.cbFieldError || (function () {
                 var group = (root || document).querySelectorAll('input[name="' + (window.CSS && CSS.escape ? CSS.escape(at.name) : at.name) + '"]');
                 if (group.length) box = group[group.length - 1];
             }
+            var boxes = group && group.length ? Array.prototype.slice.call(group) : [at];   // a group is outlined whole, never only its first box
             var base = (box.closest && box.closest('.form-check')) || box;
             var after = select2Of(at) || (base.parentElement && /(^|\s)(d-flex|input-group|btn-group)(\s|$)/.test(base.parentElement.className || '') ? base.parentElement : base);
             after.insertAdjacentElement('afterend', l);
-            if (at.matches && at.matches('input, select, textarea')) mark(root || at.parentElement, at);
+            if (boxes.length > 1) {
+                // a group: a change to any box clears this group's outline and this group's own line, and nothing else, so another
+                // field's refusal in the same form stays red; the listeners come off every box together
+                var off = function () {
+                    boxes.forEach(function (b) { b.classList.remove('is-invalid'); b.removeEventListener('input', off); b.removeEventListener('change', off); if (window.jQuery) jQuery(b).off('change', off); });
+                    l.remove();
+                };
+                boxes.forEach(function (b) { b.classList.add('is-invalid'); b.addEventListener('input', off); b.addEventListener('change', off); if (window.jQuery) jQuery(b).on('change', off); });
+            } else if (at.matches && at.matches('input, select, textarea')) mark(root || at.parentElement, at);
         } else if (root) root.appendChild(l);
         else return null;
         l.scrollIntoView({ block: 'center', behavior: 'smooth' });

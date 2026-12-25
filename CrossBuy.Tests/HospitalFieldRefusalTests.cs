@@ -70,6 +70,12 @@ namespace CrossBuy.Tests
 			Assert.Contains("CSS.escape(at.name)", js);
 			Assert.Contains("if (group.length) box = group[group.length - 1];", js);
 			Assert.Contains("var base = (box.closest && box.closest('.form-check')) || box;", js);
+			// the whole group is outlined in red, never only the box the screen named
+			Assert.Contains("var boxes = group && group.length ? Array.prototype.slice.call(group) : [at];", js);
+			// a change to any box clears this group only: its boxes' outline and its own line; another field's refusal stays
+			Assert.Contains("boxes.forEach(function (b) { b.classList.remove('is-invalid'); b.removeEventListener('input', off); b.removeEventListener('change', off); if (window.jQuery) jQuery(b).off('change', off); });", js);
+			Assert.Contains("l.remove();", js);
+			Assert.DoesNotContain("var scope = root ||", js);   // never the whole form: that wiped other fields' refusals
 		}
 
 		[Fact]
