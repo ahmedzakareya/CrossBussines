@@ -113,6 +113,10 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), merged: @Json.Serialize(T["The files are merged"].Value),
                 ask: @Json.Serialize(T["Merge file {0} into file {1}? Everything of {0} moves to {1}, and {0} is closed. This cannot be undone from the screen."].Value),
                 compare: @Json.Serialize(Url.Action("DuplicatesCompare")), merge: @Json.Serialize(Url.Action("DuplicatesMerge")) };
@@ -140,7 +144,7 @@
                     fetch(W.merge, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                         body: JSON.stringify({ survivorId: +survivor, mergedId: +merged, reason: body.querySelector('[data-dup-reason]').value }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; }
                             bootstrap.Modal.getOrCreateInstance(document.getElementById('dupModal')).hide(); toast('success', W.merged); swap(); });
                 });
             });

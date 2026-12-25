@@ -153,12 +153,16 @@
         (function () {
             var mEl = document.getElementById('giveModal'); if (!mEl) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, item = null, pid = @m.PatientId;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), give: @Json.Serialize(T["Record this dose as given?"].Value), giveTo: @Json.Serialize(T["Record {0} as given to {1}?"].Value), who: @Json.Serialize(DisplayName.Of(m.Name, m.NameEn)),
                 aefi: @Json.Serialize(T["Record an adverse event"].Value), aefiWhat: @Json.Serialize(T["What was seen (fever, swelling, rash…)"].Value) };
             // H183: the override reason appears only for a precaution (moderate or severe illness)
             $(document.getElementById('giveModal').querySelector('[data-g=screening]')).on('change', function () { document.getElementById('giveModal').querySelector('[data-g-override]').classList.toggle('d-none', this.value !== 'Fever'); });
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }
+            function done(res) { if (!res.ok) { refuse(null, res); return; } toastr.success(W.saved); location.reload(); }
             document.addEventListener('click', function (e) {
                 var g = e.target.closest('[data-vx-give]');
                 if (g) { item = g.getAttribute('data-vx-give') ? Number(g.getAttribute('data-vx-give')) : null;

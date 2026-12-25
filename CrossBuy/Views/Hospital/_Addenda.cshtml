@@ -67,6 +67,10 @@
         <script>
             (function () {
                 var box = @Json.Serialize(id), m = document.getElementById(box + 'Modal'), url = @Json.Serialize(Url.Content("~/Hospital/Addenda/" + Model.Subject + "/" + Model.SubjectId)), key = null;
+                // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+                // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+                var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+                function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
                 var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Sign and add this to the record? It cannot be edited or deleted afterwards."].Value) };
                 function newKey() { return 'add-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
                 document.addEventListener('click', function (e) {
@@ -79,7 +83,7 @@
                         var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
                         fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok, 'X-Idempotency-Key': key }, body: JSON.stringify(b) })
                             .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                            .then(function (res) { s.disabled = false; if (!res.ok) { if (window.toastr) toastr.error(res.error || W.failed); return; } if (window.toastr) toastr.success(W.saved); location.reload(); });
+                            .then(function (res) { s.disabled = false; if (!res.ok) { if (window.toastr) refuse(s, res); return; } if (window.toastr) toastr.success(W.saved); location.reload(); });
                     });
                 });
             })();

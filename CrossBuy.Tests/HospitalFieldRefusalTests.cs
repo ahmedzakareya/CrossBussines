@@ -18,16 +18,14 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Appointments", "BillingSettings", "Biomed", "BreakGlassGate", "BreakGlassLog", "Capacity", "CatalogEntry", "Charity",
-			"CheckinGaps", "ClinicDisruptions", "ClinicalRules", "Clinics", "ConsentForms", "Denials", "Dental", "DentalImplants",
-			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dietary", "Disposals", "Downtime",
-			"Drg", "Duplicates", "FhirExchange", "IntakeReview", "Kitchen", "KitchenSetting", "Morgue", "MorgueCase", "NoShowRisk",
-			"Notifiable", "OnCall", "OrderSet", "OrderSets", "Outbound", "PatientVaccines", "PortalMessages", "PortalRefills",
+			"Biomed", "BreakGlassLog", "Capacity", "CatalogEntry", "CheckinGaps", "ClinicDisruptions", "Clinics", "Dental",
+			"DentalImplants", "DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dietary", "Downtime",
+			"FhirExchange", "Kitchen", "KitchenSetting", "NoShowRisk", "OnCall", "Outbound", "PortalMessages", "PortalRefills",
 			"PortalRequests", "PortalSettings", "PortalWaitlist", "Practitioner", "Practitioners", "Privacy", "Questionnaires",
-			"RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall", "Recalls", "Records", "Referrals",
-			"Registries", "Rehab", "RehabEpisode", "Room", "Services", "SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits",
-			"SupportDesk", "Surveillance", "SurveyTake", "Templates", "TheatreBlocks", "Vaccines", "WorkOrders", "_Addenda",
-			"_ErPathways", "_HospitalPortalRelease", "_RadQuality", "_SessionCharge", "_SessionKitScript", "_UnitSettings"
+			"RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall", "Recalls", "Registries", "Rehab",
+			"RehabEpisode", "Room", "SpecialtyCatalog", "StaffRoles", "Staffing", "SupplyUnits", "SupportDesk", "SurveyTake",
+			"Templates", "TheatreBlocks", "WorkOrders", "_HospitalPortalRelease", "_RadQuality", "_SessionKitScript",
+			"_UnitSettings"
 		};
 
 		private static string Root()
@@ -57,6 +55,37 @@ namespace CrossBuy.Tests
 			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
 				Assert.Contains(key, inc);
 			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_fifth_batch_puts_safety_and_money_refusals_under_the_button_or_the_field()
+		{
+			// batch 5, patient safety then money: appointments, consents, order sets, ER pathways, addenda, intake, rules,
+			// surveillance, notifiable, vaccines, break-glass, duplicates, referrals, records, morgue, charity, denials, DRG,
+			// billing settings, services, session charges, disposals
+			foreach (var v in new[] { "Appointments", "ConsentForms", "OrderSet", "OrderSets", "_ErPathways", "_Addenda", "IntakeReview", "ClinicalRules", "Surveillance", "Notifiable", "PatientVaccines", "Vaccines", "BreakGlassGate", "Duplicates", "Referrals", "Records", "Morgue", "MorgueCase", "Charity", "Denials", "Drg", "BillingSettings", "Services", "_SessionCharge", "Disposals" })
+			{
+				Assert.DoesNotContain(v, StillToasting);
+				Assert.Contains("cbFieldError.refusal(", File.ReadAllText(Path.Combine(Views, v + ".cshtml")));
+			}
+			// break-glass: a missing or short reason goes under the reason; the danger confirm (the warning itself) stays
+			var glass = File.ReadAllText(Path.Combine(Views, "BreakGlassGate.cshtml"));
+			Assert.Contains("'Write the emergency that needs this file (at least {0} characters)': 'reason'", glass);
+			Assert.Contains("cbConfirm(b.getAttribute('data-ask'), { kind: 'danger' })", glass);
+			// duplicates: the merge warning is the danger confirm, still there
+			Assert.Contains("{ kind: 'danger' }", File.ReadAllText(Path.Combine(Views, "Duplicates.cshtml")));
+			// billing settings: told() puts the refusal under the control that saved
+			var billing = File.ReadAllText(Path.Combine(Views, "BillingSettings.cshtml"));
+			Assert.Contains("function told(res, at)", billing);
+			Assert.Contains("told(res, sel)", billing);
+			// own checks: the patient and the time of a booking, the verify box, the surveillance answer, the ER pathway
+			var appts = File.ReadAllText(Path.Combine(Views, "Appointments.cshtml"));
+			Assert.Contains("refuse(picker, { error: W.choose })", appts);
+			Assert.Contains("refuse(b, { error: W.pickTime })", appts);
+			Assert.Contains("refuse(document.getElementById('vChecked'), { error: W.verify })", File.ReadAllText(Path.Combine(Views, "IntakeReview.cshtml")));
+			// a radio or checkbox sits in its label (.form-check): the line goes under the group, never between a box and its text
+			var js = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "Backend-assets", "js", "crossbuy-field-errors.js"));
+			Assert.Contains("var base = (at.closest && at.closest('.form-check')) || at;", js);
 		}
 
 		[Fact]

@@ -311,13 +311,14 @@
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
             }
-            function told(res) { if (window.toastr) { if (res.ok) toastr.success(@Json.Serialize(T["Saved"].Value)); else toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); } return res; }
+            function told(res, at) { if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); }   // a refusal in red under the control that saved
+                else cbFieldError.refusal((at && at.closest('.card, tr')) || document.getElementById('kt_app_content'), res, { at: at, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return res; }
             var ins = document.querySelector('[data-save-insurance]');
             if (ins) ins.addEventListener('click', function () {
                 var b = this;
                 cbConfirm(@Json.Serialize(T["Save the insurance accounts?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 post(@Json.Serialize(Url.Action("SaveInsuranceAccounts")), { payerReceivableAccountId: n('payerReceivableAccountId'), claimAdjustmentAccountId: n('claimAdjustmentAccountId'), claimRejectionAccountId: n('claimRejectionAccountId') })
-                    .then(function (res) { b.disabled = false; told(res); });
+                    .then(function (res) { b.disabled = false; told(res, b); });
                 });
             });
             // H51: the blood products, saved together after a confirmation
@@ -327,7 +328,7 @@
                 cbConfirm(@Json.Serialize(T["Save what each blood product is charged as?"].Value)).then(function (ok) {
                     if (!ok) return; b.disabled = true;
                     var map = {}; document.querySelectorAll('[data-blood-product]').forEach(function (s) { map[s.getAttribute('data-blood-product')] = s.value === '' ? null : +s.value; });
-                    post(@Json.Serialize(Url.Action("SaveBloodProductServices")), { map: map }).then(function (res) { b.disabled = false; told(res); });
+                    post(@Json.Serialize(Url.Action("SaveBloodProductServices")), { map: map }).then(function (res) { b.disabled = false; told(res, b); });
                 });
             });
             // a payer's override saves on its own, the moment it changes (select2 raises jQuery's change only)
@@ -338,7 +339,7 @@
                 cbConfirm(@Json.Serialize(T["Change this payer's receivable account?"].Value)).then(function (ok) {
                 if (!ok) { sel.value = prev; if (window.jQuery) jQuery(sel).trigger('change.select2'); return; }
                 post(payerUrl.replace(/0$/, sel.getAttribute('data-payer-account')), { accountId: sel.value === '' ? null : +sel.value })
-                    .then(function (res) { told(res); if (res.ok) sel.setAttribute('data-was', sel.value); else { sel.value = prev; if (window.jQuery) jQuery(sel).trigger('change.select2'); } });
+                    .then(function (res) { told(res, sel); if (res.ok) sel.setAttribute('data-was', sel.value); else { sel.value = prev; if (window.jQuery) jQuery(sel).trigger('change.select2'); } });
                 });
             }
             document.querySelectorAll('[data-payer-account]').forEach(function (sel) {

@@ -146,6 +146,10 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("CharityData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('status', document.getElementById('f_status').value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), save: @Json.Serialize(T["Save this charity fund?"].Value),
                 edit: @Json.Serialize(T["Edit the fund"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -167,12 +171,12 @@
                     cbConfirm(W.save).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("SaveCharityFund")) + (editing ? '?id=' + editing : ''), { code: fd('code').value, name: fd('name').value, nameEn: fd('nameEn').value, accountId: acc.value ? +acc.value : null, isActive: fd('isActive').checked })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); location.reload(); });
                     });
                     return;
                 }
                 var url = @Json.Serialize(Url.Content("~/Hospital/Charity/")) + t.getAttribute('data-charity-decide') + '/Decide';
-                var go = function (b) { t.disabled = true; post(url, b).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); list.reload(); }); };
+                var go = function (b) { t.disabled = true; post(url, b).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); list.reload(); }); };
                 if (t.getAttribute('data-approve') === '1') cbConfirm(t.getAttribute('data-ask')).then(function (ok) { if (ok) go({ approve: true }); });
                 else cbPrompt(t.getAttribute('data-ask'), { kind: 'danger' }).then(function (why) { if (why != null) go({ approve: false, note: why }); });
             });

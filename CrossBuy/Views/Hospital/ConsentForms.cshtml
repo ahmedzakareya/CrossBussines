@@ -107,6 +107,10 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("ConsentFormsData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('kind', document.getElementById('f_kind').value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { add: @Json.Serialize(T["Add the standard consent forms? You can change their wording afterwards."].Value), added: @Json.Serialize(T["{0} forms were added"].Value),
                 save: @Json.Serialize(T["Save this consent form?"].Value), saved: @Json.Serialize(T["The form is saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
                 newForm: @Json.Serialize(T["New consent form"].Value), editForm: @Json.Serialize(T["Edit the consent form"].Value) };
@@ -129,7 +133,7 @@
                     cbConfirm(W.add).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("AddStandardConsentForms"))).then(function (res) {
-                            if (!res.ok) { t.disabled = false; toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { t.disabled = false; refuse(t, res); return; }
                             toastr.success(W.added.replace('{0}', res.added)); t.remove(); list.reload();
                         });
                     });
@@ -139,7 +143,7 @@
                     if (!ok) return; t.disabled = true;
                     var u = @Json.Serialize(Url.Action("SaveConsentForm")) + (editing ? '?id=' + editing : '');
                     post(u, { code: f('code').value, kind: f('kind').value, title: f('title').value, titleEn: f('titleEn').value, body: f('body').value, bodyEn: f('bodyEn').value, isActive: f('isActive').checked })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); modal.hide(); list.reload(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); modal.hide(); list.reload(); });
                 });
             });
         })();

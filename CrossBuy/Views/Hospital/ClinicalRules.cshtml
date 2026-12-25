@@ -124,6 +124,10 @@
         (function () {
             var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokenEl) return;
             var token = tokenEl.value, url = @Json.Serialize(Url.Content("~/Hospital/ClinicalRules/Approve"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Approve {0}, version {1}, for this clinic?"].Value) };
             var m = document.getElementById('ruleModal'), cur = null;
             function toast(k, s) { if (window.toastr) toastr[k](s); }
@@ -153,7 +157,7 @@
                     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                         body: JSON.stringify({ code: cur.code, version: cur.version, values: values, note: m.querySelector('[data-rule-note]').value || null }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap(); });
                 });
             });
         })();

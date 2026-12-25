@@ -125,9 +125,13 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("VaccinesDue")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('state', document.getElementById('f_state').value); } });
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, mEl = document.getElementById('vxModal'), editing = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), seed: @Json.Serialize(T["Load the default schedule? You can change every dose afterwards."].Value), save: @Json.Serialize(T["Save this schedule dose?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }
+            function done(res) { if (!res.ok) { refuse(null, res); return; } toastr.success(W.saved); location.reload(); }
             document.addEventListener('click', function (e) {
                 var s = e.target.closest('[data-vx-seed]'); if (s) { cbConfirm(W.seed).then(function (ok) { if (ok) post(@Json.Serialize(Url.Action("SeedVaccineSchedule"))).then(done); }); return; }
                 var ed = e.target.closest('[data-vx-edit]');

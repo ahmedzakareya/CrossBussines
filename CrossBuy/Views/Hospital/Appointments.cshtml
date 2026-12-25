@@ -193,6 +193,10 @@
             var day = @Json.Serialize(day.ToString("yyyy-MM-dd"));
             var docs = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ToDictionary(d => d.Row.ID.ToString(), d => new { name = DisplayName.Of(d.Row.Name, d.Row.NameEn), title = DisplayName.Of(d.Row.Title, d.Row.TitleEn), photo = d.PhotoPath, initials = HospitalUi.Initials(d.Row.NameEn) })));
             var appts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(shown.ToDictionary(a => a.Id.ToString(), a => new { id = a.Id, patientId = a.PatientId, name = DisplayName.Of(a.PatientName, a.PatientNameEn), mrn = a.Mrn, photo = a.PatientPhoto, initials = HospitalUi.Initials(a.PatientNameEn), doc = a.PractitionerId, time = HospitalUi.Clock(a.StartMinute), status = a.Status, visit = a.VisitType, queue = a.QueueNumber, note = a.Note })));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = {
                 failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose a patient first"].Value), pickTime: @Json.Serialize(T["Choose a day and a time"].Value),
                 open: @Json.Serialize(T["Open file"].Value), close: @Json.Serialize(T["Close"].Value), queue: @Json.Serialize(T["Queue number"].Value),
@@ -278,13 +282,13 @@
             });
             bookEl.querySelector('[data-book-confirm]').addEventListener('click', function () {
                 var b = this, pid = picker.value;
-                if (!pid) { toast('error', W.choose); return; }
-                if (!slot || slot.minute == null || !bookDay) { toast('error', W.pickTime); return; }
+                if (!pid) { refuse(picker, { error: W.choose }); return; }
+                if (!slot || slot.minute == null || !bookDay) { refuse(b, { error: W.pickTime }); return; }
                 b.disabled = true;
                 post(urls.book, { patientId: +pid, practitionerId: slot.doc, date: bookDay, startMinute: slot.minute, visitType: bookEl.querySelector('[data-book-type]').value, note: bookEl.querySelector('[data-book-note]').value || null })
                     .then(function (res) {
                         b.disabled = false;
-                        if (!res.ok) { toast('error', res.error || W.failed); return; }
+                        if (!res.ok) { refuse(null, res); return; }
                         bootstrap.Modal.getInstance(bookEl).hide(); toast('success', W.saved); refresh();
                     });
             });
@@ -311,7 +315,7 @@
                         b.disabled = true;
                         var to = b.getAttribute('data-move');
                         post(urls.move.replace(/0\/Move$/, a.id + '/Move'), { to: to }).then(function (res) {
-                            if (!res.ok) { b.disabled = false; toast('error', res.error || W.failed); return; }
+                            if (!res.ok) { b.disabled = false; refuse(b, res); return; }
                             bootstrap.Modal.getInstance(apptEl).hide(); toast('success', W.saved); refresh();
                             // H272: the patient's next step after the check-in and after the visit ends
                             var done = to === 'Arrived' ? 'check-in' : to === 'Done' ? 'consult' : null;

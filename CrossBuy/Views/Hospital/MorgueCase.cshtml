@@ -178,6 +178,10 @@
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var base = @Json.Serialize(Url.Content("~/Hospital/Morgue/" + c.ID + "/"));
             var free = @Json.Serialize(Model.FreeCompartments.Select(f => new { id = f.Id, code = f.Code }));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                       police: @Json.Serialize(T["The police report number"].Value), policeT: @Json.Serialize(T["Record the clearance"].Value),
                       autoDone: @Json.Serialize(T["Who performed the autopsy, and where is the report?"].Value), autoReq: @Json.Serialize(T["Why is an autopsy requested?"].Value),
@@ -189,7 +193,7 @@
                       relT: @Json.Serialize(T["Release the body"].Value), traT: @Json.Serialize(T["Transfer"].Value), funeral: @Json.Serialize(T["Funeral home"].Value), dest: @Json.Serialize(T["Transferred to (facility)"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }; }
+            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toastr.success(W.saved); location.reload(); }; }
             var transfer = false, rm = document.getElementById('relModal');
             document.addEventListener('click', function (e) {
                 var o = e.target.closest('[data-modal]');

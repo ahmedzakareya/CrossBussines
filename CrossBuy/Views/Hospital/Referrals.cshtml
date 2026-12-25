@@ -154,11 +154,15 @@
         (function () {
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Referrals"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sent: @Json.Serialize(T["The referral was sent"].Value),
                 ask: { Accepted: @Json.Serialize(T["Accept this referral for your department?"].Value), Declined: @Json.Serialize(T["Why is the referral declined?"].Value),
                        Cancelled: @Json.Serialize(T["Why is the referral cancelled?"].Value), reply: @Json.Serialize(T["Your reply to the referring doctor:"].Value), facility: @Json.Serialize(T["What did the facility write back?"].Value) } };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(t, msg) { return function (res) { if (t) t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(msg || W.saved); setTimeout(function () { location.reload(); }, 500); }; }
+            function done(t, msg) { return function (res) { if (t) t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(msg || W.saved); setTimeout(function () { location.reload(); }, 500); }; }
             var m = document.getElementById('refModal'), kind = 'Internal', urg = 'Routine';
             if (m && window.jQuery) {
                 jQuery(m.querySelector('[data-rf=patient]')).select2({ width: '100%', dropdownParent: jQuery(m), placeholder: m.querySelector('[data-rf=patient]').getAttribute('data-placeholder'),

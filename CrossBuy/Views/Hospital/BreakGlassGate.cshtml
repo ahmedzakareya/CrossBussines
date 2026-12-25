@@ -68,7 +68,14 @@
                     if (!ok) return; b.disabled = true;
                     fetch(@Json.Serialize(Url.Action("BreakGlass", new { id = Model.ID })), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ reason: reason }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { b.disabled = false; if (!res.ok) { toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; } location.reload(); });
+                        .then(function (res) { b.disabled = false; if (!res.ok) {
+                            // a missing or short reason goes in red under the reason; any other refusal under the button. The break-glass
+                            // warning itself is the danger confirm above, and stays loud
+                            var why = document.querySelector('[data-glass-reason]');
+                            cbFieldError.refusal(b.closest('.card') || document.getElementById('kt_app_content'), res, { at: b, failed: @Json.Serialize(T["The change could not be saved"].Value),
+                                fields: { 'Write the emergency that needs this file (at least {0} characters)': 'reason', 'A text is too long': 'reason' },
+                                find: function () { return why; } });
+                            return; } location.reload(); });
                 });
             });
         })();

@@ -146,6 +146,10 @@
         (function () {
             if (document.getElementById('rows')) cbServerList({ url: @Json.Serialize(Url.Action("MorgueData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('filter', document.getElementById('f_filter').value); } });
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
+            function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), recv: @Json.Serialize(T["Receive this body into the mortuary?"].Value), recvOf: @Json.Serialize(T["Receive the body of {0} ({1}) into the mortuary?"].Value), comp: @Json.Serialize(T["Add these compartments?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -156,7 +160,7 @@
                 var o = e.target.closest('[data-modal]'); if (o) { bootstrap.Modal.getOrCreateInstance(document.getElementById(o.getAttribute('data-modal'))).show(); return; }
                 var cs = e.target.closest('[data-comp-save]');
                 if (cs) { var m = document.getElementById('compModal'); var b = { codes: m.querySelector('[data-k="codes"]').value, kind: window.jQuery ? jQuery(m.querySelector('[data-k="kind"]')).val() : m.querySelector('[data-k="kind"]').value };
-                    cbConfirm(W.comp).then(function (ok) { if (!ok) return; cs.disabled = true; post(@Json.Serialize(Url.Action("AddMorgueCompartments")), b).then(function (res) { cs.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }); }); return; }
+                    cbConfirm(W.comp).then(function (ok) { if (!ok) return; cs.disabled = true; post(@Json.Serialize(Url.Action("AddMorgueCompartments")), b).then(function (res) { cs.disabled = false; if (!res.ok) { refuse(cs, res); return; } location.reload(); }); }); return; }
                 var s = e.target.closest('[data-recv-save]'); if (!s) return;
                 var val = function (k) { var i = rv.querySelector('[data-v="' + k + '"]'); return i.type === 'checkbox' ? i.checked : ((window.jQuery && i.tagName === 'SELECT') ? (jQuery(i).val() || '') : (i.value || '').trim()); };
                 var items = (val('belongings') || '').split('\n').map(function (l) { l = l.trim(); if (!l) return null; var m = l.match(/^(.*?)\s*[×x\*]\s*(\d+)$/); return m ? { item: m[1], quantity: Number(m[2]) } : { item: l, quantity: 1 }; }).filter(Boolean);
@@ -165,7 +169,7 @@
                 var dop = b2.deathId ? rv.querySelector('[data-v="deathId"] option[value="' + b2.deathId + '"]') : null;
                 // a body with a certificate is named in the confirm, with its certificate number
                 cbConfirm(dop ? W.recvOf.replace('{0}', dop.getAttribute('data-who')).replace('{1}', '\u2066' + dop.getAttribute('data-no') + '\u2069') : W.recv).then(function (ok) { if (!ok) return; s.disabled = true;
-                    post(@Json.Serialize(Url.Action("ReceiveMorgue")), b2).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Morgue/")) + res.id; }); });
+                    post(@Json.Serialize(Url.Action("ReceiveMorgue")), b2).then(function (res) { s.disabled = false; if (!res.ok) { refuse(s, res); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Morgue/")) + res.id; }); });
             });
         })();
     </script>
