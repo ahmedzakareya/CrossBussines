@@ -206,7 +206,7 @@
 											<!--begin::Icon-->
 											<div class="d-flex justify-content-end flex-shrink-0">
 												<!--begin::Print-->
-												<a href="javascript:void(0);" onclick="openEditModal(@item.ID)"
+												<a href="javascript:void(0);" onclick="openEditModal(@item.ID, this)"
 												   class="btn btn-icon btn-color-muted btn-bg-light btn-active-color-primary btn-sm me-3">
 													<i class="bi bi-folder2-open fs-3"></i>
 												</a>
@@ -458,13 +458,13 @@
 									location.reload();
 								}, 1000);
 							} else {
-								CB.toast.error(response.message || '@Localizer["An error occurred while saving."]');
+								cbFieldError.refusal(document.getElementById('kt_modal_new_target_form'), { error: response.message || '@Localizer["An error occurred while saving."]' }, { at: document.getElementById('saveItemBtn') });
 							}
 						}, 3000);
 					},
 					error: function () {
 						Swal.close();
-						CB.toast.error('@Localizer["An error occurred while sending."]');
+						cbFieldError.refusal(document.getElementById('kt_modal_new_target_form'), { error: '@Localizer["An error occurred while sending."]' }, { at: document.getElementById('saveItemBtn') });
 					}
 				});
 			}
@@ -474,7 +474,9 @@
 
 
 <script>
-	function openEditModal(id) {
+	function openEditModal(id, el) {
+		// sg64: a failed load is said in red under the row's edit button, never a toast
+		var refuse = function (msg) { if (el) cbFieldError.refusal(el.parentElement, { error: msg }, { at: el }); };
 		$.ajax({
 			url: '/Admin/GetLeaveTypeById',
 			type: 'GET',
@@ -490,11 +492,11 @@
 					// فتح المودال
 					$('#addItemModal').modal('show');
 				} else {
-					toastr.error(response.message || '@Localizer["Failed to load data."]');
+					refuse(response.message || '@Localizer["Failed to load data."]');
 				}
 			},
 			error: function () {
-				toastr.error('@Localizer["An error occurred while connecting to the server."]');
+				refuse('@Localizer["An error occurred while connecting to the server."]');
 			}
 		});
 	}

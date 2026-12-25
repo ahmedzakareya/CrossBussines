@@ -66,10 +66,10 @@
                                             </td>
                                             <td class="text-center text-muted">@t.SortOrder</td>
                                             <td class="text-end">
-                                                <a href="javascript:void(0);" onclick="openDocTypeModal(@t.ID)" class="btn btn-icon btn-color-muted btn-bg-light btn-active-color-primary btn-sm me-2" title="@SR["Edit"]">
+                                                <a href="javascript:void(0);" onclick="openDocTypeModal(@t.ID, this)" class="btn btn-icon btn-color-muted btn-bg-light btn-active-color-primary btn-sm me-2" title="@SR["Edit"]">
                                                     <i class="ki-outline ki-pencil fs-4"></i>
                                                 </a>
-                                                <a href="javascript:void(0);" onclick="deleteDocType(@t.ID)" class="btn btn-icon btn-color-muted btn-bg-light btn-active-color-danger btn-sm" title="@SR["Delete"]">
+                                                <a href="javascript:void(0);" onclick="deleteDocType(@t.ID, this)" class="btn btn-icon btn-color-muted btn-bg-light btn-active-color-danger btn-sm" title="@SR["Delete"]">
                                                     <i class="ki-outline ki-trash fs-4"></i>
                                                 </a>
                                             </td>
@@ -153,7 +153,10 @@
         });
     });
 
-    window.openDocTypeModal = function (id) {
+    // sg64: every refusal on this screen in red - under the field, under Save, or under the row's button - never a toast
+    var cbDocRefuse = function (el, msg) { if (el) cbFieldError.refusal(el.parentElement, { error: msg }, { at: el }); };
+    var cbDocSaveRefuse = function (msg) { cbFieldError.refusal(document.getElementById('docTypeForm'), { error: msg }, { at: document.getElementById('docSaveBtn') }); };
+    window.openDocTypeModal = function (id, el) {
         document.getElementById('docTypeForm').reset();
         document.getElementById('docId').value = 0;
         document.getElementById('docMandatory').checked = true;
@@ -169,7 +172,7 @@
                     document.getElementById('docActive').checked = !!r.data.isActive;
                     document.getElementById('docModalTitle').textContent = '@SR["Edit"]';
                     $('#docTypeModal').modal('show');
-                } else { CB.toast.error(r.message || '@Localizer["Failed to load data."]'); }
+                } else { cbDocRefuse(el, r.message || '@Localizer["Failed to load data."]'); }
             });
         } else {
             document.getElementById('docModalTitle').textContent = '@SR["New"]';
@@ -179,7 +182,7 @@
 
     document.getElementById('docSaveBtn').addEventListener('click', function () {
         var nameAr = document.getElementById('docNameAr').value.trim();
-        if (!nameAr) { CB.toast.error('@SR["FillRequiredFields"]'); return; }
+        if (!nameAr) { cbFieldError.refusal(document.getElementById('docTypeForm'), { error: '@SR["FillRequiredFields"]' }, { at: document.getElementById('docNameAr') }); return; }
         var data = {
             ID: parseInt(document.getElementById('docId').value) || 0,
             NameAr: nameAr,
@@ -194,24 +197,24 @@
                 data: JSON.stringify(data), contentType: 'application/json; charset=utf-8',
                 success: function (r) {
                     if (r.success) { CB.toast.success('@SR["Success"]'); $('#docTypeModal').modal('hide'); setTimeout(function () { location.reload(); }, 800); }
-                    else { CB.toast.error(r.message || '@Localizer["An error occurred while saving."]'); }
+                    else { cbDocSaveRefuse(r.message || '@Localizer["An error occurred while saving."]'); }
                 },
-                error: function () { CB.toast.error('@Localizer["An error occurred while sending."]'); }
+                error: function () { cbDocSaveRefuse('@Localizer["An error occurred while sending."]'); }
             });
         };
         if (data.ID > 0) { CB.confirm({ type: 'edit' }).then(function (ok) { if (ok) send(); }); } else { send(); }
     });
 
-    window.deleteDocType = function (id) {
+    window.deleteDocType = function (id, el) {
         CB.confirm({ type: 'delete' }).then(function (ok) {
             if (!ok) return;
             $.ajax({
                 type: 'POST', url: '/Admin/DeleteRequiredDocType', data: { id: id },
                 success: function (r) {
                     if (r.success) { CB.toast.success('@SR["Success"]'); setTimeout(function () { location.reload(); }, 800); }
-                    else { CB.toast.error(r.message || '@Localizer["An error occurred while saving."]'); }
+                    else { cbDocRefuse(el, r.message || '@Localizer["An error occurred while saving."]'); }
                 },
-                error: function () { CB.toast.error('@Localizer["An error occurred while sending."]'); }
+                error: function () { cbDocRefuse(el, '@Localizer["An error occurred while sending."]'); }
             });
         });
     };

@@ -2797,7 +2797,7 @@ body[dir="rtl"] .er-review-row,
     /* ── submit ──────────────────────────────────────────────── */
     $('#erSaveBtn').on('click', function () {
         if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
-            alert('@Localizer["Please review and complete all required fields before saving."]');
+            cbFieldError.refusal(this.parentElement, { error: '@Localizer["Please review and complete all required fields before saving."]' }, { at: this });
             return;
         }
         var $btn = $(this);
@@ -2845,40 +2845,21 @@ body[dir="rtl"] .er-review-row,
                             buttonsStyling: false
                         }).then(go);
                     } else {
-                        alert('@Localizer["Employee saved successfully."]');
+                        CB.toast.success('@Localizer["Employee saved successfully."]');
                         go();
                     }
                     return;
                 }
+                // sg64: the server's refusal and its reasons in red under Save, never an error box or a native alert
                 var msg = (res && res.message) ? res.message : '@Localizer["Save failed. Please try again."]';
-                if (res && res.errors && res.errors.length) {
-                    msg += '<br><ul class="text-start mb-0">';
-                    $.each(res.errors, function (_, e) { msg += '<li>' + e + '</li>'; });
-                    msg += '</ul>';
-                }
-                if (window.Swal) {
-                    Swal.fire({
-                        icon: 'error', title: '@Localizer["Save failed"]', html: msg,
-                        confirmButtonText: '@Localizer["OK"]',
-                        customClass: { confirmButton: 'btn btn-light-danger' },
-                        buttonsStyling: false
-                    });
-                } else {
-                    alert(msg);
-                }
+                if (res && res.errors && res.errors.length) msg += ' — ' + [].concat(res.errors).join('; ');
+                cbFieldError.refusal($btn[0].parentElement, { error: msg }, { at: $btn[0] });
             },
             error: function (xhr) {
                 $btn.removeClass('loading').prop('disabled', false);
                 var msg = '@Localizer["An unexpected error occurred while saving."]';
                 if (xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
-                if (window.Swal) {
-                    Swal.fire({ icon: 'error', title: '@SR["Error"]', html: msg,
-                        confirmButtonText: '@Localizer["OK"]',
-                        customClass: { confirmButton: 'btn btn-light-danger' },
-                        buttonsStyling: false });
-                } else {
-                    alert(msg);
-                }
+                cbFieldError.refusal($btn[0].parentElement, { error: msg }, { at: $btn[0] });
             }
         });
     });

@@ -727,7 +727,7 @@
             window.cbShowRefusal = function (boxId, res) {
                 var box = document.getElementById(boxId); if (!box) return;
                 var denied = res && res.code === "forbidden";
-                var tone = denied ? "danger" : "primary";
+                var tone = "danger";   // sg64: a refusal is red, the theme's danger tone; the icon and heading still tell "no permission" apart
                 var icon = denied ? "ki-lock-2" : "ki-information-5";
                 var head = denied
                     ? "@T("ليست لديك صلاحية", "You do not have permission")"

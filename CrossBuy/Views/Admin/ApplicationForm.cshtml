@@ -187,7 +187,7 @@
     if (saveBtn && form) saveBtn.addEventListener('click', function (e) {
         e.preventDefault();
         var fn = (document.querySelector('[name=FirstName]') || {}).value, ln = (document.querySelector('[name=LastName]') || {}).value;
-        if (!fn || !fn.trim() || !ln || !ln.trim()) { show(0); if (window.CB && CB.toast) CB.toast.error('@SR["FillRequiredFields"]'); return; }
+        if (!fn || !fn.trim() || !ln || !ln.trim()) { show(0); cbFieldError.show(form, [(!fn || !fn.trim()) ? 'FirstName' : null, (!ln || !ln.trim()) ? 'LastName' : null].filter(Boolean), '@SR["FillRequiredFields"]'); return; }
         if (window.HTMLFormElement && HTMLFormElement.prototype.submit) HTMLFormElement.prototype.submit.call(form); else form.submit();
     });
 

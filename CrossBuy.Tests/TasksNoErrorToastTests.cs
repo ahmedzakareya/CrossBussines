@@ -37,5 +37,18 @@ namespace CrossBuy.Tests
 			Assert.True(scripts > helper, "the helper must load before the screens' own scripts");
 			Assert.Single(Regex.Matches(layout, Regex.Escape("crossbuy-field-errors.js")));
 		}
+
+		[Fact]
+		public void The_task_screens_own_refusal_box_is_red()
+		{
+			// sg64 (Primary): the checklist and dependency refusal box was drawn in the theme's primary blue; a refusal is red,
+			// in the theme's danger tone, never a hard-coded colour
+			var detail = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Tasks", "Detail.cshtml"));
+			var i = detail.IndexOf("window.cbShowRefusal = function", StringComparison.Ordinal);
+			Assert.True(i > 0, "Detail no longer has cbShowRefusal");
+			var body = detail.Substring(i, Math.Min(1500, detail.Length - i));
+			Assert.Contains("var tone = \"danger\";", body);
+			Assert.DoesNotContain("\"primary\"", body);
+		}
 	}
 }

@@ -53,7 +53,7 @@ document.addEventListener('click', function (e) {
   navigator.geolocation.getCurrentPosition(function (p) {
     form.querySelector('.f-lat').value = p.coords.latitude.toFixed(6);
     form.querySelector('.f-lng').value = p.coords.longitude.toFixed(6);
-  }, function () { if (window.toastr) toastr.error('@L("تعذّر قراءة الموقع — اسمح للمتصفح بالوصول إليه", "Could not read the location — allow the browser to use it")'); }, { enableHighAccuracy: true, timeout: 15000 });
+  }, function () { cbFieldError.refusal(b.parentElement, { error: '@L("تعذّر قراءة الموقع — اسمح للمتصفح بالوصول إليه", "Could not read the location — allow the browser to use it")' }, { at: b }); }, { enableHighAccuracy: true, timeout: 15000 });
 });
 </script>
 }

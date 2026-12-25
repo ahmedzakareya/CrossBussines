@@ -172,8 +172,9 @@
 						var busy = false;
 
 						// --- notifications ---
-						function ok(msg){ if (window.toastr) toastr.success(msg); else alert(msg); }
-						function err(msg){ if (window.toastr) toastr.error(msg); else alert(msg); }
+						function ok(msg){ if (window.toastr) toastr.success(msg); else if (window.CB && CB.toast) CB.toast.success(msg); }
+						// sg64: a refusal in red under its field(s), or under Save; never a toast or a native alert
+						function err(msg, names){ if (names && names.length && cbFieldError.show($form[0], names, msg)) return; cbFieldError.refusal($form[0], { error: msg }, { at: $btnSave[0] || null }); }
 
 						// Case-insensitive field getter
 						function get(obj, Upper, lower) {
@@ -240,7 +241,7 @@
 							busy = true;
 
 							if (!model.NameAr || !model.NameEn) {
-								err('@Localizer["Arabic name and English name are required."]');
+								err('@Localizer["Arabic name and English name are required."]', [!model.NameAr ? 'NameAr' : null, !model.NameEn ? 'NameEn' : null].filter(Boolean));
 								busy = false; return;
 							}
 
@@ -280,7 +281,7 @@
 								} else {
 									var msg = (res && res.message) || '@Localizer["Save failed."]';
 									if (res && res.errors && Array.isArray(res.errors) && res.errors.length) {
-										msg += '\n- ' + res.errors.join('\n- ');
+										msg += ' — ' + res.errors.join('; ');
 									}
 									err(msg);
 								}

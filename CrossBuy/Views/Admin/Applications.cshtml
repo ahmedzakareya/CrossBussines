@@ -112,13 +112,13 @@
         col.addEventListener('dragleave', function () { col.style.background = ''; });
         col.addEventListener('drop', function (e) {
             e.preventDefault(); col.style.background = ''; if (!dragged || col === fromCol) return;
-            var id = dragged.getAttribute('data-id'), stage = col.getAttribute('data-stage'), src = fromCol;
+            var card = dragged, id = card.getAttribute('data-id'), stage = col.getAttribute('data-stage'), src = fromCol;
             col.appendChild(dragged); recolor(dragged, col.getAttribute('data-cls')); recount(col); recount(src);
             var body = new URLSearchParams(); body.set('id', id); body.set('stage', stage); body.set('__RequestVerificationToken', token);
             fetch(moveUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
                 .then(function (r) { return r.json(); })
-                .then(function (d) { if (!d.ok) { src.appendChild(dragged); recount(col); recount(src); CB.toast.error(d.error || '@Localizer["Move failed"]'); } })
-                .catch(function () { src.appendChild(dragged); recount(col); recount(src); });
+                .then(function (d) { if (!d.ok) { src.appendChild(card); recount(col); recount(src); cbFieldError.refusal(src, { error: d.error || '@Localizer["Move failed"]' }, { at: card }); } })
+                .catch(function () { src.appendChild(card); recount(col); recount(src); cbFieldError.refusal(src, { error: '@Localizer["Move failed"]' }, { at: card }); });
         });
     });
 })();

@@ -129,19 +129,27 @@
 			}
 		});
 
+		function cbSaveRefused(res) {
+			// sg64: a refused save is said in red under Save, with the server's own reasons; never a toast
+			var msg = (res && res.message) || '@Html.Raw(CrossBuy.Resources.SharedResources.SaveFailed)';
+			if (res && res.errors && res.errors.length) msg += ' — ' + [].concat(res.errors).join('; ');
+			cbFieldError.refusal(document.getElementById('kt_account_profile_details_form'), { error: msg }, { at: document.getElementById('kt_account_profile_details_submit') });
+		}
+
 		function sendData(formData) {
 			$.ajax({
 				type: "POST",
 				url: '@Url.Action("AdministrativeBodiesCompany", "Admin")',
 				data: formData,
 				success: function (response) {
+					if (!response || response.success !== true) { cbSaveRefused(response); return; }
 					CB.toast.success('@CrossBuy.Resources.SharedResources.Success');
 					setTimeout(function () {
 						window.location.href = '@Url.Action("AdministrativeBodiesCompanyList", "Admin")';
 					}, 1200);
 				},
 				error: function (xhr, status, error) {
-					CB.toast.error('@Html.Raw(CrossBuy.Resources.SharedResources.SaveFailed)');
+					cbSaveRefused(null);
 				}
 			});
 		}
