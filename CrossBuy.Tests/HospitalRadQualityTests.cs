@@ -68,7 +68,7 @@ namespace CrossBuy.Tests
 		public void Every_column_is_read_in_the_type_its_slice_creates(Type entity, string table)
 		{
 			HospitalSliceParity.NamesItsTable(Model(), Slice(), entity, table);
-			HospitalSliceParity.ColumnsMatch(Model(), Slice(), entity, table);
+			HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_rad_dose_machine.sql"), entity, table);   // p117 (SQL-167) adds the machine's columns
 		}
 	}
 }

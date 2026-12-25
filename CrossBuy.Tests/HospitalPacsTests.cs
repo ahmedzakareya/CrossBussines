@@ -70,7 +70,7 @@ namespace CrossBuy.Tests
 			var model = HospitalSliceParity.Model(HospitalPacsModel.Configure);
 			var s = HospitalSliceParity.Slice("hospital_h199_pacs.sql");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalPacsSettings), "HospitalPacsSettings");
-			HospitalSliceParity.ColumnsMatch(model, s + HospitalSliceParity.Slice("hospital_rad_prior_retrieve.sql") + HospitalSliceParity.Slice("hospital_rad_mpps.sql"), typeof(HospitalPacsSettings), "HospitalPacsSettings");   // p103 adds PriorRepeatDays; p114 (SQL-165) the two Mpps settings
+			HospitalSliceParity.ColumnsMatch(model, s + HospitalSliceParity.Slice("hospital_rad_prior_retrieve.sql") + HospitalSliceParity.Slice("hospital_rad_mpps.sql") + HospitalSliceParity.Slice("hospital_rad_dose_machine.sql"), typeof(HospitalPacsSettings), "HospitalPacsSettings");   // p103 adds PriorRepeatDays; p114 (SQL-165) the two Mpps settings; p117 (SQL-167) the two dose settings
 			// p103: the earlier studies brought from the archive
 			var p = HospitalSliceParity.Slice("hospital_rad_prior_retrieve.sql");
 			HospitalSliceParity.NamesItsTable(model, p, typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies");

@@ -51,6 +51,30 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool AboveReference { get; set; }
 		public DateTime At { get; set; }
 		public int? ByEmployeeId { get; set; }
+		/// SQL-167 (p117): who gave the values - a person on the order (Manual) or the machine's own dose report (Machine,
+		/// a DICOM X-Ray Radiation Dose SR, kept in the File Manager under the order: DocumentId, SizeBytes, Sha256).
+		public string Source { get; set; } = HospitalRadDoseSource.Manual;
+		public string? CallingAe { get; set; }
+		public string? SopInstanceUid { get; set; }
+		public long? DocumentId { get; set; }
+		public int? SizeBytes { get; set; }
+		public string? Sha256 { get; set; }
+		/// the report gave no DLP total: the DLP is the sum of its irradiation events
+		public bool? DlpSummed { get; set; }
+		public int? EventCount { get; set; }
+		public decimal? DoseRpMgy { get; set; }
+		public int? FluoroSeconds { get; set; }
+		/// the body part the machine named, when it is none of H243's regions (Region is then Other until a person chooses)
+		public string? MachineRegion { get; set; }
+		/// a machine report that was kept but not applied, and why (English, for the order card)
+		public string? Refusal { get; set; }
+		public DateTime? RefusedAt { get; set; }
+	}
+
+	public static class HospitalRadDoseSource
+	{
+		public const string Manual = "Manual";
+		public const string Machine = "Machine";
 	}
 
 	public static class HospitalRadQualityModel
@@ -73,6 +97,11 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.CtdiVol).HasPrecision(9, 2); e.Property(x => x.Dlp).HasPrecision(9, 1); e.Property(x => x.Dap).HasPrecision(9, 2); e.Property(x => x.EffectiveMsv).HasPrecision(7, 2);
 				e.HasIndex(x => new { x.CompanyId, x.OrderId }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
+				// SQL-167 (p117)
+				e.Property(x => x.Source).HasMaxLength(8).IsRequired(); e.Property(x => x.CallingAe).HasMaxLength(16); e.Property(x => x.SopInstanceUid).HasMaxLength(64);
+				e.Property(x => x.Sha256).HasMaxLength(64).IsUnicode(false).IsFixedLength(); e.Property(x => x.DoseRpMgy).HasPrecision(10, 2);
+				e.Property(x => x.MachineRegion).HasMaxLength(64); e.Property(x => x.Refusal).HasMaxLength(200);
+				e.HasIndex(x => new { x.CompanyId, x.SopInstanceUid }).IsUnique().HasFilter("[SopInstanceUid] IS NOT NULL");
 			});
 		}
 	}

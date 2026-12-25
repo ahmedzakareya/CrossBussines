@@ -310,6 +310,9 @@ namespace CrossBuy.BL.Hospital
 				var sp = scope.ServiceProvider;
 				var (open, why) = await HospitalInterfaceInbound.OpenWhyAsync(sp, device.Interface, device.Key, new[] { HospitalInterfaceKind.ImagingWorklist }, ct);
 				if (open == null) return new(false, why ?? HospitalDicomStoreRules.NotOpen);
+				// p117: the machine's radiation dose report fills the order's dose; it is not a picture
+				if (string.Equals(file.Dataset.GetSingleValueOrDefault<string?>(DicomTag.SOPClassUID, null)?.Trim(), HospitalDicomDoseRules.SopClass, StringComparison.Ordinal))
+					return await HospitalRadDoseIntake.FileAsync(sp, open.Value.I, open.Value.Ctx, device.CallingAe, file, ct);
 				var buffer = new MemoryStream();
 				await file.SaveAsync(buffer);
 				buffer.Position = 0;

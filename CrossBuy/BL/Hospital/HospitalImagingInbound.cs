@@ -57,10 +57,32 @@ namespace CrossBuy.BL.Hospital
 			if (fileAccession != null && !string.Equals(fileAccession, orderAccession, StringComparison.OrdinalIgnoreCase)) return OtherOrder;
 			return null;
 		}
+
+		/// p117: the refusal as the device reads it, with the number it named - the words FileAsync has always answered.
+		public static string? RefusalSaid(string orderMrn, string orderAccession, string? filePatient, string? fileAccession) =>
+			Refusal(orderMrn, orderAccession, filePatient, fileAccession) is string why ? string.Format(why, why == OtherPatient ? filePatient : fileAccession) : null;
 	}
+
+	/// p117: the open imaging order a device's file names, as the pictures and the dose report both find it.
+	public sealed record HospitalInboundOrder(int Id, string AccessionNo, string Mrn, int PatientId, string Modality, DateTime? ArrivedAt, DateTime? ScanStartedAt);
 
 	public static class HospitalImagingInbound
 	{
+		/// p117: ONE path from a device's accession number to its order: open, of this company, and of the patient and
+		/// number the file names. The pictures (FileAsync) and the machine's dose report both come through here.
+		public static async Task<(HospitalInboundOrder? Order, string? Error)> OrderForAsync(IServiceProvider sp, BusinessContext ctx, string acc,
+			string? filePatient, string? fileAccession, CancellationToken ct)
+		{
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var order = await (from o in db.HospitalRadOrders.AsNoTracking()
+							   join p in db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
+							   where o.CompanyId == ctx.CompanyId && o.AccessionNo == acc && HospitalImagingInboundRules.Open.Contains(o.Status)
+							   select new HospitalInboundOrder(o.ID, o.AccessionNo, p.Mrn, o.PatientId, o.Modality, o.ArrivedAt, o.ScanStartedAt)).FirstOrDefaultAsync(ct);
+			if (order == null) return (null, HospitalImagingInboundRules.NoOrder);
+			if (HospitalImagingInboundRules.RefusalSaid(order.Mrn, order.AccessionNo, filePatient, fileAccession) is string why) return (null, why);
+			return (order, null);
+		}
+
 		/// Files one picture a device sent. Error is an English sentence for the device's log (with {0} filled).
 		/// p103: only the DICOM store port passes mayFilePrior - a picture of a study being brought from the archive is then
 		/// filed as that earlier study's, and never on an order by its (old) accession number.
@@ -88,17 +110,11 @@ namespace CrossBuy.BL.Hospital
 			var access = sp.GetRequiredService<IHospitalAccessService>();
 			if (!await access.CanAsync(ctx, HospitalActions.Rad, null, ct) && !await access.CanAsync(ctx, HospitalActions.RadReport, null, ct))
 				return (false, acc, null, HospitalImagingInboundRules.NoImagingRights);
-			var db = sp.GetRequiredService<CrossDbContext>();
-			var order = await (from o in db.HospitalRadOrders.AsNoTracking()
-							   join p in db.HospitalPatients.AsNoTracking() on o.PatientId equals p.ID
-							   where o.CompanyId == ctx.CompanyId && o.AccessionNo == acc && HospitalImagingInboundRules.Open.Contains(o.Status)
-							   select new { o.ID, o.AccessionNo, p.Mrn }).FirstOrDefaultAsync(ct);
-			if (order == null) return (false, acc, null, HospitalImagingInboundRules.NoOrder);
-			if (HospitalImagingInboundRules.Refusal(order.Mrn, order.AccessionNo, filePatient, fileAccession) is string why)
-				return (false, acc, null, string.Format(why, why == HospitalImagingInboundRules.OtherPatient ? filePatient : fileAccession));
+			var (order, refused) = await OrderForAsync(sp, ctx, acc, filePatient, fileAccession, ct);
+			if (order == null) return (false, acc, null, refused);
 			buffer.Position = 0;
 			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(sp);
-			var r = await images.UploadAsync(ctx, order.ID, buffer, buffer.Length, fileName, null, ctx.EmployeeId, nowUtc, ct);
+			var r = await images.UploadAsync(ctx, order.Id, buffer, buffer.Length, fileName, null, ctx.EmployeeId, nowUtc, ct);
 			return r.Ok ? (true, acc, r.Id, null) : (false, acc, null, r.Error == "forbidden" ? HospitalImagingInboundRules.NoFileRights : r.Error);
 		}
 

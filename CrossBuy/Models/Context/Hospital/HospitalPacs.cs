@@ -21,6 +21,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-165 (p114): an exam the machine stopped returns the order it moved to waiting (Arrived). NULL/false: the
 		/// order stays where it is and the reason is shown.
 		public bool? MppsDiscontinuedReturns { get; set; }
+		/// SQL-167 (p117): a patient's effective dose over DoseWindowDays (NULL: the last 12 months) above this many mSv is
+		/// shown in red on the order. NULL: no alert.
+		public decimal? DoseAlertMsv { get; set; }
+		public int? DoseWindowDays { get; set; }
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -170,6 +174,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalPacsSettings");   // no DbSet: it names its table
 				e.Property(x => x.ViewerUrl).HasMaxLength(500);
 				e.Property(x => x.ReceivingApp).HasMaxLength(60);
+				e.Property(x => x.DoseAlertMsv).HasPrecision(7, 2);   // SQL-167 (p117)
 				e.HasIndex(x => x.CompanyId).IsUnique();
 			});
 			b.Entity<HospitalRadPriorStudy>(e =>
