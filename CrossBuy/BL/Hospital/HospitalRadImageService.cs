@@ -163,6 +163,8 @@ namespace CrossBuy.BL.Hospital
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 		private IQueryable<HospitalRadImage> Images(BusinessContext ctx) => _db.Set<HospitalRadImage>().Where(i => i.CompanyId == ctx.CompanyId);
+		/// p103: the order's own pictures - an earlier study brought from the archive (PriorStudyId) is never one of them.
+		private IQueryable<HospitalRadImage> OwnImages(BusinessContext ctx) => Images(ctx).Where(i => i.PriorStudyId == null);
 
 		/// The pictures of these orders, in the order they were attached. Empty when the table is not there yet.
 		public async Task<Dictionary<int, IReadOnlyList<HospitalRadImageRow>>> OfOrdersAsync(BusinessContext ctx, IReadOnlyCollection<int> orderIds, CancellationToken ct = default)
@@ -173,12 +175,13 @@ namespace CrossBuy.BL.Hospital
 				List<HospitalRadImageRow> rows;
 				try
 				{
-					rows = await Images(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
+					rows = await OwnImages(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
 						.Select(i => new HospitalRadImageRow(i.ID, i.RadOrderId, i.FileName, i.Caption, i.UploadedAt, i.ContentType, i.DicomSeriesUid, i.DicomSeries, i.DicomModality, i.DicomInstance)).ToListAsync(ct);
 				}
 				catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
 				{
-					// GAP-1b's columns are not there yet: every file is its own tile, as before
+					// GAP-1b's columns are not there yet: every file is its own tile, as before (p103's column, newer still,
+					// is not there either - so no picture of an earlier study can be)
 					rows = await Images(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
 						.Select(i => new HospitalRadImageRow(i.ID, i.RadOrderId, i.FileName, i.Caption, i.UploadedAt, i.ContentType, null, null, null, null)).ToListAsync(ct);
 				}
@@ -187,7 +190,7 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return new(); }
 		}
 
-		public async Task<HospitalResult> UploadAsync(BusinessContext ctx, int orderId, Stream content, long size, string? fileName, string? caption, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		public async Task<HospitalResult> UploadAsync(BusinessContext ctx, int orderId, Stream content, long size, string? fileName, string? caption, int? employeeId, DateTime nowUtc, CancellationToken ct = default, int? priorStudyId = null)
 		{
 			if (!await Can(ctx, HospitalActions.Rad, ct) && !await Can(ctx, HospitalActions.RadReport, ct)) return HospitalResult.Fail("forbidden");
 			var status = await _db.HospitalRadOrders.AsNoTracking().Where(o => o.ID == orderId && o.CompanyId == ctx.CompanyId).Select(o => o.Status).FirstOrDefaultAsync(ct);
@@ -223,7 +226,7 @@ namespace CrossBuy.BL.Hospital
 				ContentType = type!, SizeBytes = (int)buffer.Length, Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim()[..Math.Min(200, caption.Trim().Length)],
 				UploadedAt = nowUtc, UploadedByEmployeeId = employeeId,
 				DicomSeriesUid = head?.SeriesUid, DicomSeries = head?.Series, DicomModality = head?.Modality, DicomInstance = head?.Instance,
-				DicomSopInstanceUid = head?.SopInstanceUid,
+				DicomSopInstanceUid = head?.SopInstanceUid, PriorStudyId = priorStudyId,
 			};
 			try
 			{
@@ -286,7 +289,7 @@ namespace CrossBuy.BL.Hospital
 		/// A picture's bytes for a patient: only of an order of one of these patients that the doctor released.
 		public async Task<(Stream Content, string Type)?> OpenForPatientAsync(BusinessContext ctx, int imageId, IReadOnlyCollection<int> patientIds, CancellationToken ct = default)
 		{
-			var img = await (from i in Images(ctx).AsNoTracking()
+			var img = await (from i in OwnImages(ctx).AsNoTracking()
 							 join o in _db.HospitalRadOrders.AsNoTracking() on i.RadOrderId equals o.ID
 							 where i.ID == imageId && o.CompanyId == ctx.CompanyId && patientIds.Contains(o.PatientId)
 							 select i).FirstOrDefaultAsync(ct);

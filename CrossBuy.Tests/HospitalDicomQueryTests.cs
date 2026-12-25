@@ -6,6 +6,7 @@ using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context.Hospital;
 using FellowOakDicom;
 using FellowOakDicom.Network;
+using FellowOakDicom.Network.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -106,9 +107,42 @@ namespace CrossBuy.Tests
 			public int SilentMs;
 			public List<DicomDataset> Studies = new();
 			public List<DicomDataset> Asked = new();
+			// p103: what a C-MOVE sends - so many pictures per study, to the store ports it knows by AE title
+			public int PicturesPerStudy = 3;
+			public string? PicturePatient;   // a picture naming another patient than its study (null: the study's own)
+			public Dictionary<string, int> Destinations = new();
+			public List<DicomDataset> MoveAsked = new();
 		}
 
-		public sealed class FakeArchiveScp : DicomService, IDicomServiceProvider, IDicomCFindProvider
+		public sealed class FakeStore
+		{
+			public int FailPicture = -1;   // the picture (0-based) the store refuses
+			public List<(string Study, string Patient, string Sop)> Got = new();
+		}
+
+		public sealed class FakeStoreScp : DicomService, IDicomServiceProvider, IDicomCStoreProvider
+		{
+			public FakeStoreScp(INetworkStream stream, Encoding fallbackEncoding, ILogger log, DicomServiceDependencies dependencies) : base(stream, fallbackEncoding, log, dependencies) { }
+			FakeStore St => (FakeStore)UserState;
+			public Task OnReceiveAssociationRequestAsync(DicomAssociation association)
+			{
+				foreach (var pc in association.PresentationContexts) pc.AcceptTransferSyntaxes(DicomTransferSyntax.ExplicitVRLittleEndian, DicomTransferSyntax.ImplicitVRLittleEndian);
+				return SendAssociationAcceptAsync(association);
+			}
+			public Task OnReceiveAssociationReleaseRequestAsync() => SendAssociationReleaseResponseAsync();
+			public void OnReceiveAbort(DicomAbortSource source, DicomAbortReason reason) { }
+			public void OnConnectionClosed(Exception exception) { }
+			public Task<DicomCStoreResponse> OnCStoreRequestAsync(DicomCStoreRequest request)
+			{
+				var sop = request.Dataset.GetSingleValue<string>(DicomTag.SOPInstanceUID);
+				if (sop.EndsWith(".9." + St.FailPicture)) return Task.FromResult(new DicomCStoreResponse(request, DicomStatus.ProcessingFailure));
+				lock (St.Got) St.Got.Add((request.Dataset.GetSingleValue<string>(DicomTag.StudyInstanceUID), request.Dataset.GetSingleValue<string>(DicomTag.PatientID), sop));
+				return Task.FromResult(new DicomCStoreResponse(request, DicomStatus.Success));
+			}
+			public Task OnCStoreRequestExceptionAsync(string tempFileName, Exception e) => Task.CompletedTask;
+		}
+
+		public sealed class FakeArchiveScp : DicomService, IDicomServiceProvider, IDicomCFindProvider, IDicomCMoveProvider
 		{
 			public FakeArchiveScp(INetworkStream stream, Encoding fallbackEncoding, ILogger log, DicomServiceDependencies dependencies) : base(stream, fallbackEncoding, log, dependencies) { }
 			FakeArchive A => (FakeArchive)UserState;
@@ -129,6 +163,41 @@ namespace CrossBuy.Tests
 				foreach (var s in A.Studies.Where(s => s.GetSingleValue<string>(DicomTag.PatientID) == id))
 					yield return new DicomCFindResponse(request, DicomStatus.Pending) { Dataset = s };
 				yield return new DicomCFindResponse(request, DicomStatus.Success);
+			}
+
+			/// p103: the study's pictures, sent to the store port the move names (as an archive does: a new association to it).
+			public async IAsyncEnumerable<DicomCMoveResponse> OnCMoveRequestAsync(DicomCMoveRequest request)
+			{
+				lock (A.MoveAsked) A.MoveAsked.Add(request.Dataset.Clone());
+				if (!A.Destinations.TryGetValue(request.DestinationAE, out var port))
+				{
+					yield return new DicomCMoveResponse(request, DicomStatus.QueryRetrieveMoveDestinationUnknown);
+					yield break;
+				}
+				var uid = request.Dataset.GetSingleValueOrDefault(DicomTag.StudyInstanceUID, "");
+				var study = A.Studies.FirstOrDefault(s => s.GetSingleValue<string>(DicomTag.StudyInstanceUID) == uid);
+				int n = study == null ? 0 : A.PicturesPerStudy, done = 0, bad = 0;
+				var pending = new DicomCMoveResponse(request, DicomStatus.Pending);
+				pending.Command.AddOrUpdate(DicomTag.NumberOfRemainingSuboperations, (ushort)n).AddOrUpdate(DicomTag.NumberOfCompletedSuboperations, (ushort)0)
+					.AddOrUpdate(DicomTag.NumberOfFailedSuboperations, (ushort)0).AddOrUpdate(DicomTag.NumberOfWarningSuboperations, (ushort)0);
+				yield return pending;
+				if (n > 0)
+				{
+					var client = DicomClientFactory.Create("127.0.0.1", port, false, "FAKEPACS", request.DestinationAE);
+					for (int i = 0; i < n; i++)
+					{
+						var ds = new DicomDataset { { DicomTag.SOPClassUID, DicomUID.SecondaryCaptureImageStorage }, { DicomTag.SOPInstanceUID, uid + ".9." + i },
+							{ DicomTag.StudyInstanceUID, uid }, { DicomTag.SeriesInstanceUID, uid + ".1" }, { DicomTag.PatientID, A.PicturePatient ?? study!.GetSingleValue<string>(DicomTag.PatientID) }, { DicomTag.Modality, "OT" } };
+						var store = new DicomCStoreRequest(new DicomFile(ds));
+						store.OnResponseReceived = (_, r) => { if (r.Status == DicomStatus.Success) Interlocked.Increment(ref done); else Interlocked.Increment(ref bad); };
+						await client.AddRequestAsync(store);
+					}
+					await client.SendAsync();
+				}
+				var last = new DicomCMoveResponse(request, bad == 0 ? DicomStatus.Success : DicomStatus.QueryRetrieveSubOpsOneOrMoreFailures);
+				last.Command.AddOrUpdate(DicomTag.NumberOfCompletedSuboperations, (ushort)done).AddOrUpdate(DicomTag.NumberOfFailedSuboperations, (ushort)bad)
+					.AddOrUpdate(DicomTag.NumberOfWarningSuboperations, (ushort)0);
+				yield return last;
 			}
 		}
 
@@ -182,6 +251,148 @@ namespace CrossBuy.Tests
 
 			var noMrn = await HospitalDicomQueryClient.FindAsync(O(), " ", CancellationToken.None);
 			Assert.Equal((false, HospitalDicomQueryRules.NoMrn), (noMrn.Ok, noMrn.Error));
+		}
+
+		// ================= p103: bringing an earlier study =================
+
+		[Fact]
+		public void The_move_names_the_study_and_the_store_port_and_nothing_of_the_patient()
+		{
+			var r = HospitalDicomRetrieveRules.Request("CBSTORE", " 1.2.3 ");
+			Assert.Equal("CBSTORE", r.DestinationAE);
+			Assert.Equal(DicomQueryRetrieveLevel.Study, r.Level);
+			Assert.Equal("1.2.3", r.Dataset.GetSingleValue<string>(DicomTag.StudyInstanceUID));
+			Assert.False(r.Dataset.Contains(DicomTag.PatientName));
+			Assert.False(r.Dataset.Contains(DicomTag.PatientID));
+		}
+
+		[Fact]
+		public void A_study_is_asked_for_from_an_open_order_with_a_store_port_and_its_outcome_is_read_plainly()
+		{
+			Assert.Equal(HospitalDicomRetrieveRules.Locked, HospitalDicomRetrieveRules.RequestRefusal(HospitalRadStatus.Signed, true));
+			Assert.Equal(HospitalDicomRetrieveRules.NoStore, HospitalDicomRetrieveRules.RequestRefusal(HospitalRadStatus.Scanning, false));
+			Assert.Null(HospitalDicomRetrieveRules.RequestRefusal(HospitalRadStatus.Scanning, true));
+			Assert.Null(HospitalDicomRetrieveRules.RequestRefusal(HospitalRadStatus.Reporting, true));
+
+			Assert.Equal((HospitalRadPriorStatus.Done, (string?)null), HospitalDicomRetrieveRules.Outcome(DicomStatus.Success, 3, 0));
+			Assert.Equal((HospitalRadPriorStatus.Done, (string?)null), HospitalDicomRetrieveRules.Outcome(DicomStatus.QueryRetrieveSubOpsOneOrMoreFailures, 2, 1));   // some came: counted, not hidden
+			Assert.Equal((HospitalRadPriorStatus.Failed, HospitalDicomRetrieveRules.ArchiveFailed), HospitalDicomRetrieveRules.Outcome(DicomStatus.QueryRetrieveSubOpsOneOrMoreFailures, 0, 3));
+			Assert.Equal((HospitalRadPriorStatus.Failed, HospitalDicomRetrieveRules.ArchiveFailed), HospitalDicomRetrieveRules.Outcome(DicomStatus.QueryRetrieveMoveDestinationUnknown, 0, 0));
+			Assert.Equal((HospitalRadPriorStatus.Failed, HospitalDicomRetrieveRules.ArchiveFailed), HospitalDicomRetrieveRules.Outcome(null, 0, 0));
+
+			var now = new DateTime(2026, 12, 25, 10, 0, 0, DateTimeKind.Utc);
+			Assert.False(HospitalDicomRetrieveRules.Stale(null, now, 10));
+			Assert.False(HospitalDicomRetrieveRules.Stale(now.AddMinutes(-10.5), now, 10));   // its time and a minute's grace
+			Assert.True(HospitalDicomRetrieveRules.Stale(now.AddMinutes(-12), now, 10));
+
+			Assert.Equal(new[] { 10, 10, 10, 5, 60 }, new int?[] { null, 0, 61, 5, 60 }.Select(HospitalDicomRetrieveRules.Minutes));
+			Assert.Equal(30, HospitalDicomRetrieveRules.RepeatDays(null, 30));
+			Assert.Equal(7, HospitalDicomRetrieveRules.RepeatDays(7, 30));     // the hospital's setting first
+			Assert.Equal(14, HospitalDicomRetrieveRules.RepeatDays(0, 14));    // a setting out of range: the configured one
+			Assert.Equal(30, HospitalDicomRetrieveRules.RepeatDays(400, 0));
+		}
+
+		[Fact]
+		public void A_brought_picture_is_filed_only_on_its_own_patients_study()
+		{
+			Assert.Null(HospitalDicomRetrieveRules.FilingRefusal("MRN-0003", " mrn-0003 "));
+			Assert.Equal(HospitalImagingInboundRules.OtherPatient, HospitalDicomRetrieveRules.FilingRefusal("MRN-0003", "MRN-0004"));
+			Assert.Equal(HospitalDicomRetrieveRules.NoPatient, HospitalDicomRetrieveRules.FilingRefusal("MRN-0003", null));   // strict: nobody's is not ours
+
+			var f = new DicomFile(new DicomDataset { { DicomTag.SOPClassUID, DicomUID.SecondaryCaptureImageStorage }, { DicomTag.SOPInstanceUID, "1.2.3.4" }, { DicomTag.StudyInstanceUID, "1.2.3" }, { DicomTag.PatientID, "MRN-0003" } });
+			var ms = new MemoryStream(); f.Save(ms); ms.Position = 0;
+			Assert.Equal("1.2.3", HospitalImagingInboundRules.StudyUid(ms));
+			Assert.Null(HospitalImagingInboundRules.StudyUid(new MemoryStream(Encoding.ASCII.GetBytes("not a picture"))));
+		}
+
+		static async Task<T> WithArchiveAndStore<T>(FakeArchive a, FakeStore st, Func<int, Task<T>> run)
+		{
+			HospitalDicomSetup.Ensure();
+			var storePort = FreePort();
+			IDicomServer? store = null;
+			try
+			{
+				store = DicomServerFactory.Create<FakeStoreScp>("127.0.0.1", storePort, userState: st);
+				a.Destinations["CBSTORE"] = storePort;
+				return await WithArchive(a, run);
+			}
+			finally { store?.Dispose(); }
+		}
+
+		static FakeArchive Holding() => new() { Studies = { S("1.1", "20261213", "CT", "ACC-9", "CT chest", "3") } };
+
+		[Fact]
+		public async Task The_archive_sends_the_study_to_the_store_port_and_the_counts_are_its_own()
+		{
+			var a = Holding(); var st = new FakeStore();
+			var r = await WithArchiveAndStore(a, st, port => HospitalDicomRetrieveClient.MoveAsync(O(port: port, timeout: 5), "CBSTORE", "1.1", TimeSpan.FromSeconds(30), CancellationToken.None));
+			Assert.Null(r.Error);
+			Assert.Equal((3, 0, (int?)3), (r.Completed, r.Failed, r.Expected));
+			Assert.Equal((HospitalRadPriorStatus.Done, (string?)null), HospitalDicomRetrieveRules.Outcome(r.Final, r.Completed, r.Failed));
+			Assert.Equal(3, st.Got.Count);
+			Assert.All(st.Got, g => Assert.Equal(("1.1", "MRN-0003"), (g.Study, g.Patient)));
+			Assert.Equal("1.1", Assert.Single(a.MoveAsked).GetSingleValue<string>(DicomTag.StudyInstanceUID));
+
+			// one picture the store refused: the study is brought, the failure counted
+			var st2 = new FakeStore { FailPicture = 1 };
+			var r2 = await WithArchiveAndStore(Holding(), st2, port => HospitalDicomRetrieveClient.MoveAsync(O(port: port, timeout: 5), "CBSTORE", "1.1", TimeSpan.FromSeconds(30), CancellationToken.None));
+			Assert.Equal((2, 1), (r2.Completed, r2.Failed));
+			Assert.Equal(HospitalRadPriorStatus.Done, HospitalDicomRetrieveRules.Outcome(r2.Final, r2.Completed, r2.Failed).Status);
+		}
+
+		[Fact]
+		public async Task An_unknown_store_a_refusal_and_a_closed_port_each_fail_the_study()
+		{
+			var st = new FakeStore();
+			var unknown = await WithArchiveAndStore(Holding(), st, port => HospitalDicomRetrieveClient.MoveAsync(O(port: port, timeout: 5), "NOWHERE", "1.1", TimeSpan.FromSeconds(30), CancellationToken.None));
+			Assert.Equal((HospitalRadPriorStatus.Failed, HospitalDicomRetrieveRules.ArchiveFailed), HospitalDicomRetrieveRules.Outcome(unknown.Final, unknown.Completed, unknown.Failed));
+			Assert.Empty(st.Got);
+
+			var refused = await WithArchive(new FakeArchive { Reject = true }, port => HospitalDicomRetrieveClient.MoveAsync(O(port: port, timeout: 5), "CBSTORE", "1.1", TimeSpan.FromSeconds(30), CancellationToken.None));
+			Assert.Equal(HospitalDicomQueryRules.Refused, refused.Error);
+
+			var watch = Stopwatch.StartNew();
+			var closed = await HospitalDicomRetrieveClient.MoveAsync(O(port: FreePort(), timeout: 2), "CBSTORE", "1.1", TimeSpan.FromSeconds(30), CancellationToken.None);
+			Assert.Contains(closed.Error, new[] { HospitalDicomQueryRules.Unreachable, HospitalDicomRetrieveRules.Stalled });
+			Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), watch.Elapsed.ToString());
+		}
+
+		// ---- p103: every reader of the pictures, pinned ----
+
+		static string Root()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			return d?.FullName ?? throw new InvalidOperationException("repo root");
+		}
+
+		/// The files that query the pictures table. A new one must decide whether an earlier study's pictures (PriorStudyId)
+		/// may be shown there - the portal, the dental chart and a remote consultation must never show them as the order's.
+		static readonly string[] Readers =
+		{
+			"CrossBuy/BL/Hospital/HospitalConsultSessionService.cs", "CrossBuy/BL/Hospital/HospitalDentalCasesService.Ceph.cs",
+			"CrossBuy/BL/Hospital/HospitalImagingInbound.cs", "CrossBuy/BL/Hospital/HospitalRadImageService.cs", "CrossBuy/BL/Hospital/HospitalRecordPatients.cs",
+		};
+
+		[Fact]
+		public void Every_reader_of_the_pictures_is_pinned_and_the_patient_facing_ones_leave_out_earlier_studies()
+		{
+			var root = Root();
+			var found = Directory.EnumerateFiles(Path.Combine(root, "CrossBuy"), "*.*", SearchOption.AllDirectories)
+				.Where(f => f.EndsWith(".cs") || f.EndsWith(".cshtml"))
+				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+				.Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"Set<HospitalRadImage>|HospitalRadImages\.|FROM\s+dbo\.HospitalRadImages"))
+				.Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+			Assert.Equal(Readers.OrderBy(x => x, StringComparer.Ordinal), found);
+
+			string Text(string rel) => File.ReadAllText(Path.Combine(root, rel));
+			Assert.Contains("img.PriorStudyId == null", Text(Readers[0]));
+			Assert.Contains("i.PriorStudyId == null", Text(Readers[1]));
+			var svc = Text("CrossBuy/BL/Hospital/HospitalRadImageService.cs");
+			string Body(string head) { int a = svc.IndexOf(head, StringComparison.Ordinal); Assert.True(a >= 0, head); int b = svc.IndexOf("\n\t\tpublic ", a + head.Length, StringComparison.Ordinal); return svc[a..(b < 0 ? svc.Length : b)]; }
+			Assert.Contains("OwnImages(ctx)", Body("public async Task<Dictionary<int, IReadOnlyList<HospitalRadImageRow>>> OfOrdersAsync("));
+			Assert.Contains("OwnImages(ctx)", Body("public async Task<(Stream Content, string Type)?> OpenForPatientAsync("));
+			Assert.Contains("Where(i => i.PriorStudyId == null)", svc);
 		}
 	}
 }

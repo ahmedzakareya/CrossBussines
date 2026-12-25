@@ -50,7 +50,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalPatientPolicy), "HospitalPatientPolicies"), (typeof(HospitalPerioExam), "HospitalPerioExams"), (typeof(HospitalPortalAccount), "HospitalPortalAccounts"),
 			(typeof(HospitalPortalBooking), "HospitalPortalBookings"), (typeof(HospitalPortalFamilyLink), "HospitalPortalFamilyLinks"), (typeof(HospitalPortalOffer), "HospitalPortalOffers"),
 			(typeof(HospitalPortalRefill), "HospitalPortalRefills"), (typeof(HospitalPortalRequest), "HospitalPortalRequests"), (typeof(HospitalPreauth), "HospitalPreauths"),
-			(typeof(HospitalRadOrder), "HospitalRadOrders"), (typeof(HospitalSickLeave), "HospitalSickLeaves"), (typeof(HospitalSterilUse), "HospitalSterilUses"),
+			(typeof(HospitalRadOrder), "HospitalRadOrders"), (typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies"), (typeof(HospitalSickLeave), "HospitalSickLeaves"), (typeof(HospitalSterilUse), "HospitalSterilUses"),
 			(typeof(HospitalSurgery), "HospitalSurgeries"), (typeof(HospitalTransfusionRequest), "HospitalTransfusionRequests"),
 			(typeof(HospitalDeath), "HospitalDeaths"),   // H59
 			(typeof(HospitalPharmacyIntervention), "HospitalPharmacyInterventions"),   // H136: the pharmacist's interventions follow the patient

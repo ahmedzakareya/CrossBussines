@@ -35,7 +35,7 @@ namespace CrossBuy.BL.Hospital
 		private async Task<List<HospitalCephPicture>> CephPicturesAsync(BusinessContext ctx, int patientId, CancellationToken ct) =>
 			await (from i in _db.Set<HospitalRadImage>().AsNoTracking()
 				   join o in _db.Set<HospitalRadOrder>().AsNoTracking() on i.RadOrderId equals o.ID
-				   where i.CompanyId == ctx.CompanyId && o.CompanyId == ctx.CompanyId && o.PatientId == patientId
+				   where i.CompanyId == ctx.CompanyId && o.CompanyId == ctx.CompanyId && o.PatientId == patientId && i.PriorStudyId == null
 						 && (i.ContentType == "image/jpeg" || i.ContentType == "image/png")
 				   orderby i.UploadedAt descending, i.ID descending
 				   select new HospitalCephPicture(i.ID, o.AccessionNo, o.Name, o.NameEn == "" ? o.Name : o.NameEn, i.FileName, i.Caption, i.UploadedAt)).ToListAsync(ct);

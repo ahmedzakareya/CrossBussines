@@ -219,7 +219,7 @@ namespace CrossBuy.BL.Hospital
 				await file.SaveAsync(buffer);
 				buffer.Position = 0;
 				var sop = file.Dataset.GetSingleValueOrDefault<string?>(DicomTag.SOPInstanceUID, null)?.Trim();
-				var (ok, _, image, error) = await HospitalImagingInbound.FileAsync(sp, open.Value.Ctx, null, (sop ?? "image") + ".dcm", buffer, DateTime.UtcNow, ct);
+				var (ok, _, image, error) = await HospitalImagingInbound.FileAsync(sp, open.Value.Ctx, null, (sop ?? "image") + ".dcm", buffer, DateTime.UtcNow, ct, mayFilePrior: true);
 				await HospitalInterfaceInbound.LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Dicom, HospitalDicomStoreRules.Control(file.Dataset),
 					ok ? "AA" : "AR", ok ? "Picture filed" + (image is int id ? " (" + id + ")" : "") : error, ct);
 				return new(ok, ok ? null : error);

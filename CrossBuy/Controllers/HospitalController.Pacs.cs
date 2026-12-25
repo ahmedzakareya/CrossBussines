@@ -52,17 +52,35 @@ namespace CrossBuy.Controllers
 			var viewer = (await PacsSvc.GetAsync(ctx, ct)).ViewerUrl;
 			var shown = HospitalDicomQueryRules.Shown(answer.Studies, v.Order.AccessionNo);
 			var day = HospitalNursingService.UtcToWard(v.Order.OrderedAt);
+			int days = HospitalDicomRetrieveRules.RepeatDays(await PacsSvc.PriorRepeatDaysAsync(ctx, ct), o!.RepeatDays);   // p103: the hospital's setting first
 			return Json(new
 			{
-				ok = true, days = o!.RepeatDays,
+				ok = true, days,
 				studies = shown.Select(s => new
 				{
 					date = s.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), modalities = string.Join(", ", s.Modalities),
 					description = s.Description, accession = s.Accession, images = s.Images,
 					link = s.Accession == null ? null : HospitalPacsRules.ViewerLink(viewer, s.Accession, v.Patient.Mrn),
-					repeat = HospitalDicomQueryRules.Repeat(s, v.Order.Modality, day, o.RepeatDays),
+					repeat = HospitalDicomQueryRules.Repeat(s, v.Order.Modality, day, days),
 				}),
 			});
+		}
+
+		public sealed class HospitalPriorRetrieveInput { public string? StudyUid { get; set; } }
+
+		/// p103: bring one of the earlier studies the archive listed. The server asks the archive again and takes only a
+		/// study it holds for this patient's record number; the worker then brings it to the hospital's store port.
+		[HttpPost("Radiology/{id:int}/Priors/Retrieve"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]   // a write and a C-MOVE: guarded at the door (the service asks rad or rad-report again)
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
+		public async Task<IActionResult> RadOrderPriorRetrieve(int id, [FromBody] HospitalPriorRetrieveInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			var config = HttpContext.RequestServices.GetService<IConfiguration>();
+			var (archive, _) = HospitalDicomQueryRules.Read(config);
+			var store = HospitalDicomStoreRules.Read(config).Ok;
+			var svc = ActivatorUtilities.CreateInstance<HospitalRadPriorService>(HttpContext.RequestServices);
+			return Result(await svc.RequestAsync(ctx, id, input.StudyUid, archive, store?.AeTitle, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 	}
 }

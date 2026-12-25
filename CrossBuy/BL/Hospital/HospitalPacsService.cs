@@ -102,6 +102,13 @@ namespace CrossBuy.BL.Hospital
 
 		private IQueryable<HospitalPacsSettings> Settings(BusinessContext ctx) => _db.Set<HospitalPacsSettings>().Where(x => x.CompanyId == ctx.CompanyId);
 
+		/// p103: the hospital's repeat window for earlier studies (null: not set, or p103's slice not applied yet).
+		public async Task<int?> PriorRepeatDaysAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return await Settings(ctx).AsNoTracking().Select(x => x.PriorRepeatDays).FirstOrDefaultAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return null; }
+		}
+
 		public async Task<HospitalPacsView> GetAsync(BusinessContext ctx, CancellationToken ct = default)
 		{
 			try

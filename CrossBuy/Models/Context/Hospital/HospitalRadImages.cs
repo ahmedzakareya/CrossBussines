@@ -34,6 +34,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? DicomSeries { get; set; }
 		public string? DicomModality { get; set; }
 		public int? DicomInstance { get; set; }
+		/// p103: set on a picture of an earlier study brought from the archive (HospitalRadPriorStudies); NULL for the
+		/// order's own pictures - the only ones the portal, the dental chart and a remote consultation ever read.
+		public int? PriorStudyId { get; set; }
 		/// SQL-146: the DICOM file's SOP Instance UID, so the same picture sent twice (a scanner resends; a device posts again)
 		/// is filed once; unique per company where present (a filtered index: writers need QUOTED_IDENTIFIER ON, as EF sets).
 		public string? DicomSopInstanceUid { get; set; }
@@ -56,6 +59,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.DicomSopInstanceUid).HasMaxLength(64);
 				e.HasIndex(x => new { x.CompanyId, x.RadOrderId });
 				e.HasIndex(x => new { x.CompanyId, x.DicomSopInstanceUid }).IsUnique().HasFilter("[DicomSopInstanceUid] IS NOT NULL").HasDatabaseName("UX_HospitalRadImages_Company_Sop");
+				// p103: named explicitly - PriorStudyId is not <Principal>Id, and the key is the company's own (CompanyId, ID)
+				e.HasOne<HospitalRadPriorStudy>().WithMany().HasForeignKey(x => new { x.CompanyId, x.PriorStudyId }).HasPrincipalKey(p => new { p.CompanyId, p.ID })
+					.HasConstraintName("FK_HospitalRadImages_PriorStudy").OnDelete(DeleteBehavior.Restrict);
 			});
 		}
 	}

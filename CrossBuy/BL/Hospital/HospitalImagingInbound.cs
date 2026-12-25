@@ -39,6 +39,17 @@ namespace CrossBuy.BL.Hospital
 			catch (Exception e) when (e is DicomFileException or DicomDataException or IOException or EndOfStreamException) { return (null, null); }
 		}
 
+		/// p103: the study a DICOM file belongs to (its Study Instance UID), or null.
+		public static string? StudyUid(Stream content)
+		{
+			try
+			{
+				var s = DicomFile.Open(content, FileReadOption.SkipLargeTags).Dataset.GetSingleValueOrDefault<string?>(DicomTag.StudyInstanceUID, null)?.Trim();
+				return string.IsNullOrEmpty(s) ? null : s;
+			}
+			catch (Exception e) when (e is DicomFileException or DicomDataException or IOException or EndOfStreamException) { return null; }
+		}
+
 		/// Why this file is not filed on this order, or null.
 		public static string? Refusal(string orderMrn, string orderAccession, string? filePatient, string? fileAccession)
 		{
@@ -51,8 +62,10 @@ namespace CrossBuy.BL.Hospital
 	public static class HospitalImagingInbound
 	{
 		/// Files one picture a device sent. Error is an English sentence for the device's log (with {0} filled).
+		/// p103: only the DICOM store port passes mayFilePrior - a picture of a study being brought from the archive is then
+		/// filed as that earlier study's, and never on an order by its (old) accession number.
 		public static async Task<(bool Ok, string? Accession, int? ImageId, string? Error)> FileAsync(IServiceProvider sp, BusinessContext ctx, string? accession,
-			string? fileName, Stream body, DateTime nowUtc, CancellationToken ct = default)
+			string? fileName, Stream body, DateTime nowUtc, CancellationToken ct = default, bool mayFilePrior = false)
 		{
 			var buffer = new MemoryStream();
 			await body.CopyToAsync(buffer, ct);
@@ -62,6 +75,12 @@ namespace CrossBuy.BL.Hospital
 			{
 				buffer.Position = 0;
 				(filePatient, fileAccession) = HospitalImagingInboundRules.DicomIds(buffer);
+				if (mayFilePrior)
+				{
+					buffer.Position = 0;
+					if (HospitalImagingInboundRules.StudyUid(buffer) is string study && await PriorAsync(sp, ctx, study, ct) is { } prior)
+						return await FilePriorAsync(sp, ctx, prior, filePatient, fileName, buffer, nowUtc, ct);
+				}
 			}
 			var acc = string.IsNullOrWhiteSpace(accession) ? fileAccession : accession.Trim();
 			if (acc == null) return (false, null, null, HospitalImagingInboundRules.NoAccession);
@@ -81,6 +100,43 @@ namespace CrossBuy.BL.Hospital
 			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(sp);
 			var r = await images.UploadAsync(ctx, order.ID, buffer, buffer.Length, fileName, null, ctx.EmployeeId, nowUtc, ct);
 			return r.Ok ? (true, acc, r.Id, null) : (false, acc, null, r.Error == "forbidden" ? HospitalImagingInboundRules.NoFileRights : r.Error);
+		}
+
+		private sealed record PriorTarget(int Id, int RadOrderId, string Mrn, string? Accession);
+
+		/// p103: the company's study being brought with this Study Instance UID, and its patient's record number; null when
+		/// none is being brought (or the table is not there yet).
+		private static async Task<PriorTarget?> PriorAsync(IServiceProvider sp, BusinessContext ctx, string studyUid, CancellationToken ct)
+		{
+			var db = sp.GetRequiredService<CrossDbContext>();
+			try
+			{
+				return await (from s in db.Set<HospitalRadPriorStudy>().AsNoTracking()
+							  join p in db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
+							  where s.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId && s.StudyUid == studyUid && s.Status == HospitalRadPriorStatus.Retrieving
+							  select new PriorTarget(s.ID, s.RadOrderId, p.Mrn, s.Accession)).FirstOrDefaultAsync(ct);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 208 or 207) { return null; }
+		}
+
+		private static async Task<(bool Ok, string? Accession, int? ImageId, string? Error)> FilePriorAsync(IServiceProvider sp, BusinessContext ctx, PriorTarget prior,
+			string? filePatient, string? fileName, MemoryStream buffer, DateTime nowUtc, CancellationToken ct)
+		{
+			if (HospitalDicomRetrieveRules.FilingRefusal(prior.Mrn, filePatient) is string why)
+				return (false, prior.Accession, null, string.Format(why, filePatient));
+			var access = sp.GetRequiredService<IHospitalAccessService>();
+			if (!await access.CanAsync(ctx, HospitalActions.Rad, null, ct) && !await access.CanAsync(ctx, HospitalActions.RadReport, null, ct))
+				return (false, prior.Accession, null, HospitalImagingInboundRules.NoImagingRights);
+			buffer.Position = 0;
+			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(sp);
+			var r = await images.UploadAsync(ctx, prior.RadOrderId, buffer, buffer.Length, fileName, null, ctx.EmployeeId, nowUtc, ct, priorStudyId: prior.Id);
+			if (!r.Ok) return (false, prior.Accession, null, r.Error == "forbidden" ? HospitalImagingInboundRules.NoFileRights : r.Error);
+			// counted from the pictures themselves: a picture sent twice is filed (and counted) once
+			var db = sp.GetRequiredService<CrossDbContext>();
+			int co = ctx.CompanyId, id = prior.Id;
+			int filed = await db.Set<HospitalRadImage>().CountAsync(i => i.CompanyId == co && i.PriorStudyId == id, ct);
+			await db.Set<HospitalRadPriorStudy>().Where(s => s.CompanyId == co && s.ID == id).ExecuteUpdateAsync(u => u.SetProperty(s => s.Received, filed), ct);
+			return (true, prior.Accession, r.Id, null);
 		}
 	}
 }

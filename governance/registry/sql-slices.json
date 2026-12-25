@@ -1508,6 +1508,16 @@
       "gatesCorePath": "No: two nullable columns and two new tables, each check added with its column or table (trusted). No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "SOFT - no published code reads it yet. It turns HARD in the commit where EF maps HospitalPatientAllergies.SnomedCode and HospitalDrugs.SnomedSubstance (every allergy and drug read then selects them). Needs hospital_h270_patient_allergies.sql and hospital_h133_drug_master.sql first.",
       "note": "Adds HospitalPatientAllergies.SnomedCode and HospitalDrugs.SnomedSubstance (varchar(18) NULL; CK_HospitalPatientAllergies_Snomed, CK_HospitalDrugs_SnomedSubstance: digits only, 6-18, no leading 0); creates HospitalSnomedAllergenCodes (UX on CompanyId, AllergenCode) and HospitalSnomedAllergenMembers (UX on CompanyId, AllergenCode, MemberCode; IX on CompanyId, MemberCode; a code never falls under itself). Ships no SNOMED term, code or map: the hospital enters them under its own licence (IsTest marks test rows). The Verhoeff check digit is checked in the application. Guard THROW 53586 (either base table missing); read-back THROW 53587 (columns, tables, four trusted checks, two unique indexes)."
+    },
+    {
+      "sliceId": "SQL-160",
+      "slice": "hospital_rad_prior_retrieve.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p103 B1, Primary 2026-12-25: an earlier study the staff ask for on an imaging order is brought from the hospital's image archive by C-MOVE to the DICOM store port and filed as the patient's)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). NOT yet applied to local CrossBuyDB2 (on Primary's word). PARSEONLY exit 0; a broken copy exits 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the table and both columns there inside; none of them after the rollback. sha256 7d2197837835d96c25d41fda3d78c05394f8628486d5f2e329ca45432499e298, 7891 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one new table, two nullable columns (dbo.HospitalRadImages.PriorStudyId with a company-scoped FK, dbo.HospitalPacsSettings.PriorRepeatDays with a 1..365 check). No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - EF maps HospitalRadImages.PriorStudyId, so every read of the imaging pictures fails without the column. Needs SQL-146 (hospital_dicom_store.sql) and hospital_h199_pacs.sql first. Blast radius: the retrieve worker reads dbo.HospitalRadPriorStudies every 10 seconds for every company (one indexed read on (CompanyId, Status)), but only while Hospital:Dicom:Query and Hospital:Dicom:Store are both configured.",
+      "note": "Creates dbo.HospitalRadPriorStudies (UX (CompanyId, StudyUid): one row per study, owned by the patient; FKs to HospitalPatients and HospitalRadOrders; status check Requested/Retrieving/Done/Failed). Adds HospitalRadImages.PriorStudyId (FK (CompanyId, PriorStudyId) -> (CompanyId, ID)) and HospitalPacsSettings.PriorRepeatDays. Guard THROW 53590; read-back THROW 53591."
     }
   ]
 }

@@ -310,7 +310,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var pictures = await (from img in _db.Set<HospitalRadImage>().AsNoTracking()
 									  join o in _db.HospitalRadOrders.AsNoTracking() on img.RadOrderId equals o.ID
-									  where img.CompanyId == co && o.CompanyId == co && o.PatientId == pid && img.UploadedAt >= since && o.Status != HospitalRadStatus.Signed
+									  where img.CompanyId == co && o.CompanyId == co && o.PatientId == pid && img.UploadedAt >= since && o.Status != HospitalRadStatus.Signed && img.PriorStudyId == null
 									  select new { o.ID, o.Name, o.NameEn, o.Modality, img.UploadedAt, img.FileName }).ToListAsync(ct);
 				items.AddRange(pictures.GroupBy(x => x.ID).Take(10).Select(g =>
 				{

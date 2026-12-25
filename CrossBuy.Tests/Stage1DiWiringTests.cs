@@ -64,6 +64,7 @@ namespace CrossBuy.Tests
             // every hosted service constructs in the real graph.
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomWorklistService>();
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomStoreService>();   // SQL-146
+            services.AddHostedService<CrossBuy.BL.Hospital.HospitalDicomRetrieveService>();   // p103
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalDeviceAlarmEscalatorService>();   // SQL-142
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalOutboundSenderService>();   // H257
             services.AddHostedService<CrossBuy.BL.Hospital.HospitalMllpTestReceiverService>();   // H257
@@ -81,7 +82,7 @@ namespace CrossBuy.Tests
             });
             var first = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
             var second = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
-            Assert.Equal(18, first.Length);   // SQL-146: + HospitalDicomStoreService; SQL-142: + HospitalDeviceAlarmEscalatorService; H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
+            Assert.Equal(19, first.Length);   // p103: + HospitalDicomRetrieveService; SQL-146: + HospitalDicomStoreService; SQL-142: + HospitalDeviceAlarmEscalatorService; H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
             for (var i = 0; i < first.Length; i++) Assert.Same(first[i], second[i]);
             // Constructing the production workers proves DI lifetime safety without
             // starting timers, sending messages or resolving a live database.

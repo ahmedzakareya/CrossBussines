@@ -1,0 +1,250 @@
+using CrossBuy.BL.Platform;
+using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Platform;
+using FellowOakDicom;
+using FellowOakDicom.Network;
+using FellowOakDicom.Network.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace CrossBuy.BL.Hospital
+{
+	// ==========================================================================================
+	// p103 — an earlier study brought from the hospital's image archive (step B of p102). The order's card asks for one
+	// of the studies the archive listed; the server asks the archive again and takes only a study it really holds for
+	// this patient's record number (never what the page sent about it). A hosted worker then sends the archive a C-MOVE
+	// naming the hospital's own DICOM store port as the destination, and the store port (SQL-146) files each picture
+	// whose study is being brought - and whose patient is that study's patient - as an earlier study of the patient.
+	// ==========================================================================================
+	public static class HospitalDicomRetrieveRules
+	{
+		public const int DefaultMinutes = 10, MaxMinutes = 60;
+		public const string NoStore = "The hospital's DICOM store port is not set, so the archive has nowhere to send the pictures";
+		public const string NotHeld = "The image archive does not hold this study for this patient";
+		public const string Locked = "A signed report's images are locked";   // the upload's own sentence (already translated)
+		public const string ArchiveFailed = "The image archive could not send the study";
+		public const string Stalled = "The archive did not finish sending the study within {0} minutes";
+		public const string NoPatient = "This picture names no patient";
+
+		/// How long one study may take, in minutes (1-60, else 10).
+		public static int Minutes(int? configured) => configured is >= 1 and <= MaxMinutes ? configured.Value : DefaultMinutes;
+
+		/// The repeat window in days: the hospital's setting (1-365), else the configured one (itself 30 when unset).
+		public static int RepeatDays(int? setting, int configured) => setting is >= 1 and <= 365 ? setting.Value
+			: configured is >= 1 and <= 365 ? configured : HospitalDicomQueryRules.DefaultRepeatDays;
+
+		/// The C-MOVE: the whole study, to the hospital's store port.
+		public static DicomCMoveRequest Request(string destinationAe, string studyUid) => new(destinationAe, studyUid.Trim());
+
+		/// A study may be asked for from an order that is still open, by whoever may attach its pictures.
+		public static string? RequestRefusal(string orderStatus, bool storeSet) =>
+			orderStatus == HospitalRadStatus.Signed ? Locked : !storeSet ? NoStore : null;
+
+		/// What the archive's last C-MOVE answer means: Done when it says success (failures are counted, not hidden);
+		/// Failed with the reason otherwise.
+		public static (string Status, string? Error) Outcome(DicomStatus? final, int completed, int failed)
+		{
+			if (final != null && final.State == DicomState.Success) return (HospitalRadPriorStatus.Done, null);
+			if (final != null && final.State == DicomState.Warning && completed > 0) return (HospitalRadPriorStatus.Done, null);
+			return (HospitalRadPriorStatus.Failed, ArchiveFailed);
+		}
+
+		/// A study still "Retrieving" past its time and a minute's grace never finished (a restart, a lost answer).
+		public static bool Stale(DateTime? startedAt, DateTime nowUtc, int minutes) =>
+			startedAt is DateTime s && s < nowUtc.AddMinutes(-minutes - 1);
+
+		/// Why a picture is not filed on the earlier study of the patient with this record number, or null. Strict: a
+		/// picture that names no patient is not taken as anyone's.
+		public static string? FilingRefusal(string studyMrn, string? filePatient) =>
+			filePatient == null ? NoPatient
+				: !string.Equals(filePatient.Trim(), studyMrn, StringComparison.OrdinalIgnoreCase) ? HospitalImagingInboundRules.OtherPatient : null;
+
+		/// The archive's counts on one C-MOVE answer (absent counts read as null).
+		public static (int? Remaining, int? Completed, int? Failed, int? Warning) Counts(DicomDataset command)
+		{
+			int? N(DicomTag t) => command.Contains(t) ? command.GetSingleValueOrDefault<ushort>(t, 0) : null;
+			return (N(DicomTag.NumberOfRemainingSuboperations), N(DicomTag.NumberOfCompletedSuboperations), N(DicomTag.NumberOfFailedSuboperations), N(DicomTag.NumberOfWarningSuboperations));
+		}
+	}
+
+	/// What one C-MOVE came to.
+	public sealed record HospitalRetrieveRun(DicomStatus? Final, int Completed, int Failed, int? Expected, string? Error);
+
+	/// Sending the archive the C-MOVE. Fully asynchronous, cut off at the study's time whatever the archive does.
+	public static class HospitalDicomRetrieveClient
+	{
+		public static async Task<HospitalRetrieveRun> MoveAsync(HospitalDicomQueryOptions o, string destinationAe, string studyUid, TimeSpan cap, CancellationToken ct)
+		{
+			HospitalDicomSetup.Ensure();
+			DicomStatus? final = null; int completed = 0, failed = 0; int? expected = null;
+			var request = HospitalDicomRetrieveRules.Request(destinationAe, studyUid);
+			request.OnResponseReceived = (_, r) =>
+			{
+				var (rem, done, bad, _) = HospitalDicomRetrieveRules.Counts(r.Command);
+				if (done is int d) completed = d;
+				if (bad is int f) failed = f;
+				if (rem is int left && done is int c && bad is int b) expected = Math.Max(expected ?? 0, left + c + b);
+				if (r.Status.State != DicomState.Pending) final = r.Status;
+			};
+			using var cut = CancellationTokenSource.CreateLinkedTokenSource(ct);
+			cut.CancelAfter(cap);
+			try
+			{
+				var client = DicomClientFactory.Create(o.Host, o.Port, false, o.CallingAe, o.CalledAe);
+				client.ClientOptions.AssociationRequestTimeoutInMs = o.TimeoutSec * 1000;
+				client.ClientOptions.AssociationLingerTimeoutInMs = 0;
+				client.ServiceOptions.RequestTimeout = cap;
+				await client.AddRequestAsync(request);
+				var send = client.SendAsync(cut.Token, DicomClientCancellationMode.ImmediatelyAbortAssociation);
+				var done = await Task.WhenAny(send, Task.Delay(cap + TimeSpan.FromSeconds(5), ct));
+				if (done != send) { _ = send.ContinueWith(t => _ = t.Exception, TaskScheduler.Default); ct.ThrowIfCancellationRequested(); return new(null, completed, failed, expected, HospitalDicomRetrieveRules.Stalled); }
+				await send;
+			}
+			catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new(null, completed, failed, expected, HospitalDicomRetrieveRules.Stalled); }
+			catch (DicomAssociationRejectedException) { return new(null, completed, failed, expected, HospitalDicomQueryRules.Refused); }
+			catch (Exception ex) when (ex is not OperationCanceledException) { return new(null, completed, failed, expected, HospitalDicomQueryRules.Unreachable); }
+			return new(final, completed, failed, expected, final == null ? HospitalDicomRetrieveRules.Stalled : null);
+		}
+	}
+
+	/// Asking for an earlier study, from the order's card.
+	public sealed class HospitalRadPriorService
+	{
+		private readonly CrossDbContext _db;
+		private readonly IHospitalAccessService _access;
+		public HospitalRadPriorService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+
+		/// The study is asked for: refused on a signed order, without imaging rights, without a store port, or when the
+		/// archive (asked again now) does not hold it for this patient. A study already asked for is answered with its row;
+		/// one that failed is asked for again.
+		public async Task<HospitalResult> RequestAsync(BusinessContext ctx, int orderId, string? studyUid, HospitalDicomQueryOptions? archive, string? storeAe, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Rad, null, ct) && !await _access.CanAsync(ctx, HospitalActions.RadReport, null, ct)) return HospitalResult.Fail("forbidden");
+			var o = await (from r in _db.HospitalRadOrders.AsNoTracking()
+						   join p in _db.HospitalPatients.AsNoTracking() on r.PatientId equals p.ID
+						   where r.ID == orderId && r.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId
+						   select new { r.ID, r.Status, r.PatientId, p.Mrn }).FirstOrDefaultAsync(ct);
+			if (o == null) return HospitalResult.Fail("not_found");
+			if (archive == null) return HospitalResult.Fail(HospitalDicomQueryRules.NotConfigured);
+			if (HospitalDicomRetrieveRules.RequestRefusal(o.Status, !string.IsNullOrWhiteSpace(storeAe)) is string why) return HospitalResult.Fail(why);
+			var uid = (studyUid ?? "").Trim();
+			// the archive is asked again: only a study it holds for this record number is brought, never the page's word
+			var held = await HospitalDicomQueryClient.FindAsync(archive, o.Mrn, ct);
+			if (!held.Ok) return HospitalResult.Fail(held.Error!, held.Args);
+			var s = held.Studies.FirstOrDefault(x => x.StudyUid == uid);
+			if (uid.Length == 0 || s == null) return HospitalResult.Fail(HospitalDicomRetrieveRules.NotHeld);
+			var row = await _db.Set<HospitalRadPriorStudy>().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.StudyUid == uid, ct);
+			if (row != null)
+			{
+				if (row.PatientId != o.PatientId) return HospitalResult.Fail(HospitalDicomRetrieveRules.NotHeld);
+				if (row.Status != HospitalRadPriorStatus.Failed) return HospitalResult.Success(row.ID);
+				row.Status = HospitalRadPriorStatus.Requested; row.Error = null; row.StartedAt = null; row.FinishedAt = null; row.FailedCount = 0;
+				row.RequestedAt = nowUtc; row.RequestedByEmployeeId = employeeId; row.RadOrderId = o.ID;
+			}
+			else
+			{
+				row = new HospitalRadPriorStudy
+				{
+					CompanyId = ctx.CompanyId, PatientId = o.PatientId, RadOrderId = o.ID, StudyUid = uid, Accession = Clip(s.Accession, 64), StudyDate = s.Date,
+					Modalities = Clip(string.Join(",", s.Modalities), 64), Description = Clip(s.Description, 200), Expected = s.Images,
+					Status = HospitalRadPriorStatus.Requested, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId,
+				};
+				_db.Add(row);
+			}
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+			{
+				// asked twice at the same moment: the first one stands
+				_db.ChangeTracker.Clear();
+				var won = await _db.Set<HospitalRadPriorStudy>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.StudyUid == uid, ct);
+				return won == null ? throw ex : HospitalResult.Success(won.ID);
+			}
+			return HospitalResult.Success(row.ID);
+		}
+
+		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(n, s.Trim().Length)];
+	}
+
+	/// The worker: every 10 seconds, for every company, the studies still "Retrieving" past their time are failed, then
+	/// the oldest asked-for study is brought (one at a time). Nothing runs while the archive or the store port is not set.
+	public sealed class HospitalDicomRetrieveService : BackgroundService
+	{
+		private readonly IServiceScopeFactory _scopes;
+		private readonly IWorkerGate _gate;
+		private readonly CertificationRuntimeState _certification;
+		private readonly IConfiguration? _config;
+		private readonly ILogger<HospitalDicomRetrieveService> _log;
+
+		public HospitalDicomRetrieveService(IServiceScopeFactory scopes, IWorkerGate gate, CertificationRuntimeState certification, ILogger<HospitalDicomRetrieveService> log, IConfiguration? config = null)
+		{ _scopes = scopes; _gate = gate; _certification = certification; _log = log; _config = config; }
+
+		protected override async Task ExecuteAsync(CancellationToken stop)
+		{
+			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital DICOM retrieve is suppressed: this host is a certification runtime."); return; }
+			try { await Task.Delay(TimeSpan.FromSeconds(30), stop); } catch (TaskCanceledException) { return; }
+			if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDicomRetrieveService), stop)) return;
+			using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+			bool told = false;
+			do
+			{
+				if (!await _gate.IsStillAllowedAsync(nameof(HospitalDicomRetrieveService), stop))
+				{
+					if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalDicomRetrieveService), stop)) return;
+				}
+				// the configuration is read each cycle: setting the archive needs no restart
+				var (archive, _) = HospitalDicomQueryRules.Read(_config);
+				var store = HospitalDicomStoreRules.Read(_config).Ok;
+				if (archive == null || store == null)
+				{
+					if (!told) { _log.LogInformation("Hospital DICOM retrieve: the archive (Hospital:Dicom:Query) or the store port (Hospital:Dicom:Store) is not set; nothing is brought."); told = true; }
+					continue;
+				}
+				told = false;
+				int minutes = HospitalDicomRetrieveRules.Minutes(_config?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
+				try
+				{
+					using var root = _scopes.CreateScope();
+					await WorkerCompanyRunner.ForEachCompanyAsync(root.ServiceProvider.GetRequiredService<IWorkerCompanyScope>(), _log, nameof(HospitalDicomRetrieveService),
+						async companyId => await RunCompanyAsync(companyId, archive, store.AeTitle, minutes, stop), stop);
+				}
+				catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+				catch (Exception ex) { _log.LogError(ex, "Hospital DICOM retrieve: the run failed."); }
+			}
+			while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false));
+		}
+
+		private async Task RunCompanyAsync(int companyId, HospitalDicomQueryOptions archive, string storeAe, int minutes, CancellationToken stop)
+		{
+			using var scope = WorkerScope.ForCompany(_scopes, companyId);
+			var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
+			var studies = db.Set<HospitalRadPriorStudy>().Where(x => x.CompanyId == companyId);
+			DateTime now = DateTime.UtcNow;
+			List<HospitalRadPriorStudy> busy;
+			try { busy = await studies.Where(x => x.Status == HospitalRadPriorStatus.Retrieving).ToListAsync(stop); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return; }   // the slice is not applied here: nothing to bring
+			foreach (var s in busy.Where(s => HospitalDicomRetrieveRules.Stale(s.StartedAt, now, minutes)))
+			{
+				s.Status = HospitalRadPriorStatus.Failed; s.Error = string.Format(HospitalDicomRetrieveRules.Stalled, minutes); s.FinishedAt = now;
+				_log.LogWarning("Hospital DICOM retrieve: company {CompanyId} study {Id} did not finish in {Minutes} min; failed.", companyId, s.ID, minutes);
+			}
+			await db.SaveChangesAsync(stop);
+			if (busy.Any(s => s.Status == HospitalRadPriorStatus.Retrieving)) return;   // one study at a time
+			var next = await studies.Where(x => x.Status == HospitalRadPriorStatus.Requested).OrderBy(x => x.RequestedAt).ThenBy(x => x.ID).FirstOrDefaultAsync(stop);
+			if (next == null) return;
+			next.Status = HospitalRadPriorStatus.Retrieving; next.StartedAt = DateTime.UtcNow; next.Error = null;
+			await db.SaveChangesAsync(stop);
+			var run = await HospitalDicomRetrieveClient.MoveAsync(archive, storeAe, next.StudyUid, TimeSpan.FromMinutes(minutes), stop);
+			var (status, error) = run.Error != null ? (HospitalRadPriorStatus.Failed, run.Error == HospitalDicomRetrieveRules.Stalled ? string.Format(run.Error, minutes) : run.Error)
+				: HospitalDicomRetrieveRules.Outcome(run.Final, run.Completed, run.Failed);
+			// the store port counted what it filed (Received) in its own scope: only the worker's columns are written here
+			await studies.Where(x => x.ID == next.ID).ExecuteUpdateAsync(u => u
+				.SetProperty(x => x.Status, status).SetProperty(x => x.Error, error).SetProperty(x => x.FinishedAt, DateTime.UtcNow)
+				.SetProperty(x => x.FailedCount, run.Failed).SetProperty(x => x.Expected, x => run.Expected ?? x.Expected), stop);
+			_log.LogInformation("Hospital DICOM retrieve: company {CompanyId} study {Id} {Status} ({Completed} sent, {Failed} failed).", companyId, next.ID, status, run.Completed, run.Failed);
+		}
+	}
+}
