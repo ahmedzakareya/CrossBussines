@@ -146,7 +146,8 @@ namespace CrossBuy.Tests
 			Assert.Contains("data-pb-snomed>SNOMED CT @p.SnomedCode</bdi>", panel);
 			var n = Src("Views", "Hospital", "Nursing.cshtml");
 			Assert.Contains("(g.snomedCode && !g.code ? ' · SNOMED CT ' + g.snomedCode : '')", n);   // the confirm names the concept it saves
-			Assert.Contains("done(!res.ok && res.field === 'snomedCode' ? mEl.querySelector('[data-pb=\"snomedCode\"]') : p)(res)", n);
+			Assert.Contains("done(res && !res.ok && res.field === 'snomedCode' ? mEl.querySelector('[data-pb=\"snomedCode\"]') : p)(res)", n);   // a null answer still reaches done()
+			Assert.Contains("W.addProblem.replace('{0}', function () { return who(); }).replace('{1}', function () {", n);   // a «$&» in a written name is text, not a pattern
 			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.ar.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
 				Assert.Contains("name=\"For a written problem; a picked code brings its own concept from the diagnosis codes\"", Src("Resources", f));
 		}
