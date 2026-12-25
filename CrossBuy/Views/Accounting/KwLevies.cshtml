@@ -13,8 +13,8 @@
     string N(decimal v) => v.ToString(Fmt.N);
     string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
     string V(decimal v) => v == 0 ? "" : v.ToString(inv);
-    List<string> Errs(string field) => Model.InputRefusals.Where(r => r.Field == field).Select(r => SR[r.Message, r.Args].Value).ToList();
-    string? RefusalAt(string? field) => Model.Refusal != null && Model.Refusal.Field == field ? SR[Model.Refusal.Message, Model.Refusal.Args].Value : null;
+    List<string> Errs(string field) => Model.InputRefusals.Where(r => r.Field == field).Select(r => SR.GetString(r.Message, r.Args).Value).ToList();
+    string? RefusalAt(string? field) => Model.Refusal != null && Model.Refusal.Field == field ? SR.GetString(Model.Refusal.Message, Model.Refusal.Args).Value : null;
     string Status(KwLevyListRow r) => r.Status == KwLevyStatuses.Reversed ? SR["Reversed"].Value
         : r.Status == KwLevyStatuses.Draft && r.EntryStatus == "Posted" ? SR["Posted"].Value
         : r.Status == KwLevyStatuses.Draft ? SR["Draft awaiting approval"].Value : SR["Posted"].Value;

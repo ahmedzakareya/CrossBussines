@@ -12,7 +12,7 @@
     var expenseAccounts = Model.Accounts.Where(a => a.TypeCode == "EXP" && a.IsActive).ToList();
     var liabilityAccounts = Model.Accounts.Where(a => a.TypeCode == "LIAB" && a.IsActive).ToList();
     string AccName(AccountNode a) => a.Code + " · " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
-    List<string> Errs(string field) => Model.Refusals.Where(r => r.Field == field).Select(r => SR[r.Message, r.Args].Value).ToList();
+    List<string> Errs(string field) => Model.Refusals.Where(r => r.Field == field).Select(r => SR.GetString(r.Message, r.Args).Value).ToList();
     var formErrs = Errs(null!);
     var boardId = typed != null ? typed.BoardRemunerationAccountId : page.Setting.BoardRemunerationAccountId;
     var reviewer = typed != null ? typed.ReviewedByName : page.Setting.ReviewedByName;

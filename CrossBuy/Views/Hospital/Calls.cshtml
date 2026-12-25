@@ -402,7 +402,7 @@
     }
     document.addEventListener('change', function (e) {
         if (!e.target.matches || !e.target.matches('[data-gpick]')) return;
-        if (document.querySelectorAll('[data-gpick]:checked').length > 3) { e.target.checked = false; toastr.info(@Json.Serialize(T["A group call is up to {0} people with you", 4].Value)); }
+        if (document.querySelectorAll('[data-gpick]:checked').length > 3) { e.target.checked = false; toastr.info(@Json.Serialize(T.GetString("A group call is up to {0} people with you", 4).Value)); }
         groupCount();
     });
     var goBtn = document.getElementById('hcGroupGo');

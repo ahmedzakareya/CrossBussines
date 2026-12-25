@@ -5,7 +5,7 @@
 @{
     // GAPS §22 PHASE 1: the shopper's own order, reached by its random link. Arriving from the checkout (?placed=1)
     // empties this browser's cart. A rejection's reason is the shop's internal note, so it is not shown here.
-    ViewData["Title"] = Localizer["Order {0}", Model.OrderNo ?? ""].Value;
+    ViewData["Title"] = Localizer.GetString("Order {0}", Model.OrderNo ?? "").Value;
     Layout = "~/Views/Shared/_mainLayout.cshtml";
     var meta = ViewData["StoreMeta"] as CrossBuy.ViewModel.StoreMetaVM;
     string Money(decimal v) => meta != null ? meta.Money(v) : v.ToString("N2", CultureInfo.InvariantCulture);

@@ -9,7 +9,7 @@
     string Money(decimal v) => meta != null ? meta.Money(v) : v.ToString("N" + Model.Decimals, CultureInfo.InvariantCulture);
     string Qty(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
     var blank = Url.Content("~/assets/imgs/shop/thumbnail-1.jpg");
-    string LineError(CrossBuy.BL.StorePricedLine l) => l.ErrorArg == null ? Localizer[l.Error!].Value : Localizer[l.Error!, l.ErrorArg].Value;
+    string LineError(CrossBuy.BL.StorePricedLine l) => l.ErrorArg == null ? Localizer[l.Error!].Value : Localizer.GetString(l.Error!, l.ErrorArg).Value;
 }
 <div data-cart-ok="@(Model.Ok ? "true" : "false")" data-cart-gone="@string.Join(",", Model.Gone)">
     @if (Model.Gone.Count > 0)
