@@ -554,7 +554,7 @@
                 var c = cell(x.uid); if (!c) return;
                 cbFieldError.clear(c);
                 var b = x.brought, h = '';
-                if (going(b)) h = '<span class="badge badge-light-primary fs-8 fw-bold" data-prior-going>' + esc(b.status === 'Requested' ? W.asked : W.coming.replace('{0}', b.received).replace('{1}', b.expected == null ? '—' : b.expected)) + '</span>';
+                if (going(b)) h = '<span class="badge badge-light-primary fs-8 fw-bold text-wrap text-start lh-sm" data-prior-going>' + esc(b.status === 'Requested' ? W.asked : W.coming.replace('{0}', b.received).replace('{1}', b.expected == null ? '—' : b.expected)) + '</span>';
                 else if (b && b.status === 'Done')
                     h = '<button type="button" class="btn btn-sm btn-primary py-1" data-prior-show="' + esc(x.uid) + '"' + (b.pictures.length ? '' : ' disabled') + '><i class="ki-outline ki-picture fs-5"></i>' + esc(W.pictures.replace('{0}', b.pictures.length)) + '</button>'
                         + (b.failed ? '<div class="text-gray-600 fs-8 mt-1">' + esc(W.notSent.replace('{0}', b.failed)) + '</div>' : '');
