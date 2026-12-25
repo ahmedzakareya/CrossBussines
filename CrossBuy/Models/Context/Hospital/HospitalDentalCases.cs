@@ -160,6 +160,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? GraftMaterial { get; set; }
 		public string? GraftLot { get; set; }
 		public string? AbutmentLot { get; set; }
+		/// SQL-169 (sg73): from the implant's scanned GS1 label - its GTIN, serial, expiry and the code itself; null when the lot was typed.
+		public string? Gtin { get; set; }
+		public string? Serial { get; set; }
+		public DateTime? ExpiryDate { get; set; }
+		public string? Udi { get; set; }
 	}
 
 	public static class HospitalDentalCasesModel
@@ -228,6 +233,10 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.FailedOn).HasColumnType("date");
 				e.Property(x => x.Isq).HasColumnType("tinyint").HasConversion<byte?>();
 				e.Property(x => x.LoadingKind).HasMaxLength(15);   // H168
+				e.Property(x => x.Gtin).HasMaxLength(14);   // SQL-169
+				e.Property(x => x.Serial).HasMaxLength(60);
+				e.Property(x => x.ExpiryDate).HasColumnType("date");
+				e.Property(x => x.Udi).HasMaxLength(120);
 				e.Property(x => x.Restoration).HasMaxLength(15);
 				e.Property(x => x.ExceptionReason).HasMaxLength(300);
 				e.HasIndex(x => new { x.CompanyId, x.ImplantNo }).IsUnique();

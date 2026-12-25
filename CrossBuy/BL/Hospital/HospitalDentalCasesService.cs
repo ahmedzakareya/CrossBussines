@@ -79,6 +79,8 @@ namespace CrossBuy.BL.Hospital
 		public string? GraftMaterial { get; set; }
 		public string? GraftLot { get; set; }
 		public string? AbutmentLot { get; set; }
+		/// SQL-169 (sg73): the implant's GS1 label as the scanner read it.
+		public string? Udi { get; set; }
 	}
 
 	/// H186: a peri-implant maintenance review.
@@ -414,11 +416,17 @@ namespace CrossBuy.BL.Hospital
 			switch (input.To)
 			{
 				case HospitalImplantStage.Healing:
-					var why = HospitalDentalCasesRules.PlaceRefusal(input.Lot, day, input.Isq, today);
-					if (why != null) return HospitalResult.Fail(why);
+					// SQL-169 (sg73): a scanned label gives the lot, GTIN, serial and expiry; its expiry is held against the day placed
+					var (label, bad) = HospitalImplantUdiRules.Read(input.Udi, input.Lot, day);
+					if (bad != null) return bad;
+					var why = HospitalDentalCasesRules.PlaceRefusal(label!.Lot, day, input.Isq, today);
+					if (why != null) return HospitalResult.FailAt("lot", why);
+					if (label.Serial != null && await Implants(ctx).AsNoTracking().Where(x => x.ID != m.ID && x.Gtin == label.Gtin && x.Serial == label.Serial).Select(x => x.ImplantNo).FirstOrDefaultAsync(ct) is string twice)
+						return HospitalResult.FailAt("udi", "Serial {0} is already recorded on implant {1}", label.Serial, twice);
 					if (input.TorqueNcm is < 1 or > 150) return HospitalResult.Fail("The insertion torque is 1 to 150 N·cm");
 					if (HospitalImplantReviewRules.GraftRefusal(input.GraftMaterial, input.GraftLot) is string gw) return HospitalResult.Fail(gw);
-					m.Lot = Clip(input.Lot, 40); m.PlacedOn = day; m.Isq = input.Isq;
+					m.Lot = Clip(label.Lot, 40); m.PlacedOn = day; m.Isq = input.Isq;
+					m.Gtin = label.Gtin; m.Serial = Clip(label.Serial, 60); m.ExpiryDate = label.Expiry; m.Udi = label.Udi;   // SQL-169
 					m.Ref = Clip(input.Ref, 60); m.GraftMaterial = Clip(input.GraftMaterial, 60); m.GraftLot = m.GraftMaterial == null ? null : Clip(input.GraftLot, 40);   // H186
 					// H168: the stability at placement is a measurement of its own, kept with its date
 					if (input.Isq != null || input.TorqueNcm != null)

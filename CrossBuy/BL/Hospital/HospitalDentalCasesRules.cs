@@ -69,4 +69,27 @@ namespace CrossBuy.BL.Hospital
 			return placed.Count == 0 ? null : Math.Round(placed.Count(i => i.Stage != HospitalImplantStage.Failed) * 100m / placed.Count, 1);
 		}
 	}
+
+	/// SQL-169 (sg73): what an implant's label says, read through the one GS1 parser (HospitalGs1).
+	public sealed record HospitalImplantLabel(string? Gtin, string? Lot, string? Serial, DateTime? Expiry, string? Udi);
+
+	public static class HospitalImplantUdiRules
+	{
+		/// Reads the scanned label at placement. Nothing scanned: the typed lot alone, as before. A code that is not GS1 (or
+		/// whose check digit is wrong) is refused, never guessed; a typed lot that is not the label's lot is refused, never
+		/// overwritten; an implant whose expiry came BEFORE the day it was placed is refused - recording one placed last year
+		/// with a label that has expired since is legitimate.
+		public static (HospitalImplantLabel? Label, HospitalResult? Refusal) Read(string? scanned, string? typedLot, DateTime placedOn)
+		{
+			var raw = scanned?.Trim(); var lot = string.IsNullOrWhiteSpace(typedLot) ? null : typedLot.Trim();
+			if (string.IsNullOrEmpty(raw)) return (new HospitalImplantLabel(null, lot, null, null, null), null);
+			var c = HospitalGs1.Parse(raw);
+			if (c == null) return (null, HospitalResult.FailAt("udi", "This label is not a GS1 code: check the GTIN and its check digit"));
+			if (lot != null && c.Batch != null && !string.Equals(lot, c.Batch, StringComparison.OrdinalIgnoreCase))
+				return (null, HospitalResult.FailAt("lot", "The lot typed ({0}) is not the label's lot ({1})", lot, c.Batch));
+			if (c.Expiry is DateTime e && e.Date < placedOn.Date)
+				return (null, HospitalResult.FailAt("udi", "This implant expired on {0}, before the day it was placed", e.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+			return (new HospitalImplantLabel(c.Gtin, c.Batch ?? lot, c.Serial, c.Expiry, raw.Length > 120 ? raw[..120] : raw), null);
+		}
+	}
 }

@@ -1608,6 +1608,16 @@
       "gatesCorePath": "No: one nullable bit column on an existing settings table, no check, no index, no trigger. No data written.",
       "requiredByPublishedCode": "HARD from p120 B1 on: EF maps HospitalPacsSettings.WorklistSendsPregnancy, read on every settings read (the imaging archive card, the worklist list, the dose and quality cards): without the column those reads fail. Needs H199 (hospital_h199_pacs.sql) first. TARGET: this slice goes live BEFORE (or with) the p120 code, never after.",
       "note": "HospitalPacsSettings + WorklistSendsPregnancy bit NULL (NULL/0 = neither tag sent, as before; 1 = sent, only for a patient recorded as female: 3 with her LMP for an active pregnancy, 4 otherwise, never 1). Guard THROW 53607; read-back THROW 53608."
+    },
+    {
+      "sliceId": "SQL-169",
+      "slice": "hospital_dental_implant_udi.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg73, Primary 2026-12-25: a dental implant carries its UDI - the dentist scans the implant's GS1 label at placement and its GTIN, serial, expiry and the code are kept beside the lot, so a lot recall reaches the dental implants of that product and lot)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob (sha256 0627ff544e9a3591ff73f021add384aa8eb074d40bdede720a8e5cba9cef67a4, 2976 bytes, ASCII, LF, no BOM) and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 (a broken copy exits 1); a rolled-back dry run on local CrossBuyDB2, the slice run twice inside it (read-back passed both times): the four columns and the filtered index present inside; the existing 5 implants kept NULL in all four; a GTIN with a letter refused (547); 14 digits accepted. Only a throwaway value was written, nothing real updated or deleted; after the rollback no new column (0) and trancount 0.",
+      "gatesCorePath": "No: four new nullable columns on HospitalImplants (no data written), one filtered index, one check; no trigger (so no HasTrigger).",
+      "requiredByPublishedCode": "HARD from sg73 on: EF maps HospitalImplants.Gtin, Serial, ExpiryDate and Udi, so every read of a dental implant (the implants screen, survival, a lot recall) fails without them. Needs hospital_h17_dental_cases.sql first (THROW 53169). TARGET: this slice goes live BEFORE (or with) the sg73 code, never after.",
+      "note": "HospitalImplants + Gtin nvarchar(14) NULL (CK_HospitalImplants_Gtin: NULL or 14 digits), Serial nvarchar(60) NULL, ExpiryDate date NULL, Udi nvarchar(120) NULL; IX_HospitalImplants_GtinLot (CompanyId, Gtin, Lot) WHERE Gtin IS NOT NULL. Guard THROW 53169; read-back THROW 53170."
     }
   ]
 }

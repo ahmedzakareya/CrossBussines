@@ -62,5 +62,35 @@ namespace CrossBuy.Tests
 			var ctl = Read("Controllers", "HospitalController.Recalls.cs");
 			Assert.Contains("[HttpGet(\"Pharmacy/Recalls/{id:int}\")]\n\t\t[HospitalPerm(HospitalActions.Read)]", ctl.Replace("\r\n", "\n"));
 		}
+
+		// sg73: a dental implant of the lot is reached only when its scanned product code is a code of the recalled item;
+		// one with the lot alone is counted as not certain, and never named
+		[Fact]
+		public void A_dental_implant_is_reached_by_its_product_code_and_one_without_is_only_counted()
+		{
+			var day = new DateTime(2026, 12, 20);
+			var (reached, unsure) = HospitalLotRecallRules.DentalSplit(new (int, string?, DateTime)[]
+			{
+				(23, "09506000134352", day),   // the item's 13-digit barcode is one form of this GTIN
+				(25, null, day),
+				(27, "04000000000000", day),   // another product's lot of the same name
+			}, new HashSet<string> { "9506000134352" });
+			var r = Assert.Single(reached);
+			Assert.Equal(23, r.PatientId);
+			Assert.Equal(HospitalLotRecallWays.Implanted, r.Way);
+			Assert.Equal(1, unsure);
+		}
+
+		[Fact]
+		public void The_not_certain_dental_count_names_no_one()
+		{
+			var view = Read("Views", "Hospital", "Recall.cshtml");
+			var block = view[view.IndexOf("data-recall-dental-unsure", StringComparison.Ordinal)..];
+			block = block[..block.IndexOf("}", StringComparison.Ordinal)];
+			Assert.DoesNotContain("Patient", block);
+			var svc = Read("BL", "Hospital", "HospitalLotRecallService.cs");
+			Assert.Contains(".Concat(dental).ToList();", svc);
+			Assert.Contains("{ return dental; }", svc);
+		}
 	}
 }

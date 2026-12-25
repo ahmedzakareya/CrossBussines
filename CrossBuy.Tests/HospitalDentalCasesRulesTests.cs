@@ -95,7 +95,7 @@ namespace CrossBuy.Tests
 
 		// ---------------- model and slice ----------------
 
-		private static string Slice() => HospitalSliceParity.Slice("hospital_h17_dental_cases.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h167_ortho_payments.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h168_implant_stability.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h185_ortho_record.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h186_implant_reviews.sql");   // H167 payment columns, H168 implant loading columns, H185 the ortho record, H186 implant traceability
+		private static string Slice() => HospitalSliceParity.Slice("hospital_h17_dental_cases.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h167_ortho_payments.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h168_implant_stability.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h185_ortho_record.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h186_implant_reviews.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_implant_udi.sql");   // H167 payment columns, H168 implant loading columns, H185 the ortho record, H186 implant traceability, SQL-169 the implant's UDI (its filtered index lives in the slice only)
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalDentalCasesModel.Configure);
 
 		public static IEnumerable<object[]> Tables() => new[]
@@ -119,5 +119,42 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Every_table_the_slice_references_but_does_not_create_is_a_checked_prerequisite() =>
 			Assert.Equal(2, HospitalSliceParity.CheckedPrerequisites(Slice()).Count);   // patients, practitioners
+
+		// sg73: the implant's label read at placement - a GS1 code or nothing, the label's lot, and never an implant expired before the procedure day
+		private const string Label = "(01)09506000134352(17)271231(10)LOT7(21)SN1";
+
+		[Fact]
+		public void Nothing_scanned_keeps_the_typed_lot_as_before()
+		{
+			var (label, refusal) = HospitalImplantUdiRules.Read(null, " L-9 ", new DateTime(2026, 12, 25));
+			Assert.Null(refusal);
+			Assert.Equal("L-9", label!.Lot);
+			Assert.Null(label.Gtin); Assert.Null(label.Udi);
+		}
+
+		[Fact]
+		public void A_label_gives_its_product_code_lot_serial_and_expiry()
+		{
+			var (label, refusal) = HospitalImplantUdiRules.Read(Label, "lot7", new DateTime(2026, 12, 25));
+			Assert.Null(refusal);
+			Assert.Equal("09506000134352", label!.Gtin);
+			Assert.Equal("LOT7", label.Lot);
+			Assert.Equal("SN1", label.Serial);
+			Assert.Equal(new DateTime(2027, 12, 31), label.Expiry);
+			Assert.Equal(Label, label.Udi);
+		}
+
+		[Theory]
+		[InlineData("NOT-A-CODE", null, "2026-12-25", "udi")]
+		[InlineData("(01)09506000134353(10)LOT7", null, "2026-12-25", "udi")]   // a wrong check digit
+		[InlineData(Label, "LOT8", "2026-12-25", "lot")]
+		[InlineData(Label, null, "2028-01-01", "udi")]   // expired before the procedure day
+		public void A_bad_label_is_refused_under_its_own_field(string scanned, string? lot, string placedOn, string field)
+		{
+			var (label, refusal) = HospitalImplantUdiRules.Read(scanned, lot, DateTime.Parse(placedOn, System.Globalization.CultureInfo.InvariantCulture));
+			Assert.Null(label);
+			Assert.False(refusal!.Ok);
+			Assert.Equal(field, refusal.Field);
+		}
 	}
 }

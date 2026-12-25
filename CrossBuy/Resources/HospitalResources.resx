@@ -6897,9 +6897,16 @@
   <data name="rway:Dispensed" xml:space="preserve"><value>Prescription dispensed</value></data>
   <data name="rway:Kit" xml:space="preserve"><value>A session's kit</value></data>
   <data name="rway:Implanted" xml:space="preserve"><value>Implanted in a case</value></data>
+  <data name="Scan the implant's label" xml:space="preserve"><value>Scan the implant's label</value></data>
+  <data name="Or type the lot below" xml:space="preserve"><value>Or type the lot below</value></data>
+  <data name="This label is not a GS1 code: check the GTIN and its check digit" xml:space="preserve"><value>This label is not a GS1 code: check the GTIN and its check digit</value></data>
+  <data name="The lot typed ({0}) is not the label's lot ({1})" xml:space="preserve"><value>The lot typed ({0}) is not the label's lot ({1})</value></data>
+  <data name="This implant expired on {0}, before the day it was placed" xml:space="preserve"><value>This implant expired on {0}, before the day it was placed</value></data>
+  <data name="Serial {0} is already recorded on implant {1}" xml:space="preserve"><value>Serial {0} is already recorded on implant {1}</value></data>
   <data name="Lot {0} of this implant is under recall {1}; it cannot be used" xml:space="preserve"><value>Lot {0} of this implant is under recall {1}; it cannot be used</value></data>
   <data name="under recall {0}" xml:space="preserve"><value>under recall {0}</value></data>
   <data name="implants in the store, their use refused" xml:space="preserve"><value>implants in the store, their use refused</value></data>
+  <data name="dental implants of this lot without a product code: not certain" xml:space="preserve"><value>dental implants of this lot without a product code: not certain</value></data>
   <data name="{0} patients received units of this batch." xml:space="preserve"><value>{0} patients received units of this batch.</value></data>
   <data name="{0} units of this batch are outside quarantine" xml:space="preserve"><value>{0} units of this batch are outside quarantine</value></data>
   <data name="Received how" xml:space="preserve"><value>Received how</value></data>

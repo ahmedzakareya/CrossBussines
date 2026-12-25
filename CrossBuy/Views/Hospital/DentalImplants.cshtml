@@ -187,7 +187,9 @@
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Implant placed"]</h1><div class="text-muted fw-semibold fs-5"><bdi class="hp-num" data-pl-what></bdi></div></div>
             <div class="row g-6">
-                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Lot"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="40" data-pl="lot" placeholder="STR-24K118" /></div>
+                @* sg73: the implant's GS1 label, scanned: it gives the lot, GTIN, serial and expiry (read on the server by the one parser) *@
+                <div class="col-12"><label class="d-block fs-6 fw-semibold mb-2">@T["Scan the implant's label"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="120" autocomplete="off" data-pl="udi" data-f="udi" placeholder="(01)…(17)…(10)…(21)…" /><div class="text-muted fs-8 mt-1">@T["Or type the lot below"]</div></div>
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Lot"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="40" data-pl="lot" data-f="lot" placeholder="STR-24K118" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Placed"]</label><input class="form-control form-control-solid hp-num" data-pl="on" data-fp value="@DateTime.Now.ToString("yyyy-MM-dd")" readonly /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Stability ISQ"]</label><input type="number" min="1" max="100" class="form-control form-control-solid hp-num" dir="ltr" data-pl="isq" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Insertion torque (N·cm)"]</label><input type="number" min="1" max="150" class="form-control form-control-solid hp-num" dir="ltr" data-pl="torque" /></div>
@@ -372,10 +374,10 @@
                     cbConfirm(imP && imT ? W.addOf.replace('{0}', function () { return '\u2066' + imT + '\u2069'; }).replace('{1}', function () { return '\u2068' + imP + '\u2069'; }) : W.add).then(function (ok) { if (!ok) return; t.disabled = true; imErr(null); post(root, body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; imErr(res); return; } done(t, im)(res); }); });
                     return;
                 }
-                if (t.hasAttribute('data-place')) { placing = { id: t.getAttribute('data-place'), what: t.getAttribute('data-what') }; pm.querySelector('[data-pl-what]').textContent = placing.what; pm.querySelector('[data-pl=lot]').value = ''; pm.querySelector('[data-pl=isq]').value = ''; pm.querySelector('[data-pl=torque]').value = ''; ['ref', 'graft', 'graftLot'].forEach(function (k) { pm.querySelector('[data-pl=' + k + ']').value = ''; }); bootstrap.Modal.getOrCreateInstance(pm).show(); return; }
+                if (t.hasAttribute('data-place')) { placing = { id: t.getAttribute('data-place'), what: t.getAttribute('data-what') }; pm.querySelector('[data-pl-what]').textContent = placing.what; pm.querySelector('[data-pl=lot]').value = ''; pm.querySelector('[data-pl=isq]').value = ''; pm.querySelector('[data-pl=torque]').value = ''; ['udi', 'ref', 'graft', 'graftLot'].forEach(function (k) { pm.querySelector('[data-pl=' + k + ']').value = ''; }); bootstrap.Modal.getOrCreateInstance(pm).show(); return; }
                 if (t.hasAttribute('data-pl-save')) {
                     var p = function (k) { return pm.querySelector('[data-pl=' + k + ']').value.trim(); };
-                    cbConfirm(W.place.replace('{0}', iso(placing.what))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/' + placing.id + '/Move', { to: 'Healing', lot: p('lot'), on: p('on') || null, isq: p('isq') ? +p('isq') : null, torqueNcm: p('torque') ? +p('torque') : null, ref: p('ref') || null, graftMaterial: p('graft') || null, graftLot: p('graftLot') || null }).then(done(t, pm)); });
+                    cbConfirm(W.place.replace('{0}', iso(placing.what))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/' + placing.id + '/Move', { to: 'Healing', udi: p('udi') || null, lot: p('lot'), on: p('on') || null, isq: p('isq') ? +p('isq') : null, torqueNcm: p('torque') ? +p('torque') : null, ref: p('ref') || null, graftMaterial: p('graft') || null, graftLot: p('graftLot') || null }).then(done(t, pm)); });
                     return;
                 }
                 if (t.hasAttribute('data-restore')) { target = { id: t.getAttribute('data-restore'), what: t.getAttribute('data-what') }; rm.querySelector('[data-rs-what]').textContent = target.what;

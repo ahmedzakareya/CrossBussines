@@ -6899,9 +6899,16 @@
   <data name="rway:Dispensed" xml:space="preserve"><value>صرف روشتة</value></data>
   <data name="rway:Kit" xml:space="preserve"><value>مستلزمات جلسة</value></data>
   <data name="rway:Implanted" xml:space="preserve"><value>زُرعت في عملية</value></data>
+  <data name="Scan the implant's label" xml:space="preserve"><value>امسح ملصق الغرسة</value></data>
+  <data name="Or type the lot below" xml:space="preserve"><value>أو اكتب التشغيلة أدناه</value></data>
+  <data name="This label is not a GS1 code: check the GTIN and its check digit" xml:space="preserve"><value>هذا الملصق ليس رمز GS1: تحقّق من GTIN ورقم التحقق</value></data>
+  <data name="The lot typed ({0}) is not the label's lot ({1})" xml:space="preserve"><value>التشغيلة المكتوبة ({0}) ليست تشغيلة الملصق ({1})</value></data>
+  <data name="This implant expired on {0}, before the day it was placed" xml:space="preserve"><value>انتهت صلاحية هذه الغرسة في {0}، قبل يوم زرعها</value></data>
+  <data name="Serial {0} is already recorded on implant {1}" xml:space="preserve"><value>الرقم التسلسلي {0} مسجّل على الغرسة {1}</value></data>
   <data name="Lot {0} of this implant is under recall {1}; it cannot be used" xml:space="preserve"><value>التشغيلة {0} من هذه الغرسة قيد الاستدعاء {1}؛ لا يجوز استخدامها</value></data>
   <data name="under recall {0}" xml:space="preserve"><value>قيد الاستدعاء {0}</value></data>
   <data name="implants in the store, their use refused" xml:space="preserve"><value>غرسات في المخزن، استخدامها مرفوض</value></data>
+  <data name="dental implants of this lot without a product code: not certain" xml:space="preserve"><value>غرسات أسنان من التشغيلة نفسها بلا رمز منتج: لا يمكن الجزم بها</value></data>
   <data name="{0} patients received units of this batch." xml:space="preserve"><value>⁦{0}⁩ مريض أخذوا من هذه التشغيلة.</value></data>
   <data name="{0} units of this batch are outside quarantine" xml:space="preserve"><value>⁦{0}⁩ وحدة من هذه التشغيلة خارج الحجر</value></data>
   <data name="Received how" xml:space="preserve"><value>كيف وصلته</value></data>
