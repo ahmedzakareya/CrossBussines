@@ -13988,4 +13988,7 @@
   <data name="No linked code matches {0}." xml:space="preserve"><value>Aucun code lié ne correspond à {0}.</value></data>
   <data name="Choose a file" xml:space="preserve"><value>Choisir un fichier</value></data>
   <data name="No file chosen" xml:space="preserve"><value>Aucun fichier choisi</value></data>
+  <data name="Rename" xml:space="preserve"><value>Renommer</value></data>
+  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>Le nouveau nom de l'interface (son code ne change pas) :</value></data>
+  <data name="Rename {0} to {1}?" xml:space="preserve"><value>Renommer {0} en {1} ?</value></data>
 </root>

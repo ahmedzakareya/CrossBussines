@@ -38,6 +38,7 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed class HospitalInterfaceQuietInput { public int? Hours { get; set; } }
 	public sealed class HospitalInterfaceNameInput { public bool Sends { get; set; } }   // p122 B2
+	public sealed class HospitalInterfaceRenameInput { public string? Name { get; set; } }   // p124g
 	public sealed class HospitalInterfaceOrdersInput { public string? Step { get; set; } public string? Device { get; set; } }   // p123 B2
 
 	public static class HospitalInterfaceHealthState
@@ -292,6 +293,27 @@ namespace CrossBuy.BL.Hospital
 
 		/// p122 B2 (SQL-172): whether an analyser asking for its orders is told the patient's name; a laboratory interface
 		/// only (the one kind that answers an analyser). The file number, sex and birth date go whatever the choice.
+		/// p124g: an interface's display name, and only that: its code (what a device sends and the listener matches), what it
+		/// does and its key are never changed here. The same rule as when it is added (1 to 100 characters, trimmed); an
+		/// unchanged name saves nothing. One dbo.SecurityAuditLog row (ControlChangeAudit, append-only) says who renamed it,
+		/// from what to what; no reason is asked, since a name changes no behaviour.
+		public const string RenameScope = "HospitalInterface";
+		public async Task<HospitalResult> RenameAsync(BusinessContext ctx, int id, string? name, string? ip, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			var i = await Interfaces(ctx.CompanyId).FirstOrDefaultAsync(x => x.ID == id, ct);
+			if (i == null) return HospitalResult.Fail("not_found");
+			var n = name?.Trim() ?? "";
+			if (n.Length == 0 || n.Length > 100) return HospitalResult.FailAt("name", "Write the interface's name");
+			if (n == i.Name) return HospitalResult.Success(i.ID);
+			var was = i.Name;
+			i.Name = n;
+			_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, RenameScope, ctx.EmployeeId, null,
+				new[] { new CrossBuy.BL.Platform.ControlChangeAudit.Change(i.Code + " name", was, n) }, null, ip));
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(i.ID);
+		}
+
 		public const string NameOnlyLab = "Only a laboratory interface answers an analyser";
 		public async Task<HospitalResult> SetSendsNameAsync(BusinessContext ctx, int id, bool sends, CancellationToken ct = default)
 		{

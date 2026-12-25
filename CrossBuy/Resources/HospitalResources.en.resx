@@ -14012,4 +14012,7 @@
   <data name="No linked code matches {0}." xml:space="preserve"><value>No linked code matches {0}.</value></data>
   <data name="Choose a file" xml:space="preserve"><value>Choose a file</value></data>
   <data name="No file chosen" xml:space="preserve"><value>No file chosen</value></data>
+  <data name="Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>The interface's new name (its code does not change):</value></data>
+  <data name="Rename {0} to {1}?" xml:space="preserve"><value>Rename {0} to {1}?</value></data>
 </root>

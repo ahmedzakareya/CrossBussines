@@ -14161,4 +14161,7 @@
   <data name="No linked code matches {0}." xml:space="preserve"><value>لا رمز مربوط يطابق ⁨{0}⁩.</value></data>
   <data name="Choose a file" xml:space="preserve"><value>اختر ملفًا</value></data>
   <data name="No file chosen" xml:space="preserve"><value>لم يُختر ملف</value></data>
+  <data name="Rename" xml:space="preserve"><value>إعادة التسمية</value></data>
+  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>الاسم الجديد للواجهة (لا يتغير رمزها):</value></data>
+  <data name="Rename {0} to {1}?" xml:space="preserve"><value>تغيير اسم ⁨{0}⁩ إلى ⁨{1}⁩؟</value></data>
 </root>

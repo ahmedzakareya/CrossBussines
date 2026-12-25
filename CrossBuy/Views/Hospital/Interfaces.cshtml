@@ -148,7 +148,7 @@
                             {
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
-                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}
+                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name<button type="button" class="btn btn-sm btn-icon btn-color-gray-500 btn-active-color-primary w-25px h-25px ms-1" title="@T["Rename"]" data-bs-toggle="tooltip" data-if-rename="@i.ID" data-name="@i.Name"><i class="ki-outline ki-pencil fs-5"></i></button></span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}
                                         @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Pump gateway"]: @if (gateways.TryGetValue(i.ID, out var gw)) {<bdi class="hp-num" dir="ltr">@gw</bdi>} else {<span class="text-danger">@T["not set"]</span>}</span>}
                                         @* p122 B2 (SQL-172): an analyser asking for its orders is told the patient's name, or not *@
                                         @if (dials.TryGetValue(i.Code, out var dl))
@@ -299,7 +299,8 @@
             // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
             function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value),
+                renameTitle: @Json.Serialize(T["Rename"].Value), renameText: @Json.Serialize(T["The interface's new name (its code does not change):"].Value), renameAsk: @Json.Serialize(T["Rename {0} to {1}?"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
                 pnOff: @Json.Serialize(T["Stop sending the patient's name to {0}? The analyser still gets the file number, sex and date of birth."].Value),
                 pnOn: @Json.Serialize(T["Send the patient's name to {0} when it asks for its orders? A restricted file never sends it."].Value),
@@ -386,6 +387,18 @@
                     cbConfirm(ask).then(function (ok) {
                         if (!ok) return; os.disabled = true;
                         post(root + '/' + mo2.getAttribute('data-id') + '/SendsOrders', { step: step, device: dev }).then(function (res) { os.disabled = false; if (!res.ok) { refuse(os, res, mo2.querySelector('.modal-content') || mo2); return; } location.reload(); });
+                    });
+                    return;
+                }
+                var rn = e.target.closest('[data-if-rename]');
+                if (rn) {   // p124g: the display name only; the code, what it does and the key stay
+                    var old = rn.getAttribute('data-name');
+                    cbPrompt(W.renameText, { title: W.renameTitle, value: old, check: function (v) { v = (v || '').trim(); return v.length > 0 && v.length <= 100 ? null : W.nameRule; } }).then(function (v) {
+                        if (v == null) return; v = v.trim(); if (v === old) return;
+                        cbConfirm(W.renameAsk.replace('{0}', '\u2068' + old + '\u2069').replace('{1}', '\u2068' + v + '\u2069')).then(function (ok) {
+                            if (!ok) return; rn.disabled = true;
+                            post(root + '/' + rn.getAttribute('data-if-rename') + '/Rename', { name: v }).then(function (res) { rn.disabled = false; if (!res.ok) { refuse(rn, res); return; } location.reload(); });
+                        });
                     });
                     return;
                 }

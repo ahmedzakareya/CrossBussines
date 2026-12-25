@@ -61,6 +61,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Lab/Devices/Map/{id:int}/Unlink"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[NotAPatientRecord("a device code's link to an analyte")]
 		public async Task<IActionResult> LabDeviceUnlink(int id, [FromBody] HospitalDeviceUnlinkInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

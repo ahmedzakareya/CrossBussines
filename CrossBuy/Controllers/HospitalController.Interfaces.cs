@@ -111,6 +111,16 @@ namespace CrossBuy.Controllers
 			return Result(await IfSvc.SetSendsNameAsync(ctx, id, input?.Sends == true, ct));
 		}
 
+		// p124g: the interface's display name only (its code, kind and key are never changed here)
+		[HttpPost("Interfaces/{id:int}/Rename"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a device interface")]
+		public async Task<IActionResult> InterfaceRename(int id, [FromBody] HospitalInterfaceRenameInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await IfSvc.RenameAsync(ctx, id, input?.Name, HttpContext.Connection.RemoteIpAddress?.ToString(), ct));
+		}
+
 		// p123 B2 (SQL-173): whether, and at which step, the analyser is sent each order unasked, and with whose codes
 		[HttpPost("Interfaces/{id:int}/SendsOrders"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
 		[NotAPatientRecord("a device interface")]
