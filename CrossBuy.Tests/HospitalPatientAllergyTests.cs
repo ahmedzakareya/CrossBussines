@@ -161,7 +161,7 @@ namespace CrossBuy.Tests
 		{
 			Assert.Contains(HospitalPatientMergeRules.PatientTables, t => t.Entity == typeof(HospitalPatientAllergy));
 			var m = HospitalSliceParity.Model(HospitalPatientAllergyModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_h270_patient_allergies.sql");
+			var s = HospitalSliceParity.Slice("hospital_h270_patient_allergies.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_snomed_allergy.sql");   // SQL-159 SnomedCode
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalPatientAllergy), "HospitalPatientAllergies");
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalPatientAllergy), "HospitalPatientAllergies");
 		}

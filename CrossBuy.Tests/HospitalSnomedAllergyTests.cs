@@ -83,6 +83,58 @@ namespace CrossBuy.Tests
 			Assert.Contains(HospitalPatientMergeRules.PatientTables, t => t.Entity == typeof(HospitalPatientAllergy) && t.Table == "HospitalPatientAllergies");
 		}
 
+		private static string Root()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			return d!.FullName;
+		}
+		private static string Src(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(parts).ToArray()));
+
+		[Fact]
+		public void Every_allergy_check_adds_the_coded_match_and_says_so()
+		{
+			// the inpatient order: the same stop, its own text
+			var safety = Src("BL", "Hospital", "HospitalDrugSafetyService.cs");
+			Assert.Contains("HospitalSnomedAllergyReader.CodeOnlyHitsAsync(_db, ctx.CompanyId, patient?.ID, me.Master?.SnomedSubstance, wordHits, ct)", safety);
+			Assert.Contains("HospitalInteractionSeverity.Major, true, AllergyByCode", safety);
+			Assert.Equal("{0}: the patient is recorded as allergic to {1} (matched by SNOMED CT code)", HospitalDrugSafetyService.AllergyByCode);
+			// the consultation and the visit's signature: a code-only hit reads "(matched by SNOMED CT code)"
+			var consult = Src("Controllers", "HospitalController.AllergyCheck.cs");
+			Assert.Contains("HospitalSnomedAllergyReader.CodeOnlyHitsAsync(_db, ctx.CompanyId, patientId, substance, hits, ct)", consult);
+			Assert.Contains("hits.Add(_t.GetString(MatchedByCode, byCode).Value);", consult);   // GetString(key, args), never the indexer's .Value: that drops the arguments
+			Assert.DoesNotContain("_t[MatchedByCode]", consult);
+			// the pharmacy: the line's own warning and the queue's flag
+			var pharmacy = Src("BL", "Hospital", "HospitalPharmacyService.cs");
+			Assert.Contains("if (byCode.Count > 0) w.Add(WarnAllergyCode);", pharmacy);
+			Assert.Contains("|| CodedWarn(x.p.ID, l)) ||", pharmacy);
+			Assert.Contains("HospitalPharmacyService.WarnAllergyCode => T.GetString(\"{0} — matched by SNOMED CT code to a recorded allergy: {1}\", l.Drug,", Src("Views", "Hospital", "Pharmacy.cshtml"));
+			// a missing slice falls back to words only, and says so in the log
+			var reader = Src("BL", "Hospital", "HospitalSnomed.cs");
+			Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(reader, @"when \(Missing\(ex\)\) \{ WarnMissing\(db, ex\);").Count);
+			Assert.Contains("LogWarning(ex, MissingSliceWarning, ex.Number)", reader);
+			// the words match is untouched everywhere: a code only adds
+			Assert.Contains("foreach (var allergy in wordHits)", safety);
+			Assert.Contains("if (wordAllergies.Count > 0) w.Add(WarnAllergy);", pharmacy);
+			foreach (var lang in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var resx = Src("Resources", "HospitalResources" + lang + ".resx");
+				foreach (var key in new[] { HospitalDrugSafetyService.AllergyByCode, CrossBuy.Controllers.HospitalController.MatchedByCode, "{0} — matched by SNOMED CT code to a recorded allergy: {1}" })
+					Assert.Contains("<data name=\"" + key + "\"", resx);
+			}
+		}
+
+		[Theory]
+		[InlineData(typeof(HospitalSnomedAllergenCode), "HospitalSnomedAllergenCodes")]
+		[InlineData(typeof(HospitalSnomedAllergenMember), "HospitalSnomedAllergenMembers")]
+		public void The_map_tables_match_their_slice(Type entity, string table)
+		{
+			var m = HospitalSliceParity.Model(HospitalSnomedAllergyModel.Configure);
+			var s = HospitalSliceParity.Slice("hospital_snomed_allergy.sql");
+			HospitalSliceParity.NamesItsTable(m, s, entity, table);
+			HospitalSliceParity.ColumnsMatch(m, s, entity, table);
+		}
+
 		[Fact]
 		public void The_model_maps_the_slice_as_written()
 		{

@@ -10859,6 +10859,9 @@
   <data name="Choose the allergy in every row, or remove the row" xml:space="preserve"><value>اختر الحساسية في كل سطر، أو احذف السطر</value></data>
   <data name="A prescription line has directions but no drug: choose the drug or remove the line" xml:space="preserve"><value>في الوصفة سطر فيه جرعة بلا دواء: اختر الدواء أو احذف السطر</value></data>
   <data name="{0}: the patient is recorded as allergic to {1}" xml:space="preserve"><value>{0}: المريض مسجَّل لديه حساسية من {1}</value></data>
+  <data name="{0}: the patient is recorded as allergic to {1} (matched by SNOMED CT code)" xml:space="preserve"><value>{0}: المريض مسجَّل لديه حساسية من {1} (مطابقة برمز SNOMED CT)</value></data>
+  <data name="{0} (matched by SNOMED CT code)" xml:space="preserve"><value>{0} (مطابقة برمز SNOMED CT)</value></data>
+  <data name="{0} — matched by SNOMED CT code to a recorded allergy: {1}" xml:space="preserve"><value>{0} — يطابق برمز SNOMED CT حساسيةً مسجَّلة: {1}</value></data>
   <data name="No patient file has this wristband code" xml:space="preserve"><value>لا يوجد ملف مريض بهذا الرمز</value></data>
   <data name="{0} · {1} — this order's patient" xml:space="preserve"><value>{0} · {1} — مريض هذا الأمر</value></data>
   <data name="{0} · {1} — NOT this order's patient" xml:space="preserve"><value>{0} · {1} — ليس مريض هذا الأمر</value></data>

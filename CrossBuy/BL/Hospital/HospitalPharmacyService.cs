@@ -54,7 +54,7 @@ namespace CrossBuy.BL.Hospital
 	/// H133: Master is the line's drug record (null when the item has none); MatchText the words its allergies and interactions
 /// were matched in (the prescribed name and the generic).
 public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemCode, decimal? OnHand, string? NextBatch, DateTime? NextExpiry, decimal? Price, IReadOnlyList<string> Warnings,
-		HospitalDrug? Master = null, string? MatchText = null, string? DrugEn = null, string? InstructionsEn = null)
+		HospitalDrug? Master = null, string? MatchText = null, string? DrugEn = null, string? InstructionsEn = null, IReadOnlyList<string>? CodedAllergies = null)
 	{
 		/// The drug and its directions in the screen's language: the prescription wrote both (H33); the dispense line kept one.
 		public string Drug => DisplayName.Of(Line.Drug, DrugEn);
@@ -113,6 +113,8 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 		public const string WarnAllergy = "allergy", WarnDuplicate = "duplicate", WarnNotStocked = "not-stocked", WarnShort = "short", WarnNearExpiry = "near-expiry";
 		/// H73: the line interacts with another line or with a medicine the patient is still given in hospital.
 		public const string WarnInteraction = "interaction";
+		/// SNOMED step 3: the drug's substance meets a recorded allergy BY CODE that its words did not name (CodedAllergies).
+		public const string WarnAllergyCode = "allergy-code";
 		/// H133, from the drug master: a high-alert medicine (a second check before it leaves), one confused with another
 		/// name, a restricted or non-formulary one, one withdrawn from the formulary (refused at dispensing).
 		public const string WarnHighAlert = "high-alert", WarnLasa = "lasa", WarnRestricted = "restricted", WarnNonFormulary = "non-formulary", WarnUnavailable = "unavailable";
@@ -241,10 +243,17 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			var lines = await _db.HospitalDispenseLines.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && dids.Contains(l.DispenseId)).ToListAsync(ct);
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, rows.Where(x => x.r?.EmployeeId != null).Select(x => x.r!.EmployeeId!.Value).Distinct(), ct);
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			// SNOMED step 3: the warning flag also rises for an allergy met by code; read only when a patient here has a coded allergy
+			var codedByPatient = await HospitalSnomedAllergyReader.ForPatientsAsync(_db, ctx.CompanyId, rows.Select(x => x.p.ID).Distinct().ToList(), ct);
+			var codedItemIds = codedByPatient.Count == 0 ? new List<int>() : lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
+			var codedMasters = codedItemIds.Count == 0 ? new Dictionary<int, HospitalDrug>() : await HospitalDrugMasterService.LookupAsync(_db, ctx.CompanyId, codedItemIds, ct);
+			var codedMembers = codedMasters.Count == 0 ? new() : await HospitalSnomedAllergyReader.MembersAsync(_db, ctx.CompanyId, codedMasters.Values.Select(m => m.SnomedSubstance), ct);
+			bool CodedWarn(int patientId, HospitalDispenseLine l) => codedByPatient.TryGetValue(patientId, out var ca) && l.ItemId is int ci
+				&& codedMasters.TryGetValue(ci, out var cm) && HospitalAllergyMatch.CodedHits(cm.SnomedSubstance, ca, codedMembers).Count > 0;
 			return rows.Select(x =>
 			{
 				var ls = lines.Where(l => l.DispenseId == x.d.ID).ToList();
-				bool warn = ls.Any(l => AllergiesIn(l.Drug, x.p.Allergies).Count > 0) || ls.Where(l => l.ItemId != null).GroupBy(l => l.ItemId).Any(g => g.Count() > 1);
+				bool warn = ls.Any(l => AllergiesIn(l.Drug, x.p.Allergies).Count > 0 || CodedWarn(x.p.ID, l)) || ls.Where(l => l.ItemId != null).GroupBy(l => l.ItemId).Any(g => g.Count() > 1);
 				return new HospitalRxRow(x.d.ID, x.d.RxNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.d.Source, ls.Count, x.r?.Name, x.r?.NameEn,
 					x.r?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null, x.d.Status, x.d.PrescribedAt, warn,
 					HospitalRxPriority.Effective(x.d.Priority, x.d.Source), x.d.VerifiedAt ?? x.d.RejectedAt);
@@ -289,6 +298,9 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			HospitalDrug? Master(HospitalDispenseLine x) => x.ItemId is int mi ? masters.GetValueOrDefault(mi) : null;
 			string Words(HospitalDispenseLine x) => HospitalDrugRules.MatchText(x.Drug, Master(x));
 			var (kbPairs, _) = await HospitalDrugSafetyService.KbAsync(_db, ctx.CompanyId, ct);
+			// SNOMED step 3: the patient's coded allergies and the company's pairs for these lines' substances, read once
+			var codedAllergies = (await HospitalSnomedAllergyReader.ForPatientsAsync(_db, ctx.CompanyId, new[] { p.ID }, ct)).GetValueOrDefault(p.ID) ?? new();
+			var codeMembers = codedAllergies.Count == 0 ? new() : await HospitalSnomedAllergyReader.MembersAsync(_db, ctx.CompanyId, masters.Values.Select(x => x.SnomedSubstance), ct);
 			var running = kbPairs.Count == 0 ? new List<string>() : await (from o in _db.Set<HospitalMedOrder>().AsNoTracking()
 				join a in _db.HospitalAdmissions.AsNoTracking() on o.AdmissionId equals a.ID
 				where o.CompanyId == ctx.CompanyId && o.PatientId == d.PatientId && o.Status == HospitalMedOrderStatus.Active && a.Status == HospitalAdmissionStatus.Active
@@ -299,7 +311,10 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			{
 				var w = new List<string>();
 				var m = Master(l); var words = Words(l);
-				if (AllergiesIn(words, p.Allergies).Count > 0) w.Add(WarnAllergy);
+				var wordAllergies = AllergiesIn(words, p.Allergies);
+				if (wordAllergies.Count > 0) w.Add(WarnAllergy);
+				var byCode = HospitalAllergyMatch.ByCodeOnly(wordAllergies, HospitalAllergyMatch.CodedHits(m?.SnomedSubstance, codedAllergies, codeMembers));
+				if (byCode.Count > 0) w.Add(WarnAllergyCode);
 				if (l.ItemId != null && lines.Count(x => x.ItemId == l.ItemId) > 1) w.Add(WarnDuplicate);
 				if (kbPairs.Count > 0 && HospitalDrugSafetyRules.Interactions(words, lines.Where(x => x.ID != l.ID).Select(Words).Concat(running), kbPairs).Count > 0) w.Add(WarnInteraction);
 				if (m?.FormularyStatus == HospitalFormularyStatus.Unavailable) w.Add(WarnUnavailable);
@@ -320,7 +335,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 					if (price == null) { var q = await _billing.QuoteItemForBillAsync(ctx, listId, iid, ct); price = q?.Price; if (q?.OutsideList == true) outside.Add(l.ID); }
 				}
 				var pl = l.PrescriptionLineId is int plid ? written.GetValueOrDefault(plid) : null;
-				views.Add(new HospitalRxLineView(l, l.ItemId is int i2 && items.TryGetValue(i2, out var it) ? it.ItemCode : null, onHand, nextBatch, nextExpiry, price, w, m, words, pl?.DrugEn, pl?.InstructionsEn));
+				views.Add(new HospitalRxLineView(l, l.ItemId is int i2 && items.TryGetValue(i2, out var it) ? it.ItemCode : null, onHand, nextBatch, nextExpiry, price, w, m, words, pl?.DrugEn, pl?.InstructionsEn, byCode));
 			}
 			var empIds = new[] { d.PrescribedByEmployeeId, d.VerifiedByEmployeeId, d.DispensedByEmployeeId, d.RejectedByEmployeeId }.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => empIds.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);

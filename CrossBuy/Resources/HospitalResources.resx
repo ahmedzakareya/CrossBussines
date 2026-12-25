@@ -10706,6 +10706,9 @@
   <data name="Choose the allergy in every row, or remove the row" xml:space="preserve"><value>Choose the allergy in every row, or remove the row</value></data>
   <data name="A prescription line has directions but no drug: choose the drug or remove the line" xml:space="preserve"><value>A prescription line has directions but no drug: choose the drug or remove the line</value></data>
   <data name="{0}: the patient is recorded as allergic to {1}" xml:space="preserve"><value>{0}: the patient is recorded as allergic to {1}</value></data>
+  <data name="{0}: the patient is recorded as allergic to {1} (matched by SNOMED CT code)" xml:space="preserve"><value>{0}: the patient is recorded as allergic to {1} (matched by SNOMED CT code)</value></data>
+  <data name="{0} (matched by SNOMED CT code)" xml:space="preserve"><value>{0} (matched by SNOMED CT code)</value></data>
+  <data name="{0} — matched by SNOMED CT code to a recorded allergy: {1}" xml:space="preserve"><value>{0} — matched by SNOMED CT code to a recorded allergy: {1}</value></data>
   <data name="No patient file has this wristband code" xml:space="preserve"><value>No patient file has this wristband code</value></data>
   <data name="{0} · {1} — this order's patient" xml:space="preserve"><value>{0} · {1} — this order's patient</value></data>
   <data name="{0} · {1} — NOT this order's patient" xml:space="preserve"><value>{0} · {1} — NOT this order's patient</value></data>

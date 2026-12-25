@@ -1,3 +1,8 @@
+using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Hospital;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
 namespace CrossBuy.BL.Hospital
 {
 	/// <summary>
@@ -55,6 +60,81 @@ namespace CrossBuy.BL.Hospital
 			int c = 0;
 			for (int i = 0; i < digits.Length; i++) c = D[c, P[i % 8, digits[digits.Length - 1 - i] - '0']];
 			return c == 0;
+		}
+	}
+
+	/// <summary>
+	/// SNOMED step 3 — what the allergy checks read for a code match: each patient's active allergies that carry a code
+	/// (their own SnomedCode, else the code the hospital's map gives their allergen list item, so the desk's coded picks need
+	/// no retyping), and the company's "falls under" pairs for the drugs being checked. Written is the allergy as the file
+	/// prints it, reaction left off, so a hit found by words and by code is the same text and is shown once. A missing
+	/// table or column (SQL-159 not applied) reads as no codes: a code only ever adds to the words match.
+	/// </summary>
+	public static class HospitalSnomedAllergyReader
+	{
+		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
+		private static int _warned;
+		public const string MissingSliceWarning = "SNOMED allergy codes are not readable (SQL {Number}): hospital_snomed_allergy.sql (SQL-159) is missing on this database; allergy checks run on words only";
+
+		/// The fallback is safe only because the words still fire; it must not be silent: a missing slice on live shows in the
+		/// log (once per process, not once per check).
+		private static void WarnMissing(CrossDbContext db, Microsoft.Data.SqlClient.SqlException ex)
+		{
+			if (System.Threading.Interlocked.Exchange(ref _warned, 1) == 1) return;
+			try
+			{
+				Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(db)
+					?.CreateLogger("CrossBuy.Hospital.Snomed").LogWarning(ex, MissingSliceWarning, ex.Number);
+			}
+			catch (InvalidOperationException) { }
+		}
+
+		public static async Task<Dictionary<int, List<(string Written, string? Code)>>> ForPatientsAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int> patientIds, CancellationToken ct)
+		{
+			var result = new Dictionary<int, List<(string, string?)>>();
+			if (patientIds.Count == 0) return result;
+			try
+			{
+				var rows = await db.Set<HospitalPatientAllergy>().AsNoTracking()
+					.Where(a => a.CompanyId == companyId && patientIds.Contains(a.PatientId) && a.RemovedAt == null)
+					.Select(a => new { a.PatientId, a.AllergenCode, a.Text, a.SnomedCode }).ToListAsync(ct);
+				var listCodes = rows.Where(r => r.SnomedCode == null && r.AllergenCode != null).Select(r => r.AllergenCode!).Distinct().ToList();
+				var map = listCodes.Count == 0 ? new Dictionary<string, string>() : await db.Set<HospitalSnomedAllergenCode>().AsNoTracking()
+					.Where(m => m.CompanyId == companyId && listCodes.Contains(m.AllergenCode))
+					.ToDictionaryAsync(m => m.AllergenCode, m => m.SnomedCode, ct);
+				foreach (var r in rows)
+				{
+					var code = HospitalSnomed.Clean(r.SnomedCode) ?? (r.AllergenCode != null ? map.GetValueOrDefault(r.AllergenCode) : null);
+					var written = HospitalAllergenCatalog.Line(new HospitalAllergyItem { Code = r.AllergenCode, Text = r.Text }).Trim();
+					if (code == null || written.Length == 0) continue;
+					if (!result.TryGetValue(r.PatientId, out var list)) result[r.PatientId] = list = new();
+					list.Add((written, code));
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { WarnMissing(db, ex); result.Clear(); }
+			return result;
+		}
+
+		public static async Task<List<(string AllergenCode, string MemberCode)>> MembersAsync(CrossDbContext db, int companyId, IEnumerable<string?> substances, CancellationToken ct)
+		{
+			var codes = substances.Select(HospitalSnomed.Clean).Where(c => c != null).Select(c => c!).Distinct().ToList();
+			if (codes.Count == 0) return new();
+			try
+			{
+				return (await db.Set<HospitalSnomedAllergenMember>().AsNoTracking().Where(m => m.CompanyId == companyId && codes.Contains(m.MemberCode))
+					.Select(m => new { m.AllergenCode, m.MemberCode }).ToListAsync(ct)).Select(m => (m.AllergenCode, m.MemberCode)).ToList();
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { WarnMissing(db, ex); return new(); }
+		}
+
+		/// One patient, one drug: the allergies its substance meets by code that the words did not already find.
+		public static async Task<IReadOnlyList<string>> CodeOnlyHitsAsync(CrossDbContext db, int companyId, int? patientId, string? substance, IReadOnlyList<string> wordHits, CancellationToken ct)
+		{
+			if (patientId is not int pid || HospitalSnomed.Clean(substance) == null) return Array.Empty<string>();
+			var coded = (await ForPatientsAsync(db, companyId, new[] { pid }, ct)).GetValueOrDefault(pid);
+			if (coded == null || coded.Count == 0) return Array.Empty<string>();
+			var members = await MembersAsync(db, companyId, new[] { substance }, ct);
+			return HospitalAllergyMatch.ByCodeOnly(wordHits, HospitalAllergyMatch.CodedHits(substance, coded, members));
 		}
 	}
 }

@@ -351,6 +351,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalDrugSafetyService
 	{
 		public const string NoTables = "Drug safety is not installed yet (hospital_h73_drug_safety.sql).";
+		/// SNOMED step 3: an allergy met by code only (HospitalSnomedAllergyReader); the words alert keeps its own text.
+		public const string AllergyByCode = "{0}: the patient is recorded as allergic to {1} (matched by SNOMED CT code)";
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 		private readonly IHospitalDrugKnowledgeSource _source;
@@ -397,8 +399,13 @@ namespace CrossBuy.BL.Hospital
 			// H270: the patient's recorded allergies, by drug family (penicillin meets amoxicillin). The kind existed and
 			// nothing raised it: an inpatient order for a drug the patient is allergic to went through without a word.
 			// It stops the order until the doctor gives a reason, like any other major alert.
-			foreach (var allergy in HospitalAllergyMatch.Hits(me.Text, patient?.Allergies))
+			var wordHits = HospitalAllergyMatch.Hits(me.Text, patient?.Allergies);
+			foreach (var allergy in wordHits)
 				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Major, true, "{0}: the patient is recorded as allergic to {1}", new[] { drug, allergy }, null, null, "allergy " + allergy));
+			// SNOMED step 3: the allergies the drug's substance meets BY CODE that the words did not find — the same stop, and the
+			// text says it matched by code, so the doctor and the pharmacist see why a name that shares nothing was stopped
+			foreach (var allergy in await HospitalSnomedAllergyReader.CodeOnlyHitsAsync(_db, ctx.CompanyId, patient?.ID, me.Master?.SnomedSubstance, wordHits, ct))
+				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Major, true, AllergyByCode, new[] { drug, allergy }, null, null, "allergy-code " + allergy));
 			// batch 2a: a cephalosporin for a penicillin allergy is a caution shown with the saved order, never a stop
 			foreach (var allergy in HospitalAllergyMatch.CrossHits(me.Text, patient?.Allergies))
 				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Moderate, false, HospitalAllergyMatch.CrossCaution, new[] { drug, allergy }, null, null, "allergy-cross " + allergy));
