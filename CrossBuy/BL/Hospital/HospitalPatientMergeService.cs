@@ -159,6 +159,14 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalCanvasSheet), "HospitalCanvasSheets"),             // H99: the visit drawings
 			(typeof(HospitalCanvasMark), "HospitalCanvasMarks"),               // H99: and their marks (a lesion number may repeat after a merge; the place tells them apart)
 			(typeof(HospitalCall), "HospitalCalls"),                           // H176: the internal calls made about the patient
+			// p104: six tables that carry a patient and were left behind on the closed file. None has a unique key with
+			// PatientId in it (the handover's is per admission, the early-warning alert's per task), so each moves whole.
+			(typeof(HospitalDeviceAlarm), "HospitalDeviceAlarms"),             // SQL-142: a monitor's alarms follow the patient (technical ones name none)
+			(typeof(HospitalEwsAlert), "HospitalEwsAlerts"),                   // sg32: the early-warning alerts and their answers
+			(typeof(HospitalPatientHandover), "HospitalPatientHandovers"),     // the shift handovers (unique per admission and shift)
+			(typeof(HospitalPumpProgram), "HospitalPumpPrograms"),             // an infusion pump's programmes
+			(typeof(HospitalTherapyReading), "HospitalTherapyReadings"),       // a therapy device's readings
+			(typeof(HospitalTransfusionCheck), "HospitalTransfusionChecks"),   // SQL-125: the bedside transfusion checks
 		};
 
 		/// Patient columns NOT named PatientId (a test holds this list to every such column too). The merge history and the

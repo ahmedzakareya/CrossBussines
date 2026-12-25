@@ -161,7 +161,8 @@ namespace CrossBuy.BL.Hospital
 				// asked twice at the same moment: the first one stands
 				_db.ChangeTracker.Clear();
 				var won = await _db.Set<HospitalRadPriorStudy>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.StudyUid == uid, ct);
-				return won == null ? throw ex : HospitalResult.Success(won.ID);
+				if (won == null) throw;   // CA2200: the original stack kept
+				return HospitalResult.Success(won.ID);
 			}
 			return HospitalResult.Success(row.ID);
 		}
