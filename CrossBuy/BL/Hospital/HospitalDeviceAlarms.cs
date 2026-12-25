@@ -178,6 +178,14 @@ namespace CrossBuy.BL.Hospital
 			return list;
 		}
 
+		/// sg33 on the device side: a step has been due for over a minute (the sweep runs every 30 seconds) and neither was
+		/// claimed - no attending doctor and no on-call doctor took it, so it reached no one (the lists show it in red).
+		public static bool NobodyToTell(HospitalDeviceAlarm a, DateTime nowUtc) =>
+			a.EscalatedAt == null && a.OnCallAt == null && Due(a, nowUtc.AddMinutes(-1)).Count > 0;
+
+		/// sg33: the attending step was passed with no attending doctor and the on-call doctor was told straight away.
+		public static bool WentStraightToOnCall(HospitalDeviceAlarm a) => a.EscalatedAt != null && a.EscalatedToEmployeeId == null && a.OnCallEmployeeId != null;
+
 		/// Why this alarm cannot be acknowledged, or null.
 		public static string? AckRefusal(HospitalDeviceAlarm? a)
 		{

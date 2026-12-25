@@ -100,6 +100,24 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void An_alarm_nobody_took_shows_as_sent_to_no_one_after_a_minute_due()
+		{
+			// due at 2 minutes; the sweep runs every 30 seconds, so only a step due for over a minute and still unclaimed is «no one»
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(Alarm(HospitalAlarmPriority.High, 2), Now));
+			Assert.True(HospitalDeviceAlarmRules.NobodyToTell(Alarm(HospitalAlarmPriority.High, 3), Now));
+			var toldAttending = Alarm(HospitalAlarmPriority.High, 30); toldAttending.EscalatedAt = Now.AddMinutes(-28); toldAttending.EscalatedToEmployeeId = 7;
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(toldAttending, Now));
+			Assert.False(HospitalDeviceAlarmRules.WentStraightToOnCall(toldAttending));
+			var straight = Alarm(HospitalAlarmPriority.High, 30); straight.EscalatedAt = Now.AddMinutes(-28); straight.OnCallAt = Now.AddMinutes(-28); straight.OnCallEmployeeId = 9;
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(straight, Now));
+			Assert.True(HospitalDeviceAlarmRules.WentStraightToOnCall(straight));
+			var acked = Alarm(HospitalAlarmPriority.High, 30); acked.AcknowledgedAt = Now.AddMinutes(-29);
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(acked, Now));
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(Alarm(HospitalAlarmPriority.Low, 120), Now));
+			Assert.False(HospitalDeviceAlarmRules.NobodyToTell(Alarm(HospitalAlarmPriority.High, 30, HospitalDeviceAlarmStatus.Ended), Now));
+		}
+
+		[Fact]
 		public void A_medium_alarm_waits_5_and_10_minutes_and_a_low_one_never_leaves_the_nurses()
 		{
 			Assert.Empty(HospitalDeviceAlarmRules.Due(Alarm(HospitalAlarmPriority.Medium, 4), Now));

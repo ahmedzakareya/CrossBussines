@@ -113,6 +113,8 @@
                                         @if (a.AcknowledgedAt is DateTime ak) {<div>@T["Acknowledged by {0}", row.AcknowledgedBy ?? "—"] <span class="hp-num" dir="ltr">@Ward(ak)</span></div>}
                                         @if (row.EscalatedTo != null) {<div class="text-danger">@T["Sent to the attending doctor: {0}", row.EscalatedTo] <span class="hp-num" dir="ltr">@Ward(a.EscalatedAt!.Value)</span></div>}
                                         @if (row.OnCallTo != null) {<div class="text-danger">@T["Sent to the on-call doctor: {0}", row.OnCallTo] <span class="hp-num" dir="ltr">@Ward(a.OnCallAt!.Value)</span></div>}
+                                        @if (HospitalDeviceAlarmRules.WentStraightToOnCall(a)) {<div class="text-danger">@T["No attending doctor: sent straight to the on-call doctor"]</div>}
+                                        @if (HospitalDeviceAlarmRules.NobodyToTell(a, DateTime.UtcNow)) {<div class="text-danger fw-bold" data-alarm-nobody="@a.ID">@T["No one to send it to: no attending doctor and no on-call doctor"]</div>}
                                         @if (a.Status != HospitalDeviceAlarmStatus.Refused && a.AcknowledgedAt == null && a.Status == HospitalDeviceAlarmStatus.Ended) {<div class="text-muted">@T["Ended without being acknowledged"]</div>}
                                     </td>
                                 </tr>
