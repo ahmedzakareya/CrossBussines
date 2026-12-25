@@ -41,7 +41,7 @@
                 else {<div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0"><span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(p.NameEn)</span></div>}
                 <div class="min-w-0"><div class="fw-bold fs-6 text-gray-900"><bdi>@who</bdi></div><bdi class="fs-7 text-muted hp-num" dir="ltr">@p.Mrn</bdi></div>
             </div>
-            <div class="fs-7 text-gray-700">@T["sex:" + p.Sex]@if (age != null) {<text> · @string.Format(T["{0} years"].Value, age)</text>}@if (p.BloodGroup != null) {<text> · </text><span>@T["Blood group"]</span> <bdi class="hp-num" dir="ltr">@p.BloodGroup</bdi>}</div>
+            <div class="fs-7 text-gray-700">@T["sex:" + p.Sex]@if (age != null) {<text> · @string.Format(T["age:" + CrossBuy.BL.Hospital.HospitalUi.CountForm(age.Value)].Value, age)</text>}@if (p.BloodGroup != null) {<text> · </text><span>@T["Blood group"]</span> <bdi class="hp-num" dir="ltr">@p.BloodGroup</bdi>}</div>
             @if (!string.IsNullOrWhiteSpace(p.Allergies)) {<div class="fs-7 fw-semibold text-danger mt-2"><i class="ki-outline ki-information-2 fs-6 text-danger me-1"></i>@T["Allergies"]: <bdi style="unicode-bidi:plaintext">@p.Allergies</bdi></div>}
         </div></div>
         @* the policy and its terms *@

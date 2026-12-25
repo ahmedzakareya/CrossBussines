@@ -11,6 +11,15 @@ namespace CrossBuy.BL.Hospital
 	// flagged only when the patient has a recorded weight — the weight used and its date are shown, never guessed — and
 	// only while the chart is in use (an output recorded in the last 24 hours), so an empty chart never reads as anuria.
 	// ==========================================================================================
+	/// sg77: where a weight was written - the consultation's vitals, or a visit form's weight field.
+	public static class HospitalWeightSource { public const string Vitals = "vitals", Form = "form"; }
+
+	public sealed record HospitalWeightReading(decimal Kg, DateTime At, string Source)
+	{
+		/// Older than the medicine-safety window (HospitalMedSafetyRules.WeightDays): shown, but said to be old.
+		public bool IsOld(DateTime nowUtc) => At < nowUtc.AddDays(-HospitalMedSafetyRules.WeightDays);
+	}
+
 	public sealed class HospitalFluidInput
 	{
 		public int AdmissionId { get; set; }
@@ -90,15 +99,48 @@ namespace CrossBuy.BL.Hospital
 			return (w.Kg, w.On);
 		}
 
-		/// Each patient's latest recorded weight (a consultation's vitals) and its date; a patient with none is left out.
+		/// Each patient's latest recorded weight and its date; a patient with none is left out.
 		/// SQL-148: the nursing station prefills an infusion's dosing weight from it.
 		public static async Task<Dictionary<int, (decimal? Kg, DateTime? On)>> LatestWeightsAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int> patientIds, CancellationToken ct)
+			=> (await LatestWeightReadingsAsync(db, companyId, patientIds, ct)).ToDictionary(x => x.Key, x => ((decimal?)x.Value.Kg, (DateTime?)x.Value.At));
+
+		/// sg77 (F5): THE patient's weight, for every screen that doses or reviews by it. A weight is written in two places:
+		/// the consultation's vitals (HospitalEncounter.WeightKg) and a visit form's weight field (observation 29463-7, the
+		/// well-child check and the specialty packs). The doctor's dose card read only the second and the pharmacist's review
+		/// only the first, so for a child weighed on the well-child form the pharmacist saw «not recorded» beside a dose the
+		/// card had worked out from 26.4 kg. Both now read this: the newer of the two, with where it came from.
+		public static async Task<Dictionary<int, HospitalWeightReading>> LatestWeightReadingsAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int> patientIds, CancellationToken ct)
 		{
-			if (patientIds.Count == 0) return new();
+			var result = new Dictionary<int, HospitalWeightReading>();
+			if (patientIds.Count == 0) return result;
 			var rows = await db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == companyId && patientIds.Contains(e.PatientId) && e.WeightKg != null)
 				.Select(e => new { e.PatientId, e.WeightKg, e.CreatedAt }).ToListAsync(ct);
-			return rows.GroupBy(r => r.PatientId).ToDictionary(g => g.Key, g => { var w = g.OrderByDescending(r => r.CreatedAt).First(); return (w.WeightKg, (DateTime?)w.CreatedAt); });
+			foreach (var r in rows)
+				Keep(result, r.PatientId, new HospitalWeightReading(r.WeightKg!.Value, r.CreatedAt, HospitalWeightSource.Vitals));
+			try
+			{
+				var code = HospitalGrowthIndicator.Concept[HospitalGrowthIndicator.Weight];
+				var wc = await db.Set<HospitalConcept>().AsNoTracking().Where(c => c.CompanyId == companyId && c.Code == code).Select(c => (int?)c.ID).FirstOrDefaultAsync(ct);
+				if (wc is int wid)
+				{
+					var obs = await db.Set<HospitalClinicalObservation>().AsNoTracking().Where(o => o.CompanyId == companyId && patientIds.Contains(o.PatientId) && o.ConceptId == wid && o.Value != null)
+						.Select(o => new { o.PatientId, o.Value, o.ObservedAt }).ToListAsync(ct);
+					foreach (var o in obs)
+						Keep(result, o.PatientId, new HospitalWeightReading(o.Value!.Value, o.ObservedAt, HospitalWeightSource.Form));
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }   // the clinical-content tables not installed: the vitals alone
+			return result;
 		}
+
+		private static void Keep(Dictionary<int, HospitalWeightReading> into, int patientId, HospitalWeightReading w)
+		{
+			if (Newer(into.GetValueOrDefault(patientId), w) is { } keep) into[patientId] = keep;
+		}
+
+		/// Of the weight already held and one more, the one to keep: the later; a weight of zero or less is no weight.
+		public static HospitalWeightReading? Newer(HospitalWeightReading? had, HospitalWeightReading w)
+			=> w.Kg <= 0 ? had : had == null || w.At > had.At ? w : had;
 
 		/// Today's balance of these admissions (the nursing station's badge); only admissions with an entry today. Empty when not installed.
 		public static async Task<IReadOnlyDictionary<int, HospitalFluidBadge>> BadgesAsync(CrossDbContext db, int companyId, IReadOnlyCollection<int> admissionIds, DateTime nowUtc, CancellationToken ct)

@@ -13773,4 +13773,12 @@
   <data name="The vitals window is a whole number of days from 1 to 365" xml:space="preserve">
     <value>The vitals window is a whole number of days from 1 to 365</value>
   </data>
+  <data name="age:one" xml:space="preserve"><value>1 year</value></data>
+  <data name="age:two" xml:space="preserve"><value>2 years</value></data>
+  <data name="age:few" xml:space="preserve"><value>{0} years</value></data>
+  <data name="age:many" xml:space="preserve"><value>{0} years</value></data>
+  <data name="from the vitals" xml:space="preserve"><value>from the vitals</value></data>
+  <data name="from the visit form" xml:space="preserve"><value>from the visit form</value></data>
+  <data name="older than {0} days" xml:space="preserve"><value>older than {0} days</value></data>
+  <data name="Record a return" xml:space="preserve"><value>Record a return</value></data>
 </root>

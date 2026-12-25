@@ -30,11 +30,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les rendez-vous médicaux : nombre, attente ou durée de consultation, par statut, praticien ou jour");
 
 		public override AskText Example => AskText.Of(
-			"جيب مواعيد اليوم", "Show today's appointments", "Affiche les rendez-vous du jour");
+			"اعرض مواعيد اليوم", "Show today's appointments", "Affiche les rendez-vous du jour");   // sg77 (F3): the panel offers Fusha; the colloquial wording stays a keyword below
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
-			"المواعيد", "مواعيد", "مواعيد اليوم", "جيب مواعيد اليوم", "كام موعد", "عدد المواعيد",
+			"المواعيد", "مواعيد", "مواعيد اليوم", "اعرض مواعيد اليوم", "جيب مواعيد اليوم", "كام موعد", "عدد المواعيد",
 			"المواعيد حسب الطبيب", "المواعيد حسب القسم", "جدول العيادة", "الحجوزات",
 			"مدة الانتظار", "متوسط الانتظار", "مدة الكشف",
 			"appointments", "todays appointments", "how many appointments", "clinic schedule",

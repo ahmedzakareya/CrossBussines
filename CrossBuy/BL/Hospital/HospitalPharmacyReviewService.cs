@@ -16,7 +16,7 @@ namespace CrossBuy.BL.Hospital
 	//     prescriber's answer (accepted / declined) closes each.
 	// ==========================================================================================
 
-	public sealed record HospitalRxClinical(int? AgeYears, string Sex, decimal? WeightKg, DateTime? WeightAt, HospitalEgfr? Egfr, string? Allergies, bool Admitted);
+	public sealed record HospitalRxClinical(int? AgeYears, string Sex, decimal? WeightKg, DateTime? WeightAt, HospitalEgfr? Egfr, string? Allergies, bool Admitted, string? WeightSource = null, bool WeightOld = false);
 
 	public sealed record HospitalInterventionView(HospitalPharmacyIntervention I, string? RecordedBy, string? RecordedByEn, string? RecordedByPhoto);
 
@@ -79,11 +79,12 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<HospitalRxClinical> ClinicalAsync(BusinessContext ctx, HospitalPatient p, DateTime nowUtc, CancellationToken ct = default)
 		{
-			var w = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == ctx.CompanyId && e.PatientId == p.ID && e.WeightKg != null)
-				.OrderByDescending(e => e.CreatedAt).Select(e => new { e.WeightKg, e.CreatedAt }).FirstOrDefaultAsync(ct);
+			// sg77 (F5): the same weight the doctor's dose card used - the newer of the visit vitals and the visit form - with
+			// its date and where it came from; an old one is shown and said to be old, never hidden
+			var w = (await HospitalFluidService.LatestWeightReadingsAsync(_db, ctx.CompanyId, new[] { p.ID }, ct)).GetValueOrDefault(p.ID);
 			var egfr = await HospitalRenalRules.EgfrAsync(_db, ctx.CompanyId, p.ID, nowUtc, ct);
 			bool admitted = await _db.HospitalAdmissions.AsNoTracking().AnyAsync(a => a.CompanyId == ctx.CompanyId && a.PatientId == p.ID && a.Status == HospitalAdmissionStatus.Active, ct);
-			return new HospitalRxClinical(HospitalReviewRules.AgeYears(p.BirthDate, nowUtc.Date), p.Sex, w?.WeightKg, w?.CreatedAt, egfr, string.IsNullOrWhiteSpace(p.Allergies) ? null : p.Allergies, admitted);
+			return new HospitalRxClinical(HospitalReviewRules.AgeYears(p.BirthDate, nowUtc.Date), p.Sex, w?.Kg, w?.At, egfr, string.IsNullOrWhiteSpace(p.Allergies) ? null : p.Allergies, admitted, w?.Source, w?.IsOld(nowUtc) == true);
 		}
 
 		public async Task<IReadOnlyList<HospitalInterventionView>> InterventionsAsync(BusinessContext ctx, int dispenseId, CancellationToken ct = default)

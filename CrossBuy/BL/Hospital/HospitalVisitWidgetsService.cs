@@ -169,9 +169,9 @@ namespace CrossBuy.BL.Hospital
 				List<HospitalDoseLimit> drugs;
 				try { drugs = await Q<HospitalDoseLimit>(ctx).AsNoTracking().Where(d => d.IsActive && d.PerKgMg != null).OrderBy(d => d.Drug).ToListAsync(ct); }
 				catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { drugs = new(); }
-				var wc = await Q<HospitalConcept>(ctx).Where(c => c.Code == HospitalGrowthIndicator.Concept[HospitalGrowthIndicator.Weight]).Select(c => (int?)c.ID).FirstOrDefaultAsync(ct);
-				var w = wc is int wid ? await Q<HospitalClinicalObservation>(ctx).Where(o => o.PatientId == p.ID && o.ConceptId == wid && o.Value != null).OrderByDescending(o => o.ObservedAt).FirstOrDefaultAsync(ct) : null;
-				dosing = new HospitalVisitDosing(drugs, w?.Value, w?.ObservedAt);
+				// sg77 (F5): the one weight read the pharmacist's review also uses
+				var w = (await HospitalFluidService.LatestWeightReadingsAsync(_db, ctx.CompanyId, new[] { p.ID }, ct)).GetValueOrDefault(p.ID);
+				dosing = new HospitalVisitDosing(drugs, w?.Kg, w?.At);
 			}
 
 			// development ticks and score cards

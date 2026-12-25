@@ -321,7 +321,7 @@
             var dx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Diagnoses.Select(d => new { code = d.Code, name = DisplayName.Of(d.Name, d.NameEn), primary = d.IsPrimary })));
             var rx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Prescription.Select(r => new { drug = r.Drug, itemId = r.ItemId, instructions = r.Instructions, instructionsEn = r.InstructionsEn, quantity = r.Quantity })));
             // H10: what the pharmacy stocks — the doctor picks from it, or types a drug the hospital does not stock.
-            var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = DisplayName.Of(f.Name, f.NameEn); var other = shown == f.Name ? f.NameEn : f.Name; return new { id = f.Id, name = shown, alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
+            var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn)); var other = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn) == f.Name ? f.NameEn : f.Name); return new { id = f.Id, name = shown, raw = DisplayName.Of(f.Name, f.NameEn), alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
             var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = DisplayName.Of(o.Name, o.NameEn), price = o.Price, category = o.Category })));
             var cover = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Cover is ValueTuple<string, string[]> cv ? new { payer = cv.Item1, preauth = cv.Item2 } : null));   // H272aq: the visit's payer, or null = cash
             var money = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dp = (ViewBag.Currency as HospitalCurrency)?.Decimals ?? 2, label = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "" }));
@@ -403,7 +403,8 @@
                         // ...in the SCREEN's language first: an Arabic screen writes the Arabic directions and opens English
                         // from "EN"; an English screen writes English and opens Arabic from "ع"
                         (function () { var k1 = isAr ? 'instructions' : 'instructionsEn', k2 = isAr ? 'instructionsEn' : 'instructions', v2 = r[k2] || '';
-                            return '<td><div class="d-flex gap-2 align-items-center"><input class="form-control form-control-sm form-control-solid" data-rx="' + k1 + '" data-i="' + i + '" value="' + esc(r[k1] || '') + '" placeholder="' + esc(W.dose) + '" maxlength="400" dir="' + (isAr ? 'rtl' : 'ltr') + '" />' +
+                            // sg77 (F6): the directions cell keeps a readable width - in Arabic it was squeezed to a sliver beside the drug
+                            return '<td class="min-w-250px"><div class="d-flex gap-2 align-items-center"><input class="form-control form-control-sm form-control-solid" data-rx="' + k1 + '" data-i="' + i + '" value="' + esc(r[k1] || '') + '" placeholder="' + esc(W.dose) + '" maxlength="400" dir="' + (isAr ? 'rtl' : 'ltr') + '" />' +
                             '<button type="button" class="btn btn-sm btn-light-primary fw-bold px-3 flex-shrink-0' + (v2 ? ' active' : '') + '" data-rx-alt="' + i + '" title="' + esc(isAr ? W.doseEn : W.doseAr) + '" data-bs-toggle="tooltip">' + (isAr ? 'EN' : 'ع') + '</button></div>' +
                             '<input class="form-control form-control-sm form-control-solid mt-2' + (v2 ? '' : ' d-none') + '" data-rx="' + k2 + '" data-rx-second data-i="' + i + '" value="' + esc(v2) + '" placeholder="' + esc(isAr ? W.doseEn : W.doseAr) + '" maxlength="400" dir="' + (isAr ? 'ltr' : 'rtl') + '" /></td>'; })() +
                         '<td><input type="number" min="1" class="form-control form-control-sm form-control-solid hp-num" data-rx="quantity" data-i="' + i + '" value="' + r.quantity + '" /></td>' +
@@ -418,12 +419,12 @@
                         // H271: Arabic or English finds the medicine, as its code does
                         matcher: function (params, data) { var t = (params.term || '').trim().toLowerCase(); if (!t) return data;
                             var f = /^i:/.test(data.id || '') ? formulary.filter(function (x) { return 'i:' + x.id === data.id; })[0] : null;
-                            var hay = (f ? [f.name, f.alt, f.code].join(' ') : data.text || '').toLowerCase(); return hay.indexOf(t) >= 0 ? data : null; },
+                            var hay = (f ? [f.name, f.raw, f.alt, f.code].join(' ') : data.text || '').toLowerCase(); return hay.indexOf(t) >= 0 ? data : null; },
                         // the search matches the Arabic name, the English name and the code; the chosen line shows the reader's name
                         templateSelection: function (o) { var f = /^i:/.test(o.id || '') ? formulary.filter(function (x) { return 'i:' + x.id === o.id; })[0] : null; return f ? f.name : o.text; } })
                       .on('change', function () {
                         var r = rx[+$s.attr('data-i')], v = $s.val() || '';
-                        if (/^i:/.test(v)) { var f = formulary.filter(function (x) { return 'i:' + x.id === v; })[0]; r.itemId = f ? f.id : null; r.drug = f ? f.name : ''; }
+                        if (/^i:/.test(v)) { var f = formulary.filter(function (x) { return 'i:' + x.id === v; })[0]; r.itemId = f ? f.id : null; r.drug = f ? f.raw : '';   // sg77: Western digits are for the eye only; the line keeps the item's name as stored }
                         else { r.itemId = null; r.drug = v.replace(/^t:/, ''); }
                         checkRx(r, true);
                       })
@@ -432,7 +433,7 @@
                       .on('select2:closing', function () {
                         var term = (jQuery('.select2-container--open .select2-search__field').val() || '').trim();
                         if (term.length < 2 || $s.val()) return;
-                        var same = formulary.filter(function (x) { return (x.name || '').toLowerCase() === term.toLowerCase() || (x.code || '').toLowerCase() === term.toLowerCase(); })[0];
+                        var same = formulary.filter(function (x) { return (x.name || '').toLowerCase() === term.toLowerCase() || (x.raw || '').toLowerCase() === term.toLowerCase() || (x.code || '').toLowerCase() === term.toLowerCase(); })[0];
                         var v = same ? 'i:' + same.id : 't:' + term;
                         if (!same && !$s.find('option').filter(function () { return this.value === v; }).length) $s.append(new Option(term, v, false, false));
                         setTimeout(function () { $s.val(v).trigger('change'); }, 0);

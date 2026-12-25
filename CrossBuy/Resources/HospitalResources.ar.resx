@@ -13948,4 +13948,12 @@
   <data name="The vitals window is a whole number of days from 1 to 365" xml:space="preserve">
     <value>مدة العلامات الحيوية عدد صحيح من الأيام بين ⁦1⁩ و⁦365⁩</value>
   </data>
+  <data name="age:one" xml:space="preserve"><value>سنة واحدة</value></data>
+  <data name="age:two" xml:space="preserve"><value>سنتان</value></data>
+  <data name="age:few" xml:space="preserve"><value>{0} سنوات</value></data>
+  <data name="age:many" xml:space="preserve"><value>{0} سنة</value></data>
+  <data name="from the vitals" xml:space="preserve"><value>من العلامات الحيوية</value></data>
+  <data name="from the visit form" xml:space="preserve"><value>من نموذج الزيارة</value></data>
+  <data name="older than {0} days" xml:space="preserve"><value>أقدم من {0} يومًا</value></data>
+  <data name="Record a return" xml:space="preserve"><value>تسجيل مرتجع</value></data>
 </root>

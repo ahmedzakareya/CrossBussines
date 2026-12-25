@@ -27,7 +27,8 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les demandes du laboratoire : nombre, avancement, délai de traitement et résultats critiques non encore consultés");
 
 		public override AskText Example => AskText.Of(
-			"في نتايج تحاليل حرجة محدش استلمها", "Are there critical lab results nobody has acknowledged", "Existe-t-il des résultats d'analyse critiques qui n'ont pas encore été consultés ?");
+			"هل توجد نتائج تحاليل حرجة لم تستلم بعد؟", "Are there critical lab results nobody has acknowledged",   // sg77 (F3): Fusha on the panel, no diacritics (the question is matched as typed)
+			"Existe-t-il des résultats d'analyse critiques qui n'ont pas encore été consultés ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{

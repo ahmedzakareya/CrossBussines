@@ -546,15 +546,9 @@ namespace CrossBuy.BL.Hospital
 			if (limits.Count == 0 || patientId <= 0) return;
 			var parsed = HospitalDrugSafetyRules.ParseDose(dose);
 			decimal? mg = parsed is { } p0 ? HospitalDrugSafetyRules.Convert(p0.Amount, p0.Unit, HospitalDoseUnit.Mg) : null;
-			decimal? kg = null;
-			try
-			{
-				var wc = await _db.Set<HospitalConcept>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.Code == HospitalGrowthIndicator.Concept[HospitalGrowthIndicator.Weight]).Select(c => (int?)c.ID).FirstOrDefaultAsync(ct);
-				if (wc is int wid)
-					kg = await _db.Set<HospitalClinicalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.PatientId == patientId && o.ConceptId == wid && o.Value != null && o.ObservedAt >= DateTime.UtcNow.AddDays(-HospitalMedSafetyRules.WeightDays))
-						.OrderByDescending(o => o.ObservedAt).Select(o => o.Value).FirstOrDefaultAsync(ct);
-			}
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
+			// sg77 (F5): the one weight read the dose card and the pharmacist's review use, within the safety window
+			var wr = (await HospitalFluidService.LatestWeightReadingsAsync(_db, ctx.CompanyId, new[] { patientId }, ct)).GetValueOrDefault(patientId);
+			decimal? kg = wr != null && !wr.IsOld(DateTime.UtcNow) ? wr.Kg : null;
 			if (kg is not > 0)
 			{
 				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false, "{0} is dosed by weight and no weight is recorded in the last 30 days, so the dose for the weight was not checked", new[] { drug }, null, null, "weight-unknown"));

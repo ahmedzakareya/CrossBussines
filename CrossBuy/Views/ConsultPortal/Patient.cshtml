@@ -22,7 +22,7 @@
     ViewData["Title"] = DisplayName.Of(p.Name, p.NameEn);
     ViewData["BandTitle"] = DisplayName.Of(p.Name, p.NameEn);
     ViewData["BandDesc"] = p.Mrn + " · " + (p.Sex == HospitalPatientSex.Female ? T["Female"].Value : T["Male"].Value)
-        + (p.BirthDate is DateTime b ? " · " + string.Format(T["{0} years"].Value, (int)((DateTime.Today - b).TotalDays / 365.25)) : "");
+        + (p.BirthDate is DateTime b ? " · " + string.Format(T["age:" + CrossBuy.BL.Hospital.HospitalUi.CountForm((int)((DateTime.Today - b).TotalDays / 365.25))].Value, (int)((DateTime.Today - b).TotalDays / 365.25)) : "");
     ViewData["BandPhoto"] = p.Photo != null ? Url.Action("Photo", new { id = g.ID }) : null;
     ViewData["BandInitials"] = HospitalUi.Initials(p.NameEn ?? p.Name);
     string Risk(string? r) => r switch { HospitalNews2Risk.High => "badge-light-danger", HospitalNews2Risk.Medium => "badge-light-danger", HospitalNews2Risk.LowSingle => "badge-light-info", _ => "badge-light-primary" };

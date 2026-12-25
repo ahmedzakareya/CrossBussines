@@ -160,6 +160,7 @@ namespace CrossBuy.BL.Platform.Ai
 					: o.CriticalAcknowledgedAt != null
 						? "اتبلغ اتبلغت اتاخدت اتشافت اترد عليها acknowledged taken seen"
 						: "محدش مااتبلغش مااتاخدتش معلقة متعلقة منتظرة مهملة "
+						  + "تستلم يستلم تستلمها يستلمها "   // sg77 (F3): the Fusha example «لم تستلم بعد»; the positive side has none of these
 						  + "not acknowledged unacknowledged outstanding nobody pending";
 
 				rows.Add(new Dictionary<string, object?>

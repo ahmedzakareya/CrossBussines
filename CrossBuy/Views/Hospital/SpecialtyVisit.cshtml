@@ -15,7 +15,9 @@
     bool isAr = CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var e = Model.Visit.Encounter; var p = Model.Patient; bool canEdit = Model.CanEdit;
     var name = DisplayName.Of(p.Name, p.NameEn);
-    string Nm(string ar, string? en) => isAr ? ar : (en ?? ar);
+    // sg77 (F1): a concept name keeps Western digits on screen - «٥» drew like a zero («يقفز على قدم واحدة 0 مرات»)
+    string Nm(string ar, string? en) => HospitalUi.LatinDigits(isAr ? ar : (en ?? ar));
+    string Lb(string? ar, string? en) => HospitalUi.LatinDigits(isAr ? ar : en);
     // a unit written as a word ("teeth", "cartridges") is shown in the page's language; a symbol (mg/dL, %, /10) has no key and stays as written
     string U(string? u) { if (string.IsNullOrEmpty(u)) return ""; var l = T["unit:" + u]; return l.IsResourceNotFound ? u : l.Value; }
     string clinic = Model.Clinic == null ? T["Clinic"].Value : Nm(Model.Clinic.Name, Model.Clinic.NameEn);
@@ -249,7 +251,7 @@
                                 <tbody>
                                     @foreach (var r in W.Spt.Rows)
                                     {
-                                        <tr class="@(r.Control ? "bg-light" : "")"><td class="ps-4 text-gray-900 fw-bold fs-6">@(isAr ? r.Label : r.LabelEn)</td>
+                                        <tr class="@(r.Control ? "bg-light" : "")"><td class="ps-4 text-gray-900 fw-bold fs-6">@Lb(r.Label, r.LabelEn)</td>
                                             <td class="text-center hp-num @(r.Positive == true ? "text-danger fw-bold" : "")">@(r.Wheal?.ToString("0.#") ?? "—")</td><td class="text-center hp-num">@(r.Flare?.ToString("0.#") ?? "—")</td>
                                             <td class="text-center pe-4">@if (r.Control) {<span class="badge badge-light fs-7 fw-bold">@T["Control"]</span>} else if (r.Positive == true) {<span class="badge badge-light-danger fs-7 fw-bold">@T["Positive"]</span>} else if (r.Positive == false) {<span class="badge badge-light-primary fs-7 fw-bold">@T["Negative"]</span>} else {<span class="text-muted">—</span>}</td></tr>
                                     }
@@ -297,9 +299,9 @@
                             <div class="row g-4" data-form="@vf.Form.ID">
                                 @foreach (var fv in vf.Fields)
                                 {
-                                    var f = fv.Field; var c = fv.Concept; string label = isAr ? f.Label ?? c.Name : f.LabelEn ?? c.NameEn;
+                                    var f = fv.Field; var c = fv.Concept; string label = HospitalUi.LatinDigits(isAr ? f.Label ?? c.Name : f.LabelEn ?? c.NameEn);
                                     bool calc = c.ValueType is HospitalConceptType.Calculated || (c.ValueType == HospitalConceptType.Score && c.Calculator == HospitalConceptCalculator.Sum);
-                                    var depLabel = fv.ShowWhen == null ? null : (isAr ? fv.ShowWhen.Label : fv.ShowWhen.LabelEn) ?? Nm(vf.Fields.First(x => x.Field.ID == fv.ShowWhen.ID).Concept.Name, vf.Fields.First(x => x.Field.ID == fv.ShowWhen.ID).Concept.NameEn);
+                                    var depLabel = fv.ShowWhen == null ? null : (isAr ? fv.ShowWhen.Label : fv.ShowWhen.LabelEn) is string dl ? HospitalUi.LatinDigits(dl) : Nm(vf.Fields.First(x => x.Field.ID == fv.ShowWhen.ID).Concept.Name, vf.Fields.First(x => x.Field.ID == fv.ShowWhen.ID).Concept.NameEn);
                                     Model.LastByConcept.TryGetValue(c.ID, out var lastObs);
                                     Model.Prefill.TryGetValue(f.ID, out var pre);
                                     bool repeat = !seenConcepts.Add(c.ID) && !calc;
@@ -464,7 +466,7 @@
                             else
                             {
                                 <div class="row g-3">
-                                    <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Drug"]</label><select class="form-select form-select-solid" id="doseDrug" data-control="none">@foreach (var d in dz.Drugs) {<option value="@d.ID" data-perkg="@d.PerKgMg" data-every="@d.EveryHours" data-max="@d.MaxSingle" data-daily="@d.MaxDaily" data-strength="@d.StrengthMgPerMl">@d.Drug@(d.StrengthMgPerMl is decimal sm ? " — " + HospitalDrugSafetyRules.Num(sm) + " mg/mL" : "")</option>}</select></div>
+                                    <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Drug"]</label><select class="form-select form-select-solid" id="doseDrug" data-control="none" dir="ltr">@foreach (var d in dz.Drugs) {<option value="@d.ID" data-perkg="@d.PerKgMg" data-every="@d.EveryHours" data-max="@d.MaxSingle" data-daily="@d.MaxDaily" data-strength="@d.StrengthMgPerMl">@d.Drug@(d.StrengthMgPerMl is decimal sm ? " — " + HospitalDrugSafetyRules.Num(sm) + " mg/mL" : "")</option>}</select></div>
                                     <div class="col-6"><label class="fs-6 fw-semibold mb-2">@T["Dose per kg"]</label><input class="form-control form-control-solid" id="dosePerKg" dir="ltr" readonly /></div>
                                     <div class="col-6"><label class="fs-6 fw-semibold mb-2">@T["Weight today"]</label><input class="form-control form-control-solid" id="doseKg" dir="ltr" readonly value="@(dz.WeightKg is decimal wk ? HospitalDrugSafetyRules.Num(wk) + " kg" : "")" data-kg="@dz.WeightKg" placeholder="@T["No weight recorded"]" /></div>
                                 </div>
@@ -481,7 +483,7 @@
                             @foreach (var ms in W.Development)
                             {
                                 bool ok = ms.Answer == "Y";
-                                <div class="hp-gap" data-milestone="@ms.Key" data-mform="@ms.FormId"><div class="symbol symbol-35px flex-shrink-0"><span class="symbol-label bg-light"><i class="ki-outline @(ok ? "ki-check-circle text-primary" : "ki-time text-primary") fs-2"></i></span></div><div><div class="text-gray-800 fw-bold fs-6">@(isAr ? ms.Label : ms.LabelEn)</div><div class="text-muted fw-semibold fs-7">@(ok ? T["Achieved"] : ms.Answer == "N" ? T["Not yet"] : T["Not assessed"])</div></div></div>
+                                <div class="hp-gap" data-milestone="@ms.Key" data-mform="@ms.FormId"><div class="symbol symbol-35px flex-shrink-0"><span class="symbol-label bg-light"><i class="ki-outline @(ok ? "ki-check-circle text-primary" : "ki-time text-primary") fs-2"></i></span></div><div><div class="text-gray-800 fw-bold fs-6">@Lb(ms.Label, ms.LabelEn)</div><div class="text-muted fw-semibold fs-7">@(ok ? T["Achieved"] : ms.Answer == "N" ? T["Not yet"] : T["Not assessed"])</div></div></div>
                             }
                         </div>
                     </div>
@@ -499,7 +501,7 @@
                                 <div class="d-flex align-items-center mt-5 mb-2"><span class="bullet bullet-vertical h-15px bg-primary me-3"></span><span class="text-gray-800 fw-bold fs-6">@T["The questions"]</span></div>
                                 foreach (var it in sc.Items)
                                 {
-                                    <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed"><span class="text-gray-700 fw-semibold fs-7">@(isAr ? it.Label : it.LabelEn)</span><span class="hp-num fw-bold">@(it.Answer ?? "—")@(it.Unit)</span></div>
+                                    <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed"><span class="text-gray-700 fw-semibold fs-7">@Lb(it.Label, it.LabelEn)</span><span class="hp-num fw-bold">@(it.Answer ?? "—")@(it.Unit)</span></div>
                                 }
                             }
                             <div class="fs-7 text-gray-500 fw-semibold mt-3">@(sc.Last == null ? T["Not recorded yet: it is stored when the visit is signed."] : T["Stored as an observation, so every clinic sees it."])</div>
