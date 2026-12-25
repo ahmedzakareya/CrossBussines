@@ -187,7 +187,7 @@
                 if (!val('nameEn')) bad = HospPatientForm.error(form, 'nameEn', words.needNameEn) || bad;
                 var rows = [].slice.call(form.querySelectorAll('[data-ap-row] [data-ap-what]'));
                 if (rows.some(function (s) { return !s.value; })) bad = HospPatientForm.error(form, 'allergy', words.needAllergy) || bad;
-                var first = form.querySelector('[data-fe]'); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                var first = form.querySelector('[data-cb-field-error]'); if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 return bad;
             }
             document.getElementById('patientSave').addEventListener('click', function () {

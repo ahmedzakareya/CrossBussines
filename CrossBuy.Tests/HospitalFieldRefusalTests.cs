@@ -78,6 +78,10 @@ namespace CrossBuy.Tests
 			var pf = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-patient-form.js"));
 			Assert.Contains("window.cbFieldError.error(", pf);
 			Assert.DoesNotContain("invalid-feedback", pf);                  // no second copy of the red line
+			// the pages that build on the patient form find its red lines by the shared helper's own mark
+			var edit = File.ReadAllText(Path.Combine(Views, "PatientEdit.cshtml"));
+			Assert.DoesNotContain("'[data-fe]'", edit);
+			Assert.Contains("form.querySelector('[data-cb-field-error]')", edit);
 			var prompt = File.ReadAllText(Path.Combine(Views, "_HospitalPrompt.cshtml"));
 			Assert.Contains("preConfirm: o.save ?", prompt);
 			Assert.Contains("Swal.showValidationMessage(res.error", prompt);
