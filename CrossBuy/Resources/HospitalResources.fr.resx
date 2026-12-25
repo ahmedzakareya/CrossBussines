@@ -13858,4 +13858,34 @@
   <data name="from the antenatal visit" xml:space="preserve"><value>de la visite prénatale</value></data>
   <data name="uprot:Neg" xml:space="preserve"><value>Négatif</value></data>
   <data name="uprot:Trace" xml:space="preserve"><value>Traces</value></data>
+  <data name="The server dials the device at {0}" xml:space="preserve">
+    <value>Le serveur appelle l'appareil à {0}</value>
+  </data>
+  <data name="connected since {0}" xml:space="preserve">
+    <value>connecté depuis {0}</value>
+  </data>
+  <data name="not connected since {0}" xml:space="preserve">
+    <value>non connecté depuis {0}</value>
+  </data>
+  <data name="dial:not connected yet" xml:space="preserve">
+    <value>pas encore connecté</value>
+  </data>
+  <data name="dial:the device closed the connection" xml:space="preserve">
+    <value>l'appareil a fermé la connexion</value>
+  </data>
+  <data name="dial:no answer within 10 s" xml:space="preserve">
+    <value>pas de réponse en 10 s</value>
+  </data>
+  <data name="dial:the device refused the connection" xml:space="preserve">
+    <value>l'appareil a refusé la connexion</value>
+  </data>
+  <data name="dial:the host has no address" xml:space="preserve">
+    <value>l'hôte n'a pas d'adresse</value>
+  </data>
+  <data name="dial:the host is not a private address and AllowPublic is off" xml:space="preserve">
+    <value>l'hôte n'est pas une adresse privée et les adresses publiques ne sont pas autorisées</value>
+  </data>
+  <data name="dial:the connection failed" xml:space="preserve">
+    <value>la connexion a échoué</value>
+  </data>
 </root>

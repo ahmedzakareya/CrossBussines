@@ -13,6 +13,8 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     // the language of the port the server administrator opened for each interface: an ASTM or POCT1-A port is not HL7
     var ports = HospitalMllp.Read(Config).Ok.GroupBy(l => l.Interface, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => HospitalMllp.ProtocolOf(g.First()), StringComparer.OrdinalIgnoreCase);
+    // p123 B1: the links the server dials (the device is the server): where, and whether it is connected now
+    var dials = HospitalMllp.Read(Config).Ok.Where(HospitalMllp.IsConnect).ToDictionary(l => l.Interface, StringComparer.OrdinalIgnoreCase);
     ViewData["Title"] = T["Machine interfaces"].Value;
     string q = ViewBag.Q as string ?? "", bas = ViewBag.Base as string ?? "";
     int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages, total = (int)ViewBag.Total; bool ready = ViewBag.Ready == true;
@@ -147,6 +149,13 @@
                                     <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}
                                         @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Pump gateway"]: @if (gateways.TryGetValue(i.ID, out var gw)) {<bdi class="hp-num" dir="ltr">@gw</bdi>} else {<span class="text-danger">@T["not set"]</span>}</span>}
                                         @* p122 B2 (SQL-172): an analyser asking for its orders is told the patient's name, or not *@
+                                        @if (dials.TryGetValue(i.Code, out var dl))
+                                        {
+                                            var st = HospitalDialState.Of(i.Code);
+                                            <span class="d-block fs-8 mt-1 @(st?.Connected == true ? "text-muted" : "text-danger")" data-dial="@i.Code">@T["The server dials the device at {0}", dl.Host + ":" + dl.Port]:
+                                                @if (st?.Connected == true) {<span class="fw-semibold text-gray-700">@T["connected since {0}", HospitalNursingService.UtcToWard(st.SinceUtc).ToString("HH:mm", inv)]</span>}
+                                                else {<span class="fw-semibold">@T["not connected since {0}", HospitalNursingService.UtcToWard(st?.SinceUtc ?? DateTime.UtcNow).ToString("HH:mm", inv)] — @T["dial:" + (st?.Problem ?? HospitalDialState.NotYet)]</span>}</span>
+                                        }
                                         @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Patient name to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsPatientName != false ? T["is sent"] : T["is not sent"])</span></span>}</td>
                                     @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
                                     <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>

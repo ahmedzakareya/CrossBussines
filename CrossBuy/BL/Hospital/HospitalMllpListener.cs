@@ -44,6 +44,27 @@ namespace CrossBuy.BL.Hospital
 		public string Key { get; set; } = "";
 		public List<string> AllowedClients { get; set; } = new();
 		public string Protocol { get; set; } = HospitalMllp.Hl7;   // SQL-130: HL7 (framed by MLLP) or ASTM; SQL-132: POCT1A
+		/// p123 B1: "Listen" (the default: the device connects to us on Port) or "Connect" (we dial the device at Host:Port;
+		/// many analysers, and every serial one behind a serial-to-Ethernet converter, are the TCP server themselves).
+		public string Mode { get; set; } = HospitalMllp.Listen;
+		public string Host { get; set; } = "";
+		/// Connect only: a host outside the private ranges is dialled only when this is true (never by accident).
+		public bool AllowPublic { get; set; }
+	}
+
+	/// p123 B1: the state of each dialled link, for the interfaces screen (one application instance: kept in memory).
+	/// A state that does not change keeps the time it began: «not connected since 20:15» stays 20:15 while it retries.
+	public static class HospitalDialState
+	{
+		public const string NotYet = "not connected yet", Closed = "the device closed the connection", NoAnswer = "no answer within 10 s",
+			Refused = "the device refused the connection", NoAddress = "the host has no address", PublicAddress = "the host is not a private address and AllowPublic is off",
+			Failed = "the connection failed";
+		public static readonly IReadOnlyList<string> Problems = new[] { NotYet, Closed, NoAnswer, Refused, NoAddress, PublicAddress, Failed };
+		public sealed record Status(bool Connected, DateTime SinceUtc, string? Problem);
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Status> _links = new(StringComparer.OrdinalIgnoreCase);
+		public static Status? Of(string interfaceCode) => _links.TryGetValue(interfaceCode, out var s) ? s : null;
+		public static void Up(string code, DateTime nowUtc) => _links.AddOrUpdate(code, new Status(true, nowUtc, null), (_, o) => o.Connected ? o : new Status(true, nowUtc, null));
+		public static void Down(string code, string problem, DateTime nowUtc) => _links.AddOrUpdate(code, new Status(false, nowUtc, problem), (_, o) => o.Connected ? new Status(false, nowUtc, problem) : o with { Problem = problem });
 	}
 
 	public static class HospitalMllp
@@ -51,6 +72,39 @@ namespace CrossBuy.BL.Hospital
 		public const byte Start = 0x0B, End = 0x1C, Cr = 0x0D;
 		public const int MaxFrame = 1_000_000;
 		public const string Hl7 = "HL7", Astm = "ASTM", Poct = "POCT1A";
+		public const string Listen = "Listen", Connect = "Connect";
+		/// p123 B1: a dialled link: the device is the server and we connect to it.
+		public static bool IsConnect(HospitalMllpListenerOptions l) => string.Equals(l.Mode?.Trim(), Connect, StringComparison.OrdinalIgnoreCase);
+
+		/// p123 B1: a dial-out goes only to a private address (loopback, RFC 1918, link-local, IPv6 unique-local and
+		/// link-local) unless the configuration says AllowPublic. Checked on the address the host resolves to, at each dial.
+		public static bool DialAllowed(IPAddress a, bool allowPublic)
+		{
+			if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+			if (a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any) || a.Equals(IPAddress.Broadcast) || a.Equals(IPAddress.None)) return false;
+			if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && a.GetAddressBytes()[0] is >= 224) return false;   // multicast and reserved
+			if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && a.IsIPv6Multicast) return false;
+			return allowPublic || IsPrivate(a);
+		}
+
+		public static bool IsPrivate(IPAddress a)
+		{
+			if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+			if (IPAddress.IsLoopback(a)) return true;
+			var b = a.GetAddressBytes();
+			if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+				return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+			if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+				return (b[0] & 0xFE) == 0xFC || a.IsIPv6LinkLocal;   // fc00::/7 unique-local, fe80::/10 link-local
+			return false;
+		}
+
+		/// p123 B1: seconds to wait before dialling again after the given number of failures in a row: 5, 10, 20, 40,
+		/// then 60 at most. After a session that worked and ended, the count starts again at 0 (5 s).
+		public static int Backoff(int failures) => failures <= 0 ? 5 : (int)Math.Min(60, 5 * Math.Pow(2, Math.Min(failures, 6)));
+
+		/// What a link is called in the log: the port it listens on, or the host and port it dials.
+		public static string Where(HospitalMllpListenerOptions l) => IsConnect(l) ? $"dial {l.Host}:{l.Port}" : $"port {l.Port}";
 		public static bool IsPoct(HospitalMllpListenerOptions l) => string.Equals(l.Protocol?.Trim(), Poct, StringComparison.OrdinalIgnoreCase);
 		public static string ProtocolOf(HospitalMllpListenerOptions l) => IsAstm(l) ? Astm : IsPoct(l) ? Poct : Hl7;
 
@@ -69,12 +123,25 @@ namespace CrossBuy.BL.Hospital
 			var ok = new List<HospitalMllpListenerOptions>(); var skipped = new List<string>();
 			foreach (var l in all)
 			{
-				if (l.Port is < 1 or > 65535) { skipped.Add($"port {l.Port}: not a port"); continue; }
-				if (string.IsNullOrWhiteSpace(l.Interface) || string.IsNullOrWhiteSpace(l.Key)) { skipped.Add($"port {l.Port}: no interface or key"); continue; }
-				if (!IPAddress.TryParse(l.Bind, out _)) { skipped.Add($"port {l.Port}: bind '{l.Bind}' is not an address"); continue; }
-				if (ok.Any(o => o.Port == l.Port)) { skipped.Add($"port {l.Port}: configured twice"); continue; }
+				string w = Where(l);
+				if (!string.IsNullOrWhiteSpace(l.Mode) && !IsConnect(l) && !string.Equals(l.Mode.Trim(), Listen, StringComparison.OrdinalIgnoreCase))
+				{ skipped.Add($"{(string.IsNullOrWhiteSpace(l.Host) ? w : $"dial {l.Host}:{l.Port}")}: mode '{l.Mode}' is not Listen or Connect"); continue; }   // an entry with a host meant to dial: refused loudly
+				if (l.Port is < 1 or > 65535) { skipped.Add($"{w}: not a port"); continue; }
+				if (string.IsNullOrWhiteSpace(l.Interface) || string.IsNullOrWhiteSpace(l.Key)) { skipped.Add($"{w}: no interface or key"); continue; }
+				if (IsConnect(l))
+				{
+					// p123 B1: a dialled link needs its host; a written address must be allowed; one dialled link per interface
+					if (string.IsNullOrWhiteSpace(l.Host)) { skipped.Add($"{w}: no host to dial"); continue; }
+					if (IPAddress.TryParse(l.Host.Trim(), out var ip) && !DialAllowed(ip, l.AllowPublic)) { skipped.Add($"{w}: {l.Host} is not a private address and AllowPublic is off"); continue; }
+					if (ok.Any(o => IsConnect(o) && string.Equals(o.Interface, l.Interface, StringComparison.OrdinalIgnoreCase))) { skipped.Add($"{w}: interface {l.Interface} is dialled twice"); continue; }
+				}
+				else
+				{
+					if (!IPAddress.TryParse(l.Bind, out _)) { skipped.Add($"{w}: bind '{l.Bind}' is not an address"); continue; }
+					if (ok.Any(o => !IsConnect(o) && o.Port == l.Port)) { skipped.Add($"{w}: configured twice"); continue; }
+				}
 				if (!string.IsNullOrWhiteSpace(l.Protocol) && !IsAstm(l) && !IsPoct(l) && !string.Equals(l.Protocol.Trim(), Hl7, StringComparison.OrdinalIgnoreCase))
-				{ skipped.Add($"port {l.Port}: protocol '{l.Protocol}' is not HL7, ASTM or POCT1A"); continue; }
+				{ skipped.Add($"{w}: protocol '{l.Protocol}' is not HL7, ASTM or POCT1A"); continue; }
 				ok.Add(l);
 			}
 			return (ok, skipped);
@@ -431,11 +498,62 @@ namespace CrossBuy.BL.Hospital
 		protected override async Task ExecuteAsync(CancellationToken stop)
 		{
 			var (listeners, skipped) = HospitalMllp.Read(_config);
-			foreach (var s in skipped) _log.LogWarning("Hospital MLLP listener skipped — {Reason}.", s);
+			foreach (var s in skipped)
+				if (s.StartsWith("dial ", StringComparison.Ordinal)) _log.LogError("Hospital MLLP: a dialled link is NOT started — {Reason}. Fix Hospital:Mllp:Listeners; the rest of the application runs.", s);   // p123 B1: refused loudly
+				else _log.LogWarning("Hospital MLLP listener skipped — {Reason}.", s);
 			if (listeners.Count == 0) { _log.LogInformation("Hospital MLLP: no listener configured (Hospital:Mllp:Listeners); no port is open."); return; }
 			if (_certification.BackgroundWritersSuppressed) { _log.LogInformation("Hospital MLLP is suppressed: this host is a certification runtime."); return; }
 			if (!await _gate.WaitUntilAllowedAsync(nameof(HospitalMllpListenerService), stop)) return;
-			await Task.WhenAll(listeners.Select(l => ListenAsync(l, stop)));
+			await Task.WhenAll(listeners.Select(l => HospitalMllp.IsConnect(l) ? DialAsync(l, stop) : ListenAsync(l, stop)));
+		}
+
+		/// p123 B1: a dialled link. One connection per interface at a time (Validate keeps one Connect entry per interface,
+		/// and this loop holds one client): resolve the host at each dial and check the address itself; connect within 10 s;
+		/// then the same session code as an accepted connection (ServeAsync). When the session ends or a dial fails, wait
+		/// (HospitalMllp.Backoff) and dial again, until the application stops.
+		private async Task DialAsync(HospitalMllpListenerOptions l, CancellationToken stop)
+		{
+			_log.LogInformation("Hospital MLLP: dialling {Host}:{Port} for interface {Interface} ({Protocol}).", l.Host, l.Port, l.Interface, HospitalMllp.ProtocolOf(l));
+			HospitalDialState.Down(l.Interface, HospitalDialState.NotYet, DateTime.UtcNow);
+			int failures = 0;
+			while (!stop.IsCancellationRequested)
+			{
+				string problem;
+				try
+				{
+					var found = await Dns.GetHostAddressesAsync(l.Host.Trim(), stop);
+					var addr = found.FirstOrDefault(a => HospitalMllp.DialAllowed(a, l.AllowPublic));
+					if (addr == null)
+					{
+						problem = found.Length == 0 ? HospitalDialState.NoAddress : HospitalDialState.PublicAddress;
+						_log.LogError("Hospital MLLP: {Host} for interface {Interface} is not dialled — {Problem}.", l.Host, l.Interface, problem);
+					}
+					else
+					{
+						using var client = new TcpClient(addr.AddressFamily);
+						using (var limit = CancellationTokenSource.CreateLinkedTokenSource(stop))
+						{
+							limit.CancelAfter(TimeSpan.FromSeconds(10));
+							await client.ConnectAsync(addr, l.Port, limit.Token);
+						}
+						failures = 0;
+						HospitalDialState.Up(l.Interface, DateTime.UtcNow);
+						_log.LogInformation("Hospital MLLP: connected to {Address}:{Port} for interface {Interface}.", addr, l.Port, l.Interface);
+						await ServeAsync(l, client, stop);
+						problem = HospitalDialState.Closed;
+					}
+				}
+				catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
+				catch (OperationCanceledException) { problem = HospitalDialState.NoAnswer; }
+				catch (SocketException ex) { problem = ex.SocketErrorCode == SocketError.ConnectionRefused ? HospitalDialState.Refused : ex.SocketErrorCode == SocketError.HostNotFound ? HospitalDialState.NoAddress : HospitalDialState.Failed; }
+				catch (Exception ex) { problem = HospitalDialState.Failed; _log.LogError(ex, "Hospital MLLP: the link to {Host}:{Port} for interface {Interface} failed.", l.Host, l.Port, l.Interface); }
+				if (stop.IsCancellationRequested) break;
+				HospitalDialState.Down(l.Interface, problem, DateTime.UtcNow);
+				int wait = HospitalMllp.Backoff(problem == HospitalDialState.Closed ? 0 : ++failures);
+				_log.LogInformation("Hospital MLLP: {Host}:{Port} for interface {Interface}: {Problem}; dialling again in {Seconds} s.", l.Host, l.Port, l.Interface, problem, wait);
+				try { await Task.Delay(TimeSpan.FromSeconds(wait), stop); } catch (OperationCanceledException) { break; }
+			}
+			_log.LogInformation("Hospital MLLP: stopped dialling {Host}:{Port} for interface {Interface}.", l.Host, l.Port, l.Interface);
 		}
 
 		private async Task ListenAsync(HospitalMllpListenerOptions l, CancellationToken stop)

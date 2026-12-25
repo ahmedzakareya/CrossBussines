@@ -13882,4 +13882,34 @@
   <data name="from the antenatal visit" xml:space="preserve"><value>from the antenatal visit</value></data>
   <data name="uprot:Neg" xml:space="preserve"><value>Negative</value></data>
   <data name="uprot:Trace" xml:space="preserve"><value>Trace</value></data>
+  <data name="The server dials the device at {0}" xml:space="preserve">
+    <value>The server dials the device at {0}</value>
+  </data>
+  <data name="connected since {0}" xml:space="preserve">
+    <value>connected since {0}</value>
+  </data>
+  <data name="not connected since {0}" xml:space="preserve">
+    <value>not connected since {0}</value>
+  </data>
+  <data name="dial:not connected yet" xml:space="preserve">
+    <value>not connected yet</value>
+  </data>
+  <data name="dial:the device closed the connection" xml:space="preserve">
+    <value>the device closed the connection</value>
+  </data>
+  <data name="dial:no answer within 10 s" xml:space="preserve">
+    <value>no answer within 10 s</value>
+  </data>
+  <data name="dial:the device refused the connection" xml:space="preserve">
+    <value>the device refused the connection</value>
+  </data>
+  <data name="dial:the host has no address" xml:space="preserve">
+    <value>the host has no address</value>
+  </data>
+  <data name="dial:the host is not a private address and AllowPublic is off" xml:space="preserve">
+    <value>the host is not a private address and public addresses are not allowed</value>
+  </data>
+  <data name="dial:the connection failed" xml:space="preserve">
+    <value>the connection failed</value>
+  </data>
 </root>

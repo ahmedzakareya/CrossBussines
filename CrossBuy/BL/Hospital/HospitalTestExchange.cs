@@ -108,7 +108,7 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// True when a valid device listener is configured on this port.
-		public static bool TakenByDevice(IConfiguration? config, int port) => HospitalMllp.Read(config).Ok.Any(l => l.Port == port);
+		public static bool TakenByDevice(IConfiguration? config, int port) => HospitalMllp.Read(config).Ok.Any(l => !HospitalMllp.IsConnect(l) && l.Port == port);   // p123 B1: a dialled link's port is the device's, not ours
 	}
 
 	public sealed record HospitalTestReceipt(DateTime At, string Type, string ControlId, string Patient);
