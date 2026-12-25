@@ -68,7 +68,7 @@ namespace CrossBuy.Tests
 			// a text message is read on a lock screen: no name, no record number, nothing clinical, no link
 			var m = typeof(HospitalPortalMails).GetMethod(nameof(HospitalPortalMails.SignInCodeText))!;
 			Assert.Equal(new[] { typeof(Microsoft.Extensions.Localization.IStringLocalizer), typeof(string) }, m.GetParameters().Select(x => x.ParameterType));
-			const string Key = "Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone.";
+			const string Key = "Your sign-in code is {0}. It works for {1}, once. Do not give it to anyone.";
 			Assert.DoesNotContain("{2}", Key);
 			Assert.DoesNotContain("http", Key);
 		}

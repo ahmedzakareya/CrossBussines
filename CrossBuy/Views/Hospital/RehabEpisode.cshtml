@@ -193,7 +193,7 @@
                                     bool came = s.Attendance == HospitalRehabAttendance.Attended;
                                     <tr>
                                         <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num d-block text-nowrap">@s.SessionDate.ToString("yyyy-MM-dd")</span><span class="text-gray-500 fw-semibold fs-7">@Who(s.CreatedByEmployeeId)</span></td>
-                                        <td><span class="badge badge-light-@(came ? "primary" : s.Attendance == HospitalRehabAttendance.NoShow ? "danger" : "secondary") fs-7 fw-bold">@T["rha:" + s.Attendance]</span>@if (s.Minutes != null) {<span class="text-gray-500 fw-semibold fs-7 d-block mt-1">@T["{0} min", s.Minutes]</span>}</td>
+                                        <td><span class="badge badge-light-@(came ? "primary" : s.Attendance == HospitalRehabAttendance.NoShow ? "danger" : "secondary") fs-7 fw-bold">@T["rha:" + s.Attendance]</span>@if (s.Minutes != null) {<span class="text-gray-500 fw-semibold fs-7 d-block mt-1">@CrossBuy.BL.Hospital.HospitalUi.Duration(Convert.ToInt32(s.Minutes), k => T[k].Value)</span>}</td>
                                         <td>@if (s.Interventions != null) {<div class="d-flex flex-wrap gap-1">@foreach (var x in s.Interventions.Split(',')) {<span class="badge badge-light-primary fs-8 fw-semibold">@T["rhi:" + x]</span>}</div>}
                                             @if (s.Note != null) {<span class="text-gray-500 fw-semibold fs-7 d-block mt-1"><bdi>@s.Note</bdi></span>}</td>
                                         <td><span class="text-gray-800 fw-bold hp-num text-nowrap" dir="ltr">@(s.PainBefore?.ToString() ?? "—") → @(s.PainAfter?.ToString() ?? "—")</span></td>

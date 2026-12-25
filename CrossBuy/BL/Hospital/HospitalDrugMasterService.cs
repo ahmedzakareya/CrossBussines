@@ -104,6 +104,10 @@ namespace CrossBuy.BL.Hospital
 		public static string? StrengthText(HospitalDrug? d) => d?.Strength is decimal s
 			? s.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + (d.StrengthUnit == null ? "" : " " + d.StrengthUnit) : null;
 
+		/// sg81 (F21): the same, with the unit in the reader's language («500 مجم»); `t` is the view's localizer. The stored unit is not changed.
+		public static string? StrengthText(HospitalDrug? d, Func<string, string> t) => d?.Strength is decimal s
+			? s.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + (d.StrengthUnit == null ? "" : " " + t("su:" + d.StrengthUnit)) : null;
+
 		/// The words allergies and interactions are matched in: the prescribed name, and the generic in both languages, so
 		/// an allergy to amoxicillin is caught when the doctor wrote the brand.
 		public static string MatchText(string drug, HospitalDrug? d) => d == null ? drug

@@ -1034,7 +1034,6 @@
   <data name="Critical value — act now" xml:space="preserve"><value>Critical value — act now</value></data>
   <data name="Escalated to you — {0} did not acknowledge it" xml:space="preserve"><value>Escalated to you — {0} did not acknowledge it</value></data>
   <data name="Escalated to {0}" xml:space="preserve"><value>Escalated to {0}</value></data>
-  <data name="Escalation after {0} minutes" xml:space="preserve"><value>Escalation after {0} minutes</value></data>
   <data name="Following it up" xml:space="preserve"><value>Following it up</value></data>
   <data name="From the laboratory" xml:space="preserve"><value>From the laboratory</value></data>
   <data name="How" xml:space="preserve"><value>How</value></data>
@@ -1085,7 +1084,6 @@
   <data name="the alert sounded again on his screen" xml:space="preserve"><value>the alert sounded again on his screen</value></data>
   <data name="the doctor acknowledged it." xml:space="preserve"><value>the doctor acknowledged it.</value></data>
   <data name="to {0} — same department" xml:space="preserve"><value>to {0} — same department</value></data>
-  <data name="{0} min ago" xml:space="preserve"><value>{0} min ago</value></data>
   <data name="An alert to this doctor is already waiting" xml:space="preserve"><value>An alert to this doctor is already waiting</value></data>
   <data name="The doctor already acknowledged this critical value" xml:space="preserve"><value>The doctor already acknowledged this critical value</value></data>
   <data name="The value you typed is not the value sent. Read it again" xml:space="preserve"><value>The value you typed is not the value sent. Read it again</value></data>
@@ -1596,7 +1594,6 @@
   <data name="today · target 30 min" xml:space="preserve"><value>today · target 30 min</value></data>
   <data name="valid {0} days" xml:space="preserve"><value>valid {0} days</value></data>
   <data name="within the next hour" xml:space="preserve"><value>within the next hour</value></data>
-  <data name="within {0} minutes of their hour" xml:space="preserve"><value>within {0} minutes of their hour</value></data>
   <data name="zone:Acute" xml:space="preserve"><value>Acute</value></data>
   <data name="zone:Minor" xml:space="preserve"><value>Minor</value></data>
   <data name="zone:Resus" xml:space="preserve"><value>Resuscitation</value></data>
@@ -2270,7 +2267,6 @@
   <data name="Send a medication" xml:space="preserve"><value>Send a medication</value></data>
   <data name="Send {0}?" xml:space="preserve"><value>Send {0}?</value></data>
   <data name="Stamp this step with your name and the time?" xml:space="preserve"><value>Stamp this step with your name and the time?</value></data>
-  <data name="Target {0} minutes" xml:space="preserve"><value>Target {0} minutes</value></data>
   <data name="That is more than one delivery carries" xml:space="preserve"><value>That is more than one delivery carries</value></data>
   <data name="The cabinet issues from the pharmacy store until it is a store of its own" xml:space="preserve"><value>The cabinet issues from the pharmacy store until it is a store of its own</value></data>
   <data name="The dose is recorded on the medication administration record." xml:space="preserve"><value>The dose is recorded on the medication administration record.</value></data>
@@ -3264,19 +3260,16 @@
   <data name="place:Theatre" xml:space="preserve"><value>Theatre</value></data>
   <data name="{0} last month" xml:space="preserve"><value>{0} last month</value></data>
   <data name="rca:due" xml:space="preserve"><value>due</value></data>
-  <data name="A link works for {0} minutes and only once" xml:space="preserve"><value>A link works for {0} minutes and only once</value></data>
   <data name="Ask for a new link" xml:space="preserve"><value>Ask for a new link</value></data>
   <data name="At least 6 characters with a capital letter, a small letter, a digit and a symbol" xml:space="preserve"><value>At least 6 characters with a capital letter, a small letter, a digit and a symbol</value></data>
   <data name="Back to sign in" xml:space="preserve"><value>Back to sign in</value></data>
   <data name="Check your email" xml:space="preserve"><value>Check your email</value></data>
   <data name="Forgot your password?" xml:space="preserve"><value>Forgot your password?</value></data>
-  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once." xml:space="preserve"><value>If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once.</value></data>
   <data name="New password" xml:space="preserve"><value>New password</value></data>
   <data name="Reset your patient portal password" xml:space="preserve"><value>Reset your patient portal password</value></data>
   <data name="Save the password" xml:space="preserve"><value>Save the password</value></data>
   <data name="Send the link" xml:space="preserve"><value>Send the link</value></data>
   <data name="Set a new password" xml:space="preserve"><value>Set a new password</value></data>
-  <data name="The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is.</value></data>
   <data name="The password of your patient portal account was just changed, and every other device was signed out." xml:space="preserve"><value>The password of your patient portal account was just changed, and every other device was signed out.</value></data>
   <data name="The portal password tables are not created yet (hospital_h46_portal_password.sql)" xml:space="preserve"><value>The portal password tables are not created yet (hospital_h46_portal_password.sql)</value></data>
   <data name="The two passwords are not the same" xml:space="preserve"><value>The two passwords are not the same</value></data>
@@ -3345,10 +3338,8 @@
   <data name="This patient has no password yet: send the invitation instead" xml:space="preserve"><value>This patient has no password yet: send the invitation instead</value></data>
   <data name="Three links were sent this hour: wait before sending another" xml:space="preserve"><value>Three links were sent this hour: wait before sending another</value></data>
   <data name="Unlock" xml:space="preserve"><value>Unlock</value></data>
-  <data name="Unlock by themselves after {0} minutes" xml:space="preserve"><value>Unlock by themselves after {0} minutes</value></data>
   <data name="Unlock {0}'s account now?" xml:space="preserve"><value>Unlock {0}'s account now?</value></data>
   <data name="User name &amp; email" xml:space="preserve"><value>User name &amp; email</value></data>
-  <data name="Valid {0} minutes, single use; signs out every open session once changed" xml:space="preserve"><value>Valid {0} minutes, single use; signs out every open session once changed</value></data>
   <data name="What the patient receives" xml:space="preserve"><value>What the patient receives</value></data>
   <data name="Your patient portal account is ready" xml:space="preserve"><value>Your patient portal account is ready</value></data>
   <data name="pa:Active" xml:space="preserve"><value>Active</value></data>
@@ -3359,7 +3350,6 @@
   <data name="pa:NoSignIn" xml:space="preserve"><value>No sign-in yet</value></data>
   <data name="pa:Unverified" xml:space="preserve"><value>Not matched to a file</value></data>
   <data name="until" xml:space="preserve"><value>until</value></data>
-  <data name="{0} wrong attempts lock the account for {1} minutes" xml:space="preserve"><value>{0} wrong attempts lock the account for {1} minutes</value></data>
   <data name="(first in line)" xml:space="preserve"><value>(first in line)</value></data>
   <data name="A slot freed up? It is offered by email, in turn" xml:space="preserve"><value>A slot freed up? It is offered by email, in turn</value></data>
   <data name="An earlier appointment is free" xml:space="preserve"><value>An earlier appointment is free</value></data>
@@ -3370,14 +3360,10 @@
   <data name="Average days gained" xml:space="preserve"><value>Average days gained</value></data>
   <data name="Clinic &amp; doctor" xml:space="preserve"><value>Clinic &amp; doctor</value></data>
   <data name="Current appointment" xml:space="preserve"><value>Current appointment</value></data>
-  <data name="Each held {0} minutes" xml:space="preserve"><value>Each held {0} minutes</value></data>
   <data name="Earlier-slot offer held (minutes)" xml:space="preserve"><value>Earlier-slot offer held (minutes)</value></data>
-  <data name="Email me if an earlier slot frees up (the offer is held for me {0} minutes)" xml:space="preserve"><value>Email me if an earlier slot frees up (the offer is held for me {0} minutes)</value></data>
   <data name="Email {0} the earliest free earlier time now?" xml:space="preserve"><value>Email {0} the earliest free earlier time now?</value></data>
   <data name="End {0}'s offer and send it to the next in line?" xml:space="preserve"><value>End {0}'s offer and send it to the next in line?</value></data>
   <data name="Gained {0} days" xml:space="preserve"><value>Gained {0} days</value></data>
-  <data name="Held for you for {0} more minutes" xml:space="preserve"><value>Held for you for {0} more minutes</value></data>
-  <data name="It is held for you for {0} minutes. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>It is held for you for {0} minutes. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting.</value></data>
   <data name="It was answered, or its time ran out and it went to the next patient waiting. Your appointment stays as it is." xml:space="preserve"><value>It was answered, or its time ran out and it went to the next patient waiting. Your appointment stays as it is.</value></data>
   <data name="Keep your appointment and let the earlier time go to the next patient?" xml:space="preserve"><value>Keep your appointment and let the earlier time go to the next patient?</value></data>
   <data name="No earlier free time with this doctor right now" xml:space="preserve"><value>No earlier free time with this doctor right now</value></data>
@@ -3388,7 +3374,6 @@
   <data name="Offer emailed" xml:space="preserve"><value>Offer emailed</value></data>
   <data name="Offer emailed to {0}" xml:space="preserve"><value>Offer emailed to {0}</value></data>
   <data name="Offer lapsed" xml:space="preserve"><value>Offer lapsed</value></data>
-  <data name="Offer lapses in {0} min" xml:space="preserve"><value>Offer lapses in {0} min</value></data>
   <data name="Offer sent" xml:space="preserve"><value>Offer sent</value></data>
   <data name="Offers open now" xml:space="preserve"><value>Offers open now</value></data>
   <data name="Pass to the next" xml:space="preserve"><value>Pass to the next</value></data>
@@ -3410,7 +3395,6 @@
   <data name="Waiting for an earlier slot" xml:space="preserve"><value>Waiting for an earlier slot</value></data>
   <data name="Waitlist" xml:space="preserve"><value>Waitlist</value></data>
   <data name="Wants" xml:space="preserve"><value>Wants</value></data>
-  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only.</value></data>
   <data name="When an earlier slot frees up an email goes out in turn, each offer held for a set number of minutes" xml:space="preserve"><value>When an earlier slot frees up an email goes out in turn, each offer held for a set number of minutes</value></data>
   <data name="You are now booked on {0}, and your later appointment is released." xml:space="preserve"><value>You are now booked on {0}, and your later appointment is released.</value></data>
   <data name="You kept your appointment" xml:space="preserve"><value>You kept your appointment</value></data>
@@ -3912,7 +3896,6 @@
   <data name="Someone else reviews your own opening" xml:space="preserve"><value>Someone else reviews your own opening</value></data>
   <data name="Supply &amp; quality" xml:space="preserve"><value>Supply &amp; quality</value></data>
   <data name="The emergency that needs this file" xml:space="preserve"><value>The emergency that needs this file</value></data>
-  <data name="The file opens to you for {0} minutes." xml:space="preserve"><value>The file opens to you for {0} minutes.</value></data>
   <data name="This file is already restricted" xml:space="preserve"><value>This file is already restricted</value></data>
   <data name="This file is not restricted" xml:space="preserve"><value>This file is not restricted</value></data>
   <data name="This file is restricted" xml:space="preserve"><value>This file is restricted</value></data>
@@ -5079,7 +5062,6 @@
   <data name="liq:C" xml:space="preserve"><value>Clear</value></data>
   <data name="liq:I" xml:space="preserve"><value>Membranes intact</value></data>
   <data name="liq:M" xml:space="preserve"><value>Meconium</value></data>
-  <data name="{0} min since the last look" xml:space="preserve"><value>{0} min since the last look</value></data>
   <data name="Labour started at (empty means now)" xml:space="preserve"><value>Labour started at (empty means now)</value></data>
   <data name="The labour's start can be written back a day at most" xml:space="preserve"><value>The labour's start can be written back a day at most</value></data>
   <data name="Write at least one measure or a note" xml:space="preserve">
@@ -5231,7 +5213,6 @@
   <data name="dxw:LowUrr" xml:space="preserve"><value>URR under 65 %</value></data>
   <data name="dxw:Short" xml:space="preserve"><value>Session cut short</value></data>
   <data name="{0} h" xml:space="preserve"><value>{0} h</value></data>
-  <data name="{0} of {1} min" xml:space="preserve"><value>{0} of {1} min</value></data>
   <data name="A check stops this cycle: write the reason to give it anyway" xml:space="preserve"><value>A check stops this cycle: write the reason to give it anyway</value></data>
   <data name="A count is not plausible" xml:space="preserve"><value>A count is not plausible</value></data>
   <data name="A cycle is recorded on its day, or up to three days back" xml:space="preserve"><value>A cycle is recorded on its day, or up to three days back</value></data>
@@ -5500,7 +5481,6 @@
   <data name="rhw:TwoNoShows" xml:space="preserve"><value>Two no-shows in a row</value></data>
   <data name="rhw:Unassessed" xml:space="preserve"><value>Waiting over 3 days for assessment</value></data>
   <data name="rhw:Worse" xml:space="preserve"><value>Worse than the baseline</value></data>
-  <data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
   <data name="{0} sessions, {1} a week" xml:space="preserve"><value>{0} sessions, {1} a week</value></data>
   <data name="A certificate whose manner is not natural becomes a police case, and its autopsy request carries over." xml:space="preserve"><value>A certificate whose manner is not natural becomes a police case, and its autopsy request carries over.</value></data>
   <data name="A range like A1-A6, or codes separated by commas." xml:space="preserve"><value>A range like A1-A6, or codes separated by commas.</value></data>
@@ -6066,7 +6046,6 @@
   <data name="No course yet: start one with the extract the skin test shows." xml:space="preserve"><value>No course yet: start one with the extract the skin test shows.</value></data>
   <data name="Note (required for a systemic reaction: what happened and its treatment)" xml:space="preserve"><value>Note (required for a systemic reaction: what happened and its treatment)</value></data>
   <data name="Observation over" xml:space="preserve"><value>Observation over</value></data>
-  <data name="Observation: {0} min left" xml:space="preserve"><value>Observation: {0} min left</value></data>
   <data name="Only a held course is resumed" xml:space="preserve"><value>Only a held course is resumed</value></data>
   <data name="Positive" xml:space="preserve"><value>Positive</value></data>
   <data name="Positive = wheal 3 mm or more above the negative control — computed" xml:space="preserve"><value>Positive = wheal 3 mm or more above the negative control — computed</value></data>
@@ -9509,7 +9488,6 @@
   <data name="This scope has no reprocessing cycle: reprocess it before use" xml:space="preserve"><value>This scope has no reprocessing cycle: reprocess it before use</value></data>
   <data name="This serial number is already registered" xml:space="preserve"><value>This serial number is already registered</value></data>
   <data name="Withdrawal time (minutes)" xml:space="preserve"><value>Withdrawal time (minutes)</value></data>
-  <data name="Withdrawal {0} min" xml:space="preserve"><value>Withdrawal {0} min</value></data>
   <data name="Write the Boston bowel preparation score (0 to 9)" xml:space="preserve"><value>Write the Boston bowel preparation score (0 to 9)</value></data>
   <data name="Write the disinfectant used" xml:space="preserve"><value>Write the disinfectant used</value></data>
   <data name="Write the disinfection time in minutes" xml:space="preserve"><value>Write the disinfection time in minutes</value></data>
@@ -10845,7 +10823,6 @@
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>Choose the insurance company or contract</value></data>
   <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>Record the insurance verification: {0}, verified by {1}?</value></data>
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>Ask the insurer to approve {0}?</value></data>
-  <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>Add the session on {0}, {1} to {2}, {3} minutes per patient?</value></data>
   <data name="Appointments this day" xml:space="preserve"><value>Appointments this day</value></data>
   <data name="Journey step: preauth" xml:space="preserve"><value>Ask the insurer's approval</value></data>
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>Await the insurer's answer</value></data>
@@ -11780,12 +11757,10 @@
   <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>The sign-in code could not be sent: try again in a moment, or call the hospital</value></data>
   <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>This code has expired: sign in again for a new one</value></data>
   <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>Too many wrong codes: sign in again for a new one</value></data>
-  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it.</value></data>
   <data name="Your patient portal sign-in code" xml:space="preserve"><value>Your patient portal sign-in code</value></data>
   <data name="Your sign-in code is" xml:space="preserve"><value>Your sign-in code is</value></data>
   <data name="Enter the code we emailed you" xml:space="preserve"><value>Enter the code we emailed you</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>We sent a 6-digit code to</value></data>
-  <data name="It works for {0} minutes." xml:space="preserve"><value>It works for {0} minutes.</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>No code? Sign in again for a new one</value></data>
   <data name="A code by email at sign-in" xml:space="preserve"><value>A code by email at sign-in</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
@@ -12674,9 +12649,6 @@
   <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>Send the prescription of {0} to the lab {1}?</value></data>
   <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>Open an orthodontic contract for {0}?</value></data>
   <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>Record the kit {0} as used on {1}?</value></data>
-  <data name="Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone." xml:space="preserve">
-    <value>Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone.</value>
-  </data>
   <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
     <value>Receive these implants into the store? They stay the supplier's until one is used.</value>
   </data>
@@ -12870,9 +12842,6 @@
   <data name="ivunit:units/h" xml:space="preserve">
     <value>units/h</value>
   </data>
-  <data name="infdur:{0}" xml:space="preserve">
-    <value>{0} min</value>
-  </data>
   <data name="Pause infusion" xml:space="preserve">
     <value>Pause infusion</value>
   </data>
@@ -12969,9 +12938,6 @@
   <data name="Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?" xml:space="preserve">
     <value>Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?</value>
   </data>
-  <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
-    <value>After the current bag ends, in minutes: {0}</value>
-  </data>
   <data name="Discharge coding" xml:space="preserve"><value>Discharge coding</value></data>
   <data name="A discharge summary is signed only with a principal diagnosis code" xml:space="preserve"><value>A discharge summary is signed only with a principal diagnosis code</value></data>
   <data name="On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional." xml:space="preserve"><value>On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional.</value></data>
@@ -12988,9 +12954,6 @@
   <data name="Left in the bag by the pump: about {0} mL" xml:space="preserve">
     <value>Left in the bag by the pump: about {0} mL</value>
   </data>
-  <data name="Minutes left: about {0}" xml:space="preserve">
-    <value>Minutes left: about {0}</value>
-  </data>
   <data name="read {0}" xml:space="preserve">
     <value>read {0}</value>
   </data>
@@ -13002,9 +12965,6 @@
   </data>
   <data name="Left in the bag: about {0} mL" xml:space="preserve">
     <value>Left in the bag: about {0} mL</value>
-  </data>
-  <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
-    <value>Next bag not on the ward: about {0} minutes left</value>
   </data>
   <data name="From the discharge summary" xml:space="preserve"><value>From the discharge summary</value></data>
   <data name="Ask for the next bag" xml:space="preserve">
@@ -13966,4 +13926,46 @@
     <value>When it is sent</value>
   </data>
   <data name="cm" xml:space="preserve"><value>cm</value></data>
+  <data name="mins:one" xml:space="preserve"><value>1 minute</value></data>
+  <data name="mins:two" xml:space="preserve"><value>2 minutes</value></data>
+  <data name="mins:few" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="mins:many" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="Escalation after {0}" xml:space="preserve"><value>Escalation after {0}</value></data>
+  <data name="{0} ago" xml:space="preserve"><value>{0} ago</value></data>
+  <data name="within {0} of their hour" xml:space="preserve"><value>within {0} of their hour</value></data>
+  <data name="A link works for {0} and only once" xml:space="preserve"><value>A link works for {0} and only once</value></data>
+  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0}, once." xml:space="preserve"><value>If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0}, once.</value></data>
+  <data name="The link works for {0}, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>The link works for {0}, once. If you did not ask for it, ignore this email: your password stays as it is.</value></data>
+  <data name="Unlock by themselves after {0}" xml:space="preserve"><value>Unlock by themselves after {0}</value></data>
+  <data name="Valid {0}, single use; signs out every open session once changed" xml:space="preserve"><value>Valid {0}, single use; signs out every open session once changed</value></data>
+  <data name="{0} wrong attempts lock the account for {1}" xml:space="preserve"><value>{0} wrong attempts lock the account for {1}</value></data>
+  <data name="Each held {0}" xml:space="preserve"><value>Each held {0}</value></data>
+  <data name="Email me if an earlier slot frees up (the offer is held for me {0})" xml:space="preserve"><value>Email me if an earlier slot frees up (the offer is held for me {0})</value></data>
+  <data name="Held for you for another {0}" xml:space="preserve"><value>Held for you for another {0}</value></data>
+  <data name="It is held for you for {0}. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>It is held for you for {0}. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting.</value></data>
+  <data name="Offer lapses in {0}" xml:space="preserve"><value>Offer lapses in {0}</value></data>
+  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0}: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0}: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only.</value></data>
+  <data name="The file opens to you for {0}." xml:space="preserve"><value>The file opens to you for {0}.</value></data>
+  <data name="{0} since the last look" xml:space="preserve"><value>{0} since the last look</value></data>
+  <data name="{0} of {1} planned" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Observation: {0} left" xml:space="preserve"><value>Observation: {0} left</value></data>
+  <data name="Withdrawal {0}" xml:space="preserve"><value>Withdrawal {0}</value></data>
+  <data name="Add the session on {0}, {1} to {2}, {3} per patient?" xml:space="preserve"><value>Add the session on {0}, {1} to {2}, {3} per patient?</value></data>
+  <data name="The code works for {0}, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>The code works for {0}, once. If you did not try to sign in, change your password: someone knows it.</value></data>
+  <data name="It works for {0}." xml:space="preserve"><value>It works for {0}.</value></data>
+  <data name="Your sign-in code is {0}. It works for {1}, once. Do not give it to anyone." xml:space="preserve"><value>Your sign-in code is {0}. It works for {1}, once. Do not give it to anyone.</value></data>
+  <data name="About {0} left" xml:space="preserve"><value>About {0} left</value></data>
+  <data name="Next bag not on the ward: about {0} left" xml:space="preserve"><value>Next bag not on the ward: about {0} left</value></data>
+  <data name="After the current bag ends: {0}" xml:space="preserve"><value>After the current bag ends: {0}</value></data>
+  <data name="su:mg" xml:space="preserve"><value>mg</value></data>
+  <data name="su:mcg" xml:space="preserve"><value>mcg</value></data>
+  <data name="su:g" xml:space="preserve"><value>g</value></data>
+  <data name="su:IU" xml:space="preserve"><value>IU</value></data>
+  <data name="su:mL" xml:space="preserve"><value>mL</value></data>
+  <data name="su:mg/mL" xml:space="preserve"><value>mg/mL</value></data>
+  <data name="su:mcg/mL" xml:space="preserve"><value>mcg/mL</value></data>
+  <data name="su:mg/5mL" xml:space="preserve"><value>mg/5mL</value></data>
+  <data name="su:%" xml:space="preserve"><value>%</value></data>
+  <data name="su:mmol" xml:space="preserve"><value>mmol</value></data>
+  <data name="su:mEq" xml:space="preserve"><value>mEq</value></data>
 </root>

@@ -52,7 +52,7 @@
                             @if (HospitalDeviceSimulatorRules.IsSimulated(a.Device)) {<span class="badge badge-light-primary border border-dashed border-primary fs-8">@T["Simulated device"]</span>}
                         </div>
                         <div class="text-gray-700 fs-7 mt-1"><span class="fw-semibold text-gray-900">@who</span> · <bdi class="hp-num" dir="ltr">@(row.PatientMrn ?? a.Mrn)</bdi>@if (a.BedCode != null) {<text> · </text><span class="text-nowrap">@T["Bed"] <bdi class="hp-num" dir="ltr">@a.BedCode</bdi></span>}</div>
-                        <div class="text-muted fs-8 mt-1"><span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(a.ReceivedAt).ToString("HH:mm", inv)</span> · @T["{0} min ago", mins]
+                        <div class="text-muted fs-8 mt-1"><span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(a.ReceivedAt).ToString("HH:mm", inv)</span> · @T["{0} ago", CrossBuy.BL.Hospital.HospitalUi.Duration(Convert.ToInt32(mins), k => T[k].Value)]
                             @if (row.EscalatedTo != null) {<text> · </text><span class="text-danger fw-semibold">@T["Sent to the attending doctor: {0}", row.EscalatedTo]</span>}
                             @if (row.OnCallTo != null) {<text> · </text><span class="text-danger fw-semibold">@T["Sent to the on-call doctor: {0}", row.OnCallTo]</span>}
                             @if (HospitalDeviceAlarmRules.WentStraightToOnCall(a)) {<text> · </text><span class="text-danger">@T["No attending doctor: sent straight to the on-call doctor"]</span>}

@@ -693,6 +693,7 @@
 @await Html.PartialAsync("_ReportPreviewModal", (object)name)
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-ui.js" asp-append-version="true"></script>
     <script src="~/js/hospital/hospital-journey.js" asp-append-version="true"></script>
     <script>
         (function () {
@@ -839,9 +840,9 @@
             // H97: immunotherapy — start, give (and its 30-minute timer), the reaction, resume / stop
             var IM = { start: @Json.Serialize(string.Format(T["Start the immunotherapy course of {0}?"].Value, name)), give: @Json.Serialize(string.Format(T["Give this dose to {0} now? {0} stays 30 minutes under observation."].Value, name)),
                        react: @Json.Serialize(string.Format(T["Record this reaction for {0}?"].Value, name)), resume: @Json.Serialize(string.Format(T["Resume the course {0} steps lower?"].Value, (int)(ViewBag.ImmunoSteps ?? 2))), stop: @Json.Serialize(string.Format(T["Stop the immunotherapy course of {0}?"].Value, name)),
-                       why: @Json.Serialize(T["Write the reason"].Value), left: @Json.Serialize(T["Observation: {0} min left"].Value), over: @Json.Serialize(T["Observation over"].Value) };
+                       why: @Json.Serialize(T["Write the reason"].Value), left: @Json.Serialize(T["Observation: {0} left"].Value), mins: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.MinuteForms(k => T[k].Value)), over: @Json.Serialize(T["Observation over"].Value) };
             var ibase = @Json.Serialize(Url.Content("~/Hospital/Immuno/")), reactId = 0, decide = null;
-            function timers() { document.querySelectorAll('[data-timer]').forEach(function (t) { var ms = new Date(t.dataset.timer) - new Date(); t.textContent = ms > 0 ? IM.left.replace('{0}', Math.ceil(ms / 60000)) : IM.over; }); }
+            function timers() { document.querySelectorAll('[data-timer]').forEach(function (t) { var ms = new Date(t.dataset.timer) - new Date(); t.textContent = ms > 0 ? IM.left.replace('{0}', cbCountForm(Math.ceil(ms / 60000), IM.mins)) : IM.over; }); }
             timers(); setInterval(timers, 30000);
             document.addEventListener('click', function (e) {
                 if (e.target.closest('[data-imstart]')) { run(IM.start, ibase + 'Start', { patientId: @p.ID, extract: document.getElementById('imExtract').value, extractEn: document.getElementById('imExtractEn').value }, function () { location.reload(); }); return; }

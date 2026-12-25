@@ -72,7 +72,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Enter the code we emailed you"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" style="unicode-bidi:isolate" data-pp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, HospitalPortalCodeRules.Minutes)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" style="unicode-bidi:isolate" data-pp-code-to></bdi>. @string.Format(T["It works for {0}."].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalCodeRules.Minutes, k => T[k].Value))</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
                             <div class="fv-row mb-8"><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" class="form-control bg-transparent text-center fs-2 fw-bold" placeholder="••••••" data-cb-need="@T["Enter the 6-digit code"]" /></div>
@@ -97,7 +97,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Check your email"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once."].Value, HospitalPortalPasswordRules.LinkMinutes)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0}, once."].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalPasswordRules.LinkMinutes, k => T[k].Value))</div>
                             </div>
                             <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["Back to sign in"]</a></div>
                         </div>
@@ -133,7 +133,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["An earlier appointment is free"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["Held for you for {0} more minutes"].Value, offer.MinutesLeft)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["Held for you for another {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(offer.MinutesLeft), k => T[k].Value))</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
                             <table class="table table-row-dashed align-middle fs-6 gy-4 mb-10"><tbody>
@@ -184,7 +184,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["This link has expired"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["A link works for {0} minutes and only once"].Value, HospitalPortalPasswordRules.LinkMinutes)</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["A link works for {0} and only once"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalPasswordRules.LinkMinutes, k => T[k].Value))</div>
                             </div>
                             <div class="d-grid mb-10"><a href="@Url.Action("Forgot")" class="btn btn-primary"><span class="indicator-label">@T["Ask for a new link"]</span></a></div>
                             <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["Back to sign in"]</a></div>

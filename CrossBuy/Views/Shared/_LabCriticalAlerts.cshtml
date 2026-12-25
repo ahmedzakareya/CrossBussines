@@ -30,6 +30,7 @@
     .cbla-out{color:#DC2626;font-weight:700}
     .cbla-face{width:50px;height:50px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#E7F0FF;color:#1F2D4D;display:flex;align-items:center;justify-content:center;font-weight:700}
 </style>
+<script src="~/js/hospital/hospital-ui.js" asp-append-version="true"></script>
 <script>
 (function () {
     if (window.cbLabAlert) return;
@@ -38,7 +39,7 @@
         titleRad: @Json.Serialize(HT["Critical result — act now"].Value),
         fromRad: @Json.Serialize(HT["From radiology"].Value),
         from: @Json.Serialize(HT["From the laboratory"].Value),
-        ago: @Json.Serialize(HT["{0} min ago"].Value),
+        ago: @Json.Serialize(HT["{0} ago"].Value), mins: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.MinuteForms(k => HT[k].Value)),
         now: @Json.Serialize(HT["just now"].Value),
         sentBy: @Json.Serialize(HT["sent by {0}"].Value),
         escalated: @Json.Serialize(HT["Escalated to you — {0} did not acknowledge it"].Value),
@@ -93,7 +94,7 @@
             });
         } catch (e) { }
     }
-    function ago(iso) { var m = Math.max(0, Math.round((Date.now() - new Date(String(iso).replace(/Z?$/, 'Z')).getTime()) / 60000)); return m < 1 ? W.now : fmt(W.ago, m); }
+    function ago(iso) { var m = Math.max(0, Math.round((Date.now() - new Date(String(iso).replace(/Z?$/, 'Z')).getTime()) / 60000)); return m < 1 ? W.now : fmt(W.ago, cbCountForm(m, W.mins)); }
 
     function render(a, preview) {
         var rad = a.source === 'Radiology';

@@ -34,7 +34,7 @@
     bool canBook = ViewBag.CanBook == true, canBill = ViewBag.CanBill == true;
     int dp = ViewBag.MoneyDp is int d0 ? d0 : 2; string cur = ViewBag.Currency as string ?? "";
     string Money(decimal v) => v.ToString("N" + dp, inv);
-    string Mins(int? m) => m == null ? "—" : m < 60 ? string.Format(T["{0} min"].Value, m) : string.Format(T["{0} h {1} min"].Value, m / 60, m % 60);
+    string Mins(int? m) => m == null ? "—" : CrossBuy.BL.Hospital.HospitalUi.Duration(m.Value, k => T[k].Value);
     string Time(int minute) => (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
     int Pct(int a, int b) => b == 0 ? 0 : (int)Math.Round(100m * a / b);
     decimal collected = me.CollectedToday.Values.Sum();

@@ -160,7 +160,7 @@
                                 if (a.EscalatedAt == null)
                                 {
                                     <div class="hp-crit-step"><span class="ic" style="background:#F1F1F4"><i class="ki-outline ki-arrow-up fs-6" style="color:#99A1B7"></i></span>
-                                        <div class="d-flex flex-stack"><div class="fw-bold text-gray-500">@string.Format(T["Escalation after {0} minutes"].Value, HospitalLabAlertService.EscalateMinutes)</div><span class="hp-num fs-7 text-danger fw-bold" data-fmt data-utc="@escalateAt.ToString("o")">@Clock(escalateAt)</span></div>
+                                        <div class="d-flex flex-stack"><div class="fw-bold text-gray-500">@string.Format(T["Escalation after {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalLabAlertService.EscalateMinutes, k => T[k].Value))</div><span class="hp-num fs-7 text-danger fw-bold" data-fmt data-utc="@escalateAt.ToString("o")">@Clock(escalateAt)</span></div>
                                         <div class="text-muted fs-8">@(t.EscalateTo != null ? string.Format(T["to {0} — same department"].Value, t.EscalateTo) : T["No other doctor of the department has a user — escalation has no one to reach"].Value)</div></div>
                                 }
                             }

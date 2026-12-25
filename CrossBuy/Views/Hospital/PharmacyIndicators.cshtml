@@ -14,7 +14,7 @@
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var currency = ViewBag.Currency as HospitalCurrency;
     string M(decimal v) => currency == null ? v.ToString("N2") : currency.Format(v);
-    string Min(int? m) => m == null ? "—" : m < 60 ? string.Format(T["{0} min"].Value, m) : string.Format(T["{0} h {1} min"].Value, m / 60, m % 60);
+    string Min(int? m) => m == null ? "—" : CrossBuy.BL.Hospital.HospitalUi.Duration(m.Value, k => T[k].Value);
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var tiles = new (string Label, string Value, string Note, string Icon, bool Alert)[] {
         (T["Prescriptions dispensed"].Value, Model.Dispensed.ToString(inv), string.Format(T["{0} refused · {1} still owing"].Value, Model.Rejected, Model.Owing), "ki-capsule", false),

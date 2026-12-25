@@ -54,7 +54,7 @@
             failed = T["The change could not be saved"].Value, rel = T["Relation"].Value,
             notWorking = T["Not working"].Value, fullyBooked = T["Fully booked"].Value, freeCount = T["{0} free"].Value,
             booked = T["Booked"].Value, unavailable = T["Unavailable"].Value, legendFree = T["Free time"].Value,
-            waitlist = string.Format(T["Email me if an earlier slot frees up (the offer is held for me {0} minutes)"].Value, s.OfferMinutes),
+            waitlist = string.Format(T["Email me if an earlier slot frees up (the offer is held for me {0})"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(s.OfferMinutes), k => T[k].Value)),
             waitlistDone = T["You will get an email if an earlier slot frees up."].Value
         }
     };

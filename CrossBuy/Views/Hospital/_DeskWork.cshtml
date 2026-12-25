@@ -19,7 +19,7 @@
         _ => (Url.Action("Duplicates", "Hospital"), T["Review and merge"].Value),
     };
     var counts = ViewBag.Counts as HospitalQueueCounts ?? new HospitalQueueCounts(0, 0, 0, 0); string whose = ViewBag.Whose as string ?? "all"; int? me = ViewBag.Me as int?;
-    string Ago(DateTime? utc) { if (utc is not DateTime u) return ""; var m = (int)(DateTime.UtcNow - u).TotalMinutes; return m < 60 ? string.Format(T["{0} min"].Value, Math.Max(0, m)) : m < 1440 ? string.Format(T["{0} h"].Value, m / 60) : string.Format(T["{0} days"].Value, m / 1440); }
+    string Ago(DateTime? utc) { if (utc is not DateTime u) return ""; var m = (int)(DateTime.UtcNow - u).TotalMinutes; return CrossBuy.BL.Hospital.HospitalUi.Duration(Math.Max(0, m), k => T[k].Value); }
 }
 <div class="d-flex flex-stack flex-wrap gap-2 mb-4" data-queue="@kind">
     <div class="d-flex gap-2">

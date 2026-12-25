@@ -111,7 +111,7 @@
     @* the saline gap: an inventory item not on the medicines list (an IV fluid kept with the dialysis supplies) joins it
        with a drug record; its price group and its other uses stay as they are *@
     <div class="modal fade" id="addDrugModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-2">@T["Add an item to the medicines list"]</h1>
                 <div class="text-muted fw-semibold fs-6">@T["An inventory item not on the list yet, such as an IV fluid. Its price group and its other uses stay as they are."]</div></div>
@@ -137,7 +137,7 @@
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Brand names"]</label><input class="form-control form-control-solid" dir="auto" maxlength="300" data-m="brandNames" placeholder="Panadol, Adol, بنادول" />
                     <div class="text-muted fs-7 mt-1">@T["Separated by commas. An order written by one of these names is checked as this active ingredient."]</div></div>
                 <div class="col-6 col-md-2"><label class="fs-6 fw-semibold mb-2">@T["Strength"]</label><input type="number" step="0.0001" min="0" class="form-control form-control-solid hp-num" data-m="strength" /></div>
-                <div class="col-6 col-md-2"><label class="fs-6 fw-semibold mb-2">@T["Unit"]</label><select class="form-select form-select-solid" data-m="strengthUnit" data-hide-search="true"><option value="">—</option>@foreach (var u in HospitalStrengthUnit.All) { <option value="@u">@u</option> }</select></div>
+                <div class="col-6 col-md-2"><label class="fs-6 fw-semibold mb-2">@T["Unit"]</label><select class="form-select form-select-solid" data-m="strengthUnit" data-hide-search="true"><option value="">—</option>@foreach (var u in HospitalStrengthUnit.All) { <option value="@u">@T["su:" + u]</option> }</select></div>
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Dosage form"]</label><select class="form-select form-select-solid" data-m="form"><option value="">—</option>@foreach (var f in HospitalDrugForm.All) { <option value="@f">@T["form:" + f]</option> }</select></div>
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["VEN class"]</label><select class="form-select form-select-solid" data-m="ven" data-hide-search="true"><option value="">—</option>@foreach (var v in HospitalVen.All) { <option value="@v">@T["ven:" + v]</option> }</select></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Routes"]</label><select class="form-select form-select-solid" multiple data-m="routes" data-placeholder="@T["Choose the routes"]">@foreach (var r in HospitalDrugRoute.All) { <option value="@r">@T["route:" + r]</option> }</select></div>

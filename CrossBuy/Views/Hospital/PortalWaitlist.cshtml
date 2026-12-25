@@ -52,7 +52,7 @@
             @* H128: stat tiles (demo39 dashboards/logistics) *@
             @foreach (var s in new[] {
                 (T["Waiting for an earlier slot"].Value, b?.Waiting.ToString(inv) ?? "0", "", "ki-time", "primary"),
-                (T["Offers open now"].Value, b?.OpenOffers.ToString(inv) ?? "0", string.Format(T["Each held {0} minutes"].Value, mins), "ki-sms", "info"),
+                (T["Offers open now"].Value, b?.OpenOffers.ToString(inv) ?? "0", string.Format(T["Each held {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(mins), k => T[k].Value)), "ki-sms", "info"),
                 (T["Slots refilled this month"].Value, b?.Refilled.ToString(inv) ?? "0", string.Format(T["of {0} freed up"].Value, b?.Freed ?? 0), "ki-calendar-tick", "primary"),
                 (T["Average days gained"].Value, (b?.AverageDaysGained ?? 0).ToString("0.#", inv), "", "ki-rocket", "primary") })
             {
@@ -76,7 +76,7 @@
             <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                 <div class="mb-3 mb-md-0 fw-semibold pe-5">
                     <h4 class="text-gray-900 fw-bold mb-1">@T["A slot freed up? It is offered by email, in turn"]</h4>
-                    <div class="fs-6 text-gray-700">@string.Format(T["When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only."].Value, mins)</div>
+                    <div class="fs-6 text-gray-700">@string.Format(T["When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0}: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only."].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(mins), k => T[k].Value))</div>
                 </div>
                 <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0">@T["Email only"]</span>
             </div>
@@ -119,7 +119,7 @@
                                             case HospitalWaitlistState.Offered:
                                                 <span class="badge badge-primary fs-7 fw-bold">@T["Offer sent"]</span>
                                                 <div class="text-muted fs-8 mt-1"><span class="hp-num" dir="ltr">@At(r.OfferedStart!.Value)</span></div>
-                                                <div class="text-muted fs-8">@string.Format(T["Offer lapses in {0} min"].Value, r.MinutesLeft)</div>
+                                                <div class="text-muted fs-8">@string.Format(T["Offer lapses in {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Duration(Convert.ToInt32(r.MinutesLeft), k => T[k].Value))</div>
                                                 break;
                                             case HospitalWaitlistState.Took:
                                                 <span class="badge badge-light-primary fs-7 fw-bold">@T["Took an earlier slot"]</span>

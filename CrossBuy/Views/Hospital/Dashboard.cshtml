@@ -101,7 +101,7 @@
                                         <tr>
                                             <td class="ps-4"><div class="d-flex align-items-center">
                                                 <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-home-3 fs-3 text-primary"></i></span></div>
-                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@w["Ward"]</span><span class="text-muted fw-semibold d-block fs-7">@w["Floor"]</span></div></div></td>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(Convert.ToString(w["Ward"]))</span><span class="text-muted fw-semibold d-block fs-7">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(Convert.ToString(w["Floor"]))</span></div></div></td>
                                             <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@o2</span></td>
                                             <td class="text-end">@if (b - o2 > 0) {<span class="badge badge-light-primary fs-7 fw-bold hp-num">@(b - o2)</span>} else {<span class="text-muted">—</span>}</td>
                                             <td class="pe-4"><div class="d-flex align-items-center gap-2"><div class="progress h-6px flex-grow-1 bg-light-@(pct > 85 ? "danger" : "primary")"><div class="progress-bar @(pct > 85 ? "bg-danger" : "bg-primary")" style="width:@(pct)%"></div></div><span class="hp-num fs-7 fw-bold text-gray-600 w-35px" dir="ltr">@(pct)%</span></div></td>

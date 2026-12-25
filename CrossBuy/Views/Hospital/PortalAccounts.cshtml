@@ -55,7 +55,7 @@
                 (T["Portal accounts"].Value, rows.Count, "", "ki-profile-circle", "primary"),
                 (T["Signed in this month"].Value, rows.Count(r => r.Account.LastSeenAt >= monthStart), "", "ki-entrance-left", "primary"),
                 (T["Invitations waiting"].Value, rows.Count(r => r.State == HospitalPortalAccountState.Invited), string.Format(T["Link valid {0} hours"].Value, HospitalPortalPasswordRules.InviteHours), "ki-send", "info"),
-                (T["Locked accounts"].Value, rows.Count(r => r.State == HospitalPortalAccountState.Locked), string.Format(T["Unlock by themselves after {0} minutes"].Value, HospitalPortalPasswordRules.LockMinutes), "ki-lock-2", "danger") })
+                (T["Locked accounts"].Value, rows.Count(r => r.State == HospitalPortalAccountState.Locked), string.Format(T["Unlock by themselves after {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalPasswordRules.LockMinutes, k => T[k].Value)), "ki-lock-2", "danger") })
             {
                 <div class="col-sm-6 col-xl-3"><div class="card card-flush h-100">
                     <div class="card-header pt-5 flex-nowrap gap-3">
@@ -162,7 +162,7 @@
                 <div class="card-body pt-2">
                     @foreach (var (title, text) in new[] {
                         (T["Account invitation"].Value, string.Format(T["A link to set the password, valid {0} hours, single use"].Value, HospitalPortalPasswordRules.InviteHours)),
-                        (T["Forgot-password link"].Value, string.Format(T["Valid {0} minutes, single use; signs out every open session once changed"].Value, HospitalPortalPasswordRules.LinkMinutes)),
+                        (T["Forgot-password link"].Value, string.Format(T["Valid {0}, single use; signs out every open session once changed"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalPasswordRules.LinkMinutes, k => T[k].Value))),
                         (T["Password-changed notice"].Value, T["Sent after every change; if it wasn't them, they call the hospital"].Value) })
                     {
                         <div class="d-flex align-items-center py-3 border-bottom border-gray-300 border-bottom-dashed">
@@ -176,7 +176,7 @@
                     <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Staff never see or set a password"]</span></h3></div>
                 <div class="card-body pt-2">
                     @foreach (var text in new[] {
-                        string.Format(T["{0} wrong attempts lock the account for {1} minutes"].Value, HospitalPortalPasswordRules.MaxFailures, HospitalPortalPasswordRules.LockMinutes),
+                        string.Format(T["{0} wrong attempts lock the account for {1}"].Value, HospitalPortalPasswordRules.MaxFailures, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalPortalPasswordRules.LockMinutes, k => T[k].Value)),
                         T["One message for every failed sign-in — it never tells whether the name exists"].Value,
                         T["\"Forgot password\" answers the same whether the account exists or not"].Value,
                         string.Format(T["At least {0} characters: a phrase of several words works well"].Value, CrossBuy.BL.Platform.PasswordPolicy.MinimumLength(Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration)) })

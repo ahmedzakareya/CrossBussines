@@ -113,7 +113,7 @@
                                                     <td class="text-end text-nowrap"><span class="text-gray-900 fw-bold hp-num">@l.Doses × @Q(l.UnitsPerDose) = @Q(l.Units)</span>
                                                         @* SQL-151: a continuous infusion's line counts bags, one delivery each *@
                                                         @if (l.BagMl is decimal bml) {<span class="text-muted fs-8 d-block" data-bags="@l.Bags">@T["{0} bags of {1} mL", l.Bags, Q(bml)]</span>}
-                                                        @if (l.AfterRunningMin is int tail) {<span class="text-muted fs-8 d-block" data-after-running="@tail">@T["After the current bag ends, in minutes: {0}", tail]</span>}
+                                                        @if (l.AfterRunningMin is int tail) {<span class="text-muted fs-8 d-block" data-after-running="@tail">@T["After the current bag ends: {0}", CrossBuy.BL.Hospital.HospitalUi.Duration(tail, k => T[k].Value)]</span>}
                                                         @if (!l.UnitsExact && l.ItemId != null) {<span class="badge badge-light-danger fs-9 fw-bold d-block mt-1" title="@T["The written dose could not be matched to the item's strength: one unit a dose is assumed."]" data-bs-toggle="tooltip">@T["Check the dose"]</span>}</td>
                                                     <td class="pe-4"><span class="badge badge-light-@tone fs-7 fw-bold">@T["cart:" + l.State]</span></td>
                                                 </tr>

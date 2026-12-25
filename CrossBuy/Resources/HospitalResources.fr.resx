@@ -1034,7 +1034,6 @@
   <data name="Critical value — act now" xml:space="preserve"><value>Valeur critique — agissez maintenant</value></data>
   <data name="Escalated to you — {0} did not acknowledge it" xml:space="preserve"><value>Remonté vers vous — {0} ne l'a pas accusé</value></data>
   <data name="Escalated to {0}" xml:space="preserve"><value>Remonté à {0}</value></data>
-  <data name="Escalation after {0} minutes" xml:space="preserve"><value>Remontée après {0} minutes</value></data>
   <data name="Following it up" xml:space="preserve"><value>Suivi</value></data>
   <data name="From the laboratory" xml:space="preserve"><value>Du laboratoire</value></data>
   <data name="How" xml:space="preserve"><value>Comment</value></data>
@@ -1085,7 +1084,6 @@
   <data name="the alert sounded again on his screen" xml:space="preserve"><value>l'alerte a de nouveau sonné sur son écran</value></data>
   <data name="the doctor acknowledged it." xml:space="preserve"><value>le médecin l'a accusée.</value></data>
   <data name="to {0} — same department" xml:space="preserve"><value>à {0} — même service</value></data>
-  <data name="{0} min ago" xml:space="preserve"><value>il y a {0} min</value></data>
   <data name="An alert to this doctor is already waiting" xml:space="preserve"><value>Une alerte attend déjà ce médecin</value></data>
   <data name="The doctor already acknowledged this critical value" xml:space="preserve"><value>Le médecin a déjà accusé cette valeur critique</value></data>
   <data name="The value you typed is not the value sent. Read it again" xml:space="preserve"><value>La valeur saisie n'est pas celle envoyée. Relisez-la</value></data>
@@ -1596,7 +1594,6 @@
   <data name="today · target 30 min" xml:space="preserve"><value>aujourd'hui · objectif 30 min</value></data>
   <data name="valid {0} days" xml:space="preserve"><value>valable {0} jours</value></data>
   <data name="within the next hour" xml:space="preserve"><value>dans l'heure qui vient</value></data>
-  <data name="within {0} minutes of their hour" xml:space="preserve"><value>à {0} minutes de leur heure</value></data>
   <data name="zone:Acute" xml:space="preserve"><value>Aigus</value></data>
   <data name="zone:Minor" xml:space="preserve"><value>Légers</value></data>
   <data name="zone:Resus" xml:space="preserve"><value>Déchocage</value></data>
@@ -2270,7 +2267,6 @@
   <data name="Send a medication" xml:space="preserve"><value>Acheminer un médicament</value></data>
   <data name="Send {0}?" xml:space="preserve"><value>Acheminer {0} ?</value></data>
   <data name="Stamp this step with your name and the time?" xml:space="preserve"><value>Horodater cette étape à votre nom ?</value></data>
-  <data name="Target {0} minutes" xml:space="preserve"><value>Objectif {0} minutes</value></data>
   <data name="That is more than one delivery carries" xml:space="preserve"><value>C'est plus qu'un acheminement ne porte</value></data>
   <data name="The cabinet issues from the pharmacy store until it is a store of its own" xml:space="preserve"><value>L'armoire délivre depuis la pharmacie tant qu'elle n'est pas un stock à part</value></data>
   <data name="The dose is recorded on the medication administration record." xml:space="preserve"><value>La dose est inscrite au dossier d'administration.</value></data>
@@ -3264,19 +3260,16 @@
   <data name="place:Theatre" xml:space="preserve"><value>Bloc opératoire</value></data>
   <data name="{0} last month" xml:space="preserve"><value>{0} le mois dernier</value></data>
   <data name="rca:due" xml:space="preserve"><value>échéance</value></data>
-  <data name="A link works for {0} minutes and only once" xml:space="preserve"><value>Un lien fonctionne {0} minutes et une seule fois</value></data>
   <data name="Ask for a new link" xml:space="preserve"><value>Demander un nouveau lien</value></data>
   <data name="At least 6 characters with a capital letter, a small letter, a digit and a symbol" xml:space="preserve"><value>Au moins 6 caractères avec une majuscule, une minuscule, un chiffre et un symbole</value></data>
   <data name="Back to sign in" xml:space="preserve"><value>Retour à la connexion</value></data>
   <data name="Check your email" xml:space="preserve"><value>Consultez votre e-mail</value></data>
   <data name="Forgot your password?" xml:space="preserve"><value>Mot de passe oublié ?</value></data>
-  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0} minutes, once." xml:space="preserve"><value>Si un compte correspond à ce nom ou cet e-mail, nous lui avons envoyé un lien pour définir un nouveau mot de passe. Le lien fonctionne {0} minutes, une fois.</value></data>
   <data name="New password" xml:space="preserve"><value>Nouveau mot de passe</value></data>
   <data name="Reset your patient portal password" xml:space="preserve"><value>Réinitialiser votre mot de passe du portail patient</value></data>
   <data name="Save the password" xml:space="preserve"><value>Enregistrer le mot de passe</value></data>
   <data name="Send the link" xml:space="preserve"><value>Envoyer le lien</value></data>
   <data name="Set a new password" xml:space="preserve"><value>Définir un nouveau mot de passe</value></data>
-  <data name="The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>Le lien fonctionne {0} minutes, une fois. Si vous ne l'avez pas demandé, ignorez cet e-mail : votre mot de passe reste inchangé.</value></data>
   <data name="The password of your patient portal account was just changed, and every other device was signed out." xml:space="preserve"><value>Le mot de passe de votre compte du portail patient vient d'être changé, et tous les autres appareils ont été déconnectés.</value></data>
   <data name="The portal password tables are not created yet (hospital_h46_portal_password.sql)" xml:space="preserve"><value>Les tables des mots de passe du portail ne sont pas encore créées (hospital_h46_portal_password.sql)</value></data>
   <data name="The two passwords are not the same" xml:space="preserve"><value>Les deux mots de passe ne sont pas identiques</value></data>
@@ -3345,10 +3338,8 @@
   <data name="This patient has no password yet: send the invitation instead" xml:space="preserve"><value>Ce patient n'a pas encore de mot de passe : envoyez plutôt l'invitation</value></data>
   <data name="Three links were sent this hour: wait before sending another" xml:space="preserve"><value>Trois liens ont été envoyés cette heure-ci : attendez avant d'en envoyer un autre</value></data>
   <data name="Unlock" xml:space="preserve"><value>Déverrouiller</value></data>
-  <data name="Unlock by themselves after {0} minutes" xml:space="preserve"><value>Se déverrouillent seuls après {0} minutes</value></data>
   <data name="Unlock {0}'s account now?" xml:space="preserve"><value>Déverrouiller le compte de {0} maintenant ?</value></data>
   <data name="User name &amp; email" xml:space="preserve"><value>Nom d'utilisateur et e-mail</value></data>
-  <data name="Valid {0} minutes, single use; signs out every open session once changed" xml:space="preserve"><value>Valable {0} minutes, à usage unique ; déconnecte toutes les sessions après le changement</value></data>
   <data name="What the patient receives" xml:space="preserve"><value>Ce que reçoit le patient</value></data>
   <data name="Your patient portal account is ready" xml:space="preserve"><value>Votre compte du portail patient est prêt</value></data>
   <data name="pa:Active" xml:space="preserve"><value>Actif</value></data>
@@ -3359,7 +3350,6 @@
   <data name="pa:NoSignIn" xml:space="preserve"><value>Pas encore de connexion</value></data>
   <data name="pa:Unverified" xml:space="preserve"><value>Non rattaché à un dossier</value></data>
   <data name="until" xml:space="preserve"><value>jusqu'à</value></data>
-  <data name="{0} wrong attempts lock the account for {1} minutes" xml:space="preserve"><value>{0} essais erronés verrouillent le compte {1} minutes</value></data>
   <data name="(first in line)" xml:space="preserve"><value>(premier de la file)</value></data>
   <data name="A slot freed up? It is offered by email, in turn" xml:space="preserve"><value>Un créneau s'est libéré ? Il est proposé par e-mail, à tour de rôle</value></data>
   <data name="An earlier appointment is free" xml:space="preserve"><value>Un rendez-vous plus tôt est disponible</value></data>
@@ -3370,14 +3360,10 @@
   <data name="Average days gained" xml:space="preserve"><value>Jours gagnés en moyenne</value></data>
   <data name="Clinic &amp; doctor" xml:space="preserve"><value>Clinique et médecin</value></data>
   <data name="Current appointment" xml:space="preserve"><value>Rendez-vous actuel</value></data>
-  <data name="Each held {0} minutes" xml:space="preserve"><value>Chacune réservée {0} minutes</value></data>
   <data name="Earlier-slot offer held (minutes)" xml:space="preserve"><value>Offre de créneau plus tôt réservée (minutes)</value></data>
-  <data name="Email me if an earlier slot frees up (the offer is held for me {0} minutes)" xml:space="preserve"><value>M'avertir par e-mail si un créneau plus tôt se libère (l'offre m'est réservée {0} minutes)</value></data>
   <data name="Email {0} the earliest free earlier time now?" xml:space="preserve"><value>Envoyer maintenant à {0} le premier créneau plus tôt disponible ?</value></data>
   <data name="End {0}'s offer and send it to the next in line?" xml:space="preserve"><value>Mettre fin à l'offre de {0} et la passer au suivant ?</value></data>
   <data name="Gained {0} days" xml:space="preserve"><value>{0} jours gagnés</value></data>
-  <data name="Held for you for {0} more minutes" xml:space="preserve"><value>Réservé pour vous encore {0} minutes</value></data>
-  <data name="It is held for you for {0} minutes. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>Il vous est réservé {0} minutes. Si vous le prenez, votre rendez-vous plus tardif est libéré automatiquement ; sans réponse, il passe au patient suivant.</value></data>
   <data name="It was answered, or its time ran out and it went to the next patient waiting. Your appointment stays as it is." xml:space="preserve"><value>Il a reçu une réponse, ou son délai a expiré et il est passé au patient suivant. Votre rendez-vous reste inchangé.</value></data>
   <data name="Keep your appointment and let the earlier time go to the next patient?" xml:space="preserve"><value>Garder votre rendez-vous et laisser le créneau plus tôt au patient suivant ?</value></data>
   <data name="No earlier free time with this doctor right now" xml:space="preserve"><value>Aucun créneau plus tôt libre avec ce médecin pour le moment</value></data>
@@ -3388,7 +3374,6 @@
   <data name="Offer emailed" xml:space="preserve"><value>Offre envoyée par e-mail</value></data>
   <data name="Offer emailed to {0}" xml:space="preserve"><value>Offre envoyée par e-mail à {0}</value></data>
   <data name="Offer lapsed" xml:space="preserve"><value>Offre expirée</value></data>
-  <data name="Offer lapses in {0} min" xml:space="preserve"><value>L'offre expire dans {0} min</value></data>
   <data name="Offer sent" xml:space="preserve"><value>Offre envoyée</value></data>
   <data name="Offers open now" xml:space="preserve"><value>Offres ouvertes</value></data>
   <data name="Pass to the next" xml:space="preserve"><value>Passer au suivant</value></data>
@@ -3410,7 +3395,6 @@
   <data name="Waiting for an earlier slot" xml:space="preserve"><value>En attente d'un créneau plus tôt</value></data>
   <data name="Waitlist" xml:space="preserve"><value>Liste d'attente</value></data>
   <data name="Wants" xml:space="preserve"><value>Souhaite</value></data>
-  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0} minutes: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>Quand un rendez-vous est annulé, le premier patient en attente du même médecin reçoit un e-mail. L'offre lui est réservée {0} minutes : s'il accepte, il prend le créneau et son rendez-vous plus tardif est libéré ; sans réponse, l'offre passe au suivant. Par e-mail uniquement.</value></data>
   <data name="When an earlier slot frees up an email goes out in turn, each offer held for a set number of minutes" xml:space="preserve"><value>Quand un créneau plus tôt se libère, un e-mail part à tour de rôle, chaque offre réservée un nombre de minutes fixé</value></data>
   <data name="You are now booked on {0}, and your later appointment is released." xml:space="preserve"><value>Vous êtes réservé le {0}, et votre rendez-vous plus tardif est libéré.</value></data>
   <data name="You kept your appointment" xml:space="preserve"><value>Vous avez gardé votre rendez-vous</value></data>
@@ -3912,7 +3896,6 @@
   <data name="Someone else reviews your own opening" xml:space="preserve"><value>Quelqu'un d'autre revoit votre propre ouverture</value></data>
   <data name="Supply &amp; quality" xml:space="preserve"><value>Approvisionnement et qualité</value></data>
   <data name="The emergency that needs this file" xml:space="preserve"><value>L'urgence qui nécessite ce dossier</value></data>
-  <data name="The file opens to you for {0} minutes." xml:space="preserve"><value>Le dossier vous est ouvert pendant {0} minutes.</value></data>
   <data name="This file is already restricted" xml:space="preserve"><value>Ce dossier est déjà restreint</value></data>
   <data name="This file is not restricted" xml:space="preserve"><value>Ce dossier n'est pas restreint</value></data>
   <data name="This file is restricted" xml:space="preserve"><value>Ce dossier est restreint</value></data>
@@ -5079,7 +5062,6 @@
   <data name="liq:C" xml:space="preserve"><value>Clair</value></data>
   <data name="liq:I" xml:space="preserve"><value>Membranes intactes</value></data>
   <data name="liq:M" xml:space="preserve"><value>Méconial</value></data>
-  <data name="{0} min since the last look" xml:space="preserve"><value>{0} min depuis la dernière observation</value></data>
   <data name="Labour started at (empty means now)" xml:space="preserve"><value>Début du travail (vide = maintenant)</value></data>
   <data name="The labour's start can be written back a day at most" xml:space="preserve"><value>Le début du travail peut être antidaté d'un jour au plus</value></data>
   <data name="Write at least one measure or a note" xml:space="preserve">
@@ -5233,7 +5215,6 @@
   <data name="dxw:LowUrr" xml:space="preserve"><value>URR &lt; 65 %</value></data>
   <data name="dxw:Short" xml:space="preserve"><value>Séance écourtée</value></data>
   <data name="{0} h" xml:space="preserve"><value>{0} h</value></data>
-  <data name="{0} of {1} min" xml:space="preserve"><value>{0} sur {1} min</value></data>
   <data name="A check stops this cycle: write the reason to give it anyway" xml:space="preserve"><value>Un contrôle bloque ce cycle : indiquez pourquoi le donner quand même</value></data>
   <data name="A count is not plausible" xml:space="preserve"><value>Une valeur de numération n'est pas plausible</value></data>
   <data name="A cycle is recorded on its day, or up to three days back" xml:space="preserve"><value>Un cycle s'enregistre le jour même, ou jusqu'à trois jours après</value></data>
@@ -5502,7 +5483,6 @@
   <data name="rhw:TwoNoShows" xml:space="preserve"><value>Deux absences de suite</value></data>
   <data name="rhw:Unassessed" xml:space="preserve"><value>En attente de bilan depuis plus de 3 jours</value></data>
   <data name="rhw:Worse" xml:space="preserve"><value>Pire qu'au départ</value></data>
-  <data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
   <data name="{0} sessions, {1} a week" xml:space="preserve"><value>{0} séances, {1} par semaine</value></data>
   <data name="A certificate whose manner is not natural becomes a police case, and its autopsy request carries over." xml:space="preserve"><value>Un certificat dont la cause n'est pas naturelle devient une affaire de police, et sa demande d'autopsie suit.</value></data>
   <data name="A range like A1-A6, or codes separated by commas." xml:space="preserve"><value>Une plage comme A1-A6, ou des codes séparés par des virgules.</value></data>
@@ -6068,7 +6048,6 @@
   <data name="No course yet: start one with the extract the skin test shows." xml:space="preserve"><value>Aucune cure : commencez-en une avec l'extrait que montre le test cutané.</value></data>
   <data name="Note (required for a systemic reaction: what happened and its treatment)" xml:space="preserve"><value>Note (obligatoire pour une réaction systémique : ce qui s'est passé et le traitement)</value></data>
   <data name="Observation over" xml:space="preserve"><value>Observation terminée</value></data>
-  <data name="Observation: {0} min left" xml:space="preserve"><value>Observation : {0} min restantes</value></data>
   <data name="Only a held course is resumed" xml:space="preserve"><value>Seule une cure suspendue reprend</value></data>
   <data name="Positive" xml:space="preserve"><value>Positif</value></data>
   <data name="Positive = wheal 3 mm or more above the negative control — computed" xml:space="preserve"><value>Positif = papule de 3 mm ou plus au-dessus du témoin négatif — calculé</value></data>
@@ -9511,7 +9490,6 @@
   <data name="This scope has no reprocessing cycle: reprocess it before use" xml:space="preserve"><value>Cet endoscope n'a aucun cycle : retraitez-le avant usage</value></data>
   <data name="This serial number is already registered" xml:space="preserve"><value>Ce numéro de série est déjà enregistré</value></data>
   <data name="Withdrawal time (minutes)" xml:space="preserve"><value>Temps de retrait (minutes)</value></data>
-  <data name="Withdrawal {0} min" xml:space="preserve"><value>Retrait {0} min</value></data>
   <data name="Write the Boston bowel preparation score (0 to 9)" xml:space="preserve"><value>Indiquez le score de Boston (0 à 9)</value></data>
   <data name="Write the disinfectant used" xml:space="preserve"><value>Indiquez le désinfectant utilisé</value></data>
   <data name="Write the disinfection time in minutes" xml:space="preserve"><value>Indiquez le temps de désinfection en minutes</value></data>
@@ -10847,7 +10825,6 @@
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>Choisissez l'assureur ou le contrat</value></data>
   <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>Enregistrer la vérification de l'assurance : {0}, vérifiée par {1} ?</value></data>
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>Demander à l'assureur d'approuver {0} ?</value></data>
-  <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>Ajouter la séance du {0}, de {1} à {2}, {3} minutes par patient ?</value></data>
   <data name="Appointments this day" xml:space="preserve"><value>Rendez-vous de ce jour</value></data>
   <data name="Journey step: preauth" xml:space="preserve"><value>Demander l'accord de l'assureur</value></data>
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>Attendre la réponse de l'assureur</value></data>
@@ -11782,12 +11759,10 @@
   <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>Le code de connexion n'a pas pu être envoyé : réessayez dans un instant, ou appelez l'hôpital</value></data>
   <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>Ce code a expiré : connectez-vous de nouveau pour en recevoir un autre</value></data>
   <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>Trop de codes erronés : connectez-vous de nouveau pour en recevoir un autre</value></data>
-  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>Le code est valable {0} minutes, une seule fois. Si vous n'avez pas tenté de vous connecter, changez votre mot de passe : quelqu'un le connaît.</value></data>
   <data name="Your patient portal sign-in code" xml:space="preserve"><value>Votre code de connexion au portail patient</value></data>
   <data name="Your sign-in code is" xml:space="preserve"><value>Votre code de connexion est</value></data>
   <data name="Enter the code we emailed you" xml:space="preserve"><value>Saisissez le code envoyé par e-mail</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>Nous avons envoyé un code à 6 chiffres à</value></data>
-  <data name="It works for {0} minutes." xml:space="preserve"><value>Il est valable {0} minutes.</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>Pas de code ? Connectez-vous de nouveau pour en recevoir un autre</value></data>
   <data name="A code by email at sign-in" xml:space="preserve"><value>Un code par e-mail à la connexion</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient saisit un code à 6 chiffres envoyé à l'e-mail du compte ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
@@ -12676,9 +12651,6 @@
   <data name="Send the prescription of {0} to the lab {1}?" xml:space="preserve"><value>Envoyer la prescription de {0} au laboratoire {1} ?</value></data>
   <data name="Open an orthodontic contract for {0}?" xml:space="preserve"><value>Ouvrir un contrat d'orthodontie pour {0} ?</value></data>
   <data name="Record the kit {0} as used on {1}?" xml:space="preserve"><value>Enregistrer le kit {0} comme utilisé pour {1} ?</value></data>
-  <data name="Your sign-in code is {0}. It works for {1} minutes, once. Do not give it to anyone." xml:space="preserve">
-    <value>Votre code de connexion est {0}. Il est valable {1} minutes, une seule fois. Ne le communiquez à personne.</value>
-  </data>
   <data name="Receive these implants into the store? They stay the supplier's until one is used." xml:space="preserve">
     <value>Recevoir ces implants en magasin ? Ils restent au fournisseur jusqu'à leur utilisation.</value>
   </data>
@@ -12872,9 +12844,6 @@
   <data name="ivunit:units/h" xml:space="preserve">
     <value>units/h</value>
   </data>
-  <data name="infdur:{0}" xml:space="preserve">
-    <value>{0} min</value>
-  </data>
   <data name="Pause infusion" xml:space="preserve">
     <value>Suspendre la perfusion</value>
   </data>
@@ -12971,9 +12940,6 @@
   <data name="Its bag runs for under an hour: this looks like an intermittent dose. Save it as a continuous infusion anyway?" xml:space="preserve">
     <value>Sa poche passe en moins d'une heure : cela ressemble à une dose intermittente. L'enregistrer quand même en perfusion continue ?</value>
   </data>
-  <data name="After the current bag ends, in minutes: {0}" xml:space="preserve">
-    <value>Après la fin de la poche en cours, en minutes : {0}</value>
-  </data>
   <data name="Discharge coding" xml:space="preserve"><value>Codage de la sortie</value></data>
   <data name="A discharge summary is signed only with a principal diagnosis code" xml:space="preserve"><value>Un résumé de sortie n'est signé qu'avec un code de diagnostic principal</value></data>
   <data name="On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional." xml:space="preserve"><value>Activé : le médecin choisit le diagnostic principal du séjour dans la liste des diagnostics avant de signer, et la demande de remboursement d'hospitalisation envoie son code. Désactivé : le diagnostic final écrit suffit et les codes sont facultatifs.</value></data>
@@ -12990,9 +12956,6 @@
   <data name="Left in the bag by the pump: about {0} mL" xml:space="preserve">
     <value>Reste dans la poche selon la pompe : environ {0} mL</value>
   </data>
-  <data name="Minutes left: about {0}" xml:space="preserve">
-    <value>Minutes restantes : environ {0}</value>
-  </data>
   <data name="read {0}" xml:space="preserve">
     <value>lue {0}</value>
   </data>
@@ -13004,9 +12967,6 @@
   </data>
   <data name="Left in the bag: about {0} mL" xml:space="preserve">
     <value>Reste dans la poche : environ {0} mL</value>
-  </data>
-  <data name="Next bag not on the ward: minutes left about {0}" xml:space="preserve">
-    <value>Poche suivante absente du service : environ {0} minutes restantes</value>
   </data>
   <data name="From the discharge summary" xml:space="preserve"><value>Du résumé de sortie</value></data>
   <data name="Ask for the next bag" xml:space="preserve">
@@ -13968,4 +13928,46 @@
     <value>Moment de l'envoi</value>
   </data>
   <data name="cm" xml:space="preserve"><value>cm</value></data>
+  <data name="mins:one" xml:space="preserve"><value>1 minute</value></data>
+  <data name="mins:two" xml:space="preserve"><value>2 minutes</value></data>
+  <data name="mins:few" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="mins:many" xml:space="preserve"><value>{0} minutes</value></data>
+  <data name="Escalation after {0}" xml:space="preserve"><value>Remontée après {0}</value></data>
+  <data name="{0} ago" xml:space="preserve"><value>il y a {0}</value></data>
+  <data name="within {0} of their hour" xml:space="preserve"><value>à {0} de leur heure</value></data>
+  <data name="A link works for {0} and only once" xml:space="preserve"><value>Un lien fonctionne {0} et une seule fois</value></data>
+  <data name="If an account matches that name or email, we have emailed it a link to set a new password. The link works for {0}, once." xml:space="preserve"><value>Si un compte correspond à ce nom ou cet e-mail, nous lui avons envoyé un lien pour définir un nouveau mot de passe. Le lien fonctionne {0}, une fois.</value></data>
+  <data name="The link works for {0}, once. If you did not ask for it, ignore this email: your password stays as it is." xml:space="preserve"><value>Le lien fonctionne {0}, une fois. Si vous ne l'avez pas demandé, ignorez cet e-mail : votre mot de passe reste inchangé.</value></data>
+  <data name="Unlock by themselves after {0}" xml:space="preserve"><value>Se déverrouillent seuls après {0}</value></data>
+  <data name="Valid {0}, single use; signs out every open session once changed" xml:space="preserve"><value>Valable {0}, à usage unique ; déconnecte toutes les sessions après le changement</value></data>
+  <data name="{0} wrong attempts lock the account for {1}" xml:space="preserve"><value>{0} essais erronés verrouillent le compte {1}</value></data>
+  <data name="Each held {0}" xml:space="preserve"><value>Chacune réservée {0}</value></data>
+  <data name="Email me if an earlier slot frees up (the offer is held for me {0})" xml:space="preserve"><value>M'avertir par e-mail si un créneau plus tôt se libère (l'offre m'est réservée {0})</value></data>
+  <data name="Held for you for another {0}" xml:space="preserve"><value>Réservé pour vous encore {0}</value></data>
+  <data name="It is held for you for {0}. If you take it, your later appointment is released by itself; if you do not answer, it goes to the next patient waiting." xml:space="preserve"><value>Il vous est réservé {0}. Si vous le prenez, votre rendez-vous plus tardif est libéré automatiquement ; sans réponse, il passe au patient suivant.</value></data>
+  <data name="Offer lapses in {0}" xml:space="preserve"><value>L'offre expire dans {0}</value></data>
+  <data name="When an appointment is cancelled, the first waiting patient of the same doctor whose wishes fit gets an email. The offer is held for them for {0}: if they accept they take the slot and their later appointment is released by itself; if they do not answer, the offer moves to the next. Email only." xml:space="preserve"><value>Quand un rendez-vous est annulé, le premier patient en attente du même médecin reçoit un e-mail. L'offre lui est réservée {0} : s'il accepte, il prend le créneau et son rendez-vous plus tardif est libéré ; sans réponse, l'offre passe au suivant. Par e-mail uniquement.</value></data>
+  <data name="The file opens to you for {0}." xml:space="preserve"><value>Le dossier vous est ouvert pendant {0}.</value></data>
+  <data name="{0} since the last look" xml:space="preserve"><value>{0} depuis la dernière observation</value></data>
+  <data name="{0} of {1} planned" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Observation: {0} left" xml:space="preserve"><value>Observation : reste {0}</value></data>
+  <data name="Withdrawal {0}" xml:space="preserve"><value>Retrait {0}</value></data>
+  <data name="Add the session on {0}, {1} to {2}, {3} per patient?" xml:space="preserve"><value>Ajouter la séance du {0}, de {1} à {2}, {3} par patient ?</value></data>
+  <data name="The code works for {0}, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>Le code est valable {0}, une seule fois. Si vous n'avez pas tenté de vous connecter, changez votre mot de passe : quelqu'un le connaît.</value></data>
+  <data name="It works for {0}." xml:space="preserve"><value>Il est valable {0}.</value></data>
+  <data name="Your sign-in code is {0}. It works for {1}, once. Do not give it to anyone." xml:space="preserve"><value>Votre code de connexion est {0}. Il est valable {1}, une seule fois. Ne le communiquez à personne.</value></data>
+  <data name="About {0} left" xml:space="preserve"><value>Reste environ {0}</value></data>
+  <data name="Next bag not on the ward: about {0} left" xml:space="preserve"><value>Poche suivante absente du service : reste environ {0}</value></data>
+  <data name="After the current bag ends: {0}" xml:space="preserve"><value>Après la fin de la poche en cours : {0}</value></data>
+  <data name="su:mg" xml:space="preserve"><value>mg</value></data>
+  <data name="su:mcg" xml:space="preserve"><value>µg</value></data>
+  <data name="su:g" xml:space="preserve"><value>g</value></data>
+  <data name="su:IU" xml:space="preserve"><value>UI</value></data>
+  <data name="su:mL" xml:space="preserve"><value>mL</value></data>
+  <data name="su:mg/mL" xml:space="preserve"><value>mg/mL</value></data>
+  <data name="su:mcg/mL" xml:space="preserve"><value>µg/mL</value></data>
+  <data name="su:mg/5mL" xml:space="preserve"><value>mg/5 mL</value></data>
+  <data name="su:%" xml:space="preserve"><value>%</value></data>
+  <data name="su:mmol" xml:space="preserve"><value>mmol</value></data>
+  <data name="su:mEq" xml:space="preserve"><value>mEq</value></data>
 </root>

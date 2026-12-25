@@ -30,7 +30,7 @@
     string Person(int? id) => id is int i && b != null && b.People.TryGetValue(i, out var n) ? n : "—";
     // a stocked medicine reads its English name on the English screen (HospitalDrugNames); the order keeps its text
     var drugEn = ViewBag.DrugEn as IReadOnlyDictionary<int, string>;
-    string D(int id, string drug) => HospitalDrugNames.Show(drug, id, drugEn);
+    string D(int id, string drug) => CrossBuy.BL.Hospital.HospitalUi.LatinDigits(HospitalDrugNames.Show(drug, id, drugEn));
     string Dot(HospitalMarDose d) => d.State switch
     {
         HospitalMarStatus.Given => "<span class=\"mar-dot mar-given\">✓</span>",
@@ -80,7 +80,7 @@
             @* H126: the shift's figures — demo39 dashboards/logistics card widget (number over its label, the symbol in the toolbar) *@
             <div class="row g-5 g-xl-8 mb-5">
                 @foreach (var s in new[] {
-                    (T["Doses due now"].Value, b.DueNow, string.Format(T["within {0} minutes of their hour"].Value, HospitalNursingRules.WindowMinutes), "ki-capsule", "primary"),
+                    (T["Doses due now"].Value, b.DueNow, string.Format(T["within {0} of their hour"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalNursingRules.WindowMinutes, k => T[k].Value)), "ki-capsule", "primary"),
                     (T["Overdue doses"].Value, b.Overdue, T["need recording or a documented reason"].Value, "ki-time", b.Overdue > 0 ? "danger" : "primary"),
                     (T["Nursing tasks due"].Value, b.TasksDue, T["within the next hour"].Value, "ki-notepad-edit", "info"),
                     (T["Patients on the ward"].Value, b.Patients.Count, System.Text.RegularExpressions.Regex.Replace(T["shift:" + b.Shift].Value, @"\s*\([^)]*\)", ""), "ki-profile-user", "primary") })
@@ -233,7 +233,7 @@
                                                             <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route]@if (o.AsNeeded) {<span> · @T["As needed"]</span>} else if (inf == null) {<span> · <bdi class="hp-num" dir="ltr">@o.Hours</bdi></span>}</span>
                                                             @* SQL-148: a continuous infusion's rate as ordered, and what the pump runs *@
                                                             @if (HospitalIvRateRules.Describe(o) is string ivRate)
-                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="@IvCls text-nowrap" dir="@IvDir">@IvUnits(ivRate)</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="@IvCls text-nowrap" dir="@IvDir">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @T["ivunit:mL"]</bdi></span>}@if (o.DurationMin is int dm) {<span> · <bdi class="@IvCls text-nowrap" dir="@IvDir">@T["infdur:{0}", dm]</bdi></span>}</span>}
+                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="@IvCls text-nowrap" dir="@IvDir">@IvUnits(ivRate)</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="@IvCls text-nowrap" dir="@IvDir">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @T["ivunit:mL"]</bdi></span>}@if (o.DurationMin is int dm) {<span> · <bdi class="@IvCls text-nowrap" dir="@IvDir">@CrossBuy.BL.Hospital.HospitalUi.Duration(dm, k => T[k].Value)</bdi></span>}</span>}
                                                             @* SQL-148: a continuous infusion runs - where it stands, never a «next dose» *@
                                                             @if (inf != null)
                                                             {
@@ -254,10 +254,10 @@
                                                                 if (line.BagLeft is { } bl)
                                                                 {
                                                                     string Ml(decimal? v) => "\u2066" + (v ?? 0m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "\u2069";
-                                                                    if (bl.Source == HospitalBagLeftRules.Pump) {<span class="fs-8 fw-semibold text-primary mt-1" data-bag-left="pump"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Left in the bag by the pump: about {0} mL", Nw(Ml(bl.Ml))]@if (bl.Minutes is int mn) {<text> · @T["Minutes left: about {0}", mn]</text>} · @T["read {0}", Nw(Lt(bl.ReadAt))]</span>
+                                                                    if (bl.Source == HospitalBagLeftRules.Pump) {<span class="fs-8 fw-semibold text-primary mt-1" data-bag-left="pump"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Left in the bag by the pump: about {0} mL", Nw(Ml(bl.Ml))]@if (bl.Minutes is int mn) {<text> · @T["About {0} left", CrossBuy.BL.Hospital.HospitalUi.Duration(mn, k => T[k].Value)]</text>} · @T["read {0}", Nw(Lt(bl.ReadAt))]</span>
                                                                         if (bl.Disagree) {<span class="fs-8 fw-semibold text-gray-700 mt-1" data-bag-disagree><i class="ki-outline ki-information-5 fs-8 text-gray-700 me-1"></i>@T["By the clock: about {0} mL. The pump and the clock differ: check the pump", Nw(Ml(bl.ClockMl))]</span>}}
                                                                     else if (bl.StalePump) {<span class="fs-8 fw-semibold text-gray-700 mt-1" data-bag-left="clock"><i class="ki-outline ki-time fs-8 text-gray-700 me-1"></i>@T["Estimate by the clock: the pump's last reading is old"]@if (bl.ClockMl != null) {<text> · @T["Left in the bag: about {0} mL", Nw(Ml(bl.ClockMl))]</text>}</span>}
-                                                                    if (bl.NextBagMissing) {<span class="fs-8 fw-bold text-danger mt-1" data-next-bag-missing><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["Next bag not on the ward: minutes left about {0}", bl.Minutes ?? 0]</span>}
+                                                                    if (bl.NextBagMissing) {<span class="fs-8 fw-bold text-danger mt-1" data-next-bag-missing><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["Next bag not on the ward: about {0} left", CrossBuy.BL.Hospital.HospitalUi.Duration(bl.Minutes ?? 0, k => T[k].Value)]</span>}
                                                                 }
                                                                 @* the next bag asked of the pharmacy and not yet on the ward: its number and step; one request at a time *@
                                                                 if (line.AskedBag != null && inf.State is HospitalInfusionState.Running or HospitalInfusionState.Paused or HospitalInfusionState.NotStarted)
@@ -338,7 +338,7 @@
                                                     @* SQL-149: the nurse records the bag's actual end (finished, or the line removed) *@
                                                     @if (inf != null && !stopped && canAdmit && HospitalInfusionRules.CanEnd(inf))
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-end-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-cross-circle fs-5"></i>@T["End infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-end-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-minus-circle fs-5"></i>@T["End infusion"]</button>
                                                     }
                                                     @if (!o.AsNeeded && !stopped && canAdmit && inf == null)
                                                     {
@@ -496,7 +496,7 @@
             @foreach (var r in HospitalInfusionEndReason.All)
             {
                 <div class="col-6"><input type="radio" class="btn-check" name="e-reason" id="e-r-@r" value="@r" />
-                    <label class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 d-flex flex-column align-items-center gap-1 py-3" for="e-r-@r"><i class="ki-outline ki-@(r == HospitalInfusionEndReason.Completed ? "check-circle" : "cross-circle") fs-2x"></i><span class="fw-bold fs-7">@T["infend:" + r]</span></label></div>
+                    <label class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 d-flex flex-column align-items-center gap-1 py-3" for="e-r-@r"><i class="ki-outline ki-@(r == HospitalInfusionEndReason.Completed ? "check-circle" : "minus-circle") fs-2x"></i><span class="fw-bold fs-7">@T["infend:" + r]</span></label></div>
             }
         </div>
         <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-e-err="endReason"></div>

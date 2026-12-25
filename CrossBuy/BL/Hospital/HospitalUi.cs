@@ -35,6 +35,17 @@ namespace CrossBuy.BL.Hospital
 		/// Views call this, not DisplayName.Of, for text a person reads; a value a script or a form sends back keeps DisplayName.Of.
 		public static string Name(string? arabic, string? english) => LatinDigits(DisplayName.Of(arabic, english));
 
+		/// sg81: a count of minutes in words, «دقيقة واحدة», «دقيقتان», «5 دقائق», «27 دقيقة»; «1 minute», «5 minutes». A sentence that
+		/// names a span of minutes takes this phrase as its {0}, so the noun agrees with the number (it read «(بالدقائق): 5»).
+		/// Zero takes the many form, as Duration does.
+		public static string Minutes(int n, Func<string, string> t) => string.Format(t("mins:" + (n == 0 ? "many" : CountForm(n))), n);
+
+		/// sg81: the same words for a page script, read by cbCountForm in js/hospital/hospital-ui.js.
+		public static IReadOnlyDictionary<string, string> MinuteForms(Func<string, string> t) => new Dictionary<string, string>
+		{
+			["zero"] = t("mins:many"), ["one"] = t("mins:one"), ["two"] = t("mins:two"), ["few"] = t("mins:few"), ["many"] = t("mins:many")
+		};
+
 		/// sg79 (F15): under an hour the minutes are counted as Arabic counts them («دقيقة واحدة», «دقيقتان», «27 دقيقة»), not a label form.
 		/// sg80 (F19): zero takes the «many» form, «0 دقيقة»; CountForm itself still sends 0 to «few» for its other callers.
 		public static string Duration(int m, Func<string, string> t) => m < 60 ? string.Format(t("min:" + (m == 0 ? "many" : CountForm(m))), m)

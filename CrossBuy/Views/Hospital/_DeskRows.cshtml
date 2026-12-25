@@ -13,7 +13,7 @@
     var delays = ViewBag.ClinicDelays as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();   // H161: appointment → the clinic's delay
     var inv = System.Globalization.CultureInfo.InvariantCulture; int dp = ViewBag.MoneyDp is int d0 ? d0 : 2; string cur = ViewBag.Currency as string ?? "";
     string Tone(string s) => s switch { "Waiting" => "danger", "WithDoctor" => "primary", "Done" => "secondary", "NoShow" or "Cancelled" => "secondary", _ => "primary" };
-    string Mins(int m) => m < 60 ? string.Format(T["{0} min"].Value, m) : string.Format(T["{0} h {1} min"].Value, m / 60, m % 60);
+    string Mins(int m) => CrossBuy.BL.Hospital.HospitalUi.Duration(m, k => T[k].Value);
     string Time(int minute) => (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
 }
 @foreach (var r in Model)

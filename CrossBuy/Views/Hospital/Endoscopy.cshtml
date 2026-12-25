@@ -77,7 +77,7 @@
                                     <td class="fs-8">@if (p.Status == HospitalEndoStatus.Completed)
                                     {
                                         @if (colon) {<span class="badge badge-light-@(row.QualityMet ? "primary" : "danger")">@(row.QualityMet ? T["Quality met"] : T["Quality not met"])</span>
-                                            <div class="text-muted mt-1">@(p.CecumReached == true ? T["Caecum reached"] : T["Caecum not reached"])@if (p.WithdrawalMinutes != null) {<text> · @T["Withdrawal {0} min", p.WithdrawalMinutes]</text>} · @T["Boston {0}", p.BowelPrepScore]</div>}
+                                            <div class="text-muted mt-1">@(p.CecumReached == true ? T["Caecum reached"] : T["Caecum not reached"])@if (p.WithdrawalMinutes != null) {<text> · @T["Withdrawal {0}", CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(p.WithdrawalMinutes), k => T[k].Value)]</text>} · @T["Boston {0}", p.BowelPrepScore]</div>}
                                         @if (p.Biopsies > 0) {<div class="mt-1">@T["{0} biopsies", p.Biopsies] @if (row.PathCaseNo != null) {<a href="@Url.Action("Pathology", new { q = row.PathCaseNo })" class="badge badge-light-info hp-num" dir="ltr">@row.PathCaseNo</a>}</div>}
                                     } else {<span class="badge badge-light-info">@T["ens:Started"]</span>}</td>
                                     <td class="text-end pe-4 text-nowrap">@if (p.Status == HospitalEndoStatus.Completed) {@await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalEndoscopy, DocumentId = p.ID.ToString(), DocumentTitle = p.ProcNo })}
@@ -116,7 +116,7 @@
                         {
                             <tr data-sc-row data-text="@(s.Scope.Serial + " " + s.Scope.Kind + " " + s.Scope.Model)">
                                 <td class="ps-4"><bdi class="fw-bold hp-num" dir="ltr">@s.Scope.Serial</bdi><div class="text-muted fs-8">@T["enk:" + s.Scope.Kind]@if (s.Scope.Model != null) {<text> · @s.Scope.Model</text>}</div></td>
-                                <td class="fs-7">@if (s.LastCycle is { } c) {<span class="hp-num" dir="ltr">@At(c.At)</span> <span class="badge badge-light-@(c.Passed ? "primary" : "danger") fs-9">@(c.Passed ? T["Passed"] : T["Failed"])</span><div class="text-muted fs-8">@c.Agent · @T["{0} min", c.Minutes]</div>} else {<span class="text-muted">—</span>}</td>
+                                <td class="fs-7">@if (s.LastCycle is { } c) {<span class="hp-num" dir="ltr">@At(c.At)</span> <span class="badge badge-light-@(c.Passed ? "primary" : "danger") fs-9">@(c.Passed ? T["Passed"] : T["Failed"])</span><div class="text-muted fs-8">@c.Agent · @CrossBuy.BL.Hospital.HospitalUi.Duration(Convert.ToInt32(c.Minutes), k => T[k].Value)</div>} else {<span class="text-muted">—</span>}</td>
                                 <td class="fs-7 hp-num" dir="ltr">@At(s.LastUsedAt)</td>
                                 <td>@if (s.Ready) {<span class="badge badge-light-primary">@T["Ready for use"]</span>} else {<span class="badge badge-light-danger">@T["Not ready"]</span><div class="text-muted fs-8 mt-1">@T[s.NotReady ?? ""]</div>}</td>
                                 <td class="text-end pe-4">@if (ready && canNurse) {<button type="button" class="btn btn-sm btn-light-primary" data-sc-cycle="@s.Scope.ID" data-serial="@s.Scope.Serial"><i class="ki-outline ki-arrows-circle fs-4"></i>@T["Record reprocessing"]</button>}</td>

@@ -91,6 +91,7 @@
 }
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-ui.js" asp-append-version="true"></script>
     <partial name="_HospitalScripts" />
     <script>
         (function () {
@@ -109,7 +110,7 @@
             var features = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HospitalRoomFeatures.All.ToDictionary(f => f, f => new { label = T["feature:" + f].Value, icon = IconOf(f) })));
             var data = { types: [], floors: [] };
             var esc = HospitalPlan.esc;
-            function name(o) { return isAr ? o.name : (o.nameEn || o.name); }
+            function name(o) { return cbLatinDigits(isAr ? o.name : (o.nameEn || o.name)); }
             function bedsOf(rs) { var a = []; rs.forEach(function (r) { a = a.concat(r.beds); }); return a; }
             function freeOf(rs) { return bedsOf(rs).filter(function (b) { return b.status === 'Vacant'; }).length; }
             function money(v) { var c = data.currency, d = c ? c.decimals : 2; return '<span class="hp-num">' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + '</span>' + (c ? ' <span class="fs-7 fw-semibold text-muted">' + esc(c.label) + '</span>' : ''); }

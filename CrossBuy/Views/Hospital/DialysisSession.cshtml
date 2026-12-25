@@ -102,7 +102,7 @@
                     {
                         var onMin = (int)Math.Round((DateTime.UtcNow - start).TotalMinutes); var pct = Math.Clamp(onMin * 100 / Math.Max(1, s.PlannedMin), 0, 100);
                         <div class="d-flex flex-column justify-content-center h-100 py-8">
-                            <div class="d-flex align-items-center mb-3"><span class="fs-2hx fw-bold text-gray-900 me-2 lh-1 hp-num">@onMin</span><span class="text-gray-500 fw-semibold fs-6">@T["{0} of {1} min", onMin, s.PlannedMin]</span></div>
+                            <div class="d-flex align-items-center mb-3"><span class="fs-2hx fw-bold text-gray-900 me-2 lh-1 hp-num">@onMin</span><span class="text-gray-500 fw-semibold fs-6">@T["{0} of {1} planned", onMin, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(s.PlannedMin), k => T[k].Value)]</span></div>
                             <div class="progress h-8px bg-light-primary"><div class="progress-bar bg-primary" role="progressbar" style="width:@(pct)%"></div></div>
                         </div>
                     }
@@ -113,7 +113,7 @@
                         Row("abstract-26", overDry ? "danger" : "primary", T["Weight"].Value, T["Dry weight"].Value + " ⁦" + s.DryWeightKg.ToString("0.0", inv) + " kg⁩", F1(s.PostWeightKg) + " kg",
                             s.PostWeightKg == null ? null : ((s.PostWeightKg - s.DryWeightKg) >= 0 ? "+" : "") + (s.PostWeightKg - s.DryWeightKg)!.Value.ToString("0.0", inv) + " kg", overDry ? "danger" : "primary");
                         Row("drop", fast ? "danger" : "info", T["Volume removed"].Value, null, (o.UfMl?.ToString() ?? "—") + " ml", F1(o.UfRate) + " ml/kg/h", fast ? "danger" : "primary");
-                        Row("time", shortS ? "danger" : "primary", T["Minutes"].Value, null, string.Format(T["{0} of {1} min"].Value, o.Minutes, s.PlannedMin), ltr: false);
+                        Row("time", shortS ? "danger" : "primary", T["Minutes"].Value, null, string.Format(T["{0} of {1} planned"].Value, o.Minutes, CrossBuy.BL.Hospital.HospitalUi.Minutes(Convert.ToInt32(s.PlannedMin), k => T[k].Value)), ltr: false);
                         Row("heart", "danger", T["Blood pressure"].Value, null, s.PostSbp != null ? s.PostSbp + "/" + s.PostDbp : "—");
                         <div class="d-flex flex-stack">
                             <div class="symbol symbol-35px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-bill fs-3 text-primary"></i></span></div>

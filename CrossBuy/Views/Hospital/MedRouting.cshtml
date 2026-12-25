@@ -44,8 +44,8 @@
         <div class="row g-5 g-xl-8 mb-5">
             @foreach (var (label, num, unit, sub, icon, tone, red) in new[] {
                 (T["Active medication orders"].Value, (int?)Model.Active, "", T["on their way to the bedside"].Value, "capsule", "primary", false),
-                (T["STAT turnaround"].Value, Model.StatTurnaround, T["min"].Value, string.Format(T["Target {0} minutes"].Value, HospitalMedRoutingRules.TargetMinutes(HospitalMedPriority.Stat)), "timer", "danger", false),
-                (T["Routine turnaround"].Value, Model.RoutineTurnaround, T["min"].Value, string.Format(T["Target {0} minutes"].Value, HospitalMedRoutingRules.TargetMinutes(HospitalMedPriority.Routine)), "time", "info", false),
+                (T["STAT turnaround"].Value, Model.StatTurnaround, T["min"].Value, string.Format(T["target {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalMedRoutingRules.TargetMinutes(HospitalMedPriority.Stat), k => T[k].Value)), "timer", "danger", false),
+                (T["Routine turnaround"].Value, Model.RoutineTurnaround, T["min"].Value, string.Format(T["target {0}"].Value, CrossBuy.BL.Hospital.HospitalUi.Minutes(HospitalMedRoutingRules.TargetMinutes(HospitalMedPriority.Routine), k => T[k].Value)), "time", "info", false),
                 (T["Late against target"].Value, (int?)Model.Late, "", T["still on their way past their target"].Value, "information-5", Model.Late > 0 ? "danger" : "primary", Model.Late > 0) })
             {
                 <div class="col-sm-6 col-xl-3"><div class="card card-flush h-100">
