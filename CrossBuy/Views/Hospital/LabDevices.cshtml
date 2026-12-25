@@ -116,7 +116,7 @@
                                     <td class="text-gray-700 fs-7">@Why(m.Detail)</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @foreach (var code in unknown.Take(3)) {<button type="button" class="btn btn-sm btn-light-primary ms-1" data-dv-map data-device="@m.Device" data-code="@code"><i class="ki-outline ki-fasten fs-4"></i>@T["Link {0}", code]</button>}
-                                        @if (m.Status is HospitalDeviceMessageStatus.Partial or HospitalDeviceMessageStatus.Refused && m.Detail != HospitalHl7.PatientMismatch) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Apply again"]" data-bs-toggle="tooltip" data-dv-again="@m.ID"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
+                                        @if (m.Status is HospitalDeviceMessageStatus.Partial or HospitalDeviceMessageStatus.Refused && m.Detail != HospitalHl7.PatientMismatch) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Apply again"]" data-bs-toggle="tooltip" data-dv-again="@m.ID" data-what="@HospitalUi.LatinDigits(m.AccessionNo ?? m.MessageId)"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
                                     </td>
                                 </tr>
                             }
@@ -141,7 +141,7 @@
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Receive a message"]</h1><div class="text-muted fw-semibold fs-6">@T["Paste the HL7 result message, or open the file the analyser's middleware wrote."]</div></div>
         <input type="file" class="form-control form-control-solid mb-4" accept=".hl7,.txt,.msg" data-dv-file />
-        <textarea class="form-control form-control-solid font-monospace fs-7" rows="9" dir="ltr" data-dv-raw placeholder="MSH|^~\&|ANALYSER|LAB|..."></textarea>
+        <textarea class="form-control form-control-solid font-monospace fs-7" rows="9" dir="ltr" name="raw" data-dv-raw data-cb-need="@T["Paste the device's message"]" placeholder="MSH|^~\&|ANALYSER|LAB|..."></textarea>
         <div class="mt-5 d-none" data-dv-result></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Close"]</button><button type="button" class="btn btn-primary" data-dv-send>@T["Receive"]</button></div>
     </div>
@@ -168,7 +168,7 @@
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 linkAsk: @Json.Serialize(T["The code of {0} on the analyser {1}"].Value), linkTitle: @Json.Serialize(T["Link its code"].Value),
-                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
+                linkSave: @Json.Serialize(T["Link the code {0} on {1} to {2}?"].Value), linkRule: @Json.Serialize(T["Write the analyser's code (up to 40 characters)"].Value), filed: @Json.Serialize(T["{0} results filed"].Value), recvAsk: @Json.Serialize(T["Receive this message and file its results?"].Value), againAsk: @Json.Serialize(T["Apply the message {0} again?"].Value), ack: @Json.Serialize(T["The acknowledgement sent back"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
             var dv = document.getElementById('dvModal'), mm = document.getElementById('mapModal'), mapping = null;
@@ -195,8 +195,12 @@
                 }
                 var t = e.target.closest('[data-dv-open],[data-dv-send],[data-dv-again],[data-dv-map],[data-map-save]'); if (!t) return;
                 if (t.hasAttribute('data-dv-open')) { dv.querySelector('[data-dv-raw]').value = ''; dv.querySelector('[data-dv-file]').value = ''; dv.querySelector('[data-dv-result]').classList.add('d-none'); bootstrap.Modal.getOrCreateInstance(dv).show(); return; }
-                if (t.hasAttribute('data-dv-send')) { t.disabled = true; post(@Json.Serialize(Url.Action("LabDeviceReceive")), { raw: dv.querySelector('[data-dv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } show(res); dv.addEventListener('hidden.bs.modal', function () { location.reload(); }, { once: true }); }); return; }
-                if (t.hasAttribute('data-dv-again')) { t.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Lab/Devices/")) + t.getAttribute('data-dv-again') + '/Again').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(res.statusText + (res.applied ? ' — ' + W.filed.replace('{0}', res.applied) : '')); setTimeout(function () { location.reload(); }, 600); }); return; }
+                if (t.hasAttribute('data-dv-send')) {   // p124d: an empty message is refused in red under the box; a themed confirm before it is filed
+                    var body = dv.querySelector('.modal-body'); cbFieldError.clear(body); if (cbFieldError.firstEmpty(body)) return;
+                    cbConfirm(W.recvAsk).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post(@Json.Serialize(Url.Action("LabDeviceReceive")), { raw: dv.querySelector('[data-dv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { if (!res.error || !cbFieldError.show(body, ['raw'], res.error)) refuse(t, res); return; } show(res); dv.addEventListener('hidden.bs.modal', function () { location.reload(); }, { once: true }); }); });
+                    return; }
+                if (t.hasAttribute('data-dv-again')) { cbConfirm(W.againAsk.replace('{0}', t.getAttribute('data-what') || '')).then(function (ok) { if (!ok) return; t.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Lab/Devices/")) + t.getAttribute('data-dv-again') + '/Again').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(res.statusText + (res.applied ? ' — ' + W.filed.replace('{0}', res.applied) : '')); setTimeout(function () { location.reload(); }, 600); }); }); return; }
                 if (t.hasAttribute('data-dv-map')) { mapping = { device: t.getAttribute('data-device'), code: t.getAttribute('data-code') }; mm.querySelector('[data-map-what]').textContent = mapping.device + ' · ' + mapping.code; if (window.$) $(mm.querySelector('[data-map-analyte]')).val('').trigger('change'); bootstrap.Modal.getOrCreateInstance(mm).show(); return; }
                 var sel = mm.querySelector('[data-map-analyte]'), aid = +sel.value || 0; if (!aid) return;
                 // p123d: a themed confirm before the code is linked, as the missing-codes card's «Link its code» asks

@@ -13973,4 +13973,6 @@
   <data name="The patient does not match the order" xml:space="preserve"><value>Le patient ne correspond pas à la demande</value></data>
   <data name="The analyser {0} did not accept the order" xml:space="preserve"><value>L'analyseur {0} n'a pas accepté la demande</value></data>
   <data name="Refused by the analyser" xml:space="preserve"><value>Refusées par l'analyseur</value></data>
+  <data name="Receive this message and file its results?" xml:space="preserve"><value>Recevoir ce message et enregistrer ses résultats ?</value></data>
+  <data name="Apply the message {0} again?" xml:space="preserve"><value>Appliquer de nouveau le message {0} ?</value></data>
 </root>

@@ -151,5 +151,18 @@ namespace CrossBuy.Tests
 			Assert.Contains("<data name=\"The patient does not match the order\" xml:space=\"preserve\"><value>المريض لا يطابق صاحب الطلب</value></data>", ar, StringComparison.Ordinal);
 			Assert.Equal(HospitalHl7.PatientMismatch, keys[0]);   // the analyser screen translates the stored reason by this key
 		}
+
+		[Fact]
+		public void The_analyser_screen_asks_before_it_files_a_message()
+		{
+			// p124d: «Receive» and «Apply again» both file results, so each asks first in the themed confirm; an empty box is refused under it
+			var ld = Src("Views", "Hospital", "LabDevices.cshtml");
+			int send = ld.IndexOf("if (t.hasAttribute('data-dv-send'))", StringComparison.Ordinal), again = ld.IndexOf("if (t.hasAttribute('data-dv-again'))", StringComparison.Ordinal);
+			Assert.True(send > 0 && again > send);
+			var s = ld[send..again]; var a = ld[again..ld.IndexOf("if (t.hasAttribute('data-dv-map'))", again, StringComparison.Ordinal)];
+			Assert.True(s.IndexOf("cbFieldError.firstEmpty(body)", StringComparison.Ordinal) is var e and > 0 && s.IndexOf("cbConfirm(W.recvAsk)", StringComparison.Ordinal) is var c and > 0 && e < c && c < s.IndexOf("post(", StringComparison.Ordinal));
+			Assert.True(a.IndexOf("cbConfirm(W.againAsk", StringComparison.Ordinal) is var c2 and > 0 && c2 < a.IndexOf("post(", StringComparison.Ordinal));
+			Assert.Contains("name=\"raw\" data-dv-raw data-cb-need=", ld, StringComparison.Ordinal);
+		}
 	}
 }
