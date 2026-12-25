@@ -25,6 +25,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// shown in red on the order. NULL: no alert.
 		public decimal? DoseAlertMsv { get; set; }
 		public int? DoseWindowDays { get; set; }
+		/// SQL-170 (p120): the worklist tells the machine an explicitly female patient's pregnancy - Pregnancy Status
+		/// (0010,21C0) and her Last Menstrual Date (0010,21D0) - so an ultrasound works the age out from our record and a
+		/// CT or X-ray console shows «pregnant» at the machine. NULL/false: neither is sent (as before).
+		public bool? WorklistSendsPregnancy { get; set; }
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

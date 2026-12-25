@@ -77,7 +77,8 @@ namespace CrossBuy.BL.Hospital
 			Detail = string.IsNullOrEmpty(detail) ? null : detail.Length <= 500 ? detail : detail[..500],
 		};
 	}
-	public sealed record HospitalWorklistItem(string Accession, string Mrn, string Patient, string Modality, string Exam, DateTime OrderedAt, string Priority, string Hl7);
+	public sealed record HospitalWorklistItem(string Accession, string Mrn, string Patient, string Modality, string Exam, DateTime OrderedAt, string Priority, string Hl7,
+		HospitalWorklistPregnancy? Pregnancy = null);
 
 	public static class HospitalInterfaceRules
 	{
@@ -149,9 +150,24 @@ namespace CrossBuy.BL.Hospital
 					select new { o, p };
 			if (!string.IsNullOrWhiteSpace(modality)) q = q.Where(x => x.o.Modality == modality.Trim());
 			var rows = await q.OrderBy(x => x.o.OrderedAt).Take(500).ToListAsync(ct);
-			var app = await _db.Set<HospitalPacsSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.ReceivingApp).FirstOrDefaultAsync(ct);
+			var settings = await _db.Set<HospitalPacsSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId)
+				.Select(s => new { s.ReceivingApp, s.WorklistSendsPregnancy }).FirstOrDefaultAsync(ct);
+			var app = settings?.ReceivingApp;
+			// p120 (SQL-170): only when the company chose it, and only for a patient recorded as female; her active pregnancy,
+			// the latest when there are several, read in one query for the whole list
+			var pregnancies = new Dictionary<int, HospitalPregnancy>();
+			if (settings?.WorklistSendsPregnancy == true)
+			{
+				var women = rows.Where(x => x.p.Sex == HospitalPatientSex.Female).Select(x => x.p.ID).Distinct().ToList();
+				if (women.Count > 0)
+					pregnancies = (await _db.Set<HospitalPregnancy>().AsNoTracking()
+						.Where(g => g.CompanyId == ctx.CompanyId && women.Contains(g.PatientId) && g.Status == HospitalPregnancyStatus.Active)
+						.ToListAsync(ct))
+						.GroupBy(g => g.PatientId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).First());
+			}
 			return rows.Select(x => new HospitalWorklistItem(x.o.AccessionNo, x.p.Mrn, string.IsNullOrWhiteSpace(x.p.NameEn) ? x.p.Name : x.p.NameEn, x.o.Modality,
-				string.IsNullOrWhiteSpace(x.o.NameEn) ? x.o.Name : x.o.NameEn, x.o.OrderedAt, x.o.Priority, HospitalPacsRules.Orm(x.o, x.p, app, nowUtc))).ToList();
+				string.IsNullOrWhiteSpace(x.o.NameEn) ? x.o.Name : x.o.NameEn, x.o.OrderedAt, x.o.Priority, HospitalPacsRules.Orm(x.o, x.p, app, nowUtc),
+				settings?.WorklistSendsPregnancy == true ? HospitalDicomWorklistRules.Pregnancy(x.p.Sex, pregnancies.GetValueOrDefault(x.p.ID)) : null)).ToList();
 		}
 
 		// ---- the administrator's list ----

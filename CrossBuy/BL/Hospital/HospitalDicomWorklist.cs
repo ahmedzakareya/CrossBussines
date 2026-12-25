@@ -38,6 +38,10 @@ namespace CrossBuy.BL.Hospital
 		public List<string> AllowedCallingAEs { get; set; } = new();
 	}
 
+	/// p120: what the worklist tells the machine of a patient's pregnancy - the DICOM Pregnancy Status (PS3.3 C.7.1.3:
+	/// 1 not pregnant, 2 possibly, 3 definitely, 4 unknown) and her Last Menstrual Date when there is one.
+	public sealed record HospitalWorklistPregnancy(int Status, DateTime? Lmp);
+
 	public sealed record HospitalWorklistQuery(string? Modality, DateTime? From, DateTime? To, string? PatientId);
 
 	public static class HospitalDicomWorklistRules
@@ -96,6 +100,20 @@ namespace CrossBuy.BL.Hospital
 			return "2.25." + n.ToString(CultureInfo.InvariantCulture);
 		}
 
+		public const int PregnancyDefinite = 3, PregnancyUnknown = 4;
+
+		/// p120: the pregnancy the worklist may tell, or null to tell nothing. Only a patient recorded as FEMALE is told
+		/// about: a male one, and one whose sex is empty or anything else, gets neither tag. An active pregnancy is 3
+		/// (definitely pregnant) with her recorded LMP, or the LMP worked back from the ultrasound due date (280 days) when
+		/// only that is recorded; with none, 4 (unknown) and no date. 1 (not pregnant) is never said: nothing records it.
+		public static HospitalWorklistPregnancy? Pregnancy(string? sex, HospitalPregnancy? active)
+		{
+			if (!string.Equals(sex, HospitalPatientSex.Female, StringComparison.Ordinal)) return null;
+			if (active == null || active.Status != HospitalPregnancyStatus.Active) return new HospitalWorklistPregnancy(PregnancyUnknown, null);
+			DateTime? lmp = active.Lmp?.Date ?? active.UltrasoundEdd?.Date.AddDays(-280);
+			return new HospitalWorklistPregnancy(PregnancyDefinite, lmp);
+		}
+
 		public static DicomDataset Answer(HospitalWorklistItem item, int companyId, string stationAe)
 		{
 			var at = item.OrderedAt.ToLocalTime();
@@ -108,7 +126,7 @@ namespace CrossBuy.BL.Hospital
 				{ DicomTag.ScheduledProcedureStepDescription, Clip(item.Exam, 64) },
 				{ DicomTag.ScheduledProcedureStepID, Clip(item.Accession, 16) },
 			};
-			return new DicomDataset
+			var ds = new DicomDataset
 			{
 				{ DicomTag.SpecificCharacterSet, "ISO_IR 192" },   // UTF-8: the patient's name may be Arabic
 				{ DicomTag.AccessionNumber, Clip(item.Accession, 16) },
@@ -120,6 +138,13 @@ namespace CrossBuy.BL.Hospital
 				{ DicomTag.StudyInstanceUID, StudyUid(companyId, item.Accession) },
 				{ DicomTag.ScheduledProcedureStepSequence, sps },
 			};
+			// p120: the pregnancy, only when the company chose to tell it and the patient is recorded as female
+			if (item.Pregnancy is { } pg)
+			{
+				ds.Add(DicomTag.PregnancyStatus, (ushort)pg.Status);
+				if (pg.Lmp is DateTime lmp) ds.Add(DicomTag.LastMenstrualDate, lmp.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			}
+			return ds;
 		}
 
 		public static HospitalWorklistQuery QueryOf(DicomDataset? request)
