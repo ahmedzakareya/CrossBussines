@@ -74,10 +74,11 @@ namespace CrossBuy.Tests
 			Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);
 			// and the callers name the right channel: the device port MLLP, ASTM and POCT theirs, the HTTPS address the default;
 			// the DICOM store (SQL-146) logs each picture on DICOM
+			// p124 B1: OulAsync (OUL^R22) is the seventh entry; it logs once, after every specimen, so the returns above stay 11
 			Assert.Contains("var mllp = HospitalInterfaceChannel.Mllp;", inbound);
 			Assert.Contains("ct, HospitalInterfaceChannel.Astm));", inbound);
 			Assert.Contains("const string poct = HospitalInterfaceChannel.Poct;", inbound);
-			Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(inbound, @"public static async Task<string> \w+Async\(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel\.Https\)").Count);
+			Assert.Equal(7, System.Text.RegularExpressions.Regex.Matches(inbound, @"public static async Task<string> \w+Async\(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel\.Https\)").Count);
 			Assert.Contains("HospitalInterfaceInbound.LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Dicom,", Src("CrossBuy/BL/Hospital/HospitalDicomStore.cs"));
 			Assert.Single(System.Text.RegularExpressions.Regex.Matches(inbound, @"return HospitalInterfaceRules\.Ack\(HospitalInterfaceRules\.ControlId\(raw\)"));   // only a key that opens nothing is answered unlogged: there is no interface to log against
 			Assert.Contains("CREATE TABLE dbo.HospitalInterfaceMessages", Src("CrossBuy/deploy/sql/hospital_interface_messages.sql"));

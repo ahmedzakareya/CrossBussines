@@ -228,12 +228,58 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<string> LabAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
+			if (HospitalHl7.IsOul(raw)) return await OulAsync(sp, i, ctx, raw, ct, channel);   // p124 B1: an analyser speaking IHE LAW
 			var r = await ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
 			var m = await sp.GetRequiredService<CrossDbContext>().Set<HospitalDeviceMessage>().AsNoTracking()
 				.Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
 			return await LoggedAsync(sp, i, channel, control, HospitalInterfaceRules.AckCode(m?.Status ?? ""), m?.Detail, ct);
+		}
+
+		/// p124 B1: an OUL^R22, specimen by specimen. Each specimen is filed as its own ORU^R01 through the laboratory's one
+		/// receive path, in its own transaction, before the next; the ACK^R22 is built only after all of them: AA every
+		/// specimen taken (or already), AE some, AR none; an ERR names each specimen not taken whole, with the reason.
+		public static async Task<string> OulAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
+		{
+			var nowUtc = DateTime.UtcNow;
+			var (specs, device, control, why) = HospitalHl7.SplitOul(raw);
+			if (specs == null)
+			{
+				await LoggedAsync(sp, i, channel, control ?? "", "AR", why, ct);
+				return HospitalHl7.AckR22(device, control, "AR", Array.Empty<HospitalOulError>(), nowUtc);
+			}
+			var svc = ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp);
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var acks = new List<string>(); var errors = new List<HospitalOulError>(); var said = new List<string>();
+			foreach (var s in specs)
+			{
+				if (s.PatientIds is { Count: > 0 } && s.Accession.Length > 0)
+				{
+					var mrn = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AccessionNo == s.Accession)
+						.Join(db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId), o => o.PatientId, p => p.ID, (o, p) => p.Mrn).FirstOrDefaultAsync(ct);
+					if (HospitalHl7.PatientDiffers(s.PatientIds, mrn))
+					{
+						acks.Add("AR"); errors.Add(new HospitalOulError(s.Index, s.Accession, HospitalHl7.PatientMismatch));
+						said.Add(s.Accession + ": AR (" + HospitalHl7.PatientMismatch + ")");
+						continue;                                                     // nothing filed for this specimen
+					}
+				}
+				var r = await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct);   // its own transaction, committed before the next
+				string status = "", detail = r.Ok ? "" : r.Error ?? "";
+				if (r.Ok)
+				{
+					var m = await db.Set<HospitalDeviceMessage>().AsNoTracking().Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
+					status = m?.Status ?? ""; detail = m?.Detail ?? "";
+				}
+				var ack = r.Ok ? HospitalInterfaceRules.AckCode(status) : "AR";
+				acks.Add(ack);
+				if (ack != "AA") errors.Add(new HospitalOulError(s.Index, s.Accession, string.IsNullOrEmpty(detail) ? status : detail));
+				said.Add((s.Accession.Length > 0 ? s.Accession : "?") + ": " + ack + (ack == "AA" ? "" : " (" + (string.IsNullOrEmpty(detail) ? status : detail) + ")"));
+			}
+			string code = HospitalHl7.OulCode(acks);
+			await LoggedAsync(sp, i, channel, control, code, "Specimens " + specs.Count + ": " + string.Join("; ", said), ct);
+			return HospitalHl7.AckR22(device, control, code, errors, nowUtc);
 		}
 
 		/// An ECG cart's measurements filed on the requested study; the HL7 acknowledgement back.
