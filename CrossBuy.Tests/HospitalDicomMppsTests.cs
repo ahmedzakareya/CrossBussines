@@ -348,6 +348,31 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("deviceStep: sop", src);
 		}
 
+		[Fact]
+		public void An_order_a_machine_reported_is_never_deleted()
+		{
+			// B1c: the steps keep their order (a Restrict key). The one place an imaging order is removed - cancelling an
+			// inpatient order - refuses first when a machine reported the exam, before the bill line or the order is touched.
+			var removes = Directory.GetFiles(Path.Combine(Root(), "CrossBuy"), "*.cs", SearchOption.AllDirectories)
+				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
+				.Where(f => Regex.IsMatch(File.ReadAllText(f), @"HospitalRadOrders\.(Remove|RemoveRange)\(|Set<HospitalRadOrder>\(\)\.(Remove|RemoveRange)\(|HospitalRadOrders[^;]*ExecuteDelete"))
+				.Select(Path.GetFileName).OrderBy(x => x).ToList();
+			Assert.Equal(new[] { "HospitalInpatientOrderService.cs" }, removes);
+			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalInpatientOrderService.cs"));
+			var cancel = src[src.IndexOf("public async Task<HospitalResult> CancelAsync", StringComparison.Ordinal)..];
+			int guard = cancel.IndexOf("Set<HospitalRadPerformedStep>()", StringComparison.Ordinal);
+			Assert.True(guard > 0, "CancelAsync does not look for the machine's steps");
+			Assert.Contains("x.CompanyId == ctx.CompanyId && x.RadOrderId == ro.ID", cancel[guard..(guard + 200)]);
+			Assert.True(guard < cancel.IndexOf("HospitalBillLines.Remove", StringComparison.Ordinal), "the bill line is touched before the steps are checked");
+			Assert.True(guard < cancel.IndexOf("HospitalRadOrders.Remove", StringComparison.Ordinal), "the order is removed before the steps are checked");
+			// a step that arrives between the check and the save: its key refuses the delete, answered as a refusal (never a 500)
+			var body = cancel[..cancel.IndexOf("public async Task<IReadOnlyList<HospitalInpatientOrderRow>> ForAdmissionAsync", StringComparison.Ordinal)];
+			Assert.Contains("catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(\"The change could not be saved\"); }", body);
+			foreach (var suffix in new[] { "", ".en", ".ar", ".fr" })
+				Assert.Contains("<data name=\"" + HospitalInpatientOrderRules.MachineReported + "\"",
+					File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + suffix + ".resx")));
+		}
+
 		// ---- tenancy and the slice ----
 
 		static string Root()
@@ -372,7 +397,7 @@ namespace CrossBuy.Tests
 					var statement = src[m.Index..end];
 					found++;
 					if (statement.Contains(".Add(")) { Assert.Contains("CompanyId = co", src); continue; }   // a new step is given the bound company
-					Assert.True(Regex.IsMatch(statement, @"\.Where\(x => x\.CompanyId == co\b|FirstOrDefaultAsync\(x => x\.CompanyId == co\b|AnyAsync\(x => x\.CompanyId == co\b|x\.CompanyId == companyId\b"),
+					Assert.True(Regex.IsMatch(statement, @"\.Where\(x => x\.CompanyId == co\b|FirstOrDefaultAsync\(x => x\.CompanyId == co\b|AnyAsync\(x => x\.CompanyId == co\b|x\.CompanyId == companyId\b|x\.CompanyId == ctx\.CompanyId\b"),
 						Path.GetFileName(f) + ": a query on HospitalRadPerformedSteps does not name the company: " + statement.Trim());
 				}
 			}

@@ -13478,4 +13478,7 @@
   <data name="Returned to waiting" xml:space="preserve">
     <value>Remis en attente</value>
   </data>
+  <data name="A machine has already reported this exam: it can no longer be cancelled" xml:space="preserve">
+    <value>Un appareil a déjà signalé cet examen : il ne peut plus être annulé</value>
+  </data>
 </root>

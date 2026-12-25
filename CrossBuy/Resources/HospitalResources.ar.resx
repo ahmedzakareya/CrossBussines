@@ -13651,4 +13651,7 @@
   <data name="Returned to waiting" xml:space="preserve">
     <value>أُعيد إلى الانتظار</value>
   </data>
+  <data name="A machine has already reported this exam: it can no longer be cancelled" xml:space="preserve">
+    <value>أبلغ جهاز الأشعة عن هذا الفحص، فلم يعد إلغاؤه ممكنًا</value>
+  </data>
 </root>

@@ -13476,4 +13476,7 @@
   <data name="Returned to waiting" xml:space="preserve">
     <value>Returned to waiting</value>
   </data>
+  <data name="A machine has already reported this exam: it can no longer be cancelled" xml:space="preserve">
+    <value>A machine has already reported this exam: it can no longer be cancelled</value>
+  </data>
 </root>

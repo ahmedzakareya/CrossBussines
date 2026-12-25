@@ -35,6 +35,9 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// Only an order nothing has happened to yet can be cancelled: a lab test not collected, an exam the patient has not arrived for.
+		/// p114 B1c: a machine reported the exam (DICOM MPPS): its steps keep the order, so it is not cancelled.
+		public const string MachineReported = "A machine has already reported this exam: it can no longer be cancelled";
+
 		public static bool Cancellable(string kind, string? stage) =>
 			kind == HospitalInpatientOrderKind.Lab ? stage == HospitalLabStatus.Ordered : stage == HospitalRadStatus.Scheduled;
 	}
@@ -146,6 +149,9 @@ namespace CrossBuy.BL.Hospital
 				HospitalLabOrder? lo = rec.LabOrderId is int l ? await _db.HospitalLabOrders.FirstOrDefaultAsync(x => x.ID == l && x.CompanyId == ctx.CompanyId, ct) : null;
 				HospitalRadOrder? ro = rec.RadOrderId is int r ? await _db.HospitalRadOrders.FirstOrDefaultAsync(x => x.ID == r && x.CompanyId == ctx.CompanyId, ct) : null;
 				if (!HospitalInpatientOrderRules.Cancellable(rec.Kind, lo?.Status ?? ro?.Status)) return HospitalResult.Fail("Work has started on this order: it can no longer be cancelled");
+				// p114 B1c: an imaging machine's report of the exam (SQL-165) keeps the order - refused before the bill or the order is touched
+				if (ro != null && await _db.Set<HospitalRadPerformedStep>().AnyAsync(x => x.CompanyId == ctx.CompanyId && x.RadOrderId == ro.ID, ct))
+					return HospitalResult.Fail(HospitalInpatientOrderRules.MachineReported);
 				if (rec.BillLineId is int bl)
 				{
 					var line = await _db.HospitalBillLines.FirstOrDefaultAsync(x => x.ID == bl && x.CompanyId == ctx.CompanyId, ct);
@@ -164,6 +170,8 @@ namespace CrossBuy.BL.Hospital
 				return HospitalResult.Success(rec.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
+			// p114 B1c: a machine's step that arrived between the check and the save is refused by its key - a refusal, never a 500
+			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail("The change could not be saved"); }
 		}
 
 		/// This stay's tests and exams with where each stands now (from the lab's or radiology's own order).
