@@ -198,7 +198,7 @@
             <div class="card-header pt-5">
                 <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800 d-flex align-items-center gap-2">@Duo("receipt-square", "fs-2 text-primary")@T["Bill lines"]</span>
                     @* batch 2b: a count of lines, said as Arabic counts nouns («بندان»), not a number beside the currency *@
-                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@string.Format(T["billlines:" + HospitalUi.CountForm(Model.Lines.Count)].Value, Model.Lines.Count)</span></h3>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@string.Format(T["billlines:" + HospitalUi.FamilyForm(k => T[k].Value, "billlines", Model.Lines.Count)].Value, Model.Lines.Count)</span></h3>
                 @if (open && canBill)
                 {
                     <div class="card-toolbar d-flex flex-nowrap gap-2 align-items-center">

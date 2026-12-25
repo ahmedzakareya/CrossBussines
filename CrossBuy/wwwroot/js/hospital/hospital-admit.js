@@ -20,7 +20,8 @@
 	function fmt(s) { var a = [].slice.call(arguments, 1); return w(s).replace(/\{(\d)\}/g, function (_, i) { return a[i]; }); }
 	function money(v) { var d = state.currency ? state.currency.decimals : 2; return '<span class="hp-num">' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + '</span>' + (state.currency ? ' <span class="text-muted fs-8">' + esc(state.currency.label) + '</span>' : ''); }
 	// batch 2a: the count agrees with its noun (Arabic: 1 سرير متاح، 2 سريران متاحان، 3–10 أسرّة متاحة، 11+ سريرًا متاحًا)
-	function bedsFree(n) { var m = n % 100; return w(n === 1 ? 'bedsfree:one' : n === 2 ? 'bedsfree:two' : m >= 3 && m <= 10 ? 'bedsfree:few' : 'bedsfree:many'); }
+	// sg87: 100, 101, 102, 200... «سرير متاح» (the hundred form) when the page sends it
+	function bedsFree(n) { var m = n % 100; return w(n >= 100 && m <= 2 && W['bedsfree:hundred'] ? 'bedsfree:hundred' : n === 1 ? 'bedsfree:one' : n === 2 ? 'bedsfree:two' : m >= 3 && m <= 10 ? 'bedsfree:few' : 'bedsfree:many'); }
 	function toast(kind, msg) { if (window.toastr) toastr[kind](msg); }
 	// a refusal is said in red where it happened, never in a passing toast; an empty message hides it
 	function say(el, msg) { if (!el) return; el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'nearest' }); }

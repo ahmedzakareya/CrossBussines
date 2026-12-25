@@ -61,6 +61,15 @@ namespace CrossBuy.BL.Hospital
 		public static IReadOnlyDictionary<string, string> CountForms(Func<string, string> t, string id) =>
 			new[] { "one", "two", "few", "many", "hundred" }.ToDictionary(f => f, f => t("cnt:" + id + ":" + f));
 
+		/// sg87: the form of a counted noun for a family of keys «<family>:one|two|few|many[:hundred]». It is CountForm, except that
+		/// 100, 101, 102, 200, 1000 (CountFormFull's «hundred») take «<family>:hundred» when the family has one: «100 بند», not
+		/// «100 بندًا». A family without a hundred entry (the minutes, the ages: «100 دقيقة» is already right) reads as before.
+		public static string FamilyForm(Func<string, string> t, string family, long n)
+		{
+			if (CountFormFull(n) == "hundred") { var k = family + ":hundred"; var v = t(k); if (!string.IsNullOrEmpty(v) && v != k) return "hundred"; }
+			return CountForm((int)Math.Min(n, int.MaxValue));
+		}
+
 		/// sg81: a count of minutes in words, «دقيقة واحدة», «دقيقتان», «5 دقائق», «27 دقيقة»; «1 minute», «5 minutes». A sentence that
 		/// names a span of minutes takes this phrase as its {0}, so the noun agrees with the number (it read «(بالدقائق): 5»).
 		/// Zero takes the many form, as Duration does.

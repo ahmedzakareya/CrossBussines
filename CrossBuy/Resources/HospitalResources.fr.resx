@@ -14149,4 +14149,64 @@
   <data name="Rename {0} to {1}?" xml:space="preserve"><value>Renommer ⁨{0}⁩ en ⁨{1}⁩ ?</value></data>
   <data name="On" xml:space="preserve"><value>Activée</value></data>
   <data name="Off" xml:space="preserve"><value>Désactivée</value></data>
+  <data name="bedsfree:one" xml:space="preserve">
+    <value>lit libre</value>
+  </data>
+  <data name="bedsfree:two" xml:space="preserve">
+    <value>lits libres</value>
+  </data>
+  <data name="bedsfree:few" xml:space="preserve">
+    <value>lits libres</value>
+  </data>
+  <data name="bedsfree:many" xml:space="preserve">
+    <value>lits libres</value>
+  </data>
+  <data name="bedsfree:hundred" xml:space="preserve">
+    <value>lits libres</value>
+  </data>
+  <data name="billlines:one" xml:space="preserve">
+    <value>1 ligne</value>
+  </data>
+  <data name="billlines:two" xml:space="preserve">
+    <value>2 lignes</value>
+  </data>
+  <data name="billlines:few" xml:space="preserve">
+    <value>{0} lignes</value>
+  </data>
+  <data name="billlines:many" xml:space="preserve">
+    <value>{0} lignes</value>
+  </data>
+  <data name="billlines:hundred" xml:space="preserve">
+    <value>{0} lignes</value>
+  </data>
+  <data name="diagask:one" xml:space="preserve">
+    <value>Prescrire 1 analyse ou examen pour {1} ?</value>
+  </data>
+  <data name="diagask:two" xml:space="preserve">
+    <value>Prescrire {0} analyses et examens pour {1} ?</value>
+  </data>
+  <data name="diagask:few" xml:space="preserve">
+    <value>Prescrire {0} analyses et examens pour {1} ?</value>
+  </data>
+  <data name="diagask:many" xml:space="preserve">
+    <value>Prescrire {0} analyses et examens pour {1} ?</value>
+  </data>
+  <data name="diagask:hundred" xml:space="preserve">
+    <value>Prescrire {0} analyses et examens pour {1} ?</value>
+  </data>
+  <data name="setask:one" xml:space="preserve">
+    <value>Placer 1 ligne de cet ensemble pour {1} ?</value>
+  </data>
+  <data name="setask:two" xml:space="preserve">
+    <value>Placer {0} lignes de cet ensemble pour {1} ?</value>
+  </data>
+  <data name="setask:few" xml:space="preserve">
+    <value>Placer {0} lignes de cet ensemble pour {1} ?</value>
+  </data>
+  <data name="setask:many" xml:space="preserve">
+    <value>Placer {0} lignes de cet ensemble pour {1} ?</value>
+  </data>
+  <data name="setask:hundred" xml:space="preserve">
+    <value>Placer {0} lignes de cet ensemble pour {1} ?</value>
+  </data>
 </root>

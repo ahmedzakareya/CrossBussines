@@ -10972,6 +10972,9 @@
   <data name="depConfirm:many" xml:space="preserve">
     <value>أتحتسب إهلاك شهر {0} وترحِّله على {1} أصلًا نشطًا؟</value>
   </data>
+  <data name="depConfirm:hundred" xml:space="preserve">
+    <value>أتحتسب إهلاك شهر {0} وترحِّله على {1} أصل نشط؟</value>
+  </data>
   <data name="The entry is out of balance: debit {0} ≠ credit {1}" xml:space="preserve">
     <value>القيد غير متوازن: المدين {0} لا يساوي الدائن {1}</value>
   </data>

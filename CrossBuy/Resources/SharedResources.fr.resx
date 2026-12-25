@@ -9115,6 +9115,9 @@
   <data name="depConfirm:many" xml:space="preserve">
     <value>Calculer et comptabiliser l'amortissement de {0} sur {1} immobilisations actives ?</value>
   </data>
+  <data name="depConfirm:hundred" xml:space="preserve">
+    <value>Calculer et comptabiliser l'amortissement de {0} sur {1} immobilisations actives ?</value>
+  </data>
   <data name="The entry is out of balance: debit {0} ≠ credit {1}" xml:space="preserve">
     <value>L'écriture n'est pas équilibrée : débit {0} ≠ crédit {1}</value>
   </data>

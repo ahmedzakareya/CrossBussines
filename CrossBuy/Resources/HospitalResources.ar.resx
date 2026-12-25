@@ -11546,6 +11546,9 @@
   <data name="bedsfree:two" xml:space="preserve"><value>سريران متاحان</value></data>
   <data name="bedsfree:few" xml:space="preserve"><value>أسرّة متاحة</value></data>
   <data name="bedsfree:many" xml:space="preserve"><value>سريرًا متاحًا</value></data>
+  <data name="bedsfree:hundred" xml:space="preserve">
+    <value>سرير متاح</value>
+  </data>
   <data name="Accommodate {0} in room {1}, bed {2}?" xml:space="preserve"><value>تنويم {0} في الغرفة {1}، السرير {2}؟</value></data>
   <data name="Transfer {0} to room {1}, bed {2}?" xml:space="preserve"><value>نقل {0} إلى الغرفة {1}، السرير {2}؟</value></data>
   <data name="{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose" xml:space="preserve"><value>{0} من السيفالوسبورينات، والمريض مسجَّل أن لديه حساسية من {1}: التفاعل المتبادل غير شائع، فراقب الجرعة الأولى</value></data>
@@ -11557,15 +11560,24 @@
   <data name="billlines:two" xml:space="preserve"><value>بندان</value></data>
   <data name="billlines:few" xml:space="preserve"><value>{0} بنود</value></data>
   <data name="billlines:many" xml:space="preserve"><value>{0} بندًا</value></data>
+  <data name="billlines:hundred" xml:space="preserve">
+    <value>{0} بند</value>
+  </data>
   <data name="diagask:one" xml:space="preserve"><value>طلب بند واحد من التحاليل والأشعة لـ {1}؟</value></data>
   <data name="diagask:two" xml:space="preserve"><value>طلب بندين من التحاليل والأشعة لـ {1}؟</value></data>
   <data name="diagask:few" xml:space="preserve"><value>طلب {0} بنود من التحاليل والأشعة لـ {1}؟</value></data>
   <data name="diagask:many" xml:space="preserve"><value>طلب {0} بندًا من التحاليل والأشعة لـ {1}؟</value></data>
+  <data name="diagask:hundred" xml:space="preserve">
+    <value>طلب {0} بند من التحاليل والأشعة لـ {1}؟</value>
+  </data>
   <data name="{0} · dose {1}" xml:space="preserve"><value>{0} · الجرعة: {1}</value></data>
   <data name="setask:one" xml:space="preserve"><value>طلب بند واحد من هذه المجموعة لـ {1}؟</value></data>
   <data name="setask:two" xml:space="preserve"><value>طلب بندين من هذه المجموعة لـ {1}؟</value></data>
   <data name="setask:few" xml:space="preserve"><value>طلب {0} بنود من هذه المجموعة لـ {1}؟</value></data>
   <data name="setask:many" xml:space="preserve"><value>طلب {0} بندًا من هذه المجموعة لـ {1}؟</value></data>
+  <data name="setask:hundred" xml:space="preserve">
+    <value>طلب {0} بند من هذه المجموعة لـ {1}؟</value>
+  </data>
   <data name="(required to decline)" xml:space="preserve"><value>(مطلوبة عند الرفض)</value></data>
   <data name="A consultant may carry their own fee; a share keeps the fee of its day." xml:space="preserve"><value>قد يكون للاستشاري أجره الخاص، وتحتفظ كل مشاركة بأجر يومها.</value></data>
   <data name="Accept this opinion for {0}?" xml:space="preserve"><value>قبول هذا الرأي لـ{0}؟</value></data>

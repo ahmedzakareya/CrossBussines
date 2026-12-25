@@ -15,9 +15,10 @@
     var lastRun = Model.Where(r => r.Status == "Posted").Select(r => (DateTime?)r.PeriodDate).Max();
     var offered = lastRun is DateTime lr ? new DateTime(lr.Year, lr.Month, 1).AddMonths(2).AddDays(-1) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
     var monthValue = typedMonth ?? offered.ToString("yyyy-MM-dd", inv);
-    // the confirm names the month and how many active assets the run depreciates (Fusha count forms: 1 / 2 / 3-10 / 11+)
+    // the confirm names the month and how many active assets the run depreciates, in the Fusha form of its last two digits
+    // (sg87: 103 reads «أصول», 100/101/102/200 «أصل»; the rule is HospitalUi.CountFormFull, reused, not copied)
     int n = ViewBag.ActiveAssets is int c ? c : 0;
-    var confirmKey = n switch { 0 => "depConfirm:0", 1 => "depConfirm:1", 2 => "depConfirm:2", <= 10 => "depConfirm:few", _ => "depConfirm:many" };
+    var confirmKey = n <= 0 ? "depConfirm:0" : "depConfirm:" + (CrossBuy.BL.Hospital.HospitalUi.CountFormFull(n) switch { "one" => "1", "two" => "2", var f => f });
     var confirmTpl = SR.GetString(confirmKey, "__PERIOD__", n).Value;
 }
 <div class="d-flex flex-column flex-column-fluid">
