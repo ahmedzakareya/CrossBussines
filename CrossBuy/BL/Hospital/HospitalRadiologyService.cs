@@ -105,6 +105,16 @@ namespace CrossBuy.BL.Hospital
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 
+		// p114 B1b: a step the imaging machine itself made is one fact naming the machine, committed with the step.
+		private async Task SaveWithDeviceStepAsync(HospitalRadOrder o, string eventType, string device, string step, string? reasonCode, string occurrence, DateTime at, CancellationToken ct)
+		{
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			await _db.SaveChangesAsync(ct);
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder, o.ID, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload(o.AccessionNo, device, step, reasonCode, at), o.CompanyId, occurrence, at, ct);
+			await tx.CommitAsync();
+		}
+
 		// ====================================================================================
 		// THE RULES (pure)
 		// ====================================================================================
@@ -248,8 +258,11 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The patient is at radiology: give him a room of the exam's modality.
-		public async Task<HospitalResult> ArriveAsync(BusinessContext ctx, int id, int? roomId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		/// p114 B1b: device = the imaging machine that marked the arrival itself (its start of the exam); then no person is
+		/// written, and a line names the machine.
+		public async Task<HospitalResult> ArriveAsync(BusinessContext ctx, int id, int? roomId, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? device = null, string? deviceStep = null)
 		{
+			if (device != null) employeeId = null;
 			var (o, fail) = await LoadAsync(ctx, id, HospitalActions.Rad, ct); if (fail != null) return fail;
 			if (o!.Status != HospitalRadStatus.Scheduled) return HospitalResult.Fail("The patient has already arrived");
 			var rooms = await _db.HospitalRadRooms.AsNoTracking().Where(m => m.CompanyId == ctx.CompanyId && m.IsActive && m.Modality == o.Modality && !m.InMaintenance).ToListAsync(ct);
@@ -268,7 +281,9 @@ namespace CrossBuy.BL.Hospital
 				room = rooms.OrderBy(m => queues.GetValueOrDefault(m.ID)).ThenBy(m => m.SortOrder).ThenBy(m => m.Code).First();
 			}
 			o.Status = HospitalRadStatus.Arrived; o.ArrivedAt = nowUtc; o.ArrivedByEmployeeId = employeeId; o.RadRoomId = room.ID;
-			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+			if (device != null) await SaveWithDeviceStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadDeviceArrived, device, "arrived", null, deviceStep ?? "once", nowUtc, ct);
+			else await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(o.ID);
 		}
 
 		/// p114: device = the imaging machine (AE title) that reported the start itself (DICOM MPPS); then no person is
@@ -302,12 +317,15 @@ namespace CrossBuy.BL.Hospital
 
 		/// p114: an exam the imaging machine stopped (MPPS DISCONTINUED) returns the order it moved to waiting, in the same
 		/// room; only a scanning order goes back (never a reported or signed one).
-		public async Task<HospitalResult> ReturnToWaitingAsync(BusinessContext ctx, int id, CancellationToken ct = default)
+		/// B1b: the line it leaves names the machine, its stop reason and when (the order's scan times are cleared, so the
+		/// line is the record that a scan was started and returned).
+		public async Task<HospitalResult> ReturnToWaitingAsync(BusinessContext ctx, int id, string device, string? reasonCode, string deviceStep, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var (o, fail) = await LoadAsync(ctx, id, HospitalActions.Rad, ct); if (fail != null) return fail;
 			if (o!.Status != HospitalRadStatus.Scanning) return HospitalResult.Fail("The scan has not started");
 			o.Status = HospitalRadStatus.Arrived; o.ScanStartedAt = null; o.ScannedByEmployeeId = null;
-			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+			await SaveWithDeviceStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadDeviceReturned, device, "returned", reasonCode, deviceStep, nowUtc, ct);
+			return HospitalResult.Success(o.ID);
 		}
 
 		public async Task<HospitalResult> SetPriorityAsync(BusinessContext ctx, int id, string priority, CancellationToken ct = default)

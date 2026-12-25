@@ -31,6 +31,10 @@ namespace CrossBuy.BL.Hospital
 	//   · MppsDiscontinuedReturns: a stopped exam returns the order it moved to waiting (Arrived).
 	// The moves go through the radiology service's own steps and rights, and are written as the MACHINE (its AE title)
 	// in the order's history and in the step's event, with no person as the one who scanned.
+	// B1b (review): a machine moves an order only into ITS OWN room (Devices[].Room): a scheduled order arrives there, an
+	// order waiting in another room is not moved, and a machine with no room set never moves one. A step that names no
+	// patient is kept but never moves the order. The FIRST refusal stays on the step; a later one goes to the log only.
+	// An arrival or a return made by the machine leaves a line naming it (HospitalRadOrder.DeviceArrived / DeviceReturned).
 	//
 	// WHAT IS REFUSED, never moving an order backwards, never creating an order:
 	//   · a start for an order already being reported or signed, or for another patient: 0x0110, kept as a Refused step
@@ -58,7 +62,8 @@ namespace CrossBuy.BL.Hospital
 
 	/// The decision for one message: the answer, what is kept (State null: nothing kept as a step state change), and
 	/// the move. Refused = kept as a refusal on the order.
-	public sealed record HospitalMppsDecision(HospitalMppsOutcome Answer, string? State, HospitalMppsMove Move, bool KeepRefusal);
+	/// Note: why a start that was taken did not move the order (kept on the step like a refusal).
+	public sealed record HospitalMppsDecision(HospitalMppsOutcome Answer, string? State, HospitalMppsMove Move, bool KeepRefusal, string? Note = null);
 
 	public static class HospitalDicomMppsRules
 	{
@@ -76,6 +81,10 @@ namespace CrossBuy.BL.Hospital
 		public const string Failed = "The step could not be recorded";
 		public const string NotOpen = HospitalDicomStoreRules.NotOpen;
 		public const string NotMoved = "The order was not moved: ";
+		public const string NoPatient = "The step names no patient";
+		public const string NoRoom = "The machine has no room set";
+		public const string UnknownRoom = "The machine's room is not one of the imaging rooms";
+		public const string OtherRoom = "The order is waiting in another room";
 
 		/// 0xA710: Performed Procedure Step Object may no longer be updated (PS3.4 F.7.2.2).
 		public static readonly DicomStatus MayNoLongerBeUpdated = new("A710", DicomState.Failure, "Performed Procedure Step Object may no longer be updated");
@@ -124,19 +133,30 @@ namespace CrossBuy.BL.Hospital
 			return DateTime.SpecifyKind(d, DateTimeKind.Local).ToUniversalTime();
 		}
 
-		/// N-CREATE: the machine starts an exam. orderStatus null = no order has the accession; stepExists = this SOP
-		/// Instance UID is already kept.
-		public static HospitalMppsDecision Create(HospitalMppsMessage m, string? orderStatus, bool samePatient, bool stepExists, bool startsScan)
+		/// N-CREATE: the machine starts an exam. orderStatus null = no order has the accession; samePatient null = the
+		/// step names no patient (kept, never moves the order); stepExists = this SOP Instance UID is already kept.
+		public static HospitalMppsDecision Create(HospitalMppsMessage m, string? orderStatus, bool? samePatient, bool stepExists, bool startsScan)
 		{
 			if (State(m.State) != HospitalRadMppsState.InProgress) return new(new(DicomStatus.InvalidAttributeValue, NotStarted), null, HospitalMppsMove.None, false);
 			if (m.Accession == null) return new(new(DicomStatus.InvalidAttributeValue, NoAccession), null, HospitalMppsMove.None, false);
 			if (stepExists) return new(new(DicomStatus.DuplicateSOPInstance, Duplicate), null, HospitalMppsMove.None, false);
 			if (orderStatus == null) return new(new(DicomStatus.ProcessingFailure, NoOrder), null, HospitalMppsMove.None, false);
-			if (!samePatient) return new(new(DicomStatus.ProcessingFailure, OtherPatient), HospitalRadMppsState.Refused, HospitalMppsMove.None, true);
+			if (samePatient == false) return new(new(DicomStatus.ProcessingFailure, OtherPatient), HospitalRadMppsState.Refused, HospitalMppsMove.None, true);
 			if (orderStatus is HospitalRadStatus.Reporting or HospitalRadStatus.Signed)
 				return new(new(DicomStatus.ProcessingFailure, PastScan), HospitalRadMppsState.Refused, HospitalMppsMove.None, true);
-			var move = startsScan && orderStatus is HospitalRadStatus.Scheduled or HospitalRadStatus.Arrived ? HospitalMppsMove.Start : HospitalMppsMove.None;
-			return new(HospitalMppsOutcome.Success, HospitalRadMppsState.InProgress, move, false);
+			bool may = startsScan && orderStatus is HospitalRadStatus.Scheduled or HospitalRadStatus.Arrived;
+			if (samePatient == null) return new(HospitalMppsOutcome.Success, HospitalRadMppsState.InProgress, HospitalMppsMove.None, false, may ? NotMoved + NoPatient : null);
+			return new(HospitalMppsOutcome.Success, HospitalRadMppsState.InProgress, may ? HospitalMppsMove.Start : HospitalMppsMove.None, false);
+		}
+
+		/// B1b: why a machine's start may not move the order into its room (null: it may). deviceRoom = the room code the
+		/// machine is configured with; roomId = that room found among the company's imaging rooms.
+		public static string? RoomRefusal(string? deviceRoom, int? roomId, string orderStatus, int? orderRoomId)
+		{
+			if (deviceRoom == null) return NoRoom;
+			if (roomId == null) return UnknownRoom;
+			if (orderStatus == HospitalRadStatus.Arrived && orderRoomId != null && orderRoomId != roomId) return OtherRoom;
+			return null;
 		}
 
 		/// N-SET: the machine updates the step it started. stepState null = no such step.
@@ -144,7 +164,7 @@ namespace CrossBuy.BL.Hospital
 			string orderStatus, bool startsScan, bool discontinuedReturns)
 		{
 			if (stepState == null) return new(new(DicomStatus.NoSuchObjectInstance, Unknown), null, HospitalMppsMove.None, false);
-			if (stepState == HospitalRadMppsState.Refused) return new(new(DicomStatus.NoSuchObjectInstance, StartRefused), null, HospitalMppsMove.None, true);
+			if (stepState == HospitalRadMppsState.Refused) return new(new(DicomStatus.ProcessingFailure, StartRefused), null, HospitalMppsMove.None, true);
 			if (!string.Equals(stepAe, callingAe?.Trim(), StringComparison.OrdinalIgnoreCase))
 				return new(new(DicomStatus.ProcessingFailure, OtherDevice), null, HospitalMppsMove.None, true);
 			if (stepState is HospitalRadMppsState.Completed or HospitalRadMppsState.Discontinued)
@@ -177,12 +197,13 @@ namespace CrossBuy.BL.Hospital
 			_db.Set<HospitalPacsSettings>().AsNoTracking().Where(s => s.CompanyId == co)
 				.Select(s => new ValueTuple<bool, bool>(s.MppsStartsScan == true, s.MppsDiscontinuedReturns == true)).FirstOrDefaultAsync(ct);
 
-		public async Task<HospitalMppsOutcome> CreateAsync(BusinessContext ctx, string callingAe, string sop, HospitalMppsMessage m, DateTime nowUtc, CancellationToken ct)
+		/// deviceRoom: the room code the machine is configured with (null: it never moves an order).
+		public async Task<HospitalMppsOutcome> CreateAsync(BusinessContext ctx, string callingAe, string sop, HospitalMppsMessage m, DateTime nowUtc, CancellationToken ct, string? deviceRoom = null)
 		{
 			int co = ctx.CompanyId;
 			var order = m.Accession == null ? null : await _db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == co && o.AccessionNo == m.Accession)
-				.Select(o => new { o.ID, o.Status, o.PatientId }).FirstOrDefaultAsync(ct);
-			bool same = true;
+				.Select(o => new { o.ID, o.Status, o.PatientId, o.RadRoomId }).FirstOrDefaultAsync(ct);
+			bool? same = m.PatientId == null ? null : true;   // B1b: no patient named = not checked (never moves the order)
 			if (order != null && m.PatientId != null)
 			{
 				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && p.ID == order.PatientId).Select(p => p.Mrn).FirstOrDefaultAsync(ct);
@@ -197,7 +218,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				CompanyId = co, RadOrderId = order.ID, SopInstanceUid = sop, CallingAe = callingAe.Trim(), State = d.State,
 				StartedAt = m.StartedAt ?? nowUtc, SeriesCount = m.Series, ImageCount = m.Images,
-				Refusal = d.KeepRefusal ? d.Answer.Error : null, RefusedAt = d.KeepRefusal ? nowUtc : null, CreatedAt = nowUtc, UpdatedAt = nowUtc,
+				Refusal = d.KeepRefusal ? d.Answer.Error : d.Note, RefusedAt = d.KeepRefusal || d.Note != null ? nowUtc : null, CreatedAt = nowUtc, UpdatedAt = nowUtc,
 			};
 			_db.Set<HospitalRadPerformedStep>().Add(step);
 			try { await _db.SaveChangesAsync(ct); }
@@ -208,7 +229,13 @@ namespace CrossBuy.BL.Hospital
 			}
 			if (d.Move == HospitalMppsMove.Start)
 			{
-				var r = order.Status == HospitalRadStatus.Scheduled ? await _rad.ArriveAsync(ctx, order.ID, null, null, nowUtc, ct) : HospitalResult.Success(order.ID);
+				// B1b: only into the machine's own room - a scheduled order arrives there; one waiting in another room stays
+				int? roomId = deviceRoom == null ? null : await _db.HospitalRadRooms.AsNoTracking()
+					.Where(r => r.CompanyId == co && r.Code == deviceRoom).Select(r => (int?)r.ID).FirstOrDefaultAsync(ct);
+				var why = HospitalDicomMppsRules.RoomRefusal(deviceRoom, roomId, order.Status, order.RadRoomId);
+				var r = why != null ? HospitalResult.Fail(why)
+					: order.Status == HospitalRadStatus.Scheduled ? await _rad.ArriveAsync(ctx, order.ID, roomId, null, step.StartedAt ?? nowUtc, ct, device: step.CallingAe, deviceStep: "step-" + step.ID)
+					: HospitalResult.Success(order.ID);
 				if (r.Ok) r = await _rad.StartScanAsync(ctx, order.ID, null, step.StartedAt ?? nowUtc, ct, device: step.CallingAe);
 				await _db.Set<HospitalRadPerformedStep>().Where(x => x.CompanyId == co && x.ID == step.ID).ExecuteUpdateAsync(u => u
 					.SetProperty(x => x.MovedOrder, r.Ok)
@@ -228,9 +255,13 @@ namespace CrossBuy.BL.Hospital
 			if (step == null) return d.Answer;
 			if (d.KeepRefusal)
 			{
-				step.Refusal = HospitalDicomMppsRules.Clip(d.Answer.Error + (d.Answer.Error == HospitalDicomMppsRules.OtherDevice ? " (" + callingAe.Trim() + ")" : ""), 200);
-				step.RefusedAt = nowUtc; step.UpdatedAt = nowUtc;
-				await _db.SaveChangesAsync(ct);
+				// B1b: the FIRST refusal stays on the step (a later one is in the interface log only)
+				if (step.Refusal == null)
+				{
+					step.Refusal = HospitalDicomMppsRules.Clip(d.Answer.Error + (d.Answer.Error == HospitalDicomMppsRules.OtherDevice ? " (" + callingAe.Trim() + ")" : ""), 200);
+					step.RefusedAt = nowUtc; step.UpdatedAt = nowUtc;
+					await _db.SaveChangesAsync(ct);
+				}
 				return d.Answer;
 			}
 			step.State = d.State!;
@@ -244,8 +275,8 @@ namespace CrossBuy.BL.Hospital
 			{
 				var r = d.Move == HospitalMppsMove.End
 					? await _rad.EndScanAsync(ctx, step.RadOrderId, null, step.EndedAt ?? nowUtc, ct, device: step.CallingAe)
-					: await _rad.ReturnToWaitingAsync(ctx, step.RadOrderId, ct);
-				if (!r.Ok)
+					: await _rad.ReturnToWaitingAsync(ctx, step.RadOrderId, step.CallingAe, step.ReasonCode, "step-" + step.ID, step.EndedAt ?? nowUtc, ct);
+				if (!r.Ok && step.Refusal == null)   // B1b: the first refusal stays
 				{
 					step.Refusal = HospitalDicomMppsRules.Clip(HospitalDicomMppsRules.NotMoved + r.Error, 200); step.RefusedAt = nowUtc;
 					await _db.SaveChangesAsync(ct);
@@ -273,7 +304,7 @@ namespace CrossBuy.BL.Hospital
 				if (open == null) return new(DicomStatus.ProcessingFailure, why ?? HospitalDicomMppsRules.NotOpen);
 				var m = HospitalDicomMppsRules.Read(ds);
 				var svc = ActivatorUtilities.CreateInstance<HospitalRadMppsService>(sp, ActivatorUtilities.CreateInstance<HospitalRadiologyService>(sp));
-				var r = create ? await svc.CreateAsync(open.Value.Ctx, device.CallingAe, sop, m, DateTime.UtcNow, ct)
+				var r = create ? await svc.CreateAsync(open.Value.Ctx, device.CallingAe, sop, m, DateTime.UtcNow, ct, device.Room)
 					: await svc.SetAsync(open.Value.Ctx, device.CallingAe, sop, m, DateTime.UtcNow, ct);
 				await HospitalInterfaceInbound.LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Dicom, HospitalDicomMppsRules.Control(m.Accession, sop),
 					r.Ok ? "AA" : "AR", r.Ok ? (create ? "Exam started" : "Exam " + (HospitalDicomMppsRules.State(m.State) ?? HospitalRadMppsState.InProgress).ToLowerInvariant()) : r.Error, ct);

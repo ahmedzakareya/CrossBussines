@@ -103,6 +103,49 @@ namespace CrossBuy.Tests
 			Assert.Equal((HospitalRadMppsState.InProgress, move), (d.State, d.Move));
 		}
 
+		[Theory]
+		[InlineData(true, HospitalRadStatus.Arrived, true)]
+		[InlineData(true, HospitalRadStatus.Scheduled, true)]
+		[InlineData(false, HospitalRadStatus.Arrived, false)]   // the setting off: nothing would move, nothing to say
+		[InlineData(true, HospitalRadStatus.Scanning, false)]
+		public void A_start_naming_no_patient_is_kept_but_never_moves_the_order(bool startsScan, string status, bool noted)
+		{
+			var d = HospitalDicomMppsRules.Create(Start with { PatientId = null }, status, null, false, startsScan);
+			Assert.True(d.Answer.Ok);
+			Assert.Equal((HospitalRadMppsState.InProgress, HospitalMppsMove.None, false), (d.State, d.Move, d.KeepRefusal));
+			Assert.Equal(noted ? HospitalDicomMppsRules.NotMoved + HospitalDicomMppsRules.NoPatient : null, d.Note);
+		}
+
+		[Theory]
+		[InlineData(null, null, HospitalRadStatus.Scheduled, null, HospitalDicomMppsRules.NoRoom)]
+		[InlineData("CT-1", null, HospitalRadStatus.Scheduled, null, HospitalDicomMppsRules.UnknownRoom)]
+		[InlineData("CT-1", 4, HospitalRadStatus.Arrived, 5, HospitalDicomMppsRules.OtherRoom)]   // waiting in another room: not taken over
+		[InlineData("CT-1", 4, HospitalRadStatus.Arrived, 4, null)]
+		[InlineData("CT-1", 4, HospitalRadStatus.Scheduled, null, null)]   // arrives in the machine's room
+		public void A_machine_moves_an_order_only_into_its_own_room(string? deviceRoom, int? roomId, string status, int? orderRoom, string? why)
+			=> Assert.Equal(why, HospitalDicomMppsRules.RoomRefusal(deviceRoom, roomId, status, orderRoom));
+
+		[Fact]
+		public void A_device_room_is_trimmed_and_a_long_one_refuses_the_port()
+		{
+			HospitalDicomStoreOptions O(string? room) => new() { Port = 11113, Bind = "127.0.0.1", AeTitle = Own, Devices = new() { new() { CallingAe = Ct, Interface = "I", Key = "k", Room = room } } };
+			Assert.Equal("CT-1", HospitalDicomStoreRules.Validate(O("  CT-1 ")).Ok!.Devices[0].Room);
+			Assert.Null(HospitalDicomStoreRules.Validate(O("  ")).Ok!.Devices[0].Room);
+			var (ok, why) = HospitalDicomStoreRules.Validate(O(new string('R', 21)));
+			Assert.Null(ok);
+			Assert.Contains("longer than 20", why);
+		}
+
+		[Fact]
+		public void The_first_refusal_stays_on_the_step()
+		{
+			// the service writes a refusal only on a step that has none: a later one is in the interface log only (pinned in the source)
+			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalDicomMpps.cs"));
+			var set = src[src.IndexOf("public async Task<HospitalMppsOutcome> SetAsync", StringComparison.Ordinal)..src.IndexOf("public Task<List<HospitalRadPerformedStep>> OfOrderAsync", StringComparison.Ordinal)];
+			Assert.Equal(2, Regex.Matches(set, @"step\.Refusal == null").Count);
+			Assert.Equal(2, Regex.Matches(set, @"step\.Refusal = ").Count);
+		}
+
 		// ---- an update (N-SET) ----
 
 		[Fact]
@@ -112,7 +155,7 @@ namespace CrossBuy.Tests
 			var d = HospitalDicomMppsRules.Set(c, null, null, Ct, false, "", true, true);
 			Assert.Equal((0x0112, false), (d.Answer.Status.Code, d.KeepRefusal));
 			d = HospitalDicomMppsRules.Set(c, HospitalRadMppsState.Refused, Ct, Ct, false, HospitalRadStatus.Signed, true, true);
-			Assert.Equal((0x0112, HospitalDicomMppsRules.StartRefused), (d.Answer.Status.Code, d.Answer.Error));
+			Assert.Equal((0x0110, HospitalDicomMppsRules.StartRefused), (d.Answer.Status.Code, d.Answer.Error));   // B1b: the step exists; its start was refused
 			d = HospitalDicomMppsRules.Set(c, HospitalRadMppsState.InProgress, Ct, "XR-ROOM-2", true, HospitalRadStatus.Scanning, true, true);
 			Assert.Equal((0x0110, HospitalDicomMppsRules.OtherDevice, true, HospitalMppsMove.None), (d.Answer.Status.Code, d.Answer.Error, d.KeepRefusal, d.Move));
 			foreach (var done in new[] { HospitalRadMppsState.Completed, HospitalRadMppsState.Discontinued })
@@ -257,6 +300,20 @@ namespace CrossBuy.Tests
 				SendAs(port, Ct, "OTHER-PACS", Create("1.2.826.0.1.3680043.10.1.5", Step("IN PROGRESS", "RAD-1"))));
 			Assert.Equal(DicomRejectReason.CalledAENotRecognized, called.RejectReason);
 			Assert.Empty(stub.Calls);   // nothing reached the recorder
+		}
+
+		[Fact]
+		public void The_machine_lines_fit_the_event_columns()
+		{
+			// BusinessEvents.EventType is 80 and DedupKey 120: "<type>:<company>:<order>:step-<row>" at the largest ids
+			foreach (var type in new[] { CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadDeviceArrived, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadDeviceReturned })
+			{
+				Assert.True(type.Length <= CrossBuy.BL.Platform.BusinessEventTypes.MaxEventTypeLength, type);
+				Assert.True($"{type}:{int.MaxValue}:{int.MaxValue}:step-{int.MaxValue}".Length <= 120, type);
+			}
+			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalDicomMpps.cs"));
+			Assert.Equal(2, Regex.Matches(src, "\"step-\" \\+ step\\.ID").Count);   // never the step's UID (up to 64 characters)
+			Assert.DoesNotContain("deviceStep: sop", src);
 		}
 
 		// ---- tenancy and the slice ----

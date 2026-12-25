@@ -310,6 +310,8 @@ namespace CrossBuy.BL.TasksHub
 			HospitalOrderWorkEvents.LabVerified => ("اعتمد نتيجة تحليل", "Verified a lab result"),
 			HospitalOrderWorkEvents.RadScanned => ("أجرى فحص أشعة", "Performed an imaging scan"),
 			HospitalOrderWorkEvents.RadSigned => ("وقّع تقرير أشعة", "Signed an imaging report"),
+			HospitalOrderWorkEvents.RadDeviceArrived => ("سجّل جهاز الأشعة وصول المريض", "The imaging machine marked the patient arrived"),
+			HospitalOrderWorkEvents.RadDeviceReturned => ("أعاد جهاز الأشعة الطلب إلى الانتظار", "The imaging machine returned the order to waiting"),
 			HospitalStayWorkEvents.Admitted => ("قبِل مريضًا للتنويم", "Admitted a patient"),
 			HospitalStayWorkEvents.Discharged => ("أخرج مريضًا", "Discharged a patient"),
 			HospitalStayWorkEvents.SummarySigned => ("وقّع ملخص خروج", "Signed a discharge summary"),

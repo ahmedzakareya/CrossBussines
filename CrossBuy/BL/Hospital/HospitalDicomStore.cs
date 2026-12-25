@@ -48,6 +48,9 @@ namespace CrossBuy.BL.Hospital
 		public string CallingAe { get; set; } = "";
 		public string Interface { get; set; } = "";
 		public string Key { get; set; } = "";
+		/// p114 B1b: the code of the imaging room the machine stands in (HospitalRadRooms.Code). Its own report of an exam
+		/// moves an order only into THIS room; a machine with no room set never moves an order (the step is still kept).
+		public string? Room { get; set; }
 	}
 
 	public sealed class HospitalDicomStoreOptions
@@ -91,6 +94,8 @@ namespace CrossBuy.BL.Hospital
 				if (!IsAe(d.CallingAe)) return (null, $"port {o.Port}: a device's AE title '{d.CallingAe}' is not 1-16 characters");
 				if (string.IsNullOrWhiteSpace(d.Interface) || string.IsNullOrWhiteSpace(d.Key)) return (null, $"port {o.Port}: device {d.CallingAe} has no interface or key");
 				if (!seen.Add(d.CallingAe)) return (null, $"port {o.Port}: device {d.CallingAe} is configured twice");
+				d.Room = string.IsNullOrWhiteSpace(d.Room) ? null : d.Room.Trim();
+				if (d.Room is { Length: > 20 }) return (null, $"port {o.Port}: device {d.CallingAe}'s room code is longer than 20 characters");
 			}
 			return (o, null);
 		}

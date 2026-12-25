@@ -30,7 +30,16 @@ namespace CrossBuy.BL.Platform.Orchestration
 		public const string LabVerified = EntityRegistry.HospitalLabOrder + ".Verified";
 		public const string RadScanned = EntityRegistry.HospitalRadOrder + ".Scanned";
 		public const string RadSigned = EntityRegistry.HospitalRadOrder + ".Signed";
+		/// p114 B1b: the imaging machine itself marked the patient arrived (its start of an exam on a scheduled order), and
+		/// returned an order it had moved to scanning to waiting (it stopped the exam). No task rule takes them; the order's
+		/// trail reads them, naming the machine (the order's own columns keep no person).
+		public const string RadDeviceArrived = EntityRegistry.HospitalRadOrder + ".DeviceArrived";
+		public const string RadDeviceReturned = EntityRegistry.HospitalRadOrder + ".DeviceReturned";
 	}
+
+	/// p114 B1b: what a machine did to an imaging order - which machine (AE title), its step, the stop reason it gave
+	/// (code), and when.
+	public sealed record HospitalRadDevicePayload(string AccessionNo, string Device, string Step, string? ReasonCode, DateTime At);
 
 	/// Payload of every HospitalLabOrder / HospitalRadOrder work event: the order's own labels and the step's two times.
 	/// p114: Device names the imaging machine (its AE title) when the machine itself reported the step, not a person.
