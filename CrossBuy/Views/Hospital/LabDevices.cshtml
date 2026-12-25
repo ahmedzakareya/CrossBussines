@@ -198,8 +198,13 @@
                 if (t.hasAttribute('data-dv-send')) { t.disabled = true; post(@Json.Serialize(Url.Action("LabDeviceReceive")), { raw: dv.querySelector('[data-dv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } show(res); dv.addEventListener('hidden.bs.modal', function () { location.reload(); }, { once: true }); }); return; }
                 if (t.hasAttribute('data-dv-again')) { t.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Lab/Devices/")) + t.getAttribute('data-dv-again') + '/Again').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(res.statusText + (res.applied ? ' — ' + W.filed.replace('{0}', res.applied) : '')); setTimeout(function () { location.reload(); }, 600); }); return; }
                 if (t.hasAttribute('data-dv-map')) { mapping = { device: t.getAttribute('data-device'), code: t.getAttribute('data-code') }; mm.querySelector('[data-map-what]').textContent = mapping.device + ' · ' + mapping.code; if (window.$) $(mm.querySelector('[data-map-analyte]')).val('').trigger('change'); bootstrap.Modal.getOrCreateInstance(mm).show(); return; }
-                var aid = +mm.querySelector('[data-map-analyte]').value || 0; if (!aid) return; t.disabled = true;
-                post(@Json.Serialize(Url.Action("LabDeviceMap")), { device: mapping.device, code: mapping.code, analyteId: aid }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mm).hide(); });
+                var sel = mm.querySelector('[data-map-analyte]'), aid = +sel.value || 0; if (!aid) return;
+                // p123d: a themed confirm before the code is linked, as the missing-codes card's «Link its code» asks
+                var label = (sel.options[sel.selectedIndex] || {}).text || '';
+                cbConfirm(W.linkSave.replace('{0}', mapping.code).replace('{1}', mapping.device).replace('{2}', label)).then(function (ok) {
+                    if (!ok) return; t.disabled = true;
+                    post(@Json.Serialize(Url.Action("LabDeviceMap")), { device: mapping.device, code: mapping.code, analyteId: aid }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mm).hide(); });
+                });
             });
         })();
     </script>
