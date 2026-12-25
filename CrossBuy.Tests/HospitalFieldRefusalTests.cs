@@ -18,21 +18,19 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog",
-			"CanvasSheet", "Capacity", "Cardiology", "Cashier", "Catalog", "CatalogEntry", "Charity", "CheckinGaps",
-			"ChemoCourse", "ChemoRegimens", "ClaimBatch", "ClinicDisruption", "ClinicDisruptions", "ClinicalRules", "Clinics", "Compounding",
-			"Concepts", "ConsentForms", "Consult", "ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants",
-			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dialysis",
-			"DialysisPatient", "DialysisSession", "Dietary", "DischargeSummary", "Disposals", "Downtime", "Drg", "Duplicates", "Emergency",
-			"Endoscopy", "Estimate", "Estimates", "Fees", "FhirExchange", "FormularyRequests", "FrontDesk", "Insurance",
-			"IntakeReview", "Interfaces", "Kitchen", "KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard",
-			"Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable", "OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound",
-			"Packages", "Partograph", "Pathology", "Patient", "PatientEdit", "PatientVaccines", "Payers", "PortalAccounts", "PortalMessages",
-			"PortalRefills", "PortalRequests", "PortalSettings", "PortalWaitlist", "Practitioner", "Practitioners", "Pregnancy", "PriceList",
-			"PriceLists", "Privacy", "Questionnaires", "RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall",
-			"Recalls", "Records", "Referrals", "Registries", "Rehab", "RehabEpisode", "Restraints", "Results", "Room", "Services", "Sms",
-			"SpecialtyCatalog", "SpecialtyVisit", "StaffRoles", "Staffing", "Stewardship", "Supply", "SupplyUnits", "SupportDesk",
-			"Surveillance", "SurveyTake", "Surveys", "Templates", "Theatre", "TheatreBlocks", "Unidentified", "Vaccines", "Vital",
+			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog", "CanvasSheet",
+			"Capacity", "Cardiology", "Catalog", "CatalogEntry", "Charity", "CheckinGaps", "ChemoCourse", "ChemoRegimens",
+			"ClinicDisruption", "ClinicDisruptions", "ClinicalRules", "Clinics", "Compounding", "ConsentForms", "Consult",
+			"ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants", "DentalLab", "DentalOrtho", "DentalOrthoPhotos",
+			"DentalPlan", "DentalRecall", "Dialysis", "DialysisPatient", "DialysisSession", "Dietary", "DischargeSummary", "Disposals",
+			"Downtime", "Drg", "Duplicates", "Emergency", "Endoscopy", "FhirExchange", "FormularyRequests", "IntakeReview", "Kitchen",
+			"KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard", "Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable",
+			"OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound", "Partograph", "Pathology", "Patient", "PatientEdit",
+			"PatientVaccines", "PortalAccounts", "PortalMessages", "PortalRefills", "PortalRequests", "PortalSettings", "PortalWaitlist",
+			"Practitioner", "Practitioners", "Pregnancy", "Privacy", "Questionnaires", "RadFollowUps", "RadPeerReview", "RadTemplates",
+			"RadiologySetup", "Recall", "Recalls", "Records", "Referrals", "Registries", "Rehab", "RehabEpisode", "Restraints", "Results",
+			"Room", "Services", "SpecialtyCatalog", "SpecialtyVisit", "StaffRoles", "Staffing", "Stewardship", "Supply", "SupplyUnits",
+			"SupportDesk", "Surveillance", "SurveyTake", "Templates", "Theatre", "TheatreBlocks", "Unidentified", "Vaccines", "Vital",
 			"WorkOrders", "Worklist", "_Addenda", "_DialysisPlanModal", "_ErPathways", "_HospitalPortalRelease", "_RadQuality",
 			"_SessionCharge", "_SessionKitScript", "_UnitSettings"
 		};
@@ -64,6 +62,21 @@ namespace CrossBuy.Tests
 			foreach (var key in new[] { "'Choose the incident type': 'kind'", "'Write what happened (a sentence at least)': 'description'", "'Write the outcome before closing': 'outcome'" })
 				Assert.Contains(key, inc);
 			Assert.Contains("save: save", File.ReadAllText(Path.Combine(Views, "Quality.cshtml")));
+		}
+
+		[Fact]
+		public void The_second_batch_writes_its_refusals_under_the_button_or_the_field()
+		{
+			// batch 2: each view has its own refuse() over cbFieldError.refusal, one per script scope, and no toast of a refusal
+			foreach (var v in new[] { "FrontDesk", "Sms", "Interfaces", "ClaimBatch", "Cashier", "Insurance", "Payers", "PriceList", "PriceLists", "Estimate", "Estimates", "Fees", "Packages", "Surveys", "Concepts" })
+			{
+				Assert.DoesNotContain(v, StillToasting);
+				var s = File.ReadAllText(Path.Combine(Views, v + ".cshtml"));
+				Assert.Contains("function refuse(btn, r, root) { cbFieldError.refusal(", s);
+				Assert.Contains("refuse(", s.Replace("function refuse(", ""));
+			}
+			Assert.Equal(2, Regex.Matches(File.ReadAllText(Path.Combine(Views, "ClaimBatch.cshtml")), "function refuse\\(").Count);   // two script scopes
+			Assert.Contains("color: var(--bs-form-invalid-color, var(--bs-danger)) !important", File.ReadAllText(Path.Combine(Views, "_HospitalPrompt.cshtml")));
 		}
 
 		[Fact]

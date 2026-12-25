@@ -233,6 +233,9 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Fees"));
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), gen: @Json.Serialize(T["Build this month's statement from what was collected?"].Value),
                 approve: @Json.Serialize(T["{0} for this statement?"].Value), print: @Json.Serialize(T["The statement prints through Report Studio once its dataset is registered."].Value), accounts: @Json.Serialize(T["Save the doctor fee accounts?"].Value) };
             var practitioner = @(Model?.Doctor.ID ?? 0), period = @Json.Serialize(Model?.Period);
@@ -254,7 +257,7 @@
                     wirePick();
                 });
             }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
+            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refuse(btn, res); return; } toast('success', W.saved); swap(); }; }
             // choosing another doctor or month is a GET (a filter, never a write)
             function wirePick() { document.querySelectorAll('[data-pick]').forEach(function (s) { if (window.CB && CB.onSelectChange) CB.onSelectChange(s, function () { s.form.submit(); }); else s.addEventListener('change', function () { s.form.submit(); }); }); }
             wirePick();

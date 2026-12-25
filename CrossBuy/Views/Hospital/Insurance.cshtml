@@ -250,6 +250,9 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose the patient and the service"].Value),
                 built: @Json.Serialize(T["Build the {0} batch of {1}? Each closed bill is split into the payer's share and the patient's."].Value),
                 paChoose: @Json.Serialize(T["Choose the insurer's answer"].Value), paRef: @Json.Serialize(T["Enter the payer's approval reference"].Value), paReason: @Json.Serialize(T["Enter the payer's reason for the rejection"].Value),
@@ -269,7 +272,7 @@
                     var f = doc.getElementById('kt_app_content'); if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(t, after) { return function (res) { if (t) t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); (after || swap)(res); }; }
+            function done(t, after) { return function (res) { if (t) t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); (after || swap)(res); }; }
 
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-decide],[data-resubmit]'); if (!t) return;
@@ -300,7 +303,7 @@
                 });
                 paEl.querySelector('[data-pa-send]').addEventListener('click', function (e) {
                     var btn = e.currentTarget, amt = paEl.querySelector('[data-pa-amount]').value.trim();
-                    if (!pSel.value || !sSel.value) { toast('error', W.choose); return; }
+                    if (!pSel.value || !sSel.value) { var miss = !pSel.value ? pSel : sSel; cbFieldError.error(paEl, '_', W.choose, { find: function () { return miss; } }); return; }
                     btn.disabled = true;
                     post(urls.root + '/Preauth', { patientId: Number(pSel.value), serviceId: Number(sSel.value), amount: amt ? Number(amt) : null })
                         .then(done(btn, function () { bootstrap.Modal.getOrCreateInstance(paEl).hide(); swap(); }));

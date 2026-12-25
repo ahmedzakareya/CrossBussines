@@ -359,6 +359,9 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             var root = @Json.Serialize(Url.Action("Insurance")), self = @Json.Serialize(Url.Action("ClaimBatch", new { id = b.ID })), batch = @Json.Serialize(Url.Action("ClaimBatch", new { id = 0 }));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -373,7 +376,7 @@
                     ['kt_app_content', 'kt_app_toolbar'].forEach(function (id) { var f = doc.getElementById(id); if (f) document.getElementById(id).innerHTML = f.innerHTML; });
                 });
             }
-            function done(t, after) { return function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); (after || swap)(res); }; }
+            function done(t, after) { return function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); (after || swap)(res); }; }
             // H200: the payer's answer file — read in the browser, recorded on the server, the outcome said in one line
             var A = { done: @Json.Serialize(T["{0} lines recorded, {1} left as they were"].Value) };
             document.addEventListener('change', function (e) {
@@ -385,7 +388,7 @@
                 var raw = document.querySelector('[data-answer-raw]').value; t.disabled = true;
                 post(root + '/Batch/' + @b.ID + '/Response', { raw: raw }).then(function (res) {
                     t.disabled = false;
-                    if (!res.ok) { toast('error', res.error || W.failed); return; }
+                    if (!res.ok) { refuse(t, res); return; }
                     var m = document.getElementById('hp_answer_modal'); if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(m).hide();
                     toast(res.skipped > 0 ? 'info' : 'success', A.done.replace('{0}', res.applied).replace('{1}', res.skipped));
                     swap();
@@ -445,6 +448,9 @@
         (function () {
             var m = document.getElementById('hp_sheet_modal'); if (!m) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, payer = null, body = m.querySelector('[data-sheet-rows]');
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), fixedName: @Json.Serialize(T["Fixed value"].Value),
                 fixedHolder: @Json.Serialize(T["Value on every row (may be empty)"].Value), read: @Json.Serialize(T["The template's headings are in place: check each field, then save"].Value), file: @Json.Serialize(T["Choose the payer's template file"].Value) };
             function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
@@ -476,13 +482,13 @@
                 if (t.hasAttribute('data-rm')) { t.closest('tr').remove(); return; }
                 if (t.hasAttribute('data-sheet-read')) {   // H229: the payer's template, read and matched; nothing saved yet
                     var fi = m.querySelector('[data-sheet-file]');
-                    if (!fi.files.length) { toastr.error(W.file); return; }
+                    if (!fi.files.length) { cbFieldError.error(m, '_', W.file, { find: function () { return fi; } }); return; }
                     var fd = new FormData(); fd.append('file', fi.files[0]);
                     t.disabled = true;
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Insurance/Payers/")) + payer + '/Sheet/Template', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: fd })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) {
-                            t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            t.disabled = false; if (!res.ok) { refuse(t, res); return; }
                             render(res.columns.map(function (c) { return { key: c.key, header: c.header, value: '' }; }));
                             if (res.delimiter) { var el = m.querySelector('[data-sheet=delimiter]'); el.value = res.delimiter; if (window.jQuery) jQuery(el).trigger('change'); }
                             toastr.info(W.read);
@@ -493,13 +499,13 @@
                     t.disabled = true;
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Insurance/Payers/")) + payer + '/Sheet/CopyFrom/' + m.querySelector('[data-sheet-copy-from]').value, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); });
                     return;
                 }
                 if (t.hasAttribute('data-sheet-setup')) {
                     payer = t.getAttribute('data-sheet-setup');
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Insurance/Payers/")) + payer + '/Sheet', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
-                        if (!d.ok) { toastr.error(W.failed); return; }
+                        if (!d.ok) { refuse(t, d); return; }
                         fields = d.fields; render(d.columns);   // H229: fixed columns too
                         m.querySelector('[data-sheet-file]').value = '';
                         [['delimiter', d.delimiter], ['dateFormat', d.dateFormat]].forEach(function (x) { var el = m.querySelector('[data-sheet=' + x[0] + ']'); el.value = x[1]; if (window.jQuery) jQuery(el).trigger('change'); });   // the theme makes these select2
@@ -523,7 +529,7 @@
                 fetch(@Json.Serialize(Url.Content("~/Hospital/Insurance/Payers/")) + payer + '/Sheet', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                     body: JSON.stringify({ columns: cols, delimiter: m.querySelector('[data-sheet=delimiter]').value, dateFormat: m.querySelector('[data-sheet=dateFormat]').value }) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); });
             });
         })();
     </script>

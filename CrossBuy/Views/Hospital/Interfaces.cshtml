@@ -254,6 +254,9 @@
         (function () {
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces")), mn = document.getElementById('ifNew'), mk = document.getElementById('ifKey');
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
                 addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
@@ -297,7 +300,7 @@
                         post(root + '/Moh', { url: c.querySelector('[data-moh-url]').value, key: c.querySelector('[data-moh-key]').value, clearKey: !!(clr && clr.checked), isEnabled: c.querySelector('[data-moh-on]').checked })
                             .then(function (res) {
                                 ms.disabled = false;
-                                if (!res.ok) { if (!res.error || !cbFieldError.show(c, [res.error === W.keyLong ? 'key' : 'url'], res.error)) toastr.error(res.error || W.failed); return; }
+                                if (!res.ok) { if (!res.error || !cbFieldError.show(c, [res.error === W.keyLong ? 'key' : 'url'], res.error)) refuse(ms, res, c); return; }
                                 toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600);
                             });
                     });
@@ -310,7 +313,7 @@
                         if (v == null) return;
                         cbConfirm(W.gwSave.replace('{0}', tg.getAttribute('data-name')).replace('{1}', v)).then(function (ok) {
                             if (!ok) return;
-                            post(root + '/' + tg.getAttribute('data-if-gw') + '/PumpGateway', { gateway: v }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                            post(root + '/' + tg.getAttribute('data-if-gw') + '/PumpGateway', { gateway: v }).then(function (res) { if (!res.ok) { refuse(tg, res); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
                         });
                     });
                     return;
@@ -320,7 +323,7 @@
                     cbPrompt(W.quietAsk.replace('{0}', tq.getAttribute('data-name')), { title: W.quietTitle, number: true, value: tq.getAttribute('data-hours'), numberText: W.quietRule,
                         check: function (v) { return /^\d+$/.test(v) && +v <= 720 ? null : W.quietRule; } }).then(function (v) {
                         if (v == null) return;
-                        post(root + '/' + tq.getAttribute('data-if-quiet') + '/Quiet', { hours: parseInt(v, 10) }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                        post(root + '/' + tq.getAttribute('data-if-quiet') + '/Quiet', { hours: parseInt(v, 10) }).then(function (res) { if (!res.ok) { refuse(tq, res); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
                     });
                     return;
                 }
@@ -344,7 +347,7 @@
                         if (!ok) return; t.disabled = true;
                         post(root, { code: v('code'), name: v('name'), kind: v('kind'), isSimulated: !!mn.querySelector('[data-if-sim]').checked }).then(function (res) {
                             t.disabled = false;
-                            if (!res.ok) { var f = res.error === W.nameRule ? 'name' : res.error === W.kindRule || res.error === W.simRule ? 'kind' : 'code'; if (!res.error || !cbFieldError.show(box, [f], res.error)) toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { var f = res.error === W.nameRule ? 'name' : res.error === W.kindRule || res.error === W.simRule ? 'kind' : 'code'; if (!res.error || !cbFieldError.show(box, [f], res.error)) refuse(t, res, box); return; }
                             bootstrap.Modal.getOrCreateInstance(mn).hide(); showKey(res.key);
                         });
                     });
@@ -352,11 +355,11 @@
                 }
                 if (t.hasAttribute('data-if-rotate')) {
                     cbConfirm(W.rotate.replace('{0}', t.getAttribute('data-name'))).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(root + '/' + t.getAttribute('data-if-rotate') + '/Rotate').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } showKey(res.key); }); });
+                        post(root + '/' + t.getAttribute('data-if-rotate') + '/Rotate').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } showKey(res.key); }); });
                     return;
                 }
                 t.disabled = true;
-                post(root + '/' + t.getAttribute('data-if-toggle') + '/Toggle').then(function (res) { if (!res.ok) { t.disabled = false; toastr.error(res.error || W.failed); return; } location.reload(); });
+                post(root + '/' + t.getAttribute('data-if-toggle') + '/Toggle').then(function (res) { if (!res.ok) { t.disabled = false; refuse(t, res); return; } location.reload(); });
             });
         })();
     </script>

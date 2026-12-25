@@ -122,6 +122,9 @@
             var modal = document.getElementById('packageModal'); if (!modal) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             var urls = { save: @Json.Serialize(Url.Action("SavePackage")), services: @Json.Serialize(Url.Action("SearchServices")) };
             var form = modal.querySelector('[data-form]'), svc = form.querySelector('[data-k=serviceId]'), editing = null;
@@ -158,7 +161,7 @@
                 t.disabled = true;
                 fetch(urls.save, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); });
             });
         })();
     </script>

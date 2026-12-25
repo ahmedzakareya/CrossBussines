@@ -16,7 +16,7 @@
     .cb-confirm-top .swal2-html-container { white-space: pre-line; max-height: 45vh; overflow-y: auto !important; text-align: start; }
     .cb-confirm-top .swal2-input.cb-num { direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
     /* a refusal under the field is red text, as on every form (never a grey box with an amber mark) */
-    .cb-confirm-top .swal2-validation-message { background: transparent; color: var(--bs-danger, #DC2626); font-weight: 600; font-size: 1rem; margin: 0 2em; padding: 0; justify-content: flex-start; }
+    .cb-confirm-top .swal2-validation-message { background: transparent; color: var(--bs-form-invalid-color, var(--bs-danger)) !important; font-weight: 600; font-size: 1rem; margin: 0 2em; padding: 0; justify-content: flex-start; }   /* the same red as the forms' lines (SweetAlert's own colour otherwise wins) */
     .cb-confirm-top .swal2-validation-message::before { display: none; }
 </style>
 <script>

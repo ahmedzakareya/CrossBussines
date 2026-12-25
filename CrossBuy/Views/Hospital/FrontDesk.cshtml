@@ -548,6 +548,12 @@
 
             // the window
             var modalEl = document.getElementById('desk_modal'), mTitle = modalEl.querySelector('[data-desk-modal-title]'), mBody = modalEl.querySelector('[data-desk-modal-body]');
+            // toast-to-red: a refusal is written in red under the button that was pressed (in its window, card or row), or under
+            // its field when the server names one (cbFieldError.refusal) - never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, [data-contact], form, .card, tr')) || mBody, r, { at: btn, failed: W.failed }); }
+            // the desk's own checks too: a missing or wrong value in red under its field (el), never a toast
+            function need(el, msg) { if (!el) { refuse(null, { error: msg }, mBody); return; } cbFieldError.error(el.closest('.modal-content, [data-contact], form, .card, tr') || mBody, '_', msg, { find: function () { return el; } }); }
+            function lastOf(box, name) { var rs = box.querySelectorAll('input[name="' + name + '"]'), l = rs[rs.length - 1]; return l ? (l.closest('label, .form-check') || l) : null; }
             // H157: the two-identifier check of the money window (it belongs to the window's own patient)
             function idChecked() { var c = mBody.querySelector('[data-id-check]'); return !!(c && c.checked); }
             // H271: unconfirmed, the identity step itself turns red and says why (not a toast elsewhere); confirmed, it is blue
@@ -563,7 +569,7 @@
             function book(patient, doctor, minute, btn) {
                 if (btn) btn.disabled = true;
                 post(U.walkin, { patientId: Number(patient), practitionerId: Number(doctor), startMinute: minute == null ? null : Number(minute), visitType: (mBody.querySelector('[data-walkin-type]') || {}).value })
-                    .then(function (r) { if (btn) btn.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.done); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); journey(patient, 'check-in'); });
+                    .then(function (r) { if (btn) btn.disabled = false; if (!r.ok) { refuse(btn, r); return; } toastr.success(W.done); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); journey(patient, 'check-in'); });
             }
 
             // the desk's work: a tab loads when it is opened (the first at once); H164: each queue remembers its mine / unassigned / all
@@ -601,10 +607,10 @@
             }
             function gapSave(btn) {
                 var box = mBody.querySelector('[data-gap]'), f = function (k) { return box.querySelector('[data-gap-f="' + k + '"]').value.trim(); };
-                if (!f('reason')) { toastr.warning(W6.reason); return; }
+                if (!f('reason')) { need(box.querySelector('[data-gap-f="reason"]'), W6.reason); return; }
                 var pid = Number(box.getAttribute('data-patient')); btn.disabled = true;
                 post(U.gapsPost, { patientId: pid, item: f('item'), reason: f('reason'), ownerEmployeeId: f('owner') ? Number(f('owner')) : null, dueDate: f('due') })
-                    .then(function (r) { btn.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W6.opened); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); if (current === pid) openCard(pid, false); loadWork('gaps'); });
+                    .then(function (r) { btn.disabled = false; if (!r.ok) { refuse(btn, r); return; } toastr.success(W6.opened); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); if (current === pid) openCard(pid, false); loadWork('gaps'); });
             }
             // H163: the documents-and-contact window; every act reloads it on its own tab
             var ctPatient = null, ctAppt = null;
@@ -612,28 +618,28 @@
             function contactWindow(pid, appt, tab) { ctPatient = pid; ctAppt = appt || null; windowOf(W9.title, U.deskPatient + pid + '/Contact?' + new URLSearchParams(Object.assign({}, appt ? { appointment: appt } : {}, tab ? { tab: tab } : {})), 'mw-900px'); }
             function ctReload(tab) { if (ctPatient) contactWindow(ctPatient, ctAppt, tab); if (current) openCard(current, false); }
             function ctPost(path, body, btn, tab, okText) { if (btn) btn.disabled = true;
-                post(U.deskPatient + ctPatient + path, body).then(function (r) { if (btn) btn.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(okText || W9.saved); ctReload(tab); }); }
+                post(U.deskPatient + ctPatient + path, body).then(function (r) { if (btn) btn.disabled = false; if (!r.ok) { refuse(btn, r, ctBox()); return; } toastr.success(okText || W9.saved); ctReload(tab); }); }
             mBody.addEventListener('change', function (e) {
                 var fi = e.target.closest && e.target.closest('[data-ct-file]'); if (!fi || !fi.files || !fi.files.length) return;
                 var fd = new FormData(); fd.append('file', fi.files[0]);
                 fetch(U.deskPatient + ctPatient + '/Scans?kind=' + encodeURIComponent(fi.getAttribute('data-kind')), { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: fd })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (r) { if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W9.uploaded); ctReload('scans'); });
+                    .then(function (r) { if (!r.ok) { refuse(fi, r, ctBox()); return; } toastr.success(W9.uploaded); ctReload('scans'); });
             });
             function arrSend(btn) {
                 var box = mBody.querySelector('[data-arrival]'), v = function (k) { var el = box.querySelector('[data-arr="' + k + '"]'); return el ? el.value.trim() : ''; };
-                var r = (box.querySelector('input[name="arrReason"]:checked') || {}).value; if (!r) { toastr.warning(W5.pick); return; }
+                var r = (box.querySelector('input[name="arrReason"]:checked') || {}).value; if (!r) { need(lastOf(box, 'arrReason'), W5.pick); return; }
                 var o = box.querySelector('input[name="arrOption"]:checked'), withOpts = ['Clinic', 'Lab', 'Imaging', 'Admission', 'Operation'].indexOf(r) >= 0;
-                if (withOpts && !o) { toastr.warning(W5.pickOpt); return; }
-                if (r === 'Visitor' && !v('visitorName')) { toastr.warning(W5.visitorName); return; }
-                if (r === 'Referral' && !v('referralFrom')) { toastr.warning(W5.referral); return; }
+                if (withOpts && !o) { need(lastOf(box, 'arrOption'), W5.pickOpt); return; }
+                if (r === 'Visitor' && !v('visitorName')) { need(box.querySelector('[data-arr="visitorName"]'), W5.visitorName); return; }
+                if (r === 'Referral' && !v('referralFrom')) { need(box.querySelector('[data-arr="referralFrom"]'), W5.referral); return; }
                 var pid = box.getAttribute('data-patient');
                 var body = { patientId: pid ? Number(pid) : null, reason: r, destination: r === 'Referral' ? v('destination') : (o ? o.getAttribute('data-dest') : null),
                     linkKind: o ? o.getAttribute('data-kind') : null, linkId: o ? Number(o.value) : null, referralFrom: v('referralFrom') || null,
                     visitorName: v('visitorName') || null, visitorRelation: v('visitorRelation') || null, note: v('note') || null };
                 btn.disabled = true;
                 post(U.handoffsPost, body).then(function (res) {
-                    btn.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    btn.disabled = false; if (!res.ok) { refuse(btn, res, box); return; }
                     if (r === 'Visitor') {
                         var a = box.querySelector('[data-arr-answer]'), h;
                         if (res.confidential) h = '<div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 fs-7 fw-semibold">' + esc(W5.secret) + '</div>';
@@ -710,7 +716,7 @@
                 var go = function () {
                     btn.disabled = true; HospPatientForm.clear(reg());
                     post(U3.save, body).then(function (r) {
-                        if (!r.ok) { btn.disabled = false; if (!HospPatientForm.refusal(reg(), r)) toastr.error(r.error || W.failed); return; }   // H272: under the field
+                        if (!r.ok) { btn.disabled = false; if (!HospPatientForm.refusal(reg(), r)) refuse(btn, r, reg()); return; }   // H272: under the field
                         var id = r.id, done = function (photoOk) {
                             btn.disabled = false; stopCam(); toastr.success(W3.saved); if (photoOk === false) toastr.warning(W3.photoFail);
                             openCard(id, true); list.reload();
@@ -740,13 +746,13 @@
                     cbConfirm(W2.askMove.replace('{0}', day).replace('{1}', t.textContent.trim()), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(U.move + rsBox.getAttribute('data-rs') + '/Reschedule', { practitionerId: Number(rsBox.querySelector('[data-rs-doctor]').value), date: day, startMinute: Number(t.getAttribute('data-rs-slot')) })
-                            .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W2.moved); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); loadWork('confirm'); });
+                            .then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W2.moved); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); loadWork('confirm'); });
                     });
                     return;
                 }
                 if ((t = e.target.closest('[data-desk-confirm]'))) {
                     e.preventDefault(); var id = t.getAttribute('data-desk-confirm'), st = t.getAttribute('data-status'); t.disabled = true;
-                    post(U.move + id + '/Confirm', { status: st }).then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; }
+                    post(U.move + id + '/Confirm', { status: st }).then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; }
                         if (st === 'WantsToMove') rescheduleWindow(id); else toastr.success(W.saved); loadWork('confirm'); });
                     return;
                 }
@@ -762,7 +768,7 @@
                 if ((t = e.target.closest('[data-move]'))) {
                     e.preventDefault(); var to = t.getAttribute('data-move'), ask = t.getAttribute('data-ask');
                     var go = function () { t.disabled = true; post(U.move + t.getAttribute('data-appt') + '/Move', { to: to })
-                        .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.saved); refresh(); if (to === 'Arrived') journey(current, 'check-in'); }); };   // H272: the next step after the check-in
+                        .then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W.saved); refresh(); if (to === 'Arrived') journey(current, 'check-in'); }); };   // H272: the next step after the check-in
                     if (ask) cbConfirm(ask, { kind: to === 'Arrived' ? 'primary' : 'danger' }).then(function (ok) { if (ok) go(); }); else go();
                     return;
                 }
@@ -783,12 +789,12 @@
                 // H143: the deposit — take, pay a bill from it, refund (each asks first)
                 if ((t = e.target.closest('[data-desk-deposit]'))) {
                     e.preventDefault(); var f = t.closest('[data-deposit-form]'), amt = Number(f.querySelector('[data-dep-amount]').value), ms = f.querySelector('[data-dep-method]');
-                    if (!(amt > 0)) { toastr.error(W4.amount); return; }
+                    if (!(amt > 0)) { need(f.querySelector('[data-dep-amount]'), W4.amount); return; }
                     if (!idChecked()) { idRow(); return; }
                     cbConfirm(W4.take.replace('{0}', amt + ' ' + f.getAttribute('data-cur')).replace('{1}', ms.options[ms.selectedIndex].text).replace('{2}', (mBody.querySelector('bdi') || {}).textContent || ''), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(U4.take + f.getAttribute('data-patient') + '/Deposit', { amount: amt, method: ms.value, purpose: f.querySelector('[data-dep-purpose]').value, note: f.querySelector('[data-dep-note]').value, identityChecked: idChecked() })
-                            .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W4.done); reloadPay(); });
+                            .then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W4.done); reloadPay(); });
                     });
                     return;
                 }
@@ -796,7 +802,7 @@
                     e.preventDefault(); var row = t.closest('[data-bill]'), amt = Number(t.getAttribute('data-desk-usedep'));
                     cbConfirm(W4.use.replace('{0}', amt + ' ' + row.getAttribute('data-cur')).replace('{1}', row.getAttribute('data-bill-no')), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true;
-                        post(U4.use + row.getAttribute('data-bill') + '/UseDeposit', { amount: amt }).then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W4.done); reloadPay(); });
+                        post(U4.use + row.getAttribute('data-bill') + '/UseDeposit', { amount: amt }).then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W4.done); reloadPay(); });
                     });
                     return;
                 }
@@ -808,7 +814,7 @@
                             if (reason == null) return;
                             cbConfirm(W4.refundAsk.replace('{0}', amt + ' ' + cur2).replace('{1}', no).replace('{2}', dr.getAttribute('data-dep-method-label')), { kind: 'danger' }).then(function (ok) {
                                 if (!ok) return; t.disabled = true;
-                                post(U4.refund + dr.getAttribute('data-dep') + '/Refund', { amount: amt, method: dr.getAttribute('data-dep-method'), reason: reason }).then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W4.done); reloadPay(); });
+                                post(U4.refund + dr.getAttribute('data-dep') + '/Refund', { amount: amt, method: dr.getAttribute('data-dep-method'), reason: reason }).then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W4.done); reloadPay(); });
                             });
                         });
                     });
@@ -816,13 +822,13 @@
                 }
                 if ((t = e.target.closest('[data-desk-collect]'))) {
                     e.preventDefault(); var row = t.closest('[data-bill]'), amount = Number(row.querySelector('[data-amount]').value), sel = row.querySelector('[data-method]'), method = sel.value;
-                    if (!(amount > 0)) { toastr.error(W2.amount); return; }
+                    if (!(amount > 0)) { need(row.querySelector('[data-amount]'), W2.amount); return; }
                     if (!idChecked()) { idRow(); return; }
                     var ask = W2.askCollect.replace('{0}', amount.toFixed(+(row.getAttribute('data-dp') || 0)) + ' ' + row.getAttribute('data-cur')).replace('{1}', sel.options[sel.selectedIndex].text).replace('{2}', row.getAttribute('data-bill-no'));
                     cbConfirm(ask, { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(U.deskCollect + row.getAttribute('data-bill') + '/Collect', { amount: amount, method: method, identityChecked: idChecked() })
-                            .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.collected); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); journey(payPatient, 'collect'); });
+                            .then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W.collected); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); refresh(); journey(payPatient, 'collect'); });
                     });
                     return;
                 }
@@ -831,18 +837,18 @@
                 // ---- H165: the shift handover ----
                 if ((t = e.target.closest('[data-desk-handover]'))) { e.preventDefault(); windowOf(@Json.Serialize(T["Hand over my shift"].Value), U.handover, 'mw-750px'); return; }
                 if ((t = e.target.closest('[data-hv-go]'))) { e.preventDefault(); var hb = mBody.querySelector('[data-handover]'), hto = hb.querySelector('[data-hv="to"]').value;
-                    if (!hto) { toastr.warning(@Json.Serialize(T["Choose the colleague who takes over"].Value)); return; }
+                    if (!hto) { need(hb.querySelector('[data-hv="to"]'), @Json.Serialize(T["Choose the colleague who takes over"].Value)); return; }
                     var hn = hb.querySelector('[data-hv="note"]').value.trim(), hname = hb.querySelector('[data-hv="to"]').selectedOptions[0].text, hbtn = t;
                     cbConfirm(@(Json.Serialize(T["Hand your shift over to {0}? Your queue items and check-in gaps become theirs."].Value)).replace('{0}', hname), { kind: 'primary' }).then(function (ok) { if (!ok) return; hbtn.disabled = true;
-                        post(U.handover, { to: Number(hto), note: hn || null }).then(function (r) { hbtn.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; }
+                        post(U.handover, { to: Number(hto), note: hn || null }).then(function (r) { hbtn.disabled = false; if (!r.ok) { refuse(hbtn, r); return; }
                             toastr.success(@Json.Serialize(T["The shift is handed over"].Value)); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); setTimeout(function () { location.reload(); }, 600); }); }); return; }
                 if ((t = e.target.closest('[data-hv-ack]'))) { e.preventDefault(); var hid = t.getAttribute('data-hv-ack'), ab = t; ab.disabled = true;
-                    post(U.handover + '/' + hid + '/Acknowledge').then(function (r) { ab.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } var n = document.querySelector('[data-hv-pending="' + hid + '"]'); if (n) n.remove(); toastr.success(W.saved); }); return; }
+                    post(U.handover + '/' + hid + '/Acknowledge').then(function (r) { ab.disabled = false; if (!r.ok) { refuse(ab, r); return; } var n = document.querySelector('[data-hv-pending="' + hid + '"]'); if (n) n.remove(); toastr.success(W.saved); }); return; }
                 // ---- H164: whose work it is ----
                 if ((t = e.target.closest('[data-queue-whose]'))) { e.preventDefault(); var qk = t.closest('[data-queue]').getAttribute('data-queue'); whoseOf[qk] = t.getAttribute('data-queue-whose'); loadWork(qk); return; }
                 if ((t = e.target.closest('[data-queue-take], [data-queue-release]'))) { e.preventDefault(); var qkind = t.getAttribute('data-kind'), take = t.hasAttribute('data-queue-take'), qb = t; qb.disabled = true;
                     post(U.workAct + qkind + (take ? '/Take' : '/Release') + '?key=' + encodeURIComponent(t.getAttribute(take ? 'data-queue-take' : 'data-queue-release')))
-                        .then(function (r) { qb.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } loadWork(qkind); }); return; }
+                        .then(function (r) { qb.disabled = false; if (!r.ok) { refuse(qb, r); return; } loadWork(qkind); }); return; }
                 if ((t = e.target.closest('[data-desk-contact]'))) { e.preventDefault(); contactWindow(t.getAttribute('data-desk-contact'), t.getAttribute('data-appt'), null); return; }
                 if ((t = e.target.closest('[data-ct-save]'))) { e.preventDefault(); var cb0 = ctBox(), g = function (k) { return cb0.querySelector('[data-ct="' + k + '"]').value.trim(); };
                     ctPost('/Contact', { channel: g('channel'), language: g('language'), bestTime: g('besttime'), needs: [].slice.call(cb0.querySelectorAll('[data-ct-need]:checked')).map(function (x) { return x.value; }),
@@ -851,11 +857,11 @@
                     ctPost('/Representatives', { authority: rv('authority'), name: rv('name'), relation: rv('relation') || null, phone: rv('phone'), nationalId: rv('nationalId') || null, validTo: rv('validTo') || null }, t, 'reps'); return; }
                 if ((t = e.target.closest('[data-ct-stop]'))) { e.preventDefault(); var rid = t.getAttribute('data-ct-stop');
                     cbPrompt(W9.stop.replace('{0}', t.getAttribute('data-who')), { textarea: true }).then(function (why) { if (why == null) return;
-                        post(U.reps + rid + '/Stop', { reason: why }).then(function (r) { if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W9.saved); ctReload('reps'); }); }); return; }
+                        post(U.reps + rid + '/Stop', { reason: why }).then(function (r) { if (!r.ok) { refuse(t, r, ctBox()); return; } toastr.success(W9.saved); ctReload('reps'); }); }); return; }
                 if ((t = e.target.closest('[data-ct-optout]'))) { e.preventDefault();
                     cbPrompt(W9.optout, { textarea: true }).then(function (why) { if (why == null) return; ctPost('/OptOut', { reason: why }, null, 'contact'); }); return; }
                 if ((t = e.target.closest('[data-ct-optin]'))) { e.preventDefault(); cbConfirm(W9.optin.replace('{0}', function () { return t.getAttribute('data-who') || ''; }), { kind: 'primary' }).then(function (ok) { if (ok) ctPost('/OptIn', {}, null, 'contact'); }); return; }
-                if ((t = e.target.closest('[data-ct-send]'))) { e.preventDefault(); var cb2 = ctBox(), bd = cb2.querySelector('[data-ct-body]').value.trim(); if (!bd) { toastr.warning(W9.body); return; }
+                if ((t = e.target.closest('[data-ct-send]'))) { e.preventDefault(); var cb2 = ctBox(), bd = cb2.querySelector('[data-ct-body]').value.trim(); if (!bd) { need(cb2.querySelector('[data-ct-body]'), W9.body); return; }
                     var ap = cb2.getAttribute('data-appointment'); ctPost('/Message', { appointmentId: ap ? Number(ap) : null, body: bd }, t, 'messages', W9.sent); return; }
                 if ((t = e.target.closest('[data-ct-scan]'))) { e.preventDefault(); var fi = ctBox().querySelector('[data-ct-file]'); fi.setAttribute('data-kind', t.getAttribute('data-ct-scan')); fi.value = ''; fi.click(); return; }
                 if ((t = e.target.closest('[data-desk-coverage]'))) { e.preventDefault(); windowOf(W8.title, U.coverage + t.getAttribute('data-desk-coverage'), 'mw-850px'); return; }   // H162
@@ -887,19 +893,19 @@
                 if ((t = e.target.closest('[data-desk-checkout]'))) { e.preventDefault(); windowOf(W7.title, U.checkout + t.getAttribute('data-desk-checkout'), 'mw-700px'); return; }   // H160
                 if ((t = e.target.closest('[data-co-close]'))) { e.preventDefault();
                     var cbox = mBody.querySelector('[data-checkout]'), note = (cbox.querySelector('[data-co-note]') || {}).value || '';
-                    if (cbox.getAttribute('data-unresolved') === '1' && !note.trim()) { toastr.warning(W7.why); return; }
+                    if (cbox.getAttribute('data-unresolved') === '1' && !note.trim()) { need(cbox.querySelector('[data-co-note]'), W7.why); return; }
                     t.disabled = true; var cb = t;
-                    post(U.checkout + t.getAttribute('data-co-close'), { note: note.trim() || null }).then(function (r) { cb.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; }
+                    post(U.checkout + t.getAttribute('data-co-close'), { note: note.trim() || null }).then(function (r) { cb.disabled = false; if (!r.ok) { refuse(cb, r); return; }
                         toastr.success(W7.done); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); loadWork('checkout'); refresh(); }); return; }
                 if ((t = e.target.closest('[data-desk-gap]'))) { e.preventDefault(); gapWindow(t.getAttribute('data-desk-gap'), t.getAttribute('data-item')); return; }
                 if ((t = e.target.closest('[data-gap-save]'))) { e.preventDefault(); gapSave(t); return; }
                 if ((t = e.target.closest('[data-gap-act]'))) { e.preventDefault(); var gid = t.getAttribute('data-id'), gact = t.getAttribute('data-gap-act'), gb = t;
                     cbConfirm(gact === 'Take' ? W6.take : W6.done.replace('{0}', t.getAttribute('data-what') || ''), { kind: 'primary' }).then(function (ok) { if (!ok) return; gb.disabled = true;
-                        post(U.gapAct + gid + '/' + gact).then(function (r) { gb.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.saved); loadWork('gaps'); if (current) openCard(current, false); }); }); return; }
+                        post(U.gapAct + gid + '/' + gact).then(function (r) { gb.disabled = false; if (!r.ok) { refuse(gb, r); return; } toastr.success(W.saved); loadWork('gaps'); if (current) openCard(current, false); }); }); return; }
                 if ((t = e.target.closest('[data-desk-arrival]'))) { e.preventDefault(); arrivalWindow(t.getAttribute('data-desk-arrival')); return; }
                 if ((t = e.target.closest('[data-arr-send]'))) { e.preventDefault(); arrSend(t); return; }
                 if ((t = e.target.closest('[data-ho-remind]'))) { e.preventDefault(); t.disabled = true;
-                    post(U.handoffsPost + '/' + t.getAttribute('data-ho-remind') + '/Remind').then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W5.chased); loadWork('handoff'); }); return; }
+                    post(U.handoffsPost + '/' + t.getAttribute('data-ho-remind') + '/Remind').then(function (r) { t.disabled = false; if (!r.ok) { refuse(t, r); return; } toastr.success(W5.chased); loadWork('handoff'); }); return; }
             });
         })();
     </script>

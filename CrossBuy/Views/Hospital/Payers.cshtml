@@ -293,6 +293,9 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             var urls = { root: @Json.Serialize(Url.Action("Insurance")), patients: @Json.Serialize(Url.Action("SearchInsurancePatients")) };
             var PW = { askPolicy: @Json.Serialize(T["Save the policy of {0} with {1}, member no. {2}?"].Value), askPayer: @Json.Serialize(T["Save the contract {0}?"].Value),
@@ -426,7 +429,7 @@
                 post(@Json.Serialize(Url.Action("DentalSaveBenefit")), { payerId: dentalFor, yearlyLimit: Number(dEl.querySelector('[data-db=limit]').value || 0), cover: cover,
                     waitingMonthsMajor: Number(dEl.querySelector('[data-db=waiting]').value || 0), rules: rules }).then(function (res) {
                     t.disabled = false;
-                    if (!res.ok) { toast('error', res.error || W.failed); return; }
+                    if (!res.ok) { refuse(t, res); return; }
                     toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(dEl).hide(); swap();
                 });
             });

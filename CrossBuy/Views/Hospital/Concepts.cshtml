@@ -162,14 +162,14 @@
                     rload(); bootstrap.Modal.getOrCreateInstance(rm).show(); return; }
                 var del = e.target.closest('[data-r-rm]');
                 if (del) { cbConfirm(RW.remove, { kind: 'danger' }).then(function (ok) { if (!ok) return;
-                    rpost(@Json.Serialize(Url.Content("~/Hospital/Concepts/Ranges/")) + del.getAttribute('data-r-rm') + '/Remove').then(function (res) { if (!res.ok) { toastr.error(res.error || RW.failed); return; } rload(); list.reload(); }); }); return; }
+                    rpost(@Json.Serialize(Url.Content("~/Hospital/Concepts/Ranges/")) + del.getAttribute('data-r-rm') + '/Remove').then(function (res) { if (!res.ok) { refuse(del, res); return; } rload(); list.reload(); }); }); return; }
                 var add = e.target.closest('[data-r-add]');
                 if (add) {
                     var b = {}; rm.querySelectorAll('[data-r]').forEach(function (i) { var k = i.getAttribute('data-r'), v = (i.value || '').trim();
                         b[k] = ['ageFrom', 'ageTo', 'normalLow', 'normalHigh', 'criticalLow', 'criticalHigh', 'normalHigh2', 'criticalHigh2'].indexOf(k) >= 0 ? (v === '' ? null : Number(v)) : (v || null); });
                     cbConfirm(RW.add).then(function (ok) { if (!ok) return; add.disabled = true;
                         rpost(@Json.Serialize(Url.Content("~/Hospital/Concepts/")) + rConcept + '/Ranges', b).then(function (res) { add.disabled = false;
-                            if (!res.ok) { toastr.error(res.error || RW.failed); return; }
+                            if (!res.ok) { refuse(add, res, rm); return; }
                             toastr.success(RW.saved);
                             rm.querySelectorAll('input[data-r]').forEach(function (i) { i.value = ''; });
                             rm.querySelectorAll('select[data-r]').forEach(function (s) { s.value = s.options[0].value; if (window.jQuery) jQuery(s).trigger('change.select2'); });
@@ -178,6 +178,9 @@
             });
             var m = document.getElementById('cModal'); if (!m) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), save: @Json.Serialize(T["Save this concept to the dictionary?"].Value), nw: @Json.Serialize(T["New concept"].Value), ed: @Json.Serialize(T["Edit the concept"].Value) };
             var nums = ['decimals', 'normalLow', 'normalHigh', 'normalHigh2', 'criticalLow', 'criticalHigh', 'criticalHigh2'];
             function shape() { var t = m.querySelector('[data-c="valueType"]').value;
@@ -202,7 +205,7 @@
                 cbConfirm(W.save).then(function (ok) { if (!ok) return; s.disabled = true;
                     fetch(@Json.Serialize(Url.Action("ConceptSave")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (res) { s.disabled = false;
-                            if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { refuse(s, res, m); return; }
                             bootstrap.Modal.getOrCreateInstance(m).hide(); location.reload(); }); });
             });
         })();

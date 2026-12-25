@@ -370,6 +370,9 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose the items to add"].Value),
                 chooseCat: @Json.Serialize(T["Choose the category"].Value), addCat: @Json.Serialize(T["Add every item of {0} to this list?"].Value),
                 none: @Json.Serialize(T["Nothing matches."].Value), onList: @Json.Serialize(T["On the list"].Value), notIn: @Json.Serialize(T["Not in the hospital catalogue yet"].Value),
@@ -439,7 +442,7 @@
                 });
             }
             function done(res, modal) {
-                if (!res.ok) { toast('error', res.error || W.failed); return false; }
+                if (!res.ok) { refuse(null, res, (modal && (modal.querySelector('.modal-body') || modal))); return false; }
                 if (modal) bootstrap.Modal.getInstance(modal).hide();
                 toast('success', W.saved); swap(); return true;
             }
@@ -468,18 +471,18 @@
                     var pm = document.getElementById('pickModal');
                     if (document.getElementById('pick_inv').classList.contains('active')) {
                         var items = Object.keys(inv.picked).map(function (id) { return { itemId: +id, kind: inv.picked[id] }; });
-                        if (!items.length) { toast('error', W.choose); return; }
+                        if (!items.length) { refuse(t, { error: W.choose }, pm.querySelector('.modal-content') || pm); return; }
                         var ti = t; ask(fill(C.addPicked, items.length, listName), function () { ti.disabled = true; post(base + '/AddItems', { items: items }).then(function (r) { ti.disabled = false; if (done(r, pm)) { inv.picked = {}; inv.render(); } }); });
                         return;
                     }
                     var keys = [].slice.call(document.querySelectorAll('[data-pick-key]:checked')).map(function (c) { return c.getAttribute('data-pick-key'); });
-                    if (!keys.length) { toast('error', W.choose); return; }
+                    if (!keys.length) { refuse(t, { error: W.choose }, pm.querySelector('.modal-content') || pm); return; }
                     var tk = t; ask(fill(C.addPicked, keys.length, listName), function () { tk.disabled = true; post(base + '/AddLines', { keys: keys }).then(function (r) { tk.disabled = false; done(r, pm); }); });
                 }
                 else if ((t = e.target.closest('[data-pick-category]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal')).show();
                 else if ((t = e.target.closest('[data-add-category]'))) {
                     var cm = document.getElementById('categoryModal'), sel = cm.querySelector('[data-cat-id]');
-                    if (!sel.value) { toast('error', W.chooseCat); return; }
+                    if (!sel.value) { cbFieldError.error(cm, '_', W.chooseCat, { find: function () { return sel; } }); return; }
                     var kind = (cm.querySelector('[name=cat-kind]:checked') || {}).value, linked = cm.querySelector('[data-cat-linked]').checked;
                     var label = sel.options[sel.selectedIndex].textContent.split(' — ')[0];
                     cbConfirm(W.addCat.replace('{0}', label)).then(function (ok) {
@@ -510,7 +513,7 @@
                     var what = t.getAttribute('data-post'); t.disabled = true;
                     post(base + '/' + what).then(function (r) {
                         t.disabled = false;
-                        if (!r.ok) { toast('error', r.error || W.failed); return; }
+                        if (!r.ok) { refuse(t, r); return; }
                         if (what === 'Copy') location.href = base.replace(/\/\d+$/, '/' + r.id); else { toast('success', W.saved); swap(); }
                     });
                 }

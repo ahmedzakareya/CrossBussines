@@ -209,6 +209,9 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var dp = @dp;
             function expected() { var b = document.querySelector('[data-variance-box]'); return b ? +b.getAttribute('data-expected') : 0; }
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 balances: @Json.Serialize(T["Cash balances"].Value), short: @Json.Serialize(T["Cash short"].Value), over: @Json.Serialize(T["Cash over"].Value),
                 none: @Json.Serialize(T["No difference."].Value), posts: @Json.Serialize(T["The difference posts to the cash over/short account."].Value),
@@ -250,14 +253,14 @@
                 if ((t = e.target.closest('[data-open]'))) {
                     t.disabled = true;
                     post(urls.open, { desk: document.querySelector('[data-desk]').value, openingFloat: +(document.querySelector('[data-float]').value || 0) })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap().then(function () { recount(); times(); }); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap().then(function () { recount(); times(); }); });
                 } else if ((t = e.target.closest('[data-close]'))) {
                     if (!t.hasAttribute('data-confirmed')) { var closeBtn = t; cbConfirm(W.confirm).then(function (ok) { if (ok) { closeBtn.setAttribute('data-confirmed', ''); closeBtn.click(); } }); return; }
                     t.removeAttribute('data-confirmed');
                     var counts = {}; document.querySelectorAll('[data-denom]').forEach(function (inp) { if (+inp.value > 0) counts[inp.getAttribute('data-denom')] = +inp.value; });
                     t.disabled = true;
                     post(urls.close.replace(/0\/Close$/, t.getAttribute('data-close') + '/Close'), { counts: counts, handoverTo: document.querySelector('[data-handover]').value })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap().then(function () { recount(); times(); }); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap().then(function () { recount(); times(); }); });
                 }
             });
             function times() { document.querySelectorAll('[data-utc],[data-utc-time]').forEach(function (el) { var d = new Date((el.getAttribute('data-utc') || el.getAttribute('data-utc-time')).replace(/Z?$/, 'Z')); if (!isNaN(d)) el.textContent = d.toTimeString().slice(0, 5); }); }

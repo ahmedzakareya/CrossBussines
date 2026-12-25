@@ -245,6 +245,9 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, $ = window.jQuery;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), main: @Json.Serialize(T["Main list"].Value), list: @Json.Serialize(T["List"].Value), price: @Json.Serialize(T["Price"].Value),
                 outside: @Json.Serialize(T["Not on the list: priced from the main list"].Value), facility: @Json.Serialize(T["In the facility currency"].Value), rate: @Json.Serialize(T["Rate"].Value),
                 unusable: @Json.Serialize(T["The patient's list is not approved or not valid today, so the main list applies"].Value),
@@ -267,7 +270,7 @@
                         consumablesAdjPct: num('consumablesAdjPct') || 0, roundingStep: num('roundingStep'), validFrom: f.validFrom.value || null, validTo: f.validTo.value || null };
                     t.disabled = true;
                     post(urls.create, body).then(function (res) {
-                        if (!res.ok) { t.disabled = false; toast('error', res.error || W.failed); return; }
+                        if (!res.ok) { t.disabled = false; refuse(t, res); return; }
                         location.href = urls.list.replace(/0$/, res.id);
                     });
                 }

@@ -151,6 +151,9 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), outside: @Json.Serialize(T["Not covered"].Value),
                 self: @Json.Serialize(T["Self-pay"].Value), uncovered: @Json.Serialize(T["Not covered: {0} — self-pay"].Value), empty: @Json.Serialize(T["Choose a package or services to see the estimate."].Value),
                 save: @Json.Serialize(T["Save this estimate as a draft for {0}? It can be re-priced until it is issued."].Value) };
@@ -183,7 +186,7 @@
                 var mine = ++seq;
                 post(urls.root + '/Quote', body).then(function (q) {
                     if (mine !== seq) return;   // a newer change is being priced
-                    if (!q.ok) { toast('error', q.error || W.failed); return; }
+                    if (!q.ok) { refuse(null, q, el('[data-e-lines]').closest('.card')); return; }
                     last = body; save.disabled = false;
                     el('[data-e-lines]').innerHTML = q.lines.map(function (l) {
                         return '<tr><td class="ps-4"><span class="text-gray-900 fw-bold fs-6 d-block">' + esc(l.text) + '</span><span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num">' + esc(l.code) + '</bdi>' + (l.covered || !q.payer ? '' : ' · <span class="badge badge-light-danger fs-8 fw-bold">' + esc(W.outside) + '</span>') + '</span></td>' +
@@ -213,7 +216,7 @@
                     save.disabled = true;
                     post(urls.root + '/Draft', last).then(function (r) {
                         save.disabled = false;
-                        if (!r.ok) { toast('error', r.error || W.failed); return; }
+                        if (!r.ok) { refuse(save, r); return; }
                         toast('success', W.saved); location.href = urls.one.replace(/0$/, r.id);
                     });
                 });

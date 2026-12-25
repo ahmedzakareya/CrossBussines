@@ -174,6 +174,9 @@
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("SmsData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('kind', document.getElementById('f_kind').value); p.set('state', document.getElementById('f_state').value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
+            // (in its window, form, card or row) - cbFieldError.refusal, never a toast
+            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Add this message to the queue?"].Value),
                       tpl: @Json.Serialize(T["Save the words of this message?"].Value), stop: @Json.Serialize(T["Stop all messages to this patient? What is waiting for them is cancelled."].Value),
                       dispatch: @Json.Serialize(T["Send every waiting message now?"].Value), sent: @Json.Serialize(T["Sent: {0}"].Value) };
@@ -195,7 +198,7 @@
                     var t = e.target.closest('[data-sms-send]'); if (!t) return;
                     cbConfirm(W.ask).then(function (ok) { if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("ComposeSms")), { patientId: s('patientId').value ? +s('patientId').value : null, phone: s('phone').value || null, language: lang, body: s('body').value })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); s('body').value = ''; count(); list.reload(); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); s('body').value = ''; count(); list.reload(); }); });
                 });
             }
             var oo = document.querySelector('[data-optout-form]');
@@ -204,22 +207,22 @@
                 var t;
                 if ((t = e.target.closest('[data-sms-cancel]'))) {
                     cbConfirm(t.getAttribute('data-ask'), { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(@Json.Serialize(Url.Content("~/Hospital/Sms/")) + t.getAttribute('data-sms-cancel') + '/Cancel').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); list.reload(); }); });
+                        post(@Json.Serialize(Url.Content("~/Hospital/Sms/")) + t.getAttribute('data-sms-cancel') + '/Cancel').then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); list.reload(); }); });
                 } else if ((t = e.target.closest('[data-sms-optin]'))) {
                     cbConfirm(t.getAttribute('data-ask')).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(@Json.Serialize(Url.Action("SmsOptIn")), { patientId: +t.getAttribute('data-sms-optin') }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }); });
+                        post(@Json.Serialize(Url.Action("SmsOptIn")), { patientId: +t.getAttribute('data-sms-optin') }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } location.reload(); }); });
                 } else if ((t = e.target.closest('[data-optout-add]'))) {
-                    var pid = oo.querySelector('[data-optout-patient]').value; if (!pid) { toastr.error(@Json.Serialize(T["Choose the patient"].Value)); return; }
+                    var pid = oo.querySelector('[data-optout-patient]').value; if (!pid) { cbFieldError.error(oo, '_', @Json.Serialize(T["Choose the patient"].Value), { find: function () { return oo.querySelector('[data-optout-patient]'); } }); return; }
                     cbConfirm(W.stop, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(@Json.Serialize(Url.Action("SmsOptOut")), { patientId: +pid, reason: oo.querySelector('[data-optout-reason]').value || null }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }); });
+                        post(@Json.Serialize(Url.Action("SmsOptOut")), { patientId: +pid, reason: oo.querySelector('[data-optout-reason]').value || null }).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } location.reload(); }); });
                 } else if ((t = e.target.closest('[data-tpl-save]'))) {
                     var row = t.closest('[data-tpl]'), q = function (k) { return row.querySelector('[data-t=' + k + ']'); };
                     cbConfirm(W.tpl).then(function (ok) { if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("SaveSmsTemplate")), { kind: row.getAttribute('data-tpl'), bodyAr: q('ar').value, bodyEn: q('en').value, isActive: q('active').checked })
-                            .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); }); });
+                            .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.saved); }); });
                 } else if ((t = e.target.closest('[data-sms-dispatch]'))) {
                     cbConfirm(W.dispatch).then(function (ok) { if (!ok) return; t.disabled = true;
-                        post(@Json.Serialize(Url.Action("SendSmsQueue"))).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.sent.replace('{0}', res.sent)); list.reload(); }); });
+                        post(@Json.Serialize(Url.Action("SendSmsQueue"))).then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toastr.success(W.sent.replace('{0}', res.sent)); list.reload(); }); });
                 }
             });
         })();
