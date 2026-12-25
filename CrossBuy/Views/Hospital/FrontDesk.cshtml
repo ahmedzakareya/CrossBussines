@@ -453,7 +453,9 @@
                 askMove: @Json.Serialize(T["Move the appointment to {0} at {1}?"].Value) };
             var W3 = { register: @Json.Serialize(T["Register a patient"].Value), reader: @Json.Serialize(T["Scan the card now: the reader types into the ID field."].Value),
                 camera: @Json.Serialize(T["The camera could not be opened: allow it in the browser, or take the photo from a file."].Value), cameraHttps: @Json.Serialize(T["The camera needs a secure connection: open the system over https (an address starting with https://), or take the photo from a file."].Value), big: @Json.Serialize(T["The photo must be an image of up to 5 MB"].Value),
-                dupAsk: @Json.Serialize(T["A similar file already exists. Open a new file anyway?"].Value), dupTitle: @Json.Serialize(T["This patient may already have a file"].Value),
+                dupAsk: @Json.Serialize(T["A similar file already exists. Open a new file anyway?"].Value),
+                // sg75: the save names whose file is opened and what follows
+                askCounter: @Json.Serialize(T["Open a new file for {0} and open it at the counter?"].Value), askWalkIn: @Json.Serialize(T["Open a new file for {0} and book a walk-in visit?"].Value), dupTitle: @Json.Serialize(T["This patient may already have a file"].Value),
                 saved: @Json.Serialize(T["The file is opened"].Value), photoFail: @Json.Serialize(T["The file is saved but the photo was not; add it from the file."].Value),
                 why: { 'national-id': @Json.Serialize(T["Same ID number"].Value), phone: @Json.Serialize(T["Same mobile"].Value), name: @Json.Serialize(T["Same name"].Value) },
                 open: @Json.Serialize(T["Open at the counter"].Value) };
@@ -731,7 +733,9 @@
                             .then(function (x) { return x.json().catch(function () { return { ok: false }; }); }).then(function (j) { done(!!j.ok); });
                     });
                 };
-                if (dupHits.length) cbConfirm(W3.dupAsk, { kind: 'danger' }).then(function (ok) { if (ok) go(); }); else go();
+                var who = body.name || body.nameEn || '';
+                var ask = (then === 'walkin' ? W3.askWalkIn : W3.askCounter).replace('{0}', function () { return '\u2068' + who + '\u2069'; });
+                cbConfirm(dupHits.length ? W3.dupAsk : ask, { kind: dupHits.length ? 'danger' : 'primary' }).then(function (ok) { if (ok) go(); });
             }
 
             document.addEventListener('click', function (e) {

@@ -7297,6 +7297,8 @@
   <data name="{0} calls" xml:space="preserve"><value>{0} appels</value></data>
   <data name="{0} of {1} confirmed" xml:space="preserve"><value>{0} sur {1} confirmés</value></data>
   <data name="A similar file already exists. Open a new file anyway?" xml:space="preserve"><value>Un dossier semblable existe déjà. En ouvrir un nouveau quand même ?</value></data>
+  <data name="Open a new file for {0} and open it at the counter?" xml:space="preserve"><value>Ouvrir un nouveau dossier pour {0} et l'ouvrir au guichet ?</value></data>
+  <data name="Open a new file for {0} and book a walk-in visit?" xml:space="preserve"><value>Ouvrir un nouveau dossier pour {0} et réserver une visite sans rendez-vous ?</value></data>
   <data name="Capture" xml:space="preserve"><value>Prendre</value></data>
   <data name="From a file" xml:space="preserve"><value>Depuis un fichier</value></data>
   <data name="Full registration" xml:space="preserve"><value>Enregistrement complet</value></data>

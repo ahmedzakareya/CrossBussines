@@ -23,5 +23,20 @@ namespace CrossBuy.Tests
 		[InlineData("  ", null, null, null, null)]
 		public void The_search_fills_the_right_field(string q, string? name, string? nameEn, string? id, string? phone)
 			=> Assert.Equal(new HospitalDeskRegisterPrefill(name, nameEn, id, phone), HospitalDeskRegisterRules.Prefill(q));
+
+		// sg75: opening a file is never one click - the confirm names the patient and what follows (counter or walk-in);
+		// a similar file already found keeps its own warning
+		[Fact]
+		public void Registering_a_patient_asks_first_and_names_the_patient()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			var view = File.ReadAllText(Path.Combine(d!.FullName, "CrossBuy", "Views", "Hospital", "FrontDesk.cshtml"));
+			var save = view[view.IndexOf("function saveRegistration(", StringComparison.Ordinal)..];
+			save = save[..save.IndexOf("\n            }", StringComparison.Ordinal)];
+			Assert.Contains("cbConfirm(dupHits.length ? W3.dupAsk : ask, ", save);
+			Assert.Contains("var who = body.name || body.nameEn || '';", save);
+			Assert.DoesNotContain("else go();", save);
+		}
 	}
 }

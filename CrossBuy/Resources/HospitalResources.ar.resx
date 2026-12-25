@@ -7297,6 +7297,8 @@
   <data name="{0} calls" xml:space="preserve"><value>⁦{0}⁩ مكالمات</value></data>
   <data name="{0} of {1} confirmed" xml:space="preserve"><value>أكّد ⁦{0}⁩ من ⁦{1}⁩</value></data>
   <data name="A similar file already exists. Open a new file anyway?" xml:space="preserve"><value>يوجد ملف مشابه بالفعل. فتح ملف جديد رغم ذلك؟</value></data>
+  <data name="Open a new file for {0} and open it at the counter?" xml:space="preserve"><value>إنشاء ملف جديد للمريض {0} وفتحه عند الشباك؟</value></data>
+  <data name="Open a new file for {0} and book a walk-in visit?" xml:space="preserve"><value>إنشاء ملف جديد للمريض {0} وحجز زيارة بدون موعد؟</value></data>
   <data name="Capture" xml:space="preserve"><value>التقط</value></data>
   <data name="From a file" xml:space="preserve"><value>من ملف</value></data>
   <data name="Full registration" xml:space="preserve"><value>تسجيل كامل</value></data>

@@ -7295,6 +7295,8 @@
   <data name="{0} calls" xml:space="preserve"><value>{0} calls</value></data>
   <data name="{0} of {1} confirmed" xml:space="preserve"><value>{0} of {1} confirmed</value></data>
   <data name="A similar file already exists. Open a new file anyway?" xml:space="preserve"><value>A similar file already exists. Open a new file anyway?</value></data>
+  <data name="Open a new file for {0} and open it at the counter?" xml:space="preserve"><value>Open a new file for {0} and open it at the counter?</value></data>
+  <data name="Open a new file for {0} and book a walk-in visit?" xml:space="preserve"><value>Open a new file for {0} and book a walk-in visit?</value></data>
   <data name="Capture" xml:space="preserve"><value>Capture</value></data>
   <data name="From a file" xml:space="preserve"><value>From a file</value></data>
   <data name="Full registration" xml:space="preserve"><value>Full registration</value></data>
