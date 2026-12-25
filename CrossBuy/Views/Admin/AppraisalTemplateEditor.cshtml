@@ -8,7 +8,7 @@
     var initial = Model.Criteria.Select(c => new { name = c.Name, nameEn = c.NameEn, weight = c.Weight, maxScore = c.MaxScore }).ToList();
     var initialJson = System.Text.Json.JsonSerializer.Serialize(initial);
 }
-<form asp-action="SaveAppraisalTemplate" method="post" id="tplForm" class="d-flex flex-column flex-column-fluid">@Html.AntiForgeryToken()
+<form data-cb-native asp-action="SaveAppraisalTemplate" method="post" id="tplForm" class="d-flex flex-column flex-column-fluid">@Html.AntiForgeryToken()
     <input type="hidden" name="id" value="@Model.ID" />
     <input type="hidden" name="criteriaJson" id="criteriaJson" />
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">

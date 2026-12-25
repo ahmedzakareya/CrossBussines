@@ -150,7 +150,7 @@
                                 <span class="fw-bold text-gray-900 fs-4">@L("المخالصة النهائية", "Final settlement")</span>
                                 <span class="text-muted fs-7 mt-1">@L("الصافي = (الإجازة + المكافأة + مستحقات أخرى) − الخصومات", "Net = (leave + gratuity + other earnings) − deductions")</span></div></div>
                             <div class="card-body pt-2">
-                                <form asp-action="PostFinalSettlement" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@L("سيُنهي هذا خدمة الموظف ويرحّل المخالصة. هل تتابع؟", "This ends the employee's service and posts the settlement. Continue?")">@Html.AntiForgeryToken()
+                                <form data-cb-native asp-action="PostFinalSettlement" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@L("سيُنهي هذا خدمة الموظف ويرحّل المخالصة. هل تتابع؟", "This ends the employee's service and posts the settlement. Continue?")">@Html.AntiForgeryToken()
                                     <input type="hidden" name="employeeId" value="@selEmp" />
                                     <input type="hidden" name="terminationDate" value="@termDate.ToString("yyyy-MM-dd")" />
                                     <div class="row g-4">

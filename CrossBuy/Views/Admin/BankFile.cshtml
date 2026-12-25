@@ -133,7 +133,7 @@
                     <div class="card-toolbar text-muted fs-7"><span class="hr-num">@Model.FileName</span></div>
                 </div>
                 <div class="card-body">
-                    <form asp-action="SaveBankFileFormat" method="post" id="fmt_form">
+                    <form data-cb-native asp-action="SaveBankFileFormat" method="post" id="fmt_form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="month" value="@m.ToString("yyyy-MM")" />
                         <input type="hidden" name="kind" value="@Model.Kind" />

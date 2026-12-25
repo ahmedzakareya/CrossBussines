@@ -227,7 +227,7 @@
                             </table>
                             @if (m.CanEdit)
                             {
-                                <form asp-action="AddDependant" method="post" class="row g-3 align-items-end mt-3">
+                                <form data-cb-native asp-action="AddDependant" method="post" class="row g-3 align-items-end mt-3">
                                     @Html.AntiForgeryToken()<input type="hidden" name="employeeId" value="@m.Id" />
                                     <div class="col-md-3"><input name="fullName" class="form-control form-control-solid form-control-sm" placeholder="@L("الاسم", "Name")" required /></div>
                                     <div class="col-md-2"><select name="relation" class="form-select form-select-solid form-select-sm">@foreach (var rr in relations) { <!option value="@rr.Key">@L(rr.Value.ar, rr.Value.en)</!option> }</select></div>
@@ -328,7 +328,7 @@
                                 </div>
                                 @if (canSetSalary)
                                 {
-                                    <form asp-action="SetSalary" method="post" class="border rounded p-5 mb-6" data-cb-confirm data-cb-action="generic" data-cb-text="@L("حفظ الراتب الجديد من التاريخ المحدد؟ الرواتب السابقة تبقى كما هي.", "Save the new salary from the chosen date? Earlier pay stays as it was.")">
+                                    <form data-cb-native asp-action="SetSalary" method="post" class="border rounded p-5 mb-6" data-cb-confirm data-cb-action="generic" data-cb-text="@L("حفظ الراتب الجديد من التاريخ المحدد؟ الرواتب السابقة تبقى كما هي.", "Save the new salary from the chosen date? Earlier pay stays as it was.")">
                                         @Html.AntiForgeryToken()<input type="hidden" name="employeeId" value="@m.Id" />
                                         <div class="fw-bold mb-4">@L("تعديل الراتب (زيادة أو تصحيح)", "Change the salary (a raise or a correction)")</div>
                                         <div class="row g-4 align-items-end">

@@ -144,7 +144,7 @@
                     </div>
                     @if (Model.CanEdit)
                     {
-                        <form asp-action="ApplyHrTemplate" method="post" class="d-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@L("تطبيق قالب الدولة يستبدل كل قواعد شركتك الحالية بقيم القالب. هل تتابع؟", "Applying a country template replaces all your company's current rules with the template's. Continue?")">
+                        <form data-cb-native asp-action="ApplyHrTemplate" method="post" class="d-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@L("تطبيق قالب الدولة يستبدل كل قواعد شركتك الحالية بقيم القالب. هل تتابع؟", "Applying a country template replaces all your company's current rules with the template's. Continue?")">
                             @Html.AntiForgeryToken()
                             <select name="countryCode" class="form-select form-select-solid form-select-sm w-auto" required>
                                 @if (missing) { <option value="" selected>@SR["Choose a country"]</option> }

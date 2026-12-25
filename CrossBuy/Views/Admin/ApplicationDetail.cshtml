@@ -220,7 +220,7 @@
     <div class="modal-dialog modal-dialog-centered mw-550px">
         <div class="modal-content rounded">
             <div class="modal-header"><h2 class="fw-bold" id="upTitle">@Localizer["Upload"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
-            <form asp-action="UploadApplicationDoc" method="post" enctype="multipart/form-data">
+            <form data-cb-native asp-action="UploadApplicationDoc" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="applicationId" value="@Model.ID" />
                 <input type="hidden" name="requiredDocumentTypeId" id="upTypeId" />

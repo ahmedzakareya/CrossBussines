@@ -97,7 +97,7 @@
                 <div class="card mb-5 d-none" id="path_form_card">
                     <div class="card-header min-h-60px"><div class="card-title fw-bold" id="path_form_title">@L("مسار جديد", "New path")</div></div>
                     <div class="card-body">
-                        <form asp-action="SaveApprovalPath" method="post" id="path_form" data-cb-confirm data-cb-action="save" data-cb-text="@L("حفظ المسار؟ يُحفظ التغيير وسببه في سجل الأمان.", "Save the path? The change and its reason are kept in the security log.")">
+                        <form data-cb-native asp-action="SaveApprovalPath" method="post" id="path_form" data-cb-confirm data-cb-action="save" data-cb-text="@L("حفظ المسار؟ يُحفظ التغيير وسببه في سجل الأمان.", "Save the path? The change and its reason are kept in the security log.")">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="0" />
                             <div class="row g-5">

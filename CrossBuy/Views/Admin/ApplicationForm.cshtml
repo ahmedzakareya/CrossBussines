@@ -57,7 +57,7 @@
                     <!--end::Nav-->
 
                     <!--begin::Form-->
-                    <form asp-action="SaveApplication" method="post" enctype="multipart/form-data" class="d-flex flex-column flex-row-fluid" id="appForm">
+                    <form data-cb-native asp-action="SaveApplication" method="post" enctype="multipart/form-data" class="d-flex flex-column flex-row-fluid" id="appForm">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="ID" value="@Model.ID" />
 

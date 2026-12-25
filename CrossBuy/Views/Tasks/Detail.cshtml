@@ -259,7 +259,7 @@
             </div>
 
             <div class="collapse mb-5" id="cbHoldRequestForm">
-                <form method="post" action="/Tasks/RequestHold" class="card card-flush border border-dashed">
+                <form data-cb-native method="post" action="/Tasks/RequestHold" class="card card-flush border border-dashed">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@t.ID" />
                     <div class="card-body py-4">
@@ -278,7 +278,7 @@
             @if (canDecideHold)
             {
                 <div class="collapse mb-5" id="cbDirectHoldForm">
-                    <form method="post" action="/Tasks/ApproveHold" class="card card-flush border border-dashed">
+                    <form data-cb-native method="post" action="/Tasks/ApproveHold" class="card card-flush border border-dashed">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="id" value="@t.ID" />
                         <div class="card-body py-4">

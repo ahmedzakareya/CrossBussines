@@ -19,7 +19,7 @@
         {
             var set = b.Latitude != null && b.Longitude != null && b.PunchRadiusMeters != null;
             <div class="col-xl-6">
-                <form method="post" asp-action="SavePunchLocation" asp-controller="Admin" class="card card-flush h-100" data-cb-confirm data-cb-action="save" data-cb-text="@L("حفظ موقع البصمة لهذا الفرع؟", "Save this branch's punch location?")">
+                <form data-cb-native method="post" asp-action="SavePunchLocation" asp-controller="Admin" class="card card-flush h-100" data-cb-confirm data-cb-action="save" data-cb-text="@L("حفظ موقع البصمة لهذا الفرع؟", "Save this branch's punch location?")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="branchId" value="@b.ID" />
                     <div class="card-header align-items-center">

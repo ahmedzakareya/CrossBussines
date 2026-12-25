@@ -75,7 +75,7 @@
                                         <td class="pe-4 text-end">
                                             @if (Model.CanManage && Model.HasLoanAccount)
                                             {
-                                                <form asp-action="PayAdvanceRequest" method="post" class="d-inline-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@L("صرف السلفة وترحيل قيدها؟", "Pay the advance and post its entry?")">
+                                                <form data-cb-native asp-action="PayAdvanceRequest" method="post" class="d-inline-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@L("صرف السلفة وترحيل قيدها؟", "Pay the advance and post its entry?")">
                                                     @Html.AntiForgeryToken()<input type="hidden" name="requestId" value="@a.RequestId" />
                                                     <input type="month" name="firstMonth" required value="@next.ToString("yyyy-MM")" class="form-control form-control-solid form-control-sm w-auto" title="@L("يبدأ الخصم من راتب", "First deduction in")" />
                                                     <select name="paidFromAccountId" class="form-select form-select-solid form-select-sm w-auto" required>@foreach (var acc in Model.PayFrom) { <option value="@acc.Id">@acc.Code — @acc.Name</option> }</select>
@@ -126,7 +126,7 @@
     <div class="modal fade" id="loanModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered mw-650px">
             <div class="modal-content">
-                <form asp-action="CreateLoan" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@L("منح القرض وترحيل قيد صرفه من الحساب المختار؟", "Grant the loan and post its payment from the chosen account?")">
+                <form data-cb-native asp-action="CreateLoan" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@L("منح القرض وترحيل قيد صرفه من الحساب المختار؟", "Grant the loan and post its payment from the chosen account?")">
                     @Html.AntiForgeryToken()
                     <div class="modal-header"><h2 class="fw-bold fs-3">@L("قرض أو سلفة جديدة", "New loan or advance")</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                     <div class="modal-body py-8 px-9">

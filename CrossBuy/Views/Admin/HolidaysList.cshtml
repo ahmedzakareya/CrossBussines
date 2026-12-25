@@ -50,7 +50,7 @@
 </div>
 
 <div class="modal fade" id="holModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
-    <form asp-action="SaveHoliday" method="post">@Html.AntiForgeryToken()
+    <form data-cb-native asp-action="SaveHoliday" method="post">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="h_id" value="0" />
         <div class="modal-header"><h2 id="h_title">@Localizer["New holiday"]</h2><div class="btn btn-icon btn-sm btn-active-light" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body"><div class="row g-4">

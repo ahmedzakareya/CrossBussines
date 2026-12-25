@@ -886,7 +886,7 @@
             </div>
             <div class="modal-body">
                 <!--begin::Manual add-->
-                <form asp-action="AddTime" method="post" class="row g-3 align-items-end mb-6">
+                <form data-cb-native asp-action="AddTime" method="post" class="row g-3 align-items-end mb-6">
                     @Html.AntiForgeryToken()
                     <input type="hidden" id="tsTaskId" name="taskId" value="0" />
                     <input type="hidden" name="scope" value="@scope" />

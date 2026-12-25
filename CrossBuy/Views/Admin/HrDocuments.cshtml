@@ -182,7 +182,7 @@
                             @if (!contracts.Any()) { <div class="text-center text-muted py-8">@Localizer["No contracts."]</div> }
 
                             <div class="separator separator-dashed my-6"></div>
-                            <form asp-action="SaveContract" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
+                            <form data-cb-native asp-action="SaveContract" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="0" /><input type="hidden" name="employeeId" value="@selEmp" />
                                 <div class="row g-4">
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@SR["Type"]</label><select name="contractType" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true">@foreach (var t in ctypes){<option value="@t">@ctName(t)</option>}</select></div>

@@ -54,7 +54,7 @@
                                             <td>@Money(b.DailyRate)</td>
                                             <td class="fw-bolder" style="color:#0E4A9E;">@Money(b.Amount)</td>
                                             <td class="text-end pe-4">
-                                                <form asp-action="Encash" method="post" class="d-flex gap-2 justify-content-end align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Pay out this leave balance in cash?"]">@Html.AntiForgeryToken()
+                                                <form data-cb-native asp-action="Encash" method="post" class="d-flex gap-2 justify-content-end align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Pay out this leave balance in cash?"]">@Html.AntiForgeryToken()
                                                     <input type="hidden" name="employeeId" value="@selEmp" /><input type="hidden" name="leaveTypeId" value="@b.LeaveTypeId" />
                                                     <input name="days" type="number" min="1" max="@b.RemainingDays" value="@b.RemainingDays" class="form-control form-control-sm form-control-solid w-70px" />
                                                     <select name="payFromGlAccountId" class="form-select form-select-sm form-select-solid w-150px" data-control="select2" data-hide-search="true" required>@foreach (var s in sources){<option value="@s.GlAccountId">@s.Name</option>}</select>

@@ -8,7 +8,7 @@
     string d(DateTime? x) => x?.ToString("yyyy-MM-dd") ?? "";
     string nv(decimal v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
-<form asp-action="SaveTrainingCourse" method="post" class="d-flex flex-column flex-column-fluid" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save course?"]">
+<form data-cb-native asp-action="SaveTrainingCourse" method="post" class="d-flex flex-column flex-column-fluid" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save course?"]">
     @Html.AntiForgeryToken()
     <input type="hidden" name="ID" value="@Model.ID" />
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">

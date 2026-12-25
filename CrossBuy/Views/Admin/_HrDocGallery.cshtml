@@ -29,7 +29,7 @@
             @if (manage)
             {
                 <div class="modal-footer py-3">
-                    <form id="dgUpload" method="post" action="@Url.Action("AddAttachments","Admin")" enctype="multipart/form-data" class="d-flex align-items-center gap-3 w-100">
+                    <form data-cb-native id="dgUpload" method="post" action="@Url.Action("AddAttachments","Admin")" enctype="multipart/form-data" class="d-flex align-items-center gap-3 w-100">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="kind" id="dgUpKind" value="" />
                         <input type="hidden" name="ownerId" id="dgUpOwner" value="" />

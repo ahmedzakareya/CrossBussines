@@ -108,5 +108,56 @@ window.cbFieldError = window.cbFieldError || (function () {
         l.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return at || root;
     }
+    // sg69 - a form that posts to the server and carries data-cb-native: the browser's own check (required, min, max, step,
+    // pattern, minlength, an email or a url) still stops the submit, but its grey bubble - written in the BROWSER's language -
+    // never shows: the first field it stopped on gets one red line under it, in the PAGE's language (<html lang>), with the
+    // field outlined, scrolled to and focused. The browser's own validationMessage is only the last fallback.
+    var NATIVE_WORDS = {
+        ar: { missing: 'هذا الحقل مطلوب.', missingFile: 'اختر ملفًا.', missingChoice: 'اختر قيمة.', missingCheck: 'حدّد هذا الخيار للمتابعة.',
+              email: 'أدخل بريدًا إلكترونيًا صحيحًا.', url: 'أدخل رابطًا صحيحًا.', type: 'أدخل قيمة صحيحة.',
+              bad: 'أدخل قيمة صحيحة.', under: 'يجب ألّا تقل القيمة عن {0}.', over: 'يجب ألّا تزيد القيمة على {0}.',
+              whole: 'أدخل عددًا صحيحًا.', step: 'أدخل قيمة من مضاعفات {0}.',
+              short: 'أدخل {0} أحرف على الأقل (المُدخَل الآن {1}).', long: 'أدخل {0} حرفًا على الأكثر (المُدخَل الآن {1}).',
+              pattern: 'القيمة لا تطابق الصيغة المطلوبة.' },
+        en: { missing: 'This field is required.', missingFile: 'Choose a file.', missingChoice: 'Choose a value.', missingCheck: 'Tick this box to continue.',
+              email: 'Enter a valid email address.', url: 'Enter a valid web address.', type: 'Enter a valid value.',
+              bad: 'Enter a valid value.', under: 'The value must be at least {0}.', over: 'The value must be at most {0}.',
+              whole: 'Enter a whole number.', step: 'Enter a value in steps of {0}.',
+              short: 'Enter at least {0} characters (now {1}).', long: 'Enter at most {0} characters (now {1}).',
+              pattern: 'The value does not match the required format.' }
+    };
+    function nativeWords(el) {
+        var w = NATIVE_WORDS[/^ar/i.test(document.documentElement.lang || '') ? 'ar' : 'en'], v = el.validity, t = (el.type || '').toLowerCase();
+        var fill = function (s, a, b) { return s.replace('{0}', a).replace('{1}', b); };
+        if (v.valueMissing) return t === 'file' ? w.missingFile : el.tagName === 'SELECT' || t === 'radio' ? w.missingChoice : t === 'checkbox' ? w.missingCheck : w.missing;
+        if (v.badInput) return w.bad;
+        if (v.typeMismatch) return t === 'email' ? w.email : t === 'url' ? w.url : w.type;
+        if (v.rangeUnderflow) return fill(w.under, el.getAttribute('min'));
+        if (v.rangeOverflow) return fill(w.over, el.getAttribute('max'));
+        if (v.stepMismatch) { var st = el.getAttribute('step'); return !st || st === '1' ? w.whole : fill(w.step, st); }
+        if (v.tooShort) return fill(w.short, el.minLength, String(el.value || '').length);
+        if (v.tooLong) return fill(w.long, el.maxLength, String(el.value || '').length);
+        if (v.patternMismatch) return el.title || w.pattern;
+        return el.validationMessage || w.type;
+    }
+    var nativeLine = null;
+    document.addEventListener('invalid', function (e) {
+        var el = e.target, form = el && el.form;
+        if (!form || !form.hasAttribute('data-cb-native')) return;
+        e.preventDefault();                              // no grey bubble; the submit stays stopped by the browser
+        if (form._cbNativeSaid) return;                  // one line per submit: the first field the browser stopped on
+        form._cbNativeSaid = true; setTimeout(function () { form._cbNativeSaid = false; }, 0);
+        if (nativeLine) { nativeLine.remove(); nativeLine = null; }
+        refusal(form, { error: nativeWords(el) }, { at: el });
+        // a field in a one-row form (the form itself is the flex row) gets its line just after the form: remember it, so
+        // the next stop or an edit of the field takes it away (clear(form) only sees inside the form)
+        var out = form.nextElementSibling;
+        if (out && out.hasAttribute('data-cb-field-error')) {
+            nativeLine = out;
+            var gone = function () { if (nativeLine === out) nativeLine = null; out.remove(); };
+            el.addEventListener('input', gone, { once: true }); el.addEventListener('change', gone, { once: true });
+        }
+        if (el.offsetParent !== null && !select2Of(el)) el.focus({ preventScroll: true });
+    }, true);
     return { show: show, clear: clear, firstEmpty: firstEmpty, error: error, refusal: refusal };
 })();

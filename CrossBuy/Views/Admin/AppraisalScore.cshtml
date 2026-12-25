@@ -11,7 +11,7 @@
     bool locked = Model.Status >= 1;   // submitted/acknowledged → read-only
     var statusText = new[] { SR["Draft"].Value, Localizer["Submitted"].Value, Localizer["Acknowledged"].Value };
 }
-<form asp-action="SaveAppraisalScores" method="post" id="scoreForm" class="d-flex flex-column flex-column-fluid">@Html.AntiForgeryToken()
+<form data-cb-native asp-action="SaveAppraisalScores" method="post" id="scoreForm" class="d-flex flex-column flex-column-fluid">@Html.AntiForgeryToken()
     <input type="hidden" name="id" value="@Model.ID" />
     <input type="hidden" name="scoresJson" id="scoresJson" />
     <input type="hidden" name="submit" id="submitFlag" value="false" />
