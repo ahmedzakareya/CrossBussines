@@ -20,6 +20,12 @@ namespace CrossBuy.BL.Hospital
 	{
 		public static readonly TimeSpan Quiet = TimeSpan.FromMinutes(10);
 
+		/// p110/p113: a read made through an assistant carries a Screen that starts with this ("ai:" + the page's key);
+		/// the writer (RadiologyPage.AssistantScreen) and the audit viewer's filter and badge share it.
+		public const string AssistantPrefix = "ai:";
+
+		public static bool ThroughAssistant(string? screen) => screen != null && screen.StartsWith(AssistantPrefix, StringComparison.Ordinal);
+
 		/// The patients still to log: each once, and not one this person read in this area within the quiet time.
 		public static IReadOnlyList<int> ToLog(IEnumerable<int> patients, IEnumerable<int> readLately) =>
 			patients.Where(p => p > 0).Distinct().Except(readLately).ToList();

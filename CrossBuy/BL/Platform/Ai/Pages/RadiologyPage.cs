@@ -331,7 +331,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		// ---- p110: the earlier studies brought from the image archive ----------------------------------
 
 		/// Where an assistant read of a patient's file is said to happen, in the access log's Screen column.
-		public const string AssistantScreen = "ai:" + PageKey;
+		public const string AssistantScreen = HospitalAccessTrailRules.AssistantPrefix + PageKey;
 
 		private static readonly HashSet<string> ArchiveWords = new(StringComparer.Ordinal) { "ارشيف", "الارشيف", "pacs", "archive" };
 		private static readonly HashSet<string> EarlierWords = new(StringComparer.Ordinal) { "سابق", "سابقه", "السابق", "السابقه", "earlier", "prior", "priors", "previous" };

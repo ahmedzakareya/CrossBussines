@@ -5,7 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.BL.Hospital
 {
-	public sealed record HospitalAccessRow(long Id, DateTime At, string Action, int PatientId, string PatientName, string? PatientNameEn, string? PatientPhoto, string Mrn, HospitalFace? Employee, int? EmployeeId, string? Area = null);
+	public sealed record HospitalAccessRow(long Id, DateTime At, string Action, int PatientId, string PatientName, string? PatientNameEn, string? PatientPhoto, string Mrn, HospitalFace? Employee, int? EmployeeId, string? Area = null, string? Screen = null)
+	{
+		/// p113: the line was read through an assistant (its Screen starts "ai:").
+		public bool ThroughAssistant => HospitalAccessTrailRules.ThroughAssistant(Screen);
+	}
 	public sealed record HospitalAccessPage(IReadOnlyList<HospitalAccessRow> Rows, int Total, int People, int Files);
 
 	// ==========================================================================================
@@ -16,6 +20,9 @@ namespace CrossBuy.BL.Hospital
 	// ==========================================================================================
 	public static class HospitalAccessAuditRules
 	{
+		/// p113: the «Read in» filter's value for the lines read through an assistant (not an area: any area may carry it).
+		public const string ThroughAssistant = "ai";
+
 		/// The day range searched: at most 92 days, the end not before the start (local dates, inclusive).
 		public static (DateTime From, DateTime To) Range(DateTime? from, DateTime? to, DateTime today)
 		{
@@ -47,6 +54,7 @@ namespace CrossBuy.BL.Hospital
 			if (action is HospitalPatientAccessActions.Open or HospitalPatientAccessActions.Create or HospitalPatientAccessActions.Update) query = query.Where(x => x.l.Action == action);
 			// SQL-123: "file" = the patient file itself; an area = the results read there
 			if (area == "file") query = query.Where(x => x.l.Area == null);
+			else if (area == HospitalAccessAuditRules.ThroughAssistant) query = query.Where(x => x.l.Screen != null && x.l.Screen.StartsWith(HospitalAccessTrailRules.AssistantPrefix));   // p113, plain LINQ (LIKE 'ai:%')
 			else if (area != null && HospitalAccessArea.All.Contains(area)) query = query.Where(x => x.l.Area == area);
 			if (!string.IsNullOrWhiteSpace(who)) { var w = who.Trim(); query = query.Where(x => (x.Emp ?? "").Contains(w) || (x.EmpEn ?? "").Contains(w)); }
 			if (!string.IsNullOrWhiteSpace(patient)) { var s = patient.Trim(); query = query.Where(x => x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s)); }
@@ -56,7 +64,7 @@ namespace CrossBuy.BL.Hospital
 			var rows = await query.OrderByDescending(x => x.l.At).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 			var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(r => r.l.EmployeeId), ct);
 			return new HospitalAccessPage(rows.Select(r => new HospitalAccessRow(r.l.ID, r.l.At, r.l.Action, r.l.PatientId, r.Name, r.NameEn, r.PhotoPath, r.Mrn,
-				r.l.EmployeeId is int e ? faces.GetValueOrDefault(e) : null, r.l.EmployeeId, r.l.Area)).ToList(), total, people, files);
+				r.l.EmployeeId is int e ? faces.GetValueOrDefault(e) : null, r.l.EmployeeId, r.l.Area, r.l.Screen)).ToList(), total, people, files);
 		}
 	}
 }

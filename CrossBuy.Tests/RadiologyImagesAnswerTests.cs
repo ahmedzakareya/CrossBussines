@@ -81,6 +81,33 @@ namespace CrossBuy.Tests
 			Assert.Contains("n.textContent = text;", System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_PageAi.cshtml")));
 		}
 
+		// p113: the access-log screen shows, and filters, the lines read through the assistant - by the writer's own prefix
+		[Fact]
+		public void The_access_log_shows_and_filters_the_reads_made_through_the_assistant()
+		{
+			Assert.Equal("ai:", CrossBuy.BL.Hospital.HospitalAccessTrailRules.AssistantPrefix);
+			Assert.StartsWith(CrossBuy.BL.Hospital.HospitalAccessTrailRules.AssistantPrefix, RadiologyPage.AssistantScreen);
+			Assert.True(CrossBuy.BL.Hospital.HospitalAccessTrailRules.ThroughAssistant(RadiologyPage.AssistantScreen));
+			Assert.False(CrossBuy.BL.Hospital.HospitalAccessTrailRules.ThroughAssistant(null));
+			Assert.False(CrossBuy.BL.Hospital.HospitalAccessTrailRules.ThroughAssistant("/Hospital/Radiology/11"));   // a refusal's screen path
+			Assert.True(new CrossBuy.BL.Hospital.HospitalAccessRow(1, DateTime.UtcNow, "open", 3, "x", null, null, "MRN-1", null, 5, "radiology", RadiologyPage.AssistantScreen).ThroughAssistant);
+			// the filter value is a value of the existing «area» parameter, never an area itself
+			Assert.DoesNotContain(CrossBuy.BL.Hospital.HospitalAccessAuditRules.ThroughAssistant, CrossBuy.Models.Context.Hospital.HospitalAccessArea.All);
+			var rad = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			Assert.Contains("AssistantScreen = HospitalAccessTrailRules.AssistantPrefix + PageKey;", rad);   // one constant, not a second literal
+			var svc = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalAccessAuditService.cs"));
+			Assert.Contains("x.l.Screen.StartsWith(HospitalAccessTrailRules.AssistantPrefix)", svc);
+			Assert.DoesNotContain("FromSql", svc);
+			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "AccessLog.cshtml"));
+			Assert.Contains("@if (r.ThroughAssistant) {<span class=\"badge badge-light-primary fs-8 ms-1\" data-through-assistant>@T[\"pala:ai\"]</span>}", view);
+			Assert.Contains("<option value=\"@HospitalAccessAuditRules.ThroughAssistant\"", view);
+			foreach (var suffix in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var doc = System.Xml.Linq.XDocument.Load(System.IO.Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + suffix + ".resx"));
+				Assert.True(doc.Root!.Elements("data").Any(d => (string?)d.Attribute("name") == "pala:ai" && ((string?)d.Element("value") ?? "").Trim().Length > 0), suffix);
+			}
+		}
+
 		static string Root()
 		{
 			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
