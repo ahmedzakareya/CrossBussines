@@ -131,6 +131,51 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? FailReason { get; set; }
 	}
 
+	/// SQL-168 (p118): one OB-GYN report an ultrasound machine sent for an order (DICOM SR, TID 5000), kept in the File
+	/// Manager (DocumentId, SizeBytes, Sha256). At most one report per order is Applied (a filtered unique key); one that
+	/// was kept but not applied says why in Refusal. Every query names CompanyId (no query filter on hospital tables).
+	public class HospitalRadMeasureReport
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int RadOrderId { get; set; }
+		public int PatientId { get; set; }
+		public string CallingAe { get; set; } = "";
+		public string SopInstanceUid { get; set; } = "";
+		public long DocumentId { get; set; }
+		public int SizeBytes { get; set; }
+		public string Sha256 { get; set; } = "";
+		public int? FetusCount { get; set; }
+		public int MeasureCount { get; set; }
+		public bool Applied { get; set; }
+		/// the applied report this one replaced, by its SOP Instance UID (the machine named it as its predecessor)
+		public string? ReplacesSop { get; set; }
+		public string? Refusal { get; set; }
+		public DateTime ReceivedAt { get; set; }
+	}
+
+	/// SQL-168 (p118): one measurement of one fetus in an applied report: unique per order, report, fetus and measure.
+	/// The order and the report's SOP UID are the report's own (a composite key to it), so a row cannot drift from it.
+	public class HospitalRadMeasurement
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int ReportId { get; set; }
+		public int RadOrderId { get; set; }
+		public string SopInstanceUid { get; set; } = "";
+		/// the machine's Fetus ID, or "1" for a report of a single unnamed fetus
+		public string Fetus { get; set; } = "";
+		public string Measure { get; set; } = "";
+		/// in mm for a length, g for the weight, days for the age (HospitalDicomMeasureRules.UnitOf)
+		public decimal Value { get; set; }
+	}
+
+	public static class HospitalRadMeasure
+	{
+		public const string Bpd = "BPD", Hc = "HC", Ac = "AC", Fl = "FL", Crl = "CRL", Efw = "EFW", Ga = "GA";
+		public static readonly IReadOnlyList<string> All = new[] { Bpd, Hc, Ac, Fl, Crl, Efw, Ga };
+	}
+
 	public static class HospitalRadCommitState
 	{
 		public const string Queued = "Queued";
@@ -234,6 +279,35 @@ namespace CrossBuy.Models.Context.Hospital
 					.HasConstraintName("FK_HospitalRadCommitItems_Request").OnDelete(DeleteBehavior.Cascade);
 				e.HasOne<HospitalRadImage>().WithMany().HasForeignKey(x => x.ImageId)
 					.HasConstraintName("FK_HospitalRadCommitItems_Image").OnDelete(DeleteBehavior.SetNull);
+			});
+			// SQL-168 (p118): an ultrasound machine's OB-GYN reports and their measurements; every key named as the slice names it
+			b.Entity<HospitalRadMeasureReport>(e =>
+			{
+				e.ToTable("HospitalRadMeasureReports");   // no DbSet: it names its table
+				e.Property(x => x.CallingAe).HasMaxLength(16).IsRequired();
+				e.Property(x => x.SopInstanceUid).HasMaxLength(64).IsRequired();
+				e.Property(x => x.Sha256).HasMaxLength(64).IsUnicode(false).IsFixedLength().IsRequired();
+				e.Property(x => x.ReplacesSop).HasMaxLength(64);
+				e.Property(x => x.Refusal).HasMaxLength(200);
+				e.HasAlternateKey(x => new { x.ID, x.RadOrderId, x.SopInstanceUid }).HasName("AK_HospitalRadMeasureReports_Id_Order_Sop");
+				e.HasIndex(x => new { x.CompanyId, x.SopInstanceUid }).IsUnique().HasDatabaseName("UX_HospitalRadMeasureReports_Company_Sop");
+				e.HasIndex(x => new { x.CompanyId, x.RadOrderId }).IsUnique().HasFilter("[Applied] = 1").HasDatabaseName("UX_HospitalRadMeasureReports_Order_Applied");
+				e.HasIndex(x => new { x.CompanyId, x.RadOrderId, x.ReceivedAt }).HasDatabaseName("IX_HospitalRadMeasureReports_Company_Order");
+				e.HasOne<HospitalRadOrder>().WithMany().HasForeignKey(x => x.RadOrderId)
+					.HasConstraintName("FK_HospitalRadMeasureReports_Order").OnDelete(DeleteBehavior.Restrict);
+			});
+			b.Entity<HospitalRadMeasurement>(e =>
+			{
+				e.ToTable("HospitalRadMeasurements");   // no DbSet: it names its table
+				e.Property(x => x.SopInstanceUid).HasMaxLength(64).IsRequired();
+				e.Property(x => x.Fetus).HasMaxLength(16).IsRequired();
+				e.Property(x => x.Measure).HasMaxLength(8).IsRequired();
+				e.Property(x => x.Value).HasPrecision(9, 1);
+				e.HasIndex(x => new { x.RadOrderId, x.SopInstanceUid, x.Fetus, x.Measure }).IsUnique().HasDatabaseName("UX_HospitalRadMeasurements_Order_Sop_Fetus_Measure");
+				e.HasIndex(x => new { x.ReportId, x.RadOrderId, x.SopInstanceUid }).HasDatabaseName("IX_HospitalRadMeasurements_Report");
+				e.HasOne<HospitalRadMeasureReport>().WithMany().HasForeignKey(x => new { x.ReportId, x.RadOrderId, x.SopInstanceUid })
+					.HasPrincipalKey(r => new { r.ID, r.RadOrderId, r.SopInstanceUid })
+					.HasConstraintName("FK_HospitalRadMeasurements_Report").OnDelete(DeleteBehavior.Cascade);
 			});
 		}
 	}

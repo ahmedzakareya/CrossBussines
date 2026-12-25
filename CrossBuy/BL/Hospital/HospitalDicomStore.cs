@@ -313,6 +313,10 @@ namespace CrossBuy.BL.Hospital
 				// p117: the machine's radiation dose report fills the order's dose; it is not a picture
 				if (string.Equals(file.Dataset.GetSingleValueOrDefault<string?>(DicomTag.SOPClassUID, null)?.Trim(), HospitalDicomDoseRules.SopClass, StringComparison.Ordinal))
 					return await HospitalRadDoseIntake.FileAsync(sp, open.Value.I, open.Value.Ctx, device.CallingAe, file, ct);
+				// p118: an ultrasound machine's OB-GYN report fills the order's measurements; any other structured report is filed
+				// as it always was
+				if (HospitalDicomMeasureRules.IsOb(file.Dataset))
+					return await HospitalRadMeasureIntake.FileAsync(sp, open.Value.I, open.Value.Ctx, device.CallingAe, file, ct);
 				var buffer = new MemoryStream();
 				await file.SaveAsync(buffer);
 				buffer.Position = 0;
