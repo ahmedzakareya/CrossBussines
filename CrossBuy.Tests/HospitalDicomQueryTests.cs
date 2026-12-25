@@ -501,6 +501,7 @@ namespace CrossBuy.Tests
 			"CrossBuy/BL/Hospital/HospitalDicomCommit.cs",   // p115: a machine's Storage Commitment - its own company's pictures, never an earlier study's
 			"CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs",   // p103 B2: the earlier studies' own pictures, and only those
 			"CrossBuy/BL/Hospital/HospitalImagingInbound.cs", "CrossBuy/BL/Hospital/HospitalRadImageService.cs", "CrossBuy/BL/Hospital/HospitalRecordPatients.cs",
+			"CrossBuy/BL/Platform/Ai/Pages/RadiologyPage.cs",   // p116: the assistant counts one order's own pictures (behind the order's record gate), never an earlier study's
 		};
 
 		[Fact]
@@ -524,6 +525,11 @@ namespace CrossBuy.Tests
 			Assert.Contains("Where(i => i.PriorStudyId == null)", svc);
 			Assert.Contains("i.PriorStudyId != null && ids.Contains(i.PriorStudyId.Value)", Text("CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs"));
 			Assert.Contains("i.CompanyId == co && o.CompanyId == co && i.PriorStudyId == null", Text("CrossBuy/BL/Hospital/HospitalDicomCommit.cs"));
+			// the assistant: one count, of this company's order's own pictures, after the order screen's own gate
+			var page = Text("CrossBuy/BL/Platform/Ai/Pages/RadiologyPage.cs");
+			var reads = System.Text.RegularExpressions.Regex.Matches(page, @"Set<HospitalRadImage>\(\)[^;]*;").Select(m => m.Value).ToList();
+			Assert.Equal(new[] { "Set<HospitalRadImage>().AsNoTracking().CountAsync(x => x.CompanyId == co && x.RadOrderId == id && x.PriorStudyId == null && x.DicomSopInstanceUid != null, ct);" }, reads);
+			Assert.True(page.IndexOf("HospitalDocumentGate.OpensAsync(_sp, db, ctx, patientId, ct)", StringComparison.Ordinal) is int g && g > 0 && g < page.IndexOf("Set<HospitalRadImage>()", StringComparison.Ordinal), "the record gate comes before the count");
 		}
 	}
 }

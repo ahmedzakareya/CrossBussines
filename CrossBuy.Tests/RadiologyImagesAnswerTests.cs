@@ -40,10 +40,10 @@ namespace CrossBuy.Tests
 			var get = typeof(CrossBuy.Controllers.HospitalController).GetMethods().Single(m => m.Name == "RadOrder" && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), false).Length > 0);
 			var perm = (CrossBuy.Models.HospitalPermAttribute)get.GetCustomAttributes(typeof(CrossBuy.Models.HospitalPermAttribute), false).Single();
 			// whoever may open the order may ask its assistant: RadiologyPage asks the same hospital action
-			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
 			Assert.Equal(CrossBuy.BL.HospitalActions.Read, perm.PermissionAction);
 			Assert.Contains("public string Action => HospitalActions.Read;", src);
-			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml")).Replace("\r\n", "\n");
 			Assert.Contains("ViewData[\"PageAiKey\"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;", view);
 			// the assistant reads what was brought and never asks the archive
 			int a = src.IndexOf("private async Task<PageAnswer> PriorsAsync(", StringComparison.Ordinal);
@@ -76,9 +76,9 @@ namespace CrossBuy.Tests
 			Assert.Equal(60, cut.Length);
 			Assert.EndsWith("…", cut);
 			Assert.Equal("<b>a&b</b>", RadiologyPage.FromArchive("<b>a&b</b>", 60));   // shown as text (textContent), never as markup
-			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
 			Assert.Contains("FromArchive(s.Modalities, 20), FromArchive(s.Description, 60)", src);
-			Assert.Contains("n.textContent = text;", System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_PageAi.cshtml")));
+			Assert.Contains("n.textContent = text;", System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_PageAi.cshtml")).Replace("\r\n", "\n"));
 		}
 
 		// p113: the access-log screen shows, and filters, the lines read through the assistant - by the writer's own prefix
@@ -93,12 +93,12 @@ namespace CrossBuy.Tests
 			Assert.True(new CrossBuy.BL.Hospital.HospitalAccessRow(1, DateTime.UtcNow, "open", 3, "x", null, null, "MRN-1", null, 5, "radiology", RadiologyPage.AssistantScreen).ThroughAssistant);
 			// the filter value is a value of the existing «area» parameter, never an area itself
 			Assert.DoesNotContain(CrossBuy.BL.Hospital.HospitalAccessAuditRules.ThroughAssistant, CrossBuy.Models.Context.Hospital.HospitalAccessArea.All);
-			var rad = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			var rad = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
 			Assert.Contains("AssistantScreen = HospitalAccessTrailRules.AssistantPrefix + PageKey;", rad);   // one constant, not a second literal
-			var svc = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalAccessAuditService.cs"));
+			var svc = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalAccessAuditService.cs")).Replace("\r\n", "\n");
 			Assert.Contains("x.l.Screen.StartsWith(HospitalAccessTrailRules.AssistantPrefix)", svc);
 			Assert.DoesNotContain("FromSql", svc);
-			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "AccessLog.cshtml"));
+			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "AccessLog.cshtml")).Replace("\r\n", "\n");
 			Assert.Contains("@if (r.ThroughAssistant) {<span class=\"badge badge-light-primary fs-8 ms-1\" data-through-assistant>@T[\"pala:ai\"]</span>}", view);
 			Assert.Contains("<option value=\"@HospitalAccessAuditRules.ThroughAssistant\"", view);
 			foreach (var suffix in new[] { "", ".ar", ".en", ".fr" })
@@ -127,7 +127,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void What_the_machine_said_is_read_under_the_radiology_permission_and_the_order_screens_record_gate()
 		{
-			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
 			// asked before the archive and the pictures: «حفظ صوره» says «صور»
 			int ask = src.IndexOf("if (AsksMachine(question))", StringComparison.Ordinal);
 			Assert.True(ask > 0 && ask < src.IndexOf("if (AsksPriors(question))", StringComparison.Ordinal) && ask < src.IndexOf("if (AsksImages(question))", StringComparison.Ordinal));
@@ -200,7 +200,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_radiology_screen_declares_the_machine_subject()
 		{
-			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
 			Assert.Contains("AskVocabulary.RadRooms, AskVocabulary.RadMachine };", src);
 		}
 

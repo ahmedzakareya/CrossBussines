@@ -838,6 +838,7 @@ namespace CrossBuy.Tests
 			["HospitalController.AllergyCheck"] = "one visit's allergies, behind that visit's tag",
 			["HospitalController.Consents"] = "one patient's consents, behind the file's tag",
 			["HospitalController.Journey"] = "one patient's journey, behind the file's tag",
+			["HospitalController.Radiology"] = "one imaging order's page (RadOrder), behind the order's tag ([HospitalRecord(RadOrder)]): the ultrasound measurements panel is told that one patient's name (p118 B2)",
 			["HospitalController.Patients"] = "one file (the file asks the gate itself) and its edit, behind the file's tag; the register is HospitalPatientService",
 			["HospitalAnaesthesiaService"] = "one surgery's anaesthetic record, behind the surgery's tag",
 			["HospitalDischargeService"] = "one admission's discharge, behind the admission's tag",
