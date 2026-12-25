@@ -37,7 +37,7 @@
         </div></td>
         <td class="text-end pe-4">@if (canEdit && c.Status == HospitalCountStatus.Open)
             {
-                var row = System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, title = c.CountNo + " · " + DisplayName.Of(r.Name, r.NameEn),
+                var row = System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, title = c.CountNo + " · " + HospitalUi.Name(r.Name, r.NameEn),
                     expected = c.Expected.ToString("0.###", inv), counted = c.Counted.ToString("0.###", inv), difference = (c.Difference < 0 ? "-" : "+") + Math.Abs(c.Difference).ToString("0.###", inv) });
                 <button type="button" class="btn btn-sm btn-light-danger text-nowrap" data-resolve data-row="@row"><i class="ki-outline ki-check-circle fs-5"></i>@T["Close the discrepancy"]</button>
             }</td>

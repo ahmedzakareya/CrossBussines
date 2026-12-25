@@ -7,7 +7,7 @@
 @foreach (var r in Model)
 {
     var c = r.Case;
-    var who = DisplayName.Of(r.Name, r.NameEn);
+    var who = HospitalUi.Name(r.Name, r.NameEn);
     string state = c.Status == HospitalInfectionStatus.Confirmed ? "badge-light-danger" : c.Status == HospitalInfectionStatus.RuledOut ? "badge-light" : "badge-light-info";
     @* H128: a row of the theme's table widget (demo39 widgets/tables) — the case number rides under the patient *@
     <tr class="@(c.Status == HospitalInfectionStatus.RuledOut ? "opacity-75" : "")">

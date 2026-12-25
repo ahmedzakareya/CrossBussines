@@ -155,7 +155,7 @@
                             {
                                 var a = row.Alert;
                                 bool late = a.AnsweredAt == null && a.ResponseDueAt < DateTime.UtcNow;
-                                string who = DisplayName.Of(row.Patient, row.PatientEn);
+                                string who = HospitalUi.Name(row.Patient, row.PatientEn);
                                 <tr data-ews-row="@a.ID">
                                     <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@Ward(a.RaisedAt)</span>
                                         <span class="text-muted fs-8 d-block">@T["Answer by"] <span class="hp-num" dir="ltr">@Ward(a.ResponseDueAt)</span></span></td>

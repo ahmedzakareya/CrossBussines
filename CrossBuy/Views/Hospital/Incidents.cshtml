@@ -136,7 +136,7 @@
                                             @if ((r.FollowUps?.Count ?? 0) == 0) { <div class="text-center py-5"><i class="ki-outline ki-check-square fs-2x text-gray-300 mb-2 d-block"></i><div class="fs-7 text-gray-500">@T["No follow-up task yet."]</div></div> }
                                             @foreach (var f in r.FollowUps ?? Array.Empty<HospitalIncidentFollowUp>())
                                             {
-                                                var who = DisplayName.Of(f.Assignee ?? "", f.AssigneeEn ?? f.Assignee ?? "");
+                                                var who = HospitalUi.Name(f.Assignee ?? "", f.AssigneeEn ?? f.Assignee ?? "");
                                                 <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed" data-inc-task="@f.TaskId">
                                                     <div class="symbol symbol-30px symbol-circle me-3 flex-shrink-0" title="@who">@if (f.Photo != null) {<img src="@f.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(f.AssigneeEn ?? who)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(f.AssigneeEn ?? who)</span>}</div>
                                                     <div class="flex-grow-1 min-w-0"><a href="@Url.Action("Detail", "Tasks", new { id = f.TaskId })" target="_blank" class="text-gray-800 text-hover-primary fs-7 fw-semibold" dir="auto">@f.Title</a>

@@ -15,7 +15,7 @@
 @foreach (var r in Model)
 {
     string tone = r.OpenDiscrepancy ? "danger" : "dark";
-    string name = HospitalDrugRules.Shown(r.Drug) ?? DisplayName.Of(r.Name, r.NameEn);
+    string name = HospitalDrugRules.Shown(r.Drug) ?? HospitalUi.Name(r.Name, r.NameEn);
     <tr>
         <td class="ps-4"><div class="d-flex align-items-center">
             <div class="symbol symbol-45px me-4 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-lock-2 fs-2 text-@tone"></i></span></div>

@@ -18,7 +18,7 @@
 }
 @foreach (var r in Model)
 {
-    var a = r.A; var f = r.Flags; string tone = Tone(r.Stage); string name = DisplayName.Of(a.PatientName, a.PatientNameEn);
+    var a = r.A; var f = r.Flags; string tone = Tone(r.Stage); string name = HospitalUi.Name(a.PatientName, a.PatientNameEn);
     <tr>
         <td class="ps-4 text-nowrap"><span class="text-gray-800 fw-bold hp-num fs-6">@Time(a.StartMinute)</span>
             <span class="text-muted fs-8 d-block">@T["visit:" + a.VisitType]</span>

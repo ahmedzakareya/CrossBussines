@@ -26,7 +26,7 @@
     var dental = (ViewBag.DentalBenefits as Dictionary<int, HospitalDentalBenefit>) ?? new();
     var dRules = (ViewBag.DentalRules as IReadOnlyList<HospitalDentalBenefitRule>) ?? Array.Empty<HospitalDentalBenefitRule>();   // H182
     var dProcs = (ViewBag.DentalProcedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
-    object DentalData(HospitalPayer p) { var b = dental.GetValueOrDefault(p.ID); return new { payerId = p.ID, who = DisplayName.Of(p.Name, p.NameEn), limit = b?.YearlyLimit ?? 0,
+    object DentalData(HospitalPayer p) { var b = dental.GetValueOrDefault(p.ID); return new { payerId = p.ID, who = HospitalUi.Name(p.Name, p.NameEn), limit = b?.YearlyLimit ?? 0,
         cover = HospitalDentalCategory.All.ToDictionary(c => c, c => HospitalDentalRules.CoverFor(b, c)), waiting = b?.WaitingMonthsMajor ?? 0,
         rules = dRules.Where(r => r.PayerId == p.ID).Select(r => new { serviceId = r.ServiceId, freq = r.FrequencyMonths, perYear = r.PerYear, excluded = r.Excluded }) }; }
     object PayerData(HospitalPayer p) => new { id = p.ID, code = p.Code, name = p.Name, nameEn = p.NameEn, kind = p.Kind, classes = p.Classes, discountPct = p.DiscountPct, copayPct = p.CopayPct, copayCap = p.CopayCap,

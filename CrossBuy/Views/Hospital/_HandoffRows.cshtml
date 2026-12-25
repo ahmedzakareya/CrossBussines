@@ -10,7 +10,7 @@
 @foreach (var r in Model)
 {
     var h = r.H; bool open = HospitalHandoffStatus.Open(h.Status);
-    string who = r.PatientName == null ? T["Unidentified — urgent"].Value : DisplayName.Of(r.PatientName, r.PatientNameEn);
+    string who = r.PatientName == null ? T["Unidentified — urgent"].Value : HospitalUi.Name(r.PatientName, r.PatientNameEn);
     string tone = h.Status == HospitalHandoffStatus.Failed || r.Overdue ? "danger" : h.Status == HospitalHandoffStatus.Sent ? "secondary" : "primary";
     <tr>
         <td class="ps-4"><div class="d-flex flex-column">

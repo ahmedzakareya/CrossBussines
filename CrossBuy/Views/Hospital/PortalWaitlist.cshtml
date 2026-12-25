@@ -103,7 +103,7 @@
                         <tbody>
                             @foreach (var r in rows)
                             {
-                                var name = DisplayName.Of(r.Name, r.NameEn);
+                                var name = HospitalUi.Name(r.Name, r.NameEn);
                                 <tr data-wl-row>
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.NameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.NameEn)</span>}</div>

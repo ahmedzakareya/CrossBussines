@@ -30,7 +30,7 @@
     string DashF(decimal v) => v == 0 ? "—" : MF(v);
     string facCur = currency?.Label(isAr) ?? "";
     bool foreign = Model.Foreign;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     // H63: charity waivers on this bill — requested at the desk, decided by the administrator (never the requester)
     var charity = (ViewBag.Charity as IReadOnlyList<HospitalCharityRow>) ?? Array.Empty<HospitalCharityRow>();
     bool charityReady = ViewBag.CharityReady == true, canManage = ViewBag.CanManage == true;

@@ -16,7 +16,7 @@
     int dp = ViewBag.MoneyDp is int d0 ? d0 : 2; string cur = ViewBag.Currency as string ?? "";
     string Money(decimal v) => v.ToString("N" + dp, inv);
     string Time(int minute) => (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
-    string name = DisplayName.Of(p.Name, p.NameEn);
+    string name = HospitalUi.Name(p.Name, p.NameEn);
     var visit = Model.Today.FirstOrDefault(r => r.Stage is HospitalDeskStage.Expected or HospitalDeskStage.Waiting or HospitalDeskStage.WithDoctor) ?? Model.Today.FirstOrDefault(r => r.Stage != HospitalDeskStage.Cancelled);
     bool active = Model.Today.Any(r => r.Stage is HospitalDeskStage.Expected or HospitalDeskStage.Waiting or HospitalDeskStage.WithDoctor);
     var where = ViewBag.Where as IReadOnlyList<HospitalWhere> ?? Array.Empty<HospitalWhere>(); bool restricted = ViewBag.Restricted == true;

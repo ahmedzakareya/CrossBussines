@@ -265,7 +265,7 @@
                         <tbody>
                             @foreach (var l in c.Lines)
                             {
-                                var what = DisplayName.Of(l.Description, l.DescriptionEn);
+                                var what = HospitalUi.Name(l.Description, l.DescriptionEn);
                                 <tr>
                                     <td class="ps-4"><div class="d-flex align-items-center">
                                         <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-@LineBadge(l.Status)"><i class="ki-outline ki-document fs-3 text-@LineBadge(l.Status)"></i></span></div>

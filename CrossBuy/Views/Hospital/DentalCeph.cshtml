@@ -191,7 +191,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var caseUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/" + c.ID + "/Ceph")), cephUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ceph/"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                addQ: @Json.Serialize(string.Format(T["Start a tracing on this X-ray for the case {0} of {1}?"].Value, "\u2066" + Model.Case.CaseNo + "\u2069", DisplayName.Of(Model.Patient.Name, Model.Patient.NameEn))), saveQ: @Json.Serialize(T["Save these landmarks? The angles are worked out again."].Value),
+                addQ: @Json.Serialize(string.Format(T["Start a tracing on this X-ray for the case {0} of {1}?"].Value, "\u2066" + Model.Case.CaseNo + "\u2069", HospitalUi.Name(Model.Patient.Name, Model.Patient.NameEn))), saveQ: @Json.Serialize(T["Save these landmarks? The angles are worked out again."].Value),
                 voidQ: @Json.Serialize(T["Why is this tracing voided?"].Value) };
             var fields = { 'Choose a picture of this patient\'s X-rays (a JPEG or PNG, not a DICOM file)': 'image', 'Choose the stage of the case': 'stage', 'Enter the day the X-ray was taken': 'taken', 'The X-ray cannot be taken in the future': 'taken' };
             function toast(k, m) { if (window.toastr) toastr[k](m); }

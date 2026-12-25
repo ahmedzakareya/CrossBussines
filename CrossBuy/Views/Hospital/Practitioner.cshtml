@@ -6,7 +6,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     var p = Model.Row;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     ViewData["Title"] = name;
     bool canManage = ViewBag.CanManage == true;
     DateTime today = ViewBag.Today;

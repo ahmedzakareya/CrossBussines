@@ -253,7 +253,7 @@
                 // every confirm names the patient and what is saved; every refusal is said in red under its field (owner rules)
                 assess: @Json.Serialize(T["Save the pre-anaesthetic assessment of {0} for {1}?"].Value), entry: @Json.Serialize(T["Record in the anaesthesia record of {0}: {1}?"].Value),
                 aldrete: @Json.Serialize(T["Record the Aldrete score {1}/10 for {0}?"].Value),
-                who: @Json.Serialize(Model == null ? "" : DisplayName.Of(Model.PatientName, Model.PatientNameEn)), caseNo: @Json.Serialize(Model?.Case.CaseNo ?? "") };
+                who: @Json.Serialize(Model == null ? "" : HospitalUi.Name(Model.PatientName, Model.PatientNameEn)), caseNo: @Json.Serialize(Model?.Case.CaseNo ?? "") };
             // a refusal key to the field it is about; a key not listed is said at the top of its card or window
             var AF = { "Choose the ASA class (1 to 6)": "asa", "Choose the planned technique": "technique", "Mallampati is 1 to 4": "mallampati",
                 "The airway measurements are out of range": "mouthOpeningCm", "The weight must be 0.3 to 400 kg": "weightKg", "A fasting time cannot be in the future": "lastSolidsAt",

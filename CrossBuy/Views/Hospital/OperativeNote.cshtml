@@ -14,7 +14,7 @@
     var c = Model.Case; var n = Model.Note; bool edit = Model.CanEdit, signed = n?.SignedAt != null;
     var implants = (ViewBag.Implants as IReadOnlyList<HospitalConsignmentRow>) ?? Array.Empty<HospitalConsignmentRow>();
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    string pname = DisplayName.Of(Model.PatientName, Model.PatientNameEn);
+    string pname = HospitalUi.Name(Model.PatientName, Model.PatientNameEn);
     string sname = Model.SurgeonFace != null ? HospitalUi.Name(Model.SurgeonFace.Name ?? "", Model.SurgeonFace.NameEn ?? Model.SurgeonFace.Name ?? "") : Model.Surgeon == null ? "—" : HospitalUi.Name(Model.Surgeon.Name, Model.Surgeon.NameEn);
     var required = HospitalOperativeNoteRules.Required.Select(r => r.Key).ToHashSet();
     IHtmlContent Field(string key, string label, string? value, int rows, int max)

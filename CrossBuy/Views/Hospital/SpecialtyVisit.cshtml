@@ -14,7 +14,7 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     bool isAr = CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var e = Model.Visit.Encounter; var p = Model.Patient; bool canEdit = Model.CanEdit;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     // sg77 (F1): a concept name keeps Western digits on screen - «٥» drew like a zero («يقفز على قدم واحدة 0 مرات»)
     string Nm(string ar, string? en) => HospitalUi.LatinDigits(isAr ? ar : (en ?? ar));
     string Lb(string? ar, string? en) => HospitalUi.LatinDigits(isAr ? ar : en);

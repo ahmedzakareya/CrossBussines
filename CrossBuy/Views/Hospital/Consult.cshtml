@@ -17,7 +17,7 @@
     var doctors = (ViewBag.Doctors as Dictionary<int, HospitalPractitionerView>) ?? new();
     bool canEdit = ViewBag.CanEdit == true, canManage = ViewBag.CanManage == true;
     int codeCount = ViewBag.CodeCount;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     ViewData["Title"] = T["Consultation"].Value + " — " + name;
     var age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow);
     string[] Lines(string? s) => (s ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -319,11 +319,11 @@
             var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
             var form = document.getElementById('encForm');
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
-            var dx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Diagnoses.Select(d => new { code = d.Code, name = DisplayName.Of(d.Name, d.NameEn), primary = d.IsPrimary })));
+            var dx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Diagnoses.Select(d => new { code = d.Code, name = HospitalUi.Name(d.Name, d.NameEn), primary = d.IsPrimary })));
             var rx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Prescription.Select(r => new { drug = r.Drug, itemId = r.ItemId, instructions = r.Instructions, instructionsEn = r.InstructionsEn, quantity = r.Quantity })));
             // H10: what the pharmacy stocks — the doctor picks from it, or types a drug the hospital does not stock.
             var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn)); var other = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn) == f.Name ? f.NameEn : f.Name); return new { id = f.Id, name = shown, raw = DisplayName.Of(f.Name, f.NameEn), alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
-            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = DisplayName.Of(o.Name, o.NameEn), price = o.Price, category = o.Category })));
+            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), price = o.Price, category = o.Category })));
             var cover = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Cover is ValueTuple<string, string[]> cv ? new { payer = cv.Item1, preauth = cv.Item2 } : null));   // H272aq: the visit's payer, or null = cash
             var money = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dp = (ViewBag.Currency as HospitalCurrency)?.Decimals ?? 2, label = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "" }));
             // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed

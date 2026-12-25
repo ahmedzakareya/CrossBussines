@@ -145,7 +145,7 @@
                                         <tr class="@(i == rows - 1 ? "border-bottom border-gray-200" : "")">
                                             @if (i == 0)
                                             {
-                                                var who = DisplayName.Of(p.Name, p.NameEn);
+                                                var who = HospitalUi.Name(p.Name, p.NameEn);
                                                 <td rowspan="@rows" class="align-top ps-4">
                                                     <div class="d-flex align-items-center">
                                                         <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (p.Photo != null) {<img src="@p.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(p.NameEn)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold fs-7 hp-initials">@HospitalUi.Initials(p.NameEn)</span>}</div>
@@ -309,7 +309,7 @@
                                                     <td class="mar-cell">
                                                         @if (d != null)
                                                         {
-                                                            var whoD = DisplayName.Of(p.Name, p.NameEn);
+                                                            var whoD = HospitalUi.Name(p.Name, p.NameEn);
                                                             if (d.Entry == null && canAdmit && d.State != HospitalNursingRules.Upcoming)
                                                             {
                                                                 <button type="button" class="mar-hit" data-dose="@o.ID" data-due="@d.DueAt.ToString("o")" data-who="@whoD" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@h.ToString("00"):00" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@whoD — @D(o.ID, o.Drug) @o.Dose (@h.ToString("00"):00)">@Html.Raw(Dot(d))</button>
@@ -877,7 +877,7 @@
                 heldWhy: @Json.Serialize(T["Why the dose is held"].Value), heldEg: @Json.Serialize(T["e.g. BP 85/50, doctor informed"].Value),
                 missedWhy: @Json.Serialize(T["Why the dose was missed"].Value), missedEg: @Json.Serialize(T["e.g. the patient was off the ward for imaging"].Value),
                 taskAsk: @Json.Serialize(T["Add the task «{1}» for {0} (bed {3}) at {2}?"].Value), hoAsk: @Json.Serialize(T["Save the shift handover of the ward {0}?"].Value),
-                ward: @Json.Serialize(b == null ? "" : DisplayName.Of(b.Ward.Name, b.Ward.NameEn ?? b.Ward.Name)) };
+                ward: @Json.Serialize(b == null ? "" : HospitalUi.Name(b.Ward.Name, b.Ward.NameEn ?? b.Ward.Name)) };
             var root = @Json.Serialize(Url.Action("Nursing")), wardId = @(b?.Ward.Id ?? 0);
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {

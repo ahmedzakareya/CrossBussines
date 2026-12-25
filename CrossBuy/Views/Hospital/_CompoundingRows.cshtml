@@ -12,7 +12,7 @@
 }
 @foreach (var x in Model)
 {
-    var r = x.Record; var patient = DisplayName.Of(x.PatientName, x.PatientNameEn);
+    var r = x.Record; var patient = HospitalUi.Name(x.PatientName, x.PatientNameEn);
     bool toMake = r == null || r.Status == HospitalCompoundStatus.Rejected;
     string tone = r == null || r.Status == HospitalCompoundStatus.Rejected ? "danger" : r.Status == HospitalCompoundStatus.Prepared ? "secondary" : "primary";
     <tr>

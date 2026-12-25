@@ -12,7 +12,7 @@
 @foreach (var x in Model)
 {
     var r = x.Request;
-    var who = DisplayName.Of(x.Name, x.NameEn);
+    var who = HospitalUi.Name(x.Name, x.NameEn);
     bool open = HospitalConsultRequestStatus.Open(r.Status);
     string urg = r.Urgency == HospitalConsultUrgency.Emergency ? "badge-light-danger" : r.Urgency == HospitalConsultUrgency.Urgent ? "badge-light-primary" : "badge-light";
     string st = r.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : r.Status == HospitalConsultRequestStatus.Cancelled ? "badge-light" : r.Status == HospitalConsultRequestStatus.Accepted ? "badge-light-info" : "badge-light-primary";

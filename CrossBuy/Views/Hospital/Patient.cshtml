@@ -6,7 +6,7 @@
 @inject CrossBuy.Models.Context.CrossDbContext MohDb
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
-    var name = DisplayName.Of(Model.Name, Model.NameEn);
+    var name = HospitalUi.Name(Model.Name, Model.NameEn);
     bool mohConnected = await HospitalMohGatewayService.ConnectedAsync(MohDb, Model.CompanyId);   // H229
     ViewData["Title"] = name;
 

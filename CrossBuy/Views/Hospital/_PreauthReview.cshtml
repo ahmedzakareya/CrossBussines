@@ -14,7 +14,7 @@
     var cur = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "";
     string Money(decimal x) => x.ToString("N3", inv);
     bool canDecide = ViewBag.CanBill == true && a.Status == HospitalPreauthStatus.Pending;
-    string who = DisplayName.Of(p.Name, p.NameEn), svc = DisplayName.Of(Model.Service.Name, Model.Service.NameEn);
+    string who = HospitalUi.Name(p.Name, p.NameEn), svc = HospitalUi.Name(Model.Service.Name, Model.Service.NameEn);
     int? age = p.BirthDate is DateTime b ? (int)((DateTime.Today - b).TotalDays / 365.25) : null;
     string badge = a.Status == HospitalPreauthStatus.Rejected ? "danger" : "primary";
     bool anyVital = v != null && (v.BpSys != null || v.Pulse != null || v.TempC != null || v.SpO2 != null);

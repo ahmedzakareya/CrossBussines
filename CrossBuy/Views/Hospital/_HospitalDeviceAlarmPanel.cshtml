@@ -39,7 +39,7 @@
                 bool acked = a.AcknowledgedAt != null, active = a.Status == HospitalDeviceAlarmStatus.Active;
                 string tone = !active || acked ? "secondary" : a.Priority == HospitalAlarmPriority.Low ? "primary" : "danger";
                 int mins = (int)Math.Max(0, Math.Floor((now - a.ReceivedAt).TotalMinutes));
-                string who = DisplayName.Of(row.Patient ?? "", row.PatientEn);
+                string who = HospitalUi.Name(row.Patient ?? "", row.PatientEn);
                 <div class="d-flex align-items-start gap-4 py-4 border-bottom border-gray-200" data-alarm-row="@a.ID">
                     <div class="symbol symbol-45px flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline @(a.Kind == HospitalAlarmKind.Technical ? "ki-disconnect" : "ki-heart-circle") fs-2x text-@tone"></i></span></div>
                     <div class="flex-grow-1 min-w-0">

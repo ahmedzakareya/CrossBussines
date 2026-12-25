@@ -116,7 +116,7 @@
                             <tbody>
                                 @foreach (var r in Model)
                                 {
-                                    var a = r.Preauth; var who = DisplayName.Of(r.PatientName, r.PatientNameEn);
+                                    var a = r.Preauth; var who = HospitalUi.Name(r.PatientName, r.PatientNameEn);
                                     <tr>
                                         <td class="ps-4"><div class="d-flex flex-column">
                                             <bdi class="text-gray-900 fw-bold fs-6 hp-num text-nowrap" dir="ltr">@a.RequestNo</bdi>

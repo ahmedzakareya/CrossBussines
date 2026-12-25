@@ -6,7 +6,7 @@
 @{ bool canSign = ViewBag.CanSign == true; }
 @foreach (var r in Model)
 {
-    var who = DisplayName.Of(r.Name, r.NameEn);
+    var who = HospitalUi.Name(r.Name, r.NameEn);
     <tr>
         @* H128: a table-widget row (demo39 widgets/tables) *@
         <td class="ps-4"><div class="d-flex align-items-center">

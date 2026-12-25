@@ -571,7 +571,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Content("~/Hospital/Dental/Plan/" + r.Plan.ID));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                terms: @Json.Serialize(string.Format(T["Save the payment terms of plan {0} for {1}?"].Value, "\u2066" + r.Plan.PlanNo + "\u2069", DisplayName.Of(r.PatientName, r.PatientNameEn))), pay: @Json.Serialize(T["Take {0} toward the plan into your cashier shift?"].Value) };
+                terms: @Json.Serialize(string.Format(T["Save the payment terms of plan {0} for {1}?"].Value, "\u2066" + r.Plan.PlanNo + "\u2069", HospitalUi.Name(r.PatientName, r.PatientNameEn))), pay: @Json.Serialize(T["Take {0} toward the plan into your cashier shift?"].Value) };
             var at = { 'A deposit cannot be negative': 'depositRequired', "The deposit is more than the patient's share of the plan": 'depositRequired', 'Instalments are 1 to 60': 'instalments',
                 'Choose when the first instalment falls due': 'firstDueOn', 'Nothing is left to split after the deposit': 'instalments',
                 'Enter an amount above zero': 'amount', 'Choose the payment method': 'method' };
@@ -616,7 +616,7 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/Dental"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 ask: @Json.Serialize(T["Give a {0}% discount on this plan?"].Value), approve: @Json.Serialize(T["Approve this discount? The plan's work not yet billed is repriced."].Value),
-                refuse: @Json.Serialize(T["Why is the discount refused?"].Value), remove: @Json.Serialize(T["Take the discount off? The work not yet billed goes back to its price."].Value), withdraw: @Json.Serialize(string.Format(T["Take back the discount request on the plan of {0}?"].Value, DisplayName.Of(r.PatientName, r.PatientNameEn))) };
+                refuse: @Json.Serialize(T["Why is the discount refused?"].Value), remove: @Json.Serialize(T["Take the discount off? The work not yet billed goes back to its price."].Value), withdraw: @Json.Serialize(string.Format(T["Take back the discount request on the plan of {0}?"].Value, HospitalUi.Name(r.PatientName, r.PatientNameEn))) };
             var at = { 'A discount is above 0 and at most 100%': 'pct', 'Give the reason for the discount': 'reason', 'A text is too long': 'reason' };
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -663,7 +663,7 @@
         // dental phase 3g: the SMS that tells the patient the session's care instructions wait in the portal (no clinical text in it)
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/Dental/Session/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(string.Format(T["Send {0} an SMS that the care instructions of this session are in the patient portal?"].Value, DisplayName.Of(r.PatientName, r.PatientNameEn))) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(string.Format(T["Send {0} an SMS that the care instructions of this session are in the patient portal?"].Value, HospitalUi.Name(r.PatientName, r.PatientNameEn))) };
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-aftercare]'); if (!t) return;
                 var box = t.closest('.rounded'); box.querySelectorAll('[data-ac-err]').forEach(function (x) { x.remove(); });

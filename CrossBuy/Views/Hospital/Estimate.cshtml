@@ -15,7 +15,7 @@
     bool canBill = ViewBag.CanBill == true;
     string Money(decimal v) => v.ToString("N3", System.Globalization.CultureInfo.InvariantCulture);
     string St(string s) => s switch { HospitalEstimateStatus.Issued => "primary", HospitalEstimateStatus.Cancelled => "secondary", _ => "primary" };
-    var who = DisplayName.Of(Model.Row.PatientName, Model.Row.PatientNameEn);
+    var who = HospitalUi.Name(Model.Row.PatientName, Model.Row.PatientNameEn);
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />

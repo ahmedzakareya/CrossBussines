@@ -274,8 +274,8 @@
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), obs: @Json.Serialize(string.Format(T["Save this labour assessment of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))),
-                close: @Json.Serialize(string.Format(T["Close the labour of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), info: @Json.Serialize(string.Format(T["Save the labour characteristics of {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), obs: @Json.Serialize(string.Format(T["Save this labour assessment of {0}?"].Value, HospitalUi.Name(Model.Name, Model.NameEn))),
+                close: @Json.Serialize(string.Format(T["Close the labour of {0}?"].Value, HospitalUi.Name(Model.Name, Model.NameEn))), info: @Json.Serialize(string.Format(T["Save the labour characteristics of {0}?"].Value, HospitalUi.Name(Model.Name, Model.NameEn))) };
             var nums = ['cervixCm', 'descentFifths', 'contractionsPer10', 'contractionSeconds', 'fetalHeartRate', 'bpSystolic', 'bpDiastolic', 'pulse', 'temperatureC', 'caput', 'moulding', 'urineProtein', 'urineAcetone', 'parity'];
             var bools = ['companion', 'painRelief', 'oralFluid', 'ivFluids'];
             function val(k, v) { if (v === '') return null; if (nums.indexOf(k) >= 0) return Number(v); if (bools.indexOf(k) >= 0) return v === 'true'; return v; }

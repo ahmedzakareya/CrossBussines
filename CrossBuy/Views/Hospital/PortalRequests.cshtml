@@ -67,7 +67,7 @@
                             @foreach (var r in Model)
                             {
                                 var q = r.Request;
-                                var who = DisplayName.Of(r.WhoName, r.WhoNameEn);
+                                var who = HospitalUi.Name(r.WhoName, r.WhoNameEn);
                                 <tr>
                                     <td class="ps-4"><div class="d-flex align-items-center gap-3">
                                         <div class="symbol symbol-45px symbol-circle flex-shrink-0">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.WhoNameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.WhoNameEn)</span>}</div>

@@ -21,7 +21,7 @@
     int? age = ViewBag.Age as int?;
     bool minor = age is < HospitalConsentRules.AdultAge;
     bool en = !System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
-    var name = DisplayName.Of(Model.Name, Model.NameEn);
+    var name = HospitalUi.Name(Model.Name, Model.NameEn);
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     // H113: opened from a drawing as ?kind=Photography — that kind's form comes first-chosen
     string wantKind = Context.Request.Query["kind"].ToString();

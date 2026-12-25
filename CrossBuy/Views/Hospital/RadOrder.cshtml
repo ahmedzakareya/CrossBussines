@@ -7,7 +7,7 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     var o = Model.Order;
     var p = Model.Patient;
-    var name = DisplayName.Of(p.Name, p.NameEn);
+    var name = HospitalUi.Name(p.Name, p.NameEn);
     ViewData["Title"] = HospitalUi.Name(o.Name, o.NameEn) + " — " + o.AccessionNo;
     ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;   // p110: the order's own department answers here (its earlier studies, its pictures)
     bool canRad = ViewBag.CanRad == true, canReport = ViewBag.CanReport == true;

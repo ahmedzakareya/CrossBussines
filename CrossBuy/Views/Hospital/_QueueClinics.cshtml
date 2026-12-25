@@ -24,7 +24,7 @@
         }
         @foreach (var c in Model.Clinics)
         {
-            var doc = DisplayName.Of(c.Doctor, c.DoctorEn);
+            var doc = HospitalUi.Name(c.Doctor, c.DoctorEn);
             var depName = c.Department == null ? "" : HospitalUi.Name(c.Department, c.DepartmentEn ?? c.Department);
             <article class="card card-flush qd-card" data-doc="@c.PractitionerId" data-now="@(c.NowServing is int ns0 ? HospitalUi.Ticket(ns0) : "")" data-num="@c.NowServing"
                      data-room="@c.Room" data-photo="@c.Photo" data-name="@doc"
