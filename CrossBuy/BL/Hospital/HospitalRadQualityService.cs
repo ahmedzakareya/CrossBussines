@@ -9,7 +9,10 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalRadFollowUpCloseInput { public bool Done { get; set; } public string? AccessionNo { get; set; } public string? Note { get; set; } }
 	public sealed class HospitalRadDoseInput { public string? Region { get; set; } public decimal? CtdiVol { get; set; } public decimal? Dlp { get; set; } public decimal? Dap { get; set; } }
 
-	public sealed record HospitalRadQualityPanel(bool Ready, HospitalRadFollowUp? FollowUp, HospitalRadDose? Dose, decimal CumulativeMsv12, int Exams12, string? AnsweredBy);
+	/// p117 B2: CumulativeMsv12/Exams12 are over WindowDays when the hospital set one (HospitalPacsSettings.DoseWindowDays), else
+	/// the last 12 months; AlertMsv is its dose alert; DapGyCm2 sums the dose-area products of the window (DAP has no mSv here).
+	public sealed record HospitalRadQualityPanel(bool Ready, HospitalRadFollowUp? FollowUp, HospitalRadDose? Dose, decimal CumulativeMsv12, int Exams12, string? AnsweredBy,
+		int? WindowDays = null, decimal? AlertMsv = null, decimal DapGyCm2 = 0, int DapExams = 0, string? PatientName = null);
 	public sealed record HospitalRadFollowUpRow(HospitalRadFollowUp F, string AccessionNo, string Exam, string ExamEn, string PatientName, string? PatientNameEn, string? Photo, string? Mrn, bool Overdue);
 	public sealed record HospitalRadFollowUpPage(bool Ready, IReadOnlyList<HospitalRadFollowUpRow> Rows, int Total, int Open, int Overdue);
 
@@ -34,10 +37,16 @@ namespace CrossBuy.BL.Hospital
 			{
 				var f = await _db.Set<HospitalRadFollowUp>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.OrderId == orderId, ct);
 				var d = await _db.Set<HospitalRadDose>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.OrderId == orderId, ct);
-				var since = nowUtc.AddMonths(-12);
-				var year = await _db.Set<HospitalRadDose>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.PatientId == patientId && x.At >= since).Select(x => x.EffectiveMsv).ToListAsync(ct);
+				// p117 B2: the hospital's window and alert (SQL-167)
+				var s = await _db.Set<HospitalPacsSettings>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).Select(x => new { x.DoseWindowDays, x.DoseAlertMsv }).FirstOrDefaultAsync(ct);
+				var since = s?.DoseWindowDays is int days ? nowUtc.AddDays(-days) : nowUtc.AddMonths(-12);
+				var year = await _db.Set<HospitalRadDose>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.PatientId == patientId && x.At >= since).Select(x => new { x.EffectiveMsv, x.Dap }).ToListAsync(ct);
 				string? by = f?.AnsweredByOrderId is int a ? await Orders(ctx).Where(o => o.ID == a).Select(o => o.AccessionNo).FirstOrDefaultAsync(ct) : null;
-				return new HospitalRadQualityPanel(true, f, d, year.Sum(x => x ?? 0), year.Count, by);
+				var who = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == patientId && p.CompanyId == ctx.CompanyId).Select(p => new { p.Name, p.NameEn }).FirstOrDefaultAsync(ct);
+				// the exams count every dose of the window, as before; the DAP sum counts the doses that have one
+				var msv = year.Where(x => x.EffectiveMsv != null).ToList(); var dap = year.Where(x => x.Dap != null).ToList();
+				return new HospitalRadQualityPanel(true, f, d, msv.Sum(x => x.EffectiveMsv!.Value), year.Count, by,
+					s?.DoseWindowDays, s?.DoseAlertMsv, dap.Sum(x => x.Dap!.Value), dap.Count, who == null ? null : DisplayName.Of(who.Name, who.NameEn));
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new HospitalRadQualityPanel(false, null, null, 0, 0, null); }
 		}
@@ -101,12 +110,23 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Rad, null, ct)) return HospitalResult.Fail("forbidden");
 			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId, ct);
 			if (o == null) return HospitalResult.Fail("not_found");
-			if (o.ScanStartedAt == null) return HospitalResult.Fail("The dose is recorded once the scan has started");
 			if (HospitalRadQualityRules.DoseRefusal(o.Modality, i.Region, i.CtdiVol, i.Dlp, i.Dap) is string why) return HospitalResult.Fail(why);
 			try
 			{
 				var d = await _db.Set<HospitalRadDose>().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.OrderId == o.ID, ct);
+				// p117 B2: the machine's own dose: its values stay, only the region is chosen (the scan need not be marked started)
+				if (HospitalRadQualityRules.FromMachine(d))
+				{
+					if (HospitalRadQualityRules.MachineEditRefusal(d!, i.CtdiVol, i.Dlp, i.Dap) is string locked) return HospitalResult.Fail(locked);
+					d!.Region = i.Region!;
+					d.EffectiveMsv = HospitalRadQualityRules.EffectiveMsv(d.Region, d.Dlp); d.AboveReference = HospitalRadQualityRules.AboveReference(d.Region, d.CtdiVol, d.Dlp);
+					await _db.SaveChangesAsync(ct);
+					return HospitalResult.Success(d.ID);
+				}
+				if (o.ScanStartedAt == null) return HospitalResult.Fail("The dose is recorded once the scan has started");
 				if (d == null) _db.Add(d = new HospitalRadDose { CompanyId = ctx.CompanyId, OrderId = o.ID, PatientId = o.PatientId });
+				// a person's entry over a refused-only machine row: the dose is now the person's (the report stays in the File Manager)
+				d.Source = HospitalRadDoseSource.Manual; d.Refusal = null; d.RefusedAt = null;
 				d.Region = i.Region!; d.CtdiVol = i.CtdiVol; d.Dlp = i.Dlp; d.Dap = i.Dap;
 				d.EffectiveMsv = HospitalRadQualityRules.EffectiveMsv(i.Region!, i.Dlp); d.AboveReference = HospitalRadQualityRules.AboveReference(i.Region!, i.CtdiVol, i.Dlp);
 				d.At = o.ScanStartedAt.Value; d.ByEmployeeId = employeeId;

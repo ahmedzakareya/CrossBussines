@@ -107,5 +107,35 @@ namespace CrossBuy.Tests
 				Assert.True(model.GetEntityTypes().SelectMany(e => e.GetIndexes()).Single(i => i.GetDatabaseName() == ix).IsUnique, ix);
 			}
 		}
+
+		// p117 B2 (SQL-167): the dose alert and its window, read as the setup card sends them
+		[Theory]
+		[InlineData("", null, null)]
+		[InlineData("20", "20", null)]
+		[InlineData("٢٠٫٥", "20.5", null)]
+		[InlineData("0.1", "0.1", null)]
+		[InlineData("0", null, HospitalPacsRules.DoseAlertRange)]
+		[InlineData("1000.01", null, HospitalPacsRules.DoseAlertRange)]
+		[InlineData("-5", null, HospitalPacsRules.DoseAlertRange)]
+		[InlineData("abc", null, HospitalPacsRules.DoseAlertRange)]
+		public void The_dose_alert_is_from_0_1_to_1000_millisieverts(string text, string? msv, string? why)
+		{
+			var (m, w) = HospitalPacsRules.ReadDoseAlert(text);
+			Assert.Equal(msv == null ? null : decimal.Parse(msv, System.Globalization.CultureInfo.InvariantCulture), m);
+			Assert.Equal(why, w);
+		}
+
+		[Theory]
+		[InlineData("", null, null)]
+		[InlineData("365", 365, null)]
+		[InlineData("٣٦٥٠", 3650, null)]
+		[InlineData("0", null, HospitalPacsRules.DoseWindowRange)]
+		[InlineData("3651", null, HospitalPacsRules.DoseWindowRange)]
+		[InlineData("1.5", null, HospitalPacsRules.DoseWindowRange)]
+		public void The_dose_window_is_a_whole_number_of_days_from_1_to_3650(string text, int? days, string? why)
+		{
+			var (d, w) = HospitalPacsRules.ReadDoseWindow(text);
+			Assert.Equal(days, d); Assert.Equal(why, w);
+		}
 	}
 }

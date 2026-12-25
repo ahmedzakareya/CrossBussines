@@ -254,5 +254,47 @@ namespace CrossBuy.Tests
 			while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
 			return d?.FullName ?? throw new InvalidOperationException("repo root");
 		}
+
+		// ---- p117 B2: a kept refusal reads in the reader's language ----
+		[Fact]
+		public void A_kept_refusal_is_shown_by_its_template_and_its_values()
+		{
+			Assert.Equal((HospitalDicomDoseRules.UnknownUnit, "mrad.cm"), Pair(HospitalDicomDoseRules.Shown("A dose value is in a unit that is not read (mrad.cm)")));
+			Assert.Equal((HospitalDicomDoseRules.WrongKind, "CT|XR"), Pair(HospitalDicomDoseRules.Shown("A CT dose report does not fit a XR order")));
+			Assert.Equal((HospitalDicomDoseRules.Another, ""), Pair(HospitalDicomDoseRules.Shown(HospitalDicomDoseRules.Another)));
+			Assert.Equal(("something else", ""), Pair(HospitalDicomDoseRules.Shown("something else")));
+			// every refusal the reader can keep comes back to its own template
+			foreach (var k in HospitalDicomDoseRules.Templates)
+			{
+				var filled = string.Format(k, "A1", "B2");
+				Assert.Equal(k, HospitalDicomDoseRules.Shown(filled).Key);
+			}
+		}
+
+		static (string, string) Pair((string Key, string[] Args) s) => (s.Key, string.Join("|", s.Args));
+
+		[Fact]
+		public void Every_text_the_dose_shows_has_its_words_in_all_four_languages()
+		{
+			var keys = HospitalDicomDoseRules.Templates.Concat(new[]
+			{
+				HospitalRadQualityRules.MachineValues, HospitalPacsRules.DoseAlertRange, HospitalPacsRules.DoseWindowRange,
+				"This patient, last {0} days:", "Above the hospital's dose alert ({0} mSv)", "From the machine {0}; irradiation events: {1}; its report is kept in the File Manager.",
+				"The DLP is the sum of the events (the report gave no total).", "Choose the body region; the machine named: {0}", "A dose report from the machine was kept but not applied:",
+				"From the machine's own report: only the body region can be changed.", "Save the radiation dose of {0}?", "Save the category and follow-up of {0}?",
+				"Dose alert (mSv)", "Dose window (days)",
+			}).ToList();
+			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.ar.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
+			{
+				var x = System.Xml.Linq.XDocument.Parse(Src("CrossBuy/Resources/" + f));
+				var names = x.Root!.Elements("data").ToDictionary(e => (string)e.Attribute("name")!, e => (string?)e.Element("value"));
+				foreach (var k in keys)
+				{
+					Assert.True(names.ContainsKey(k), f + ": " + k);
+					if (f.Contains(".ar.")) Assert.Matches("[\\u0600-\\u06FF]", names[k]!);   // Arabic words, not the English key
+					Assert.Equal(System.Text.RegularExpressions.Regex.Matches(k, "\\{\\d\\}").Count, System.Text.RegularExpressions.Regex.Matches(names[k]!, "\\{\\d\\}").Count);
+				}
+			}
+		}
 	}
 }

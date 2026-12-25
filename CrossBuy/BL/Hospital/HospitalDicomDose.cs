@@ -187,6 +187,27 @@ namespace CrossBuy.BL.Hospital
 
 		public static string Clip(string? s, int max) => s == null ? "" : s.Length <= max ? s : s[..max];
 
+		/// p117 B2: a kept refusal as the order shows it - the resource key (the English template) and the values it was
+		/// filled with (a unit, a modality: codes, never translated). An unknown text is shown as it is.
+		public static (string Key, string[] Args) Shown(string refusal)
+		{
+			foreach (var k in Templates)
+			{
+				if (!k.Contains('{')) { if (refusal == k) return (k, Array.Empty<string>()); continue; }
+				var rx = "^" + System.Text.RegularExpressions.Regex.Escape(k).Replace("\\{0}", "(.+?)").Replace("\\{1}", "(.+?)") + "$";
+				var m = System.Text.RegularExpressions.Regex.Match(refusal, rx);
+				if (m.Success) return (k, m.Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(g => g.Value).ToArray());
+			}
+			return (refusal, Array.Empty<string>());
+		}
+
+		/// Every refusal a kept report can carry: this reader's, and H243's own range checks it passes through.
+		public static readonly IReadOnlyList<string> Templates = new[]
+		{
+			NotDose, WrongKind, NoUnit, UnknownUnit, Unreadable, Negative, TooMany, TooBig, Disagree, NoDlp, NoDap, Another,
+			"Choose the body region", "A value is outside what can be measured", "A CT dose needs its DLP", NoIonising, "Enter at least one dose value",
+		};
+
 		private static bool Walk(DicomDataset ds, string? parent, int depth, List<Item> into)
 		{
 			if (depth > MaxDepth || !ds.TryGetSequence(DicomTag.ContentSequence, out var seq)) return depth <= MaxDepth;

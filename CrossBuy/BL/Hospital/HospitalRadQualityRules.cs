@@ -71,6 +71,20 @@ namespace CrossBuy.BL.Hospital
 		public static bool AboveReference(string region, decimal? ctdi, decimal? dlp) =>
 			Regions.TryGetValue(region, out var r) && ((ctdi is decimal c && r.CtdiRef is decimal cr && c > cr) || (dlp is decimal d && r.DlpRef is decimal dr && d > dr));
 
+		// p117 B2: a dose the machine reported (SQL-167) keeps its values; a person only chooses the body region
+		public const string MachineValues = "The values came from the machine's dose report and are not changed by hand; only the body region is";
+
+		/// A machine's dose with values: the hand edit may change the region only. A refused-only machine row (no values) is
+		/// not locked - a person may enter the dose the machine's report could not give.
+		public static bool FromMachine(HospitalRadDose? d) => d is { Source: HospitalRadDoseSource.Machine } && (d.CtdiVol != null || d.Dlp != null || d.Dap != null);
+
+		/// Why a hand edit of a machine's dose is refused: any value other than the machine's (null: only the region changes).
+		public static string? MachineEditRefusal(HospitalRadDose d, decimal? ctdi, decimal? dlp, decimal? dap) =>
+			ctdi == d.CtdiVol && dlp == d.Dlp && dap == d.Dap ? null : MachineValues;
+
+		/// p117 B2: the patient's effective dose in the window is above the hospital's alert (none set: never).
+		public static bool AboveAlert(decimal? alertMsv, decimal windowMsv) => alertMsv is decimal a && windowMsv > a;
+
 		public static string? DoseRefusal(string modality, string? region, decimal? ctdi, decimal? dlp, decimal? dap)
 		{
 			if (!Regions.ContainsKey(region ?? "")) return "Choose the body region";

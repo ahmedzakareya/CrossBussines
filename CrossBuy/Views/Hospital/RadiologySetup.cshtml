@@ -66,6 +66,13 @@
                             <div class="text-muted fs-8 mt-1">@T["When the machine reports that it started the exam, the order moves to scanning and leaves the other rooms' worklist; when it reports the end, the order goes to the report. Off: the report is only shown, and the radiographer moves the order."]</div></div>
                         <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="mppsDiscontinuedReturns" @(pacs.MppsDiscontinuedReturns ? "checked" : "") @ro /><span class="form-check-label fw-semibold text-gray-800">@T["An exam the machine stopped returns to waiting"]</span></label>
                             <div class="text-muted fs-8 mt-1">@T["Only an order the machine itself moved to scanning returns. Off: the order stays where it is, and the machine's reason is shown on it."]</div></div>
+                        @* p117 B2: the patient's radiation dose over a window, shown in red on the imaging order above the alert *@
+                        <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Dose alert (mSv)"]</label>
+                            <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="decimal" data-k="doseAlertMsv" data-f="doseAlertMsv" maxlength="7" value="@pacs.DoseAlertMsv?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" @ro />
+                            <div class="text-muted fs-8 mt-1">@T["A patient whose effective dose in the window is above this is shown in red on the imaging order. Leave it empty for no alert."]</div></div>
+                        <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Dose window (days)"]</label>
+                            <input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-k="doseWindowDays" data-f="doseWindowDays" maxlength="4" value="@pacs.DoseWindowDays" placeholder="365" @ro />
+                            <div class="text-muted fs-8 mt-1">@T["The patient's dose is added up over this many days. Leave it empty for the last 12 months."]</div></div>
                     </div>
                 }
             </div>

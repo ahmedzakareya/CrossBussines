@@ -13547,4 +13547,91 @@
   <data name="More than 500 pictures in one request: ask again in parts" xml:space="preserve">
     <value>Plus de 500 images dans une demande : redemandez en plusieurs parties</value>
   </data>
+  <data name="This patient, last {0} days:" xml:space="preserve">
+    <value>Ce patient, {0} derniers jours :</value>
+  </data>
+  <data name="Above the hospital's dose alert ({0} mSv)" xml:space="preserve">
+    <value>Au-dessus du seuil d'alerte de dose de l'hôpital ({0} mSv)</value>
+  </data>
+  <data name="From the machine {0}; irradiation events: {1}; its report is kept in the File Manager." xml:space="preserve">
+    <value>De l'appareil {0} ; événements d'irradiation : {1} ; son rapport est conservé dans le gestionnaire de fichiers.</value>
+  </data>
+  <data name="The DLP is the sum of the events (the report gave no total)." xml:space="preserve">
+    <value>Le PDL est la somme des événements (le rapport ne donnait pas de total).</value>
+  </data>
+  <data name="Choose the body region; the machine named: {0}" xml:space="preserve">
+    <value>Choisissez la région du corps ; l'appareil a indiqué : {0}</value>
+  </data>
+  <data name="A dose report from the machine was kept but not applied:" xml:space="preserve">
+    <value>Un rapport de dose de l'appareil a été conservé mais non appliqué :</value>
+  </data>
+  <data name="From the machine's own report: only the body region can be changed." xml:space="preserve">
+    <value>D'après le rapport de l'appareil : seule la région du corps peut être modifiée.</value>
+  </data>
+  <data name="Save the radiation dose of {0}?" xml:space="preserve">
+    <value>Enregistrer la dose d'irradiation de {0} ?</value>
+  </data>
+  <data name="Save the category and follow-up of {0}?" xml:space="preserve">
+    <value>Enregistrer la catégorie et le suivi de {0} ?</value>
+  </data>
+  <data name="Dose alert (mSv)" xml:space="preserve">
+    <value>Alerte de dose (mSv)</value>
+  </data>
+  <data name="A patient whose effective dose in the window is above this is shown in red on the imaging order. Leave it empty for no alert." xml:space="preserve">
+    <value>Un patient dont la dose efficace sur la période dépasse cette valeur apparaît en rouge sur la demande d'imagerie. Laissez vide pour aucune alerte.</value>
+  </data>
+  <data name="Dose window (days)" xml:space="preserve">
+    <value>Période de dose (jours)</value>
+  </data>
+  <data name="The patient's dose is added up over this many days. Leave it empty for the last 12 months." xml:space="preserve">
+    <value>La dose du patient est cumulée sur ce nombre de jours. Laissez vide pour les 12 derniers mois.</value>
+  </data>
+  <data name="The dose alert is a number of millisieverts from 0.1 to 1000" xml:space="preserve">
+    <value>L'alerte de dose est un nombre de millisieverts de 0,1 à 1000</value>
+  </data>
+  <data name="The dose window is a whole number of days from 1 to 3650" xml:space="preserve">
+    <value>La période de dose est un nombre entier de jours de 1 à 3650</value>
+  </data>
+  <data name="The values came from the machine's dose report and are not changed by hand; only the body region is" xml:space="preserve">
+    <value>Les valeurs viennent du rapport de dose de l'appareil et ne se modifient pas à la main ; seule la région du corps peut l'être</value>
+  </data>
+  <data name="This is not a CT or projection X-ray dose report" xml:space="preserve">
+    <value>Ce n'est pas un rapport de dose de scanner ni de radiographie</value>
+  </data>
+  <data name="A {0} dose report does not fit a {1} order" xml:space="preserve">
+    <value>Un rapport de dose {0} ne correspond pas à une demande {1}</value>
+  </data>
+  <data name="A dose value has no UCUM unit" xml:space="preserve">
+    <value>Une valeur de dose n'a pas d'unité UCUM</value>
+  </data>
+  <data name="A dose value is in a unit that is not read ({0})" xml:space="preserve">
+    <value>Une valeur de dose est dans une unité non lue ({0})</value>
+  </data>
+  <data name="A dose value cannot be read as a number" xml:space="preserve">
+    <value>Une valeur de dose ne peut pas être lue comme un nombre</value>
+  </data>
+  <data name="A dose value is negative" xml:space="preserve">
+    <value>Une valeur de dose est négative</value>
+  </data>
+  <data name="The report has more than 2000 irradiation events" xml:space="preserve">
+    <value>Le rapport compte plus de 2000 événements d'irradiation</value>
+  </data>
+  <data name="The report is too large or too deeply nested to read" xml:space="preserve">
+    <value>Le rapport est trop volumineux ou trop imbriqué pour être lu</value>
+  </data>
+  <data name="The report's {0} total disagrees with the sum of its events" xml:space="preserve">
+    <value>Le total {0} du rapport ne concorde pas avec la somme de ses événements</value>
+  </data>
+  <data name="The CT dose report gives no DLP" xml:space="preserve">
+    <value>Le rapport de dose du scanner ne donne pas de PDL</value>
+  </data>
+  <data name="The X-ray dose report gives no dose-area product total" xml:space="preserve">
+    <value>Le rapport de dose de radiographie ne donne pas de total du produit dose-surface</value>
+  </data>
+  <data name="Another dose report arrived for this order and was not applied; the first is kept" xml:space="preserve">
+    <value>Un autre rapport de dose est arrivé pour cette demande et n'a pas été appliqué ; le premier est conservé</value>
+  </data>
+  <data name="Enter at least one dose value" xml:space="preserve">
+    <value>Saisissez au moins une valeur de dose</value>
+  </data>
 </root>

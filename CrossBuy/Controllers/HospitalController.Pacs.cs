@@ -16,6 +16,7 @@ namespace CrossBuy.Controllers
 		{
 			public string? ViewerUrl { get; set; } public string? ReceivingApp { get; set; } public string? PriorRepeatDays { get; set; }
 			public bool? MppsStartsScan { get; set; } public bool? MppsDiscontinuedReturns { get; set; }   // p114 B2
+			public string? DoseAlertMsv { get; set; } public string? DoseWindowDays { get; set; }   // p117 B2
 		}
 
 		private HospitalPacsService? _pacsSvc;
@@ -26,7 +27,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct, input.PriorRepeatDays, input.MppsStartsScan, input.MppsDiscontinuedReturns));
+			return Result(await PacsSvc.SaveAsync(ctx, input.ViewerUrl, input.ReceivingApp, ctx.EmployeeId, DateTime.UtcNow, ct, input.PriorRepeatDays, input.MppsStartsScan, input.MppsDiscontinuedReturns, input.DoseAlertMsv, input.DoseWindowDays));
 		}
 
 		[HttpGet("Radiology/{id:int}/Hl7"), HospitalPerm(HospitalActions.Rad)]

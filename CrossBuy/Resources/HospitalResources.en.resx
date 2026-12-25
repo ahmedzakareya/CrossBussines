@@ -13571,4 +13571,91 @@
   <data name="More than 500 pictures in one request: ask again in parts" xml:space="preserve">
     <value>More than 500 pictures in one request: ask again in parts</value>
   </data>
+  <data name="This patient, last {0} days:" xml:space="preserve">
+    <value>This patient, last {0} days:</value>
+  </data>
+  <data name="Above the hospital's dose alert ({0} mSv)" xml:space="preserve">
+    <value>Above the hospital's dose alert ({0} mSv)</value>
+  </data>
+  <data name="From the machine {0}; irradiation events: {1}; its report is kept in the File Manager." xml:space="preserve">
+    <value>From the machine {0}; irradiation events: {1}; its report is kept in the File Manager.</value>
+  </data>
+  <data name="The DLP is the sum of the events (the report gave no total)." xml:space="preserve">
+    <value>The DLP is the sum of the events (the report gave no total).</value>
+  </data>
+  <data name="Choose the body region; the machine named: {0}" xml:space="preserve">
+    <value>Choose the body region; the machine named: {0}</value>
+  </data>
+  <data name="A dose report from the machine was kept but not applied:" xml:space="preserve">
+    <value>A dose report from the machine was kept but not applied:</value>
+  </data>
+  <data name="From the machine's own report: only the body region can be changed." xml:space="preserve">
+    <value>From the machine's own report: only the body region can be changed.</value>
+  </data>
+  <data name="Save the radiation dose of {0}?" xml:space="preserve">
+    <value>Save the radiation dose of {0}?</value>
+  </data>
+  <data name="Save the category and follow-up of {0}?" xml:space="preserve">
+    <value>Save the category and follow-up of {0}?</value>
+  </data>
+  <data name="Dose alert (mSv)" xml:space="preserve">
+    <value>Dose alert (mSv)</value>
+  </data>
+  <data name="A patient whose effective dose in the window is above this is shown in red on the imaging order. Leave it empty for no alert." xml:space="preserve">
+    <value>A patient whose effective dose in the window is above this is shown in red on the imaging order. Leave it empty for no alert.</value>
+  </data>
+  <data name="Dose window (days)" xml:space="preserve">
+    <value>Dose window (days)</value>
+  </data>
+  <data name="The patient's dose is added up over this many days. Leave it empty for the last 12 months." xml:space="preserve">
+    <value>The patient's dose is added up over this many days. Leave it empty for the last 12 months.</value>
+  </data>
+  <data name="The dose alert is a number of millisieverts from 0.1 to 1000" xml:space="preserve">
+    <value>The dose alert is a number of millisieverts from 0.1 to 1000</value>
+  </data>
+  <data name="The dose window is a whole number of days from 1 to 3650" xml:space="preserve">
+    <value>The dose window is a whole number of days from 1 to 3650</value>
+  </data>
+  <data name="The values came from the machine's dose report and are not changed by hand; only the body region is" xml:space="preserve">
+    <value>The values came from the machine's dose report and are not changed by hand; only the body region is</value>
+  </data>
+  <data name="This is not a CT or projection X-ray dose report" xml:space="preserve">
+    <value>This is not a CT or projection X-ray dose report</value>
+  </data>
+  <data name="A {0} dose report does not fit a {1} order" xml:space="preserve">
+    <value>A {0} dose report does not fit a {1} order</value>
+  </data>
+  <data name="A dose value has no UCUM unit" xml:space="preserve">
+    <value>A dose value has no UCUM unit</value>
+  </data>
+  <data name="A dose value is in a unit that is not read ({0})" xml:space="preserve">
+    <value>A dose value is in a unit that is not read ({0})</value>
+  </data>
+  <data name="A dose value cannot be read as a number" xml:space="preserve">
+    <value>A dose value cannot be read as a number</value>
+  </data>
+  <data name="A dose value is negative" xml:space="preserve">
+    <value>A dose value is negative</value>
+  </data>
+  <data name="The report has more than 2000 irradiation events" xml:space="preserve">
+    <value>The report has more than 2000 irradiation events</value>
+  </data>
+  <data name="The report is too large or too deeply nested to read" xml:space="preserve">
+    <value>The report is too large or too deeply nested to read</value>
+  </data>
+  <data name="The report's {0} total disagrees with the sum of its events" xml:space="preserve">
+    <value>The report's {0} total disagrees with the sum of its events</value>
+  </data>
+  <data name="The CT dose report gives no DLP" xml:space="preserve">
+    <value>The CT dose report gives no DLP</value>
+  </data>
+  <data name="The X-ray dose report gives no dose-area product total" xml:space="preserve">
+    <value>The X-ray dose report gives no dose-area product total</value>
+  </data>
+  <data name="Another dose report arrived for this order and was not applied; the first is kept" xml:space="preserve">
+    <value>Another dose report arrived for this order and was not applied; the first is kept</value>
+  </data>
+  <data name="Enter at least one dose value" xml:space="preserve">
+    <value>Enter at least one dose value</value>
+  </data>
 </root>
