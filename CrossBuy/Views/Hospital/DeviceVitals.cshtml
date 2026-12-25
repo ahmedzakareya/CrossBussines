@@ -127,7 +127,7 @@
     <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Receive a message"]</h1><div class="text-muted fw-semibold fs-6">@T["Paste the monitor's HL7 message, or open the file its gateway wrote."]</div></div>
-        <input type="file" class="form-control form-control-solid mb-4" accept=".hl7,.txt,.msg" data-mv-file />
+        <div class="mb-4"><partial name="_FilePick" model="@((".hl7,.txt,.msg", "data-mv-file", (string?)null))" /></div>
         <textarea class="form-control form-control-solid font-monospace fs-7" rows="9" dir="ltr" data-mv-raw placeholder="MSH|^~\&|MONITOR|ICU|..."></textarea>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Close"]</button><button type="button" class="btn btn-primary" data-mv-send>@T["Receive"]</button></div>
     </div>
@@ -165,7 +165,7 @@
             mv.querySelector('[data-mv-file]').addEventListener('change', function () { var f = this.files && this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { mv.querySelector('[data-mv-raw]').value = r.result; }; r.readAsText(f); });
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-mv-open],[data-mv-send],[data-mv-accept],[data-mv-discard],[data-acvpu],[data-acc-save]'); if (!t) return;
-                if (t.hasAttribute('data-mv-open')) { mv.querySelector('[data-mv-raw]').value = ''; mv.querySelector('[data-mv-file]').value = ''; cbFieldError.clear(mv); bootstrap.Modal.getOrCreateInstance(mv).show(); return; }
+                if (t.hasAttribute('data-mv-open')) { mv.querySelector('[data-mv-raw]').value = ''; hpFilePick.clear(mv.querySelector('[data-mv-file]')); cbFieldError.clear(mv); bootstrap.Modal.getOrCreateInstance(mv).show(); return; }
                 if (t.hasAttribute('data-mv-send')) {
                     t.disabled = true;
                     post(root + 'Receive', { raw: mv.querySelector('[data-mv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { cbFieldError.refusal(mv, res, { at: mv.querySelector('[data-mv-raw]'), failed: W.failed }); return; } toastr.success(W.received); setTimeout(function () { location.reload(); }, 500); });

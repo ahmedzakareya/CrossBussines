@@ -152,7 +152,12 @@
                 </form>
             </div>
             <div class="card-body pt-2">
-                @if (maps.Count == 0)
+                @if (maps.Count == 0 && !string.IsNullOrWhiteSpace(mq))
+                {
+                    @* p124f: a search that finds nothing says so, with the words searched (encoded by the localizer, never raw) *@
+                    <div class="text-center py-8 fs-6 fw-bold text-gray-600" data-maps-none>@T["No linked code matches {0}.", mq.Trim()] <a class="fw-semibold ms-2" href="@Url.Action("LabDevices", new { q, status, page })">@T["Show all"]</a></div>
+                }
+                else if (maps.Count == 0)
                 {
                     <div class="text-center py-8 fs-6 fw-bold text-gray-600">@T["No code linked yet."]</div>
                 }
@@ -193,7 +198,7 @@
     <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Receive a message"]</h1><div class="text-muted fw-semibold fs-6">@T["Paste the HL7 result message, or open the file the analyser's middleware wrote."]</div></div>
-        <input type="file" class="form-control form-control-solid mb-4" accept=".hl7,.txt,.msg" data-dv-file />
+        <div class="mb-4"><partial name="_FilePick" model="@((".hl7,.txt,.msg", "data-dv-file", (string?)null))" /></div>
         <textarea class="form-control form-control-solid font-monospace fs-7" rows="9" dir="ltr" name="raw" data-dv-raw data-cb-need="@T["Paste the device's message"]" placeholder="MSH|^~\&|ANALYSER|LAB|..."></textarea>
         <div class="mt-5 d-none" data-dv-result></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Close"]</button><button type="button" class="btn btn-primary" data-dv-send>@T["Receive"]</button></div>
@@ -255,7 +260,7 @@
                     return;
                 }
                 var t = e.target.closest('[data-dv-open],[data-dv-send],[data-dv-again],[data-dv-map],[data-map-save]'); if (!t) return;
-                if (t.hasAttribute('data-dv-open')) { dv.querySelector('[data-dv-raw]').value = ''; dv.querySelector('[data-dv-file]').value = ''; dv.querySelector('[data-dv-result]').classList.add('d-none'); bootstrap.Modal.getOrCreateInstance(dv).show(); return; }
+                if (t.hasAttribute('data-dv-open')) { dv.querySelector('[data-dv-raw]').value = ''; hpFilePick.clear(dv.querySelector('[data-dv-file]')); dv.querySelector('[data-dv-result]').classList.add('d-none'); bootstrap.Modal.getOrCreateInstance(dv).show(); return; }
                 if (t.hasAttribute('data-dv-send')) {   // p124d: an empty message is refused in red under the box; a themed confirm before it is filed
                     var body = dv.querySelector('.modal-body'); cbFieldError.clear(body); if (cbFieldError.firstEmpty(body)) return;
                     cbConfirm(W.recvAsk).then(function (ok) { if (!ok) return; t.disabled = true;

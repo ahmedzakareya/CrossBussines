@@ -13985,4 +13985,7 @@
   <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>Délier le code {0} de {1} du constituant {2} ? Les résultats déjà enregistrés restent tels quels.</value></data>
   <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>Indiquez pourquoi le code est délié (5 à 400 caractères)</value></data>
   <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>Le code {0} est lié à {1} ; déliez-le d’abord</value></data>
+  <data name="No linked code matches {0}." xml:space="preserve"><value>Aucun code lié ne correspond à {0}.</value></data>
+  <data name="Choose a file" xml:space="preserve"><value>Choisir un fichier</value></data>
+  <data name="No file chosen" xml:space="preserve"><value>Aucun fichier choisi</value></data>
 </root>

@@ -136,7 +136,7 @@
         <div class="modal-header"><h2 class="fw-bold">@T["Add a photo"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Photo"]</label>
-                <input type="file" class="form-control form-control-solid" accept="image/jpeg,image/png,image/webp" data-op="file" />
+                <partial name="_FilePick" model="@(("image/jpeg,image/png,image/webp", "data-op=file", (string?)null))" />
                 <div class="text-danger fs-7 mt-2" data-op-err="file"></div></div>
             <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Which photo of the set"]</label>
                 <select class="form-select form-select-solid" data-op="view">@foreach (var v in HospitalOrthoPhotoView.All) {<option value="@v">@T["pv:" + v]</option>}</select>

@@ -164,5 +164,55 @@ namespace CrossBuy.Tests
 			Assert.True(a.IndexOf("cbConfirm(W.againAsk", StringComparison.Ordinal) is var c2 and > 0 && c2 < a.IndexOf("post(", StringComparison.Ordinal));
 			Assert.Contains("name=\"raw\" data-dv-raw data-cb-need=", ld, StringComparison.Ordinal);
 		}
+
+		[Fact]
+		public void The_hospital_file_inputs_are_the_themed_picker()
+		{
+			// p124f/f2: no hospital screen shows the browser's own «Choose File / No file chosen» (it ignores the screen's
+			// language); each uses _FilePick: a themed button, the file's name, the native input hidden. Emptying the input
+			// goes through hpFilePick.clear, or the old file name would stay on screen.
+			var input = new Regex("<input[^>]*type=\"file\"[^>]*>");
+			foreach (var v in new[] { "LabDevices", "DeviceVitals", "ClaimBatch", "DentalOrthoPhotos", "_SnomedImport" })
+			{
+				var s = Src("Views", "Hospital", v + ".cshtml");
+				Assert.Empty(input.Matches(s).Where(m => !m.Value.Contains("class=\"d-none\"", StringComparison.Ordinal)).Select(m => v + ": " + m.Value));
+				Assert.Contains("<partial name=\"_FilePick\"", s, StringComparison.Ordinal);
+				Assert.DoesNotMatch(new Regex("-file\\]'\\)\\.value = ''|\\[name=file\\]'\\)\\.value = ''"), s);
+			}
+			Assert.Equal(2, Regex.Matches(Src("Views", "Hospital", "ClaimBatch.cshtml"), "<partial name=\"_FilePick\"").Count);
+			var pick = Src("Views", "Hospital", "_FilePick.cshtml");
+			Assert.Contains("<input type=\"file\" class=\"d-none\"", pick, StringComparison.Ordinal);
+			Assert.Contains("@T[\"Choose a file\"]", pick, StringComparison.Ordinal);
+			Assert.Contains("data-none=\"@T[\"No file chosen\"]\"", pick, StringComparison.Ordinal);
+			Assert.Contains("<script src=\"~/js/hospital/hospital-file-pick.js\" asp-append-version=\"true\"", pick, StringComparison.Ordinal);
+			Assert.True(pick.IndexOf("@if (!Context.Items.ContainsKey(\"hp-file-pick\"))", StringComparison.Ordinal) is var once and > 0 && once < pick.IndexOf("<script src=", StringComparison.Ordinal));   // one tag per page
+			Assert.Contains("@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T", pick, StringComparison.Ordinal);   // not IViewLocalizer
+			var js = Src("wwwroot", "js", "hospital", "hospital-file-pick.js");
+			Assert.Contains("if (window.hpFilePick) return;", js, StringComparison.Ordinal);
+			Assert.Contains("clear: function (input) { if (!input) return; input.value = ''; sync(input); }", js, StringComparison.Ordinal);
+			Assert.Contains("hpFilePick.clear(iEl.querySelector('[name=file]'))", Src("wwwroot", "js", "hospital", "snomed-import.js"), StringComparison.Ordinal);
+			foreach (var (f, v) in new[] { ("HospitalResources.resx", "No file chosen"), ("HospitalResources.en.resx", "No file chosen"), ("HospitalResources.ar.resx", "لم يُختر ملف"), ("HospitalResources.fr.resx", "Aucun fichier choisi") })
+			{
+				var r = Src("Resources", f);
+				Assert.Contains("<data name=\"Choose a file\" xml:space=\"preserve\">", r, StringComparison.Ordinal);
+				Assert.Contains("<data name=\"No file chosen\" xml:space=\"preserve\"><value>" + v + "</value></data>", r, StringComparison.Ordinal);
+			}
+		}
+
+		[Fact]
+		public void A_code_search_that_finds_nothing_says_so_with_the_words_encoded()
+		{
+			// p124f: «Linked codes» searched with no match says «No linked code matches …», not «No code linked yet.». The
+			// words searched are an argument of the HTML localizer, which encodes them; never Html.Raw.
+			var ld = Src("Views", "Hospital", "LabDevices.cshtml");
+			Assert.Contains("@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T", ld, StringComparison.Ordinal);
+			Assert.Contains("@if (maps.Count == 0 && !string.IsNullOrWhiteSpace(mq))", ld, StringComparison.Ordinal);
+			Assert.Contains("@T[\"No linked code matches {0}.\", mq.Trim()]", ld, StringComparison.Ordinal);
+			Assert.DoesNotMatch(new Regex("Html\\.Raw\\([^)]*\\bmq\\b"), ld);
+			Assert.True(ld.IndexOf("No linked code matches", StringComparison.Ordinal) < ld.IndexOf("else if (maps.Count == 0)", StringComparison.Ordinal));
+			Assert.Contains("<data name=\"No linked code matches {0}.\" xml:space=\"preserve\"><value>لا رمز مربوط يطابق \u2068{0}\u2069.</value></data>", Src("Resources", "HospitalResources.ar.resx"), StringComparison.Ordinal);
+			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
+				Assert.Contains("<data name=\"No linked code matches {0}.\" xml:space=\"preserve\">", Src("Resources", f), StringComparison.Ordinal);
+		}
 	}
 }

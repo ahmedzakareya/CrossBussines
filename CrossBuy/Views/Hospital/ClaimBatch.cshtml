@@ -315,7 +315,7 @@
         <div class="modal-header"><h2 class="fw-bold">@T["Load the payer's answer"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="text-gray-600 fs-7 mb-5">@T["The payer's FHIR ClaimResponse file. Each item is recorded on its claim line through the same checks and postings as an answer typed by hand; anything unclear is left as it was and named."]</div>
-            <input type="file" class="form-control form-control-solid mb-4" accept=".json,application/json,application/fhir+json" data-answer-file />
+            <div class="mb-4"><partial name="_FilePick" model="@((".json,application/json,application/fhir+json", "data-answer-file", (string?)null))" /></div>
             <textarea class="form-control form-control-solid font-monospace fs-8" dir="ltr" rows="10" data-answer-raw placeholder="FHIR JSON"></textarea>
         </div>
         <div class="modal-footer flex-center"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button>
@@ -336,7 +336,7 @@
             </div>
             @* H229: the payer's own template - its headings, in its order, each matched to a field; reviewed before saving *@
             <div class="d-flex gap-2 mb-5 align-items-center">
-                <input type="file" class="form-control form-control-sm form-control-solid" accept=".xlsx,.csv" data-sheet-file />
+                <partial name="_FilePick" model="@((".xlsx,.csv", "data-sheet-file", (string?)null))" />
                 <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-sheet-read><i class="ki-outline ki-file-up fs-4"></i>@T["Read the payer's template"]</button>
             </div>
             <div class="row g-4 mb-5">
@@ -507,7 +507,7 @@
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Insurance/Payers/")) + payer + '/Sheet', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
                         if (!d.ok) { refuse(t, d); return; }
                         fields = d.fields; render(d.columns);   // H229: fixed columns too
-                        m.querySelector('[data-sheet-file]').value = '';
+                        hpFilePick.clear(m.querySelector('[data-sheet-file]'));
                         [['delimiter', d.delimiter], ['dateFormat', d.dateFormat]].forEach(function (x) { var el = m.querySelector('[data-sheet=' + x[0] + ']'); el.value = x[1]; if (window.jQuery) jQuery(el).trigger('change'); });   // the theme makes these select2
                         m.querySelector('[data-sheet-std]').classList.toggle('d-none', !!d.saved);
                         // H223: copy another payer's sheet (a TPA serving several insurers takes one layout)

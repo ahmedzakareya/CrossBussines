@@ -1,0 +1,26 @@
+@model (string Accept, string Hook, string? Name)
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    p124f: the hospital's one file picker. A native <input type="file"> shows the browser's own «Choose File / No file
+    chosen» in the browser's language, whatever the screen's language; here the input is hidden and a themed button and
+    the chosen file's name stand in for it. Hook is the attribute the screen's own script finds the input by
+    ("data-dv-file", or "data-op=file"); Name is the form field's name when the screen posts a form. The input sits
+    last in the wrapper, so a red field error (crossbuy-field-errors.js puts its line after the field) comes out on its
+    own row under the button. js/hospital/hospital-file-pick.js opens the input, shows the name, and clears it
+    (hpFilePick.clear(input), never input.value = '' alone, or the old name stays on screen).
+*@
+@{
+    var hook = System.Text.RegularExpressions.Regex.Match(Model.Hook ?? "", "^(data-[a-z]+(?:-[a-z]+)*)(?:=([a-z]+(?:-[a-z]+)*))?$");
+    if (!hook.Success) throw new ArgumentException("A file picker's hook is a data- attribute, with an optional plain value: " + Model.Hook);
+    var hookAttr = hook.Groups[2].Success ? hook.Groups[1].Value + "=\"" + hook.Groups[2].Value + "\"" : hook.Groups[1].Value;
+}
+<div class="d-flex flex-wrap align-items-center gap-3" data-file-pick>
+    <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-file-pick-btn><i class="ki-outline ki-folder-up fs-4"></i>@T["Choose a file"]</button>
+    <span class="text-muted fs-7 text-truncate mw-300px" dir="auto" data-file-pick-name data-none="@T["No file chosen"]">@T["No file chosen"]</span>
+    <input type="file" class="d-none" accept="@Model.Accept" name="@Model.Name" @Html.Raw(hookAttr) />
+</div>
+@if (!Context.Items.ContainsKey("hp-file-pick"))
+{
+    Context.Items["hp-file-pick"] = true;   @* one script tag per page, however many pickers it has (ClaimBatch has two) *@
+    <script src="~/js/hospital/hospital-file-pick.js" asp-append-version="true"></script>
+}

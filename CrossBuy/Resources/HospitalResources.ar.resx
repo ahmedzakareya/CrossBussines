@@ -14158,4 +14158,7 @@
   <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>إلغاء ربط الرمز ⁦{0}⁩ على ⁦{1}⁩ بالمكوّن ⁨{2}⁩؟ النتائج المسجّلة من قبل تبقى كما هي.</value></data>
   <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>اكتب سبب إلغاء الربط (من 5 إلى 400 حرف)</value></data>
   <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>الرمز ⁦{0}⁩ مربوط بالمكوّن ⁦{1}⁩؛ ألغِ ربطه أولًا</value></data>
+  <data name="No linked code matches {0}." xml:space="preserve"><value>لا رمز مربوط يطابق ⁨{0}⁩.</value></data>
+  <data name="Choose a file" xml:space="preserve"><value>اختر ملفًا</value></data>
+  <data name="No file chosen" xml:space="preserve"><value>لم يُختر ملف</value></data>
 </root>

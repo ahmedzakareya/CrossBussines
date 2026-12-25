@@ -14009,4 +14009,7 @@
   <data name="Unlink the code {0} on {1} from {2}? Results already filed stay as they are." xml:space="preserve"><value>Unlink the code {0} on {1} from {2}? Results already filed stay as they are.</value></data>
   <data name="Write why the code is unlinked (5 to 400 characters)" xml:space="preserve"><value>Write why the code is unlinked (5 to 400 characters)</value></data>
   <data name="The code {0} is linked to {1}; unlink it first" xml:space="preserve"><value>The code {0} is linked to {1}; unlink it first</value></data>
+  <data name="No linked code matches {0}." xml:space="preserve"><value>No linked code matches {0}.</value></data>
+  <data name="Choose a file" xml:space="preserve"><value>Choose a file</value></data>
+  <data name="No file chosen" xml:space="preserve"><value>No file chosen</value></data>
 </root>
