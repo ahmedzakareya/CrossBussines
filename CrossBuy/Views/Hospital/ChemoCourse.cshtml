@@ -92,7 +92,7 @@
                             var used = Model.Lifetime.TryGetValue(d.DrugName.Trim().ToUpperInvariant(), out var u) ? u : 0m;
                             int pct = (int)Math.Min(100, used / d.LifetimeMgM2!.Value * 100);
                             <div class="mb-5">
-                                <div class="d-flex flex-stack mb-2"><bdi dir="ltr" class="text-gray-800 fw-bold fs-7">@d.DrugName</bdi>
+                                <div class="d-flex flex-stack mb-2"><bdi dir="ltr" class="text-gray-800 fw-bold fs-7">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(d.DrugName)</bdi>
                                     <span class="badge badge-light-@(pct >= 85 ? "danger" : "primary") fs-8 fw-bold hp-num">@T["{0} of {1}", used.ToString("0", inv), d.LifetimeMgM2.Value.ToString("0", inv)]&nbsp;<bdi dir="ltr">mg/m²</bdi></span></div>
                                 <div class="progress h-8px bg-light"><div class="progress-bar @(pct >= 85 ? "bg-danger" : "bg-primary")" role="progressbar" style="width:@pct%"></div></div>
                             </div>
@@ -166,7 +166,7 @@
                                         <td class="fs-7">@if (held) {<span class="text-gray-600"><bdi>@y.Reason</bdi></span>}
                                             else
                                             {
-                                                foreach (var d in v.Doses) {<div class="d-flex flex-wrap align-items-center gap-2 mb-1"><bdi dir="ltr" class="text-gray-800 fw-bold">@d.DrugName</bdi><span class="badge badge-light-primary fs-8 fw-bold hp-num" dir="ltr">@d.DoseMg.ToString("0.#") mg @d.Route</span><span class="text-gray-500 fs-8">@T["Day {0}", d.Days]</span></div>}
+                                                foreach (var d in v.Doses) {<div class="d-flex flex-wrap align-items-center gap-2 mb-1"><bdi dir="ltr" class="text-gray-800 fw-bold">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(d.DrugName)</bdi><span class="badge badge-light-primary fs-8 fw-bold hp-num" dir="ltr">@d.DoseMg.ToString("0.#") mg @d.Route</span><span class="text-gray-500 fs-8">@T["Day {0}", d.Days]</span></div>}
                                                 if (y.OverrideReason != null) {<span class="text-danger fw-semibold d-block fs-8 mt-1">@T["Overruled"]: <bdi>@y.OverrideReason</bdi></span>}
                                             }</td>
                                         <td class="pe-4 min-w-175px">@if (prepared)

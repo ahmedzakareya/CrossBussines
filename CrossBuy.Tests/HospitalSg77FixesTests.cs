@@ -94,7 +94,10 @@ namespace CrossBuy.Tests
 		}
 
 		// Does any method of the type (async state machines and closures included) call this method of HospitalFluidService?
-		private static bool Calls(Type t, string name)
+		private static bool Calls(Type t, string name) => Calls(t, typeof(HospitalFluidService), name);
+
+		// sg78: the same IL scan for a method of any owner type (HospitalSg78FixesTests reads it too)
+		internal static bool Calls(Type t, Type owner, string name)
 		{
 			var types = new List<Type>();
 			void Add(Type x) { types.Add(x); foreach (var n in x.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)) Add(n); }
@@ -110,7 +113,7 @@ namespace CrossBuy.Tests
 						try
 						{
 							var mb = ty.Module.ResolveMethod(BitConverter.ToInt32(il, i + 1), ty.IsGenericType ? ty.GetGenericArguments() : null, m.IsGenericMethod ? m.GetGenericArguments() : null);
-							if (mb?.Name == name && mb.DeclaringType == typeof(HospitalFluidService)) return true;
+							if (mb?.Name == name && mb.DeclaringType == owner) return true;
 						}
 						catch (ArgumentException) { }
 						catch (BadImageFormatException) { }

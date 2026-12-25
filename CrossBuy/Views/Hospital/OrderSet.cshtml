@@ -69,7 +69,7 @@
                                     <span class="text-gray-800 fw-bold fs-7 text-nowrap">@kindText</span></div></td>
                                 <td>@if (med)
                                     {
-                                        <span class="text-gray-900 fw-bold fs-6 d-block"><bdi>@i.Drug</bdi></span>
+                                        <span class="text-gray-900 fw-bold fs-6 d-block"><bdi>@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(i.Drug)</bdi></span>
                                         <div class="d-flex flex-wrap align-items-center gap-2 mt-1"><bdi class="text-gray-600 fw-semibold fs-7 hp-num" dir="ltr">@i.Dose</bdi><span class="badge badge-light fs-8 fw-bold">@T["route:" + i.Route]</span>
                                             @if (i.AsNeeded) {<span class="badge badge-light-primary fs-8 fw-bold">PRN</span>} else {<bdi class="badge badge-light-info fs-8 fw-bold hp-num" dir="ltr">@i.Hours</bdi>}</div>
                                     }

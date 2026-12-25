@@ -111,7 +111,7 @@
                         @foreach (var u in Model.Use)
                         {
                             <div class="d-flex flex-stack py-2 border-bottom border-gray-200 border-bottom-dashed">
-                                <span class="fw-semibold text-gray-800" dir="ltr">@u.Drug</span>
+                                <span class="fw-semibold text-gray-800" dir="ltr">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(u.Drug)</span>
                                 <span class="text-gray-700 fs-7 hp-num" dir="ltr">@u.Dot DOT · @(u.Per1000?.ToString("0.0", inv) ?? "—")</span>
                             </div>
                         }

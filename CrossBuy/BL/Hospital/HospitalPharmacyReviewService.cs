@@ -16,7 +16,7 @@ namespace CrossBuy.BL.Hospital
 	//     prescriber's answer (accepted / declined) closes each.
 	// ==========================================================================================
 
-	public sealed record HospitalRxClinical(int? AgeYears, string Sex, decimal? WeightKg, DateTime? WeightAt, HospitalEgfr? Egfr, string? Allergies, bool Admitted, string? WeightSource = null, bool WeightOld = false);
+	public sealed record HospitalRxClinical(int? AgeYears, string Sex, decimal? WeightKg, DateTime? WeightAt, HospitalEgfr? Egfr, string? Allergies, bool Admitted, string? WeightSource = null, bool WeightOld = false, string? PregnancyGa = null, int? Trimester = null);
 
 	public sealed record HospitalInterventionView(HospitalPharmacyIntervention I, string? RecordedBy, string? RecordedByEn, string? RecordedByPhoto);
 
@@ -84,7 +84,22 @@ namespace CrossBuy.BL.Hospital
 			var w = (await HospitalFluidService.LatestWeightReadingsAsync(_db, ctx.CompanyId, new[] { p.ID }, ct)).GetValueOrDefault(p.ID);
 			var egfr = await HospitalRenalRules.EgfrAsync(_db, ctx.CompanyId, p.ID, nowUtc, ct);
 			bool admitted = await _db.HospitalAdmissions.AsNoTracking().AnyAsync(a => a.CompanyId == ctx.CompanyId && a.PatientId == p.ID && a.Status == HospitalAdmissionStatus.Active, ct);
-			return new HospitalRxClinical(HospitalReviewRules.AgeYears(p.BirthDate, nowUtc.Date), p.Sex, w?.Kg, w?.At, egfr, string.IsNullOrWhiteSpace(p.Allergies) ? null : p.Allergies, admitted, w?.Source, w?.IsOld(nowUtc) == true);
+			// sg78 (F13): a pharmacist reviewing for a pregnant woman is told she is pregnant, and how far on: the gestational
+			// age and trimester from the antenatal service's own rules (the due date from the ultrasound, else the LMP)
+			string? ga = null; int? tri = null;
+			try
+			{
+				var preg = await _db.Set<HospitalPregnancy>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.PatientId == p.ID && x.Status == HospitalPregnancyStatus.Active)
+					.OrderByDescending(x => x.ID).Select(x => new { x.Lmp, x.UltrasoundEdd }).FirstOrDefaultAsync(ct);
+				if (preg != null && (preg.Lmp != null || preg.UltrasoundEdd != null))
+				{
+					int days = HospitalAntenatalRules.GaDays(HospitalAntenatalRules.Edd(preg.Lmp, preg.UltrasoundEdd), nowUtc.Date);
+					ga = HospitalAntenatalRules.Ga(days);
+					tri = HospitalAntenatalRules.Trimester(days);
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }   // the antenatal tables not installed
+			return new HospitalRxClinical(HospitalReviewRules.AgeYears(p.BirthDate, nowUtc.Date), p.Sex, w?.Kg, w?.At, egfr, string.IsNullOrWhiteSpace(p.Allergies) ? null : p.Allergies, admitted, w?.Source, w?.IsOld(nowUtc) == true, ga, tri);
 		}
 
 		public async Task<IReadOnlyList<HospitalInterventionView>> InterventionsAsync(BusinessContext ctx, int dispenseId, CancellationToken ct = default)

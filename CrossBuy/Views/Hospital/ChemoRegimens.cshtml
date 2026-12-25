@@ -88,7 +88,7 @@
                                     <tr data-dl="@d.DrugName">
                                         <td class="ps-4"><div class="d-flex align-items-center">
                                             <div class="symbol symbol-45px me-4"><span class="symbol-label bg-light-@(linked ? "primary" : "danger")"><i class="ki-outline ki-@(linked ? "check-circle" : "minus-circle") fs-2 text-@(linked ? "primary" : "danger")"></i></span></div>
-                                            <div class="d-flex flex-column"><bdi dir="ltr" class="text-gray-900 fw-bold fs-6">@d.DrugName</bdi>
+                                            <div class="d-flex flex-column"><bdi dir="ltr" class="text-gray-900 fw-bold fs-6">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(d.DrugName)</bdi>
                                                 <span class="badge badge-light-@(linked ? "primary" : "danger") fs-8 fw-bold mt-1 align-self-start">@T[linked ? "Linked" : "Not linked"]</span></div>
                                         </div></td>
                                         <td><span class="badge badge-light-primary fs-7 fw-bold hp-num">@d.Regimens</span></td>
@@ -100,7 +100,7 @@
                                                 </select>
                                             }
                                             else if (d.ItemName == null) {<span class="text-gray-400 fw-bold">—</span>}
-                                            else {<span class="text-gray-800 fw-bold fs-7"><bdi dir="ltr">@d.ItemCode</bdi> — @d.ItemName</span>}</td>
+                                            else {<span class="text-gray-800 fw-bold fs-7"><bdi dir="ltr">@d.ItemCode</bdi> — @CrossBuy.BL.Hospital.HospitalUi.LatinDigits(d.ItemName)</span>}</td>
                                         <td>@if (canPh)
                                             {
                                                 <div class="input-group input-group-sm input-group-solid" dir="ltr">

@@ -272,9 +272,12 @@
                             <div class="card-body pt-2">
                                 @{ var facts = new List<(string Icon, string Tone, string Label, string Value, string? Sub)> {
                                     ("ki-profile-circle", "primary", T["Age and sex"].Value, (clinical.AgeYears is int ag ? string.Format(T["age:" + HospitalUi.CountForm(ag)].Value, ag) + " · " : "") + T["sex:" + clinical.Sex].Value, clinical.Admitted ? T["In hospital now"].Value : null),
-                                    ("ki-chart-simple", "info", T["Weight"].Value, clinical.WeightKg is decimal kg ? kg.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + T["kg"].Value : T["Not recorded"].Value, clinical.WeightAt is DateTime wAt ? string.Join(" · ", new[] { wAt.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), clinical.WeightSource == HospitalWeightSource.Form ? T["from the visit form"].Value : T["from the vitals"].Value, clinical.WeightOld ? string.Format(T["older than {0} days"].Value, HospitalMedSafetyRules.WeightDays) : null }.Where(x => x != null)) : null),   // sg77 (F5): its date, where it came from, and whether it is old
+                                    ("ki-chart-simple", "info", T["Weight"].Value, clinical.WeightKg is decimal kg ? kg.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + T["kg"].Value : T["Not recorded"].Value, clinical.WeightAt is DateTime wAt ? string.Join(" · ", new[] { wAt.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), clinical.WeightSource == HospitalWeightSource.Form ? T["from the visit form"].Value : clinical.WeightSource == HospitalWeightSource.Antenatal ? T["from the antenatal visit"].Value : T["from the vitals"].Value, clinical.WeightOld ? string.Format(T["older than {0} days"].Value, HospitalMedSafetyRules.WeightDays) : null }.Where(x => x != null)) : null),   // sg77 (F5): its date, where it came from, and whether it is old
                                     ("ki-drop", eTone, "eGFR", clinical.Egfr is HospitalEgfr eg ? eg.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " mL/min" : T["Not recorded"].Value,
-                                        clinical.Egfr is HospitalEgfr eg2 ? eg2.At.ToLocalTime().ToString("yyyy-MM-dd") + (eg2.Previous is decimal pv ? " · " + string.Format(T["was {0}"].Value, pv.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : "") : null) }; }
+                                        clinical.Egfr is HospitalEgfr eg2 ? eg2.At.ToLocalTime().ToString("yyyy-MM-dd") + (eg2.Previous is decimal pv ? " · " + string.Format(T["was {0}"].Value, pv.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : "") : null) };
+                                    // sg78 (F13): a pregnant patient's gestational age and trimester, beside her weight
+                                    if (clinical.PregnancyGa != null) { facts.Insert(2, ("ki-heart", "primary", T["Pregnancy"].Value, clinical.PregnancyGa + " · " + string.Format(T["Trimester {0}"].Value, clinical.Trimester), null)); }
+                                }
                                 @for (int i = 0; i < facts.Count; i++)
                                 {
                                     var f = facts[i];
@@ -380,7 +383,7 @@
                                     <tr class="@(full ? "bg-light-primary" : "")">
                                             <td class="ps-4"><div class="d-flex align-items-center">
                                                 <div class="symbol symbol-40px me-3 flex-shrink-0"><span class="symbol-label bg-light-@(l.Line.ItemId == null ? "danger" : l.Warnings.Count > 0 ? "danger" : "primary")">@FormIcon(l.Master?.Form, "fs-2x text-" + (l.Line.ItemId == null || l.Warnings.Count > 0 ? "danger" : "primary"))</span></div>
-                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@l.Drug</bdi> @if (l.Line.ItemId == null) {<span class="badge badge-light-danger fs-8 fw-bold ms-1">@T["Not stocked"]</span>}</span>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@HospitalUi.LatinDigits(l.Drug)</bdi> @if (l.Line.ItemId == null) {<span class="badge badge-light-danger fs-8 fw-bold ms-1">@T["Not stocked"]</span>}</span>
                                                     @if (l.Master is { } dm)
                                                     {
                                                         @* H133: the generic as the formulary spells it (Tall Man), its strength and form, and its flags *@
@@ -506,7 +509,7 @@
                                     <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
                                         <span class="badge badge-light-@sevTone fs-8 fw-bold">@T["ivs:" + iv.Severity]</span>
                                         <span class="badge badge-light fs-8 fw-bold">@T["ivc:" + iv.Category]</span>
-                                        @if (iv.Drug != null) {<span class="text-gray-800 fw-bold fs-7"><bdi>@iv.Drug</bdi></span>}
+                                        @if (iv.Drug != null) {<span class="text-gray-800 fw-bold fs-7"><bdi>@HospitalUi.LatinDigits(iv.Drug)</bdi></span>}
                                     </div>
                                     <div class="text-gray-800 fs-7 mb-1"><bdi dir="auto">@iv.Problem</bdi></div>
                                     <div class="text-gray-600 fs-7 mb-2"><i class="ki-outline ki-arrow-right fs-8 text-primary me-1"></i><bdi dir="auto">@iv.Recommendation</bdi></div>
@@ -538,7 +541,7 @@
                                 <div class="mb-8 text-center"><h1 class="mb-2">@T["Record an intervention"]</h1><div class="text-muted fw-semibold fs-6"><bdi class="hp-num">@d.RxNo</bdi> · @DisplayName.Of(p.Name, p.NameEn)</div></div>
                                 <div class="row g-6">
                                     <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["About"]</label>
-                                        <select class="form-select form-select-solid" data-iv-k="lineId"><option value="">@T["The prescription as a whole"]</option>@foreach (var l in sel.Lines) { <option value="@l.Line.ID">@l.Drug</option> }</select></div>
+                                        <select class="form-select form-select-solid" data-iv-k="lineId"><option value="">@T["The prescription as a whole"]</option>@foreach (var l in sel.Lines) { <option value="@l.Line.ID">@HospitalUi.LatinDigits(l.Drug)</option> }</select></div>
                                     <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Kind of problem"]</label>
                                         <select class="form-select form-select-solid" data-iv-k="category">@foreach (var c in HospitalInterventionCategory.All) { <option value="@c">@T["ivc:" + c]</option> }</select></div>
                                     <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["How serious"]</label>

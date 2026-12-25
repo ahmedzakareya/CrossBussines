@@ -74,7 +74,7 @@
                         var i = x.Infusion;
                         <div class="py-3 border-bottom border-gray-200 border-bottom-dashed">
                             <div class="d-flex align-items-center justify-content-between gap-2">
-                                <div class="min-w-0"><div class="fw-bold text-gray-800" dir="auto">@i.Drug</div>
+                                <div class="min-w-0"><div class="fw-bold text-gray-800" dir="auto">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(i.Drug)</div>
                                     <div class="fs-7"><span class="fw-bold text-primary hp-num" dir="ltr">@D(i.Dose) @i.DoseUnit</span>@if (x.RateMlH is decimal r) {<span class="text-muted hp-num ms-2" dir="ltr">@D(r) mL/h</span>}</div>
                                     <div class="text-muted fs-8"><span dir="auto">@T["Target"]: @i.Target</span> · <span class="hp-num" dir="ltr">@D(i.MinDose)–@D(i.MaxDose) / ±@D(i.MaxStep)</span></div></div>
                                 @if (canRecord)

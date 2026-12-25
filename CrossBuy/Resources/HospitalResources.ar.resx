@@ -14028,4 +14028,7 @@
   <data name="Only a laboratory interface answers an analyser" xml:space="preserve">
     <value>لا يجيب الجهازَ إلا واجهةُ مختبر</value>
   </data>
+  <data name="from the antenatal visit" xml:space="preserve"><value>من زيارة متابعة الحمل</value></data>
+  <data name="uprot:Neg" xml:space="preserve"><value>سلبي</value></data>
+  <data name="uprot:Trace" xml:space="preserve"><value>أثر</value></data>
 </root>

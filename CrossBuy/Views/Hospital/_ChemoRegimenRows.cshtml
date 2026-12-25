@@ -28,7 +28,7 @@
             {
                 <div class="d-flex flex-wrap align-items-center gap-2 py-1">
                     <span class="bullet bullet-dot bg-primary h-6px w-6px"></span>
-                    <bdi class="text-gray-800 fw-bold fs-7" dir="ltr">@d.DrugName</bdi>
+                    <bdi class="text-gray-800 fw-bold fs-7" dir="ltr">@CrossBuy.BL.Hospital.HospitalUi.LatinDigits(d.DrugName)</bdi>
                     <span class="badge badge-light-primary fs-8 fw-bold hp-num" dir="ltr">@d.Dose.ToString("0.##") @T["cbs:" + d.Basis]</span>
                     <span class="badge badge-light fs-8 fw-bold" dir="ltr">@d.Route</span>
                     <span class="text-gray-500 fw-semibold fs-8">@T["Day {0}", d.Days]</span>

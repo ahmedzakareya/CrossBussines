@@ -12,7 +12,7 @@ namespace CrossBuy.BL.Hospital
 	// only while the chart is in use (an output recorded in the last 24 hours), so an empty chart never reads as anuria.
 	// ==========================================================================================
 	/// sg77: where a weight was written - the consultation's vitals, or a visit form's weight field.
-	public static class HospitalWeightSource { public const string Vitals = "vitals", Form = "form"; }
+	public static class HospitalWeightSource { public const string Vitals = "vitals", Form = "form", Antenatal = "antenatal"; }
 
 	public sealed record HospitalWeightReading(decimal Kg, DateTime At, string Source)
 	{
@@ -130,6 +130,17 @@ namespace CrossBuy.BL.Hospital
 				}
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }   // the clinical-content tables not installed: the vitals alone
+			// sg78 (F12): the antenatal visit is the third place a weight is written. A pregnant woman weighed at her antenatal
+			// visit had «not recorded» on the pharmacist's card. Its time is the visit's date, so a same-day consultation weight
+			// taken later in the day still wins.
+			try
+			{
+				var anc = await db.Set<HospitalAntenatalVisit>().AsNoTracking().Where(v => v.CompanyId == companyId && patientIds.Contains(v.PatientId) && v.WeightKg != null)
+					.Select(v => new { v.PatientId, v.WeightKg, v.VisitDate }).ToListAsync(ct);
+				foreach (var v in anc)
+					Keep(result, v.PatientId, new HospitalWeightReading(v.WeightKg!.Value, v.VisitDate, HospitalWeightSource.Antenatal));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }   // the antenatal tables not installed
 			return result;
 		}
 

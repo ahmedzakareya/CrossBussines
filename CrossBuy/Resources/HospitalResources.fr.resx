@@ -13855,4 +13855,7 @@
   <data name="Only a laboratory interface answers an analyser" xml:space="preserve">
     <value>Seule une interface de laboratoire répond à un analyseur</value>
   </data>
+  <data name="from the antenatal visit" xml:space="preserve"><value>de la visite prénatale</value></data>
+  <data name="uprot:Neg" xml:space="preserve"><value>Négatif</value></data>
+  <data name="uprot:Trace" xml:space="preserve"><value>Traces</value></data>
 </root>
