@@ -56,6 +56,7 @@ namespace CrossBuy.Tests
 			int read = body.IndexOf("OfPatientAsync(ctx, patientId", StringComparison.Ordinal);
 			Assert.True(log > 0 && read > log, "the assistant logs the patient read before it reads");
 			Assert.Equal("ai:hospital.radiology", RadiologyPage.AssistantScreen);
+			Assert.Contains("brought.OrderByDescending(b => b.Study.StudyDate).ThenByDescending(b => b.Study.ID)", body);   // p112: newest first, as the card
 			// the company-wide list names no patient: accession, date, kind and state only
 			int dept = body.IndexOf("// THE DEPARTMENT:", StringComparison.Ordinal);
 			Assert.True(dept > 0);

@@ -426,7 +426,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						? AskText.Of($"لم يُحضَر من الأرشيف أي فحص سابق لمريض الطلب ⁦{no}⁩.", $"No earlier study has been brought from the archive for the patient of {no}.")
 						: AskText.Of($"فحوص مريض الطلب ⁦{no}⁩ السابقة المطلوبة من الأرشيف: {PageSay.Ar(brought.Count, Exams)}، والمُحضَر منها: {PageSay.Ar(brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done), Exams)}.",
 							$"The patient of {no} has {PageSay.En(brought.Count, "earlier study", "earlier studies")} asked for from the archive, {brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done)} of them brought."),
-					Facts = brought.Select(b => PriorLine(b.Study, b.Pictures.Count, isAr, retry, minutes)).ToList(),
+					// newest first, as the order's card lists them
+					Facts = brought.OrderByDescending(b => b.Study.StudyDate).ThenByDescending(b => b.Study.ID)
+						.Select(b => PriorLine(b.Study, b.Pictures.Count, isAr, retry, minutes)).ToList(),
 					Notes = how,
 				};
 			}
