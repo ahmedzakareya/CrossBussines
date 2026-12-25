@@ -34,7 +34,11 @@ namespace CrossBuy.BL.Hospital
 
 	/// p122 B2: what one query told the analyser about one specimen, read back from the interface's log for the lab order:
 	/// the codes sent, the analytes it has no code for, the reason when nothing was sent, and whether the answer was lost.
-	public sealed record HospitalAstmAsk(DateTime At, string Interface, IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason, bool Lost, bool Unasked = false);   // p123 B2: Unasked, sent without a query
+	public sealed record HospitalAstmAsk(DateTime At, string Interface, IReadOnlyList<string> Sent, IReadOnlyList<string> NotMapped, string? Reason, bool Lost, bool Unasked = false, IReadOnlyList<string>? Refused = null)   // p123 B2: Unasked, sent without a query; p124c: Refused, the tests the analyser refused (ORL)
+	{
+		/// p124c: every test sent was refused: the analyser did not accept the order.
+		public bool NotAccepted => Refused is { Count: > 0 } && Sent.Count > 0 && Sent.All(s => Refused.Contains(s, StringComparer.OrdinalIgnoreCase));
+	}
 
 	public static class HospitalAstmQuery
 	{

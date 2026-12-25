@@ -83,7 +83,8 @@ namespace CrossBuy.BL.Hospital
 		private IQueryable<HospitalDeviceCodeMap> Maps(BusinessContext ctx) => _db.Set<HospitalDeviceCodeMap>().Where(x => x.CompanyId == ctx.CompanyId);
 		private static string Clip(string? s, int n) => string.IsNullOrEmpty(s) ? "" : s.Length <= n ? s : s[..n];
 
-		public async Task<HospitalResult> ReceiveAsync(BusinessContext ctx, string? raw, int? employeeId, DateTime nowUtc, CancellationToken ct = default, bool again = false)
+		/// p124c: patientIds, the patient an OUL^R22 named (PID-3) for a specimen it split off; an ORU^R01 names its own.
+		public async Task<HospitalResult> ReceiveAsync(BusinessContext ctx, string? raw, int? employeeId, DateTime nowUtc, CancellationToken ct = default, bool again = false, IReadOnlyList<string>? patientIds = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Lab, null, ct)) return HospitalResult.Fail("forbidden");
 			var (msg, why) = HospitalHl7.ParseOru(raw);
@@ -102,7 +103,13 @@ namespace CrossBuy.BL.Hospital
 			var acc = new[] { msg.Placer, msg.Filler }.Where(x => !string.IsNullOrEmpty(x)).ToList();
 			var order = await _db.HospitalLabOrders.FirstOrDefaultAsync(o => o.CompanyId == ctx.CompanyId && acc.Contains(o.AccessionNo), ct);
 			row.AccessionNo = Clip(msg.Placer ?? msg.Filler, 30); row.LabOrderId = order?.ID;
+			// p124c: a message naming a patient (PID-3) other than the order's files nothing, whichever way it came
+			var ids = patientIds ?? msg.PatientIds;
+			string? mrn = order == null || ids is not { Count: > 0 } ? null
+				: await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.ID == order.PatientId).Select(p => p.Mrn).FirstOrDefaultAsync(ct);
+			var former = order != null && HospitalHl7.PatientDiffers(ids, mrn) ? await FormerMrnsAsync(ctx.CompanyId, order.PatientId, ct) : null;   // a file merged into this patient: the same person
 			string? refuse = order == null ? "No order has this accession number"
+				: HospitalHl7.PatientDiffers(ids, mrn, former) ? HospitalHl7.PatientMismatch
 				: order.Status == HospitalLabStatus.Verified ? "This result is verified and locked"
 				: order.Status == HospitalLabStatus.Ordered ? "The specimen was never collected" : null;
 			if (refuse != null) { Done(HospitalDeviceMessageStatus.Refused, 0, refuse); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }
@@ -151,12 +158,31 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(row.ID);
 		}
 
+		/// p124c: the file numbers merged into a patient, through merges of merges (at most five steps), this company's only.
+		private async Task<IReadOnlyList<string>> FormerMrnsAsync(int companyId, int patientId, CancellationToken ct)
+		{
+			var mrns = new List<string>(); var seen = new HashSet<int> { patientId }; var frontier = new List<int> { patientId };
+			try
+			{
+				for (int step = 0; step < 5 && frontier.Count > 0; step++)
+				{
+					var rows = await _db.Set<HospitalPatientMerge>().AsNoTracking().Where(m => m.CompanyId == companyId && frontier.Contains(m.SurvivorPatientId))
+						.Select(m => new { m.MergedPatientId, m.MergedMrn }).ToListAsync(ct);
+					mrns.AddRange(rows.Select(x => x.MergedMrn).Where(x => !string.IsNullOrEmpty(x)));
+					frontier = rows.Select(x => x.MergedPatientId).Where(seen.Add).ToList();
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }   // merges not installed: no former numbers
+			return mrns;
+		}
+
 		/// A stored message applied again — after its device codes were linked: a new row, the same rules, no duplicate check.
 		public async Task<HospitalResult> ApplyAgainAsync(BusinessContext ctx, int id, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var m = await Messages(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (m == null) return HospitalResult.Fail("not_found");
 			if (m.Status is HospitalDeviceMessageStatus.Accepted or HospitalDeviceMessageStatus.Duplicate) return HospitalResult.Fail("This message was applied in full");
+			if (m.Detail == HospitalHl7.PatientMismatch) return HospitalResult.Fail(HospitalHl7.PatientMismatch);   // p124c: never filed on another patient by a second try
 			return await ReceiveAsync(ctx, m.Raw, employeeId, nowUtc, ct, again: true);
 		}
 
@@ -231,8 +257,9 @@ namespace CrossBuy.BL.Hospital
 					if (seg == null) continue;
 					// lost: the next line of the same query after this one is the listener's «not taken»
 					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
-					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl || (next?.Ack == "AR" && next.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal)),   // p124 B2: refused by the analyser (ORL AR)
-						r.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal)));   // p123 B2: sent unasked
+					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl,
+						r.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal),   // p123 B2: sent unasked
+						HospitalHl7.RefusedCodes(next?.Detail)));   // p124c: the tests the analyser refused (ORL AE/AR)
 				}
 				list.Reverse();   // p122d: the latest five, oldest first, as the specimen trail above them reads
 				return list;

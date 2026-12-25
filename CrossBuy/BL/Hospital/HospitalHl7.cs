@@ -13,7 +13,7 @@ namespace CrossBuy.BL.Hospital
 	// with a carriage return, a line feed being tolerated.
 	// ==========================================================================================
 	public sealed record HospitalHl7Obx(string Code, string Text, string Value, string? Units, string Status);
-	public sealed record HospitalHl7Oru(string Device, string MessageId, string Type, string? Placer, string? Filler, IReadOnlyList<HospitalHl7Obx> Results);
+	public sealed record HospitalHl7Oru(string Device, string MessageId, string Type, string? Placer, string? Filler, IReadOnlyList<HospitalHl7Obx> Results, IReadOnlyList<string>? PatientIds = null);   // p124c: PID-3, every repetition
 	/// p124 B1: one specimen of an OUL^R22, as the ORU^R01 the laboratory already reads (Index from 1, in message order).
 	public sealed record HospitalOulSpecimen(int Index, string Accession, string Oru, IReadOnlyList<string>? PatientIds = null);
 	/// p124 B1: a specimen the laboratory did not take whole, for the ACK^R22's ERR (accession and reason only).
@@ -28,7 +28,7 @@ namespace CrossBuy.BL.Hospital
 			var segments = raw.Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
 			var msh = segments.FirstOrDefault();
 			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return (null, "This is not an HL7 message (no MSH segment)");
-			char fs = msh[3]; char cs = msh[4];
+			char fs = msh[3]; char cs = msh[4]; char rs = msh.Length > 5 ? msh[5] : '~';
 			string[] F(string seg) => seg.Split(fs);
 			// MSH-1 is the separator itself, so MSH field n is at index n-1
 			var m = F(msh);
@@ -39,20 +39,21 @@ namespace CrossBuy.BL.Hospital
 			string device = Comp(Msh(3), 1), control = Msh(10).Trim();
 			if (device.Length == 0) return (null, "The message names no sending device (MSH-3)");
 			if (control.Length == 0) return (null, "The message has no control id (MSH-10)");
-			string? placer = null, filler = null; var obx = new List<HospitalHl7Obx>();
+			string? placer = null, filler = null; var obx = new List<HospitalHl7Obx>(); var pids = new List<string>();
 			foreach (var s in segments.Skip(1))
 			{
 				var f = F(s);
 				string Fld(int n) => f.Length > n ? f[n] : "";
 				switch (f[0])
 				{
+					case "PID": pids.AddRange(Fld(3).Split(rs).Select(x => Comp(x, 1)).Where(x => x.Length > 0)); break;   // p124c: checked against the order's patient
 					case "OBR": placer ??= Comp(Fld(2), 1); filler ??= Comp(Fld(3), 1); break;
 					case "OBX": obx.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5).Trim(), Comp(Fld(6), 1) is { Length: > 0 } u ? u : null, Fld(11).Trim().ToUpperInvariant())); break;
 				}
 			}
 			if (string.IsNullOrEmpty(placer) && string.IsNullOrEmpty(filler)) return (null, "The message names no order (OBR-2 or OBR-3)");
 			if (obx.Count == 0) return (null, "The message holds no results (OBX)");
-			return (new HospitalHl7Oru(device, control, type, string.IsNullOrEmpty(placer) ? null : placer, string.IsNullOrEmpty(filler) ? null : filler, obx), null);
+			return (new HospitalHl7Oru(device, control, type, string.IsNullOrEmpty(placer) ? null : placer, string.IsNullOrEmpty(filler) ? null : filler, obx, pids), null);
 		}
 
 		// ==========================================================================================
@@ -138,8 +139,10 @@ namespace CrossBuy.BL.Hospital
 
 		/// A specimen whose message names a patient (PID-3) other than its order's: refused, nothing filed. A message
 		/// naming no patient is judged by the accession alone, as an ORU^R01 is.
-		public static bool PatientDiffers(IReadOnlyList<string>? patientIds, string? orderMrn) =>
-			patientIds is { Count: > 0 } && !string.IsNullOrEmpty(orderMrn) && !patientIds.Contains(orderMrn, StringComparer.OrdinalIgnoreCase);
+		/// p124c: formerMrns, the file numbers merged into the order's patient (HospitalPatientMerge): the same person.
+		public static bool PatientDiffers(IReadOnlyList<string>? patientIds, string? orderMrn, IEnumerable<string>? formerMrns = null) =>
+			patientIds is { Count: > 0 } && !string.IsNullOrEmpty(orderMrn) && !patientIds.Contains(orderMrn, StringComparer.OrdinalIgnoreCase)
+			&& !(formerMrns ?? Array.Empty<string>()).Any(f => patientIds.Contains(f, StringComparer.OrdinalIgnoreCase));
 
 		/// The ACK^R22: MSA, and one ERR per specimen not taken whole (where: SPM n field 2; the code; severity E; the
 		/// accession and the reason in ERR-8). No patient data.
@@ -233,6 +236,15 @@ namespace CrossBuy.BL.Hospital
 			// refused as a whole and naming no test: every test it was sent
 			if (code == "AR" && refused.Count == 0) foreach (var c in codesSent) Add(c, said);
 			return new HospitalOrl(code is "AA" or "AE" or "AR" ? code : "AR", control, refused);
+		}
+
+		/// p124c: the tests a refusal line (OrlLine) names, for the specimen trail.
+		public static IReadOnlyList<string> RefusedCodes(string? line)
+		{
+			const string head = "Refused by the analyser: ";
+			if (line == null || !line.StartsWith(head, StringComparison.Ordinal)) return Array.Empty<string>();
+			// each «CODE (reason)»: the code ends at the first " (" (a code never holds one, a reason may)
+			return line[head.Length..].Split("; ").Select(x => { int p = x.IndexOf(" (", StringComparison.Ordinal); return (p > 0 ? x[..p] : x).Trim(); }).Where(x => x.Length > 0 && x != "...").ToList();
 		}
 
 		/// The log line of the analyser's answer: the tests refused and why (codes and reasons only; at most 500).

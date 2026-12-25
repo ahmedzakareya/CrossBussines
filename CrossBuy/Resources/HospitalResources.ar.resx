@@ -14143,4 +14143,7 @@
   <data name="su:%" xml:space="preserve"><value>%</value></data>
   <data name="su:mmol" xml:space="preserve"><value>مليمول</value></data>
   <data name="su:mEq" xml:space="preserve"><value>ملي مكافئ</value></data>
+  <data name="The patient does not match the order" xml:space="preserve"><value>المريض لا يطابق صاحب الطلب</value></data>
+  <data name="The analyser {0} did not accept the order" xml:space="preserve"><value>لم يقبله المحلل ⁨{0}⁩</value></data>
+  <data name="Refused by the analyser" xml:space="preserve"><value>رفضها المحلل</value></data>
 </root>

@@ -108,16 +108,13 @@ namespace CrossBuy.Tests
 			var ack = HospitalHl7.AckR22("LAW-SIM", "C9", "AR", new[] { new HospitalOulError(1, "LAB-1", HospitalHl7.PatientMismatch) }, Now);
 			Assert.Contains("ERR||SPM^1^2|204^Unknown key identifier^HL70357|E||||LAB-1: The patient does not match the order", ack, StringComparison.Ordinal);
 			Assert.DoesNotContain("MRN", ack, StringComparison.Ordinal);
-			// the check runs before the receive path and skips it: nothing filed for that specimen
+			// p124c: the receive path checks the patient (and keeps the refusal as a row the lab sees); the OUL path hands
+			// it the specimen's PID-3 and does no lookup of its own (HospitalPatientCheckTests pins the check itself)
 			var l = Src("BL", "Hospital", "HospitalMllpListener.cs");
 			int a = l.IndexOf("public static async Task<string> OulAsync(", StringComparison.Ordinal);
 			var body = l[a..l.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
-			int chk = body.IndexOf("if (HospitalHl7.PatientDiffers(s.PatientIds, mrn))", StringComparison.Ordinal);
-			int skip = body.IndexOf("continue;", chk, StringComparison.Ordinal);
-			int recv = body.IndexOf("await svc.ReceiveAsync(", StringComparison.Ordinal);
-			Assert.True(chk > 0 && skip > chk && recv > skip, "the patient is checked first, and a mismatch skips the filing");
-			Assert.Contains("o.CompanyId == ctx.CompanyId && o.AccessionNo == s.Accession", body, StringComparison.Ordinal);
-			Assert.Contains("db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId)", body, StringComparison.Ordinal);
+			Assert.Contains("await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct, patientIds: s.PatientIds);", body, StringComparison.Ordinal);
+			Assert.DoesNotContain("HospitalPatients", body, StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -142,7 +139,7 @@ namespace CrossBuy.Tests
 			int a = l.IndexOf("public static async Task<string> OulAsync(", StringComparison.Ordinal);
 			var body = l[a..l.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
 			int loop = body.IndexOf("foreach (var s in specs)", StringComparison.Ordinal);
-			int recv = body.IndexOf("await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct);", StringComparison.Ordinal);
+			int recv = body.IndexOf("await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct, patientIds: s.PatientIds);", StringComparison.Ordinal);
 			int ack = body.IndexOf("return HospitalHl7.AckR22(device, control, code, errors, nowUtc);", StringComparison.Ordinal);
 			Assert.True(loop > 0 && recv > loop && ack > recv, "each specimen is received (and committed) in turn, the answer after all of them");
 			Assert.DoesNotContain("BeginOrJoinAsync", body, StringComparison.Ordinal);   // no transaction around the loop: each specimen has its own

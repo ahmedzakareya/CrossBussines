@@ -254,18 +254,7 @@ namespace CrossBuy.BL.Hospital
 			var acks = new List<string>(); var errors = new List<HospitalOulError>(); var said = new List<string>();
 			foreach (var s in specs)
 			{
-				if (s.PatientIds is { Count: > 0 } && s.Accession.Length > 0)
-				{
-					var mrn = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AccessionNo == s.Accession)
-						.Join(db.HospitalPatients.Where(p => p.CompanyId == ctx.CompanyId), o => o.PatientId, p => p.ID, (o, p) => p.Mrn).FirstOrDefaultAsync(ct);
-					if (HospitalHl7.PatientDiffers(s.PatientIds, mrn))
-					{
-						acks.Add("AR"); errors.Add(new HospitalOulError(s.Index, s.Accession, HospitalHl7.PatientMismatch));
-						said.Add(s.Accession + ": AR (" + HospitalHl7.PatientMismatch + ")");
-						continue;                                                     // nothing filed for this specimen
-					}
-				}
-				var r = await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct);   // its own transaction, committed before the next
+				var r = await svc.ReceiveAsync(ctx, s.Oru, i.ActsAsEmployeeId, nowUtc, ct, patientIds: s.PatientIds);   // its own transaction, committed before the next; p124c: the patient checked there, a mismatch kept as a refused row
 				string status = "", detail = r.Ok ? "" : r.Error ?? "";
 				if (r.Ok)
 				{

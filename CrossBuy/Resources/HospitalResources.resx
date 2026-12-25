@@ -13968,4 +13968,7 @@
   <data name="su:%" xml:space="preserve"><value>%</value></data>
   <data name="su:mmol" xml:space="preserve"><value>mmol</value></data>
   <data name="su:mEq" xml:space="preserve"><value>mEq</value></data>
+  <data name="The patient does not match the order" xml:space="preserve"><value>The patient does not match the order</value></data>
+  <data name="The analyser {0} did not accept the order" xml:space="preserve"><value>The analyser {0} did not accept the order</value></data>
+  <data name="Refused by the analyser" xml:space="preserve"><value>Refused by the analyser</value></data>
 </root>

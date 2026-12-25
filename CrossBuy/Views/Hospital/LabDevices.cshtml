@@ -116,7 +116,7 @@
                                     <td class="text-gray-700 fs-7">@Why(m.Detail)</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @foreach (var code in unknown.Take(3)) {<button type="button" class="btn btn-sm btn-light-primary ms-1" data-dv-map data-device="@m.Device" data-code="@code"><i class="ki-outline ki-fasten fs-4"></i>@T["Link {0}", code]</button>}
-                                        @if (m.Status is HospitalDeviceMessageStatus.Partial or HospitalDeviceMessageStatus.Refused) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Apply again"]" data-bs-toggle="tooltip" data-dv-again="@m.ID"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
+                                        @if (m.Status is HospitalDeviceMessageStatus.Partial or HospitalDeviceMessageStatus.Refused && m.Detail != HospitalHl7.PatientMismatch) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Apply again"]" data-bs-toggle="tooltip" data-dv-again="@m.ID"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
                                     </td>
                                 </tr>
                             }

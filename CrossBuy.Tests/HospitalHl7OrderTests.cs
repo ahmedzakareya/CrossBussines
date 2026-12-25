@@ -167,7 +167,8 @@ namespace CrossBuy.Tests
 			// and the specimen trail reads the HL7 sends too: refused (AR) or unanswered shows as not taken
 			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
 			Assert.Contains("(m.Channel == HospitalInterfaceChannel.Mllp && m.MessageId.StartsWith(HospitalOrderDownload.Prefix))", svc, StringComparison.Ordinal);
-			Assert.Contains("next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl || (next?.Ack == \"AR\"", svc, StringComparison.Ordinal);
+			Assert.Contains("next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl,", svc, StringComparison.Ordinal);
+			Assert.Contains("HospitalHl7.RefusedCodes(next?.Detail)", svc, StringComparison.Ordinal);   // p124c: a refusal shows its tests, not «not taken»
 		}
 	}
 }

@@ -1,0 +1,155 @@
+using System.Text.RegularExpressions;
+using CrossBuy.BL.Hospital;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// ==========================================================================================
+	// p124c: a device result naming a patient (PID-3) other than the order's patient files nothing, whichever way it
+	// came (ORU^R01 on HTTPS, MLLP or pasted; a specimen of an OUL^R22), and the refusal is a row the laboratory sees
+	// on the analyser screen, never applied again. And the specimen trail shows the tests an analyser refused in red,
+	// «did not accept» when it refused every test it was sent.
+	// ==========================================================================================
+	public class HospitalPatientCheckTests
+	{
+		private static string Root()
+		{
+			for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+				if (Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "deploy", "sql"))) return d.FullName;
+			throw new InvalidOperationException("the repository root was not found");
+		}
+		private static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+		[Fact]
+		public void An_ORU_carries_the_patient_it_names_in_every_repetition()
+		{
+			var (m, why) = HospitalHl7.ParseOru("MSH|^~\\&|XN-SIM||||||ORU^R01|C1|P|2.5\rPID|1||X-1^^^OTHER^PI~MRN-100027^^^H^MR||Name^A\rOBR|1|LAB-000019\rOBX|1|NM|A1C-X||5.4|%|||||F\r");
+			Assert.Null(why);
+			Assert.Equal(new[] { "X-1", "MRN-100027" }, m!.PatientIds);
+			Assert.False(HospitalHl7.PatientDiffers(m.PatientIds, "MRN-100027"));
+			Assert.True(HospitalHl7.PatientDiffers(m.PatientIds, "MRN-100031"));
+			// no PID (an ASTM or POCT result turned into HL7 has none): judged by the accession alone, as before
+			var (n, _) = HospitalHl7.ParseOru("MSH|^~\\&|XN-SIM||||||ORU^R01|C1|P|2.5\rOBR|1|LAB-000019\rOBX|1|NM|A1C-X||5.4|%|||||F\r");
+			Assert.Empty(n!.PatientIds!);
+			Assert.False(HospitalHl7.PatientDiffers(n.PatientIds, "MRN-100031"));
+			foreach (var f in new[] { "HospitalAstm.cs", "HospitalPoct.cs" })
+				Assert.DoesNotContain("PID|", Src("BL", "Hospital", f), StringComparison.Ordinal);
+		}
+
+		[Fact]
+		public void The_receive_path_refuses_another_patient_before_anything_is_filed()
+		{
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			int a = svc.IndexOf("public async Task<HospitalResult> ReceiveAsync(", StringComparison.Ordinal);
+			var body = svc[a..svc.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			Assert.Contains("var ids = patientIds ?? msg.PatientIds;", body, StringComparison.Ordinal);
+			Assert.Contains("_db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.ID == order.PatientId)", body, StringComparison.Ordinal);
+			int none = body.IndexOf("string? refuse = order == null ? \"No order has this accession number\"", StringComparison.Ordinal);
+			int who = body.IndexOf(": HospitalHl7.PatientDiffers(ids, mrn, former) ? HospitalHl7.PatientMismatch", StringComparison.Ordinal);
+			int saved = body.IndexOf("if (refuse != null) { Done(HospitalDeviceMessageStatus.Refused, 0, refuse); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }", StringComparison.Ordinal);
+			int filed = body.IndexOf("values[a!.ID] = o.Value; applied++;", StringComparison.Ordinal);
+			Assert.True(none > 0 && who > none && saved > who && filed > saved, "the patient is checked with the order, the refusal saved as its row, before any result is read");
+			// the refusal's code in the OUL answer: 204, as an unknown order
+			Assert.StartsWith("204^", HospitalHl7.ErrCode(HospitalHl7.PatientMismatch), StringComparison.Ordinal);
+			Assert.Equal("AR", HospitalInterfaceRules.AckCode(CrossBuy.Models.Context.Hospital.HospitalDeviceMessageStatus.Refused));
+		}
+
+		[Fact]
+		public void No_patient_named_means_no_check_and_one_matching_number_is_enough()
+		{
+			// (a) PID-3 empty, or its first component empty, or no PID at all: the message files as it did before p124c
+			foreach (var pid in new[] { "PID|1||\r", "PID|1||^^^H^MR\r", "PID|1\r", "" })
+			{
+				var (m, why) = HospitalHl7.ParseOru("MSH|^~\\&|XN-SIM||||||ORU^R01|C1|P|2.5\r" + pid + "OBR|1|LAB-000019\rOBX|1|NM|A1C-X||5.4|%|||||F\r");
+				Assert.Null(why);
+				Assert.Empty(m!.PatientIds!);
+				Assert.False(HospitalHl7.PatientDiffers(m.PatientIds, "MRN-100027"), "no patient named: no check (" + pid + ")");
+			}
+			Assert.False(HospitalHl7.PatientDiffers(null, "MRN-100027"));
+			// (c) any one repetition naming the order's patient is enough, in any case
+			Assert.False(HospitalHl7.PatientDiffers(new[] { "X-1", "Y-2", "mrn-100027" }, "MRN-100027"));
+			Assert.True(HospitalHl7.PatientDiffers(new[] { "X-1", "Y-2" }, "MRN-100027"));
+		}
+
+		[Fact]
+		public void A_number_merged_into_the_orders_patient_is_the_same_person()
+		{
+			// (b) a message with the merged-away file's number, its order now on the survivor: accepted through the merge
+			// record (HospitalPatientMerge.MergedMrn), through merges of merges; another patient's number still refused
+			Assert.False(HospitalHl7.PatientDiffers(new[] { "MRN-100040" }, "MRN-100027", new[] { "MRN-100040" }));
+			Assert.False(HospitalHl7.PatientDiffers(new[] { "MRN-100041" }, "MRN-100027", new[] { "MRN-100040", "mrn-100041" }));
+			Assert.True(HospitalHl7.PatientDiffers(new[] { "MRN-100031" }, "MRN-100027", new[] { "MRN-100040" }));
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			int a = svc.IndexOf("private async Task<IReadOnlyList<string>> FormerMrnsAsync(", StringComparison.Ordinal);
+			var body = svc[a..svc.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			Assert.Contains("m.CompanyId == companyId && frontier.Contains(m.SurvivorPatientId)", body, StringComparison.Ordinal);   // this company's merges only
+			Assert.Contains("for (int step = 0; step < 5 && frontier.Count > 0; step++)", body, StringComparison.Ordinal);
+			Assert.Contains("frontier = rows.Select(x => x.MergedPatientId).Where(seen.Add).ToList();", body, StringComparison.Ordinal);   // a loop in the records ends
+			// looked up only when the numbers differ: a matching message costs no extra read
+			Assert.Contains("var former = order != null && HospitalHl7.PatientDiffers(ids, mrn) ? await FormerMrnsAsync(ctx.CompanyId, order.PatientId, ct) : null;", svc, StringComparison.Ordinal);
+		}
+
+		[Fact]
+		public void A_mismatch_is_written_once_by_the_one_receive_path()
+		{
+			// (c) the OUL path writes no device message of its own: one ReceiveAsync per specimen, which saves one row
+			var l = Src("BL", "Hospital", "HospitalMllpListener.cs");
+			int a = l.IndexOf("public static async Task<string> OulAsync(", StringComparison.Ordinal);
+			var oul = l[a..l.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			Assert.Single(Regex.Matches(oul, @"\.ReceiveAsync\("));
+			Assert.DoesNotContain("new HospitalDeviceMessage", oul, StringComparison.Ordinal);
+			Assert.DoesNotContain("SaveChanges", oul, StringComparison.Ordinal);
+			// and the receive path's refusal: one Done, saved, returned at once
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			Assert.Single(Regex.Matches(svc, Regex.Escape("if (refuse != null) { Done(HospitalDeviceMessageStatus.Refused, 0, refuse); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }")));
+		}
+
+		[Fact]
+		public void A_patient_mismatch_is_never_applied_again()
+		{
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			int a = svc.IndexOf("public async Task<HospitalResult> ApplyAgainAsync(", StringComparison.Ordinal);
+			var body = svc[a..svc.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			int guard = body.IndexOf("if (m.Detail == HospitalHl7.PatientMismatch) return HospitalResult.Fail(HospitalHl7.PatientMismatch);", StringComparison.Ordinal);
+			int again = body.IndexOf("return await ReceiveAsync(ctx, m.Raw, employeeId, nowUtc, ct, again: true);", StringComparison.Ordinal);
+			Assert.True(guard > 0 && again > guard, "an OUL specimen's stored message has no PID: applied again it would file on whatever order the accession names");
+			Assert.Contains("@if (m.Status is HospitalDeviceMessageStatus.Partial or HospitalDeviceMessageStatus.Refused && m.Detail != HospitalHl7.PatientMismatch) {<button", Src("Views", "Hospital", "LabDevices.cshtml"), StringComparison.Ordinal);
+		}
+
+		[Fact]
+		public void The_trail_names_the_tests_an_analyser_refused()
+		{
+			Assert.Equal(new[] { "EAG^X", "A1C-X" }, HospitalHl7.RefusedCodes("Refused by the analyser: EAG^X (test not on this analyser); A1C-X (unable to accept)"));
+			Assert.Empty(HospitalHl7.RefusedCodes("The analyser took the order"));
+			Assert.Empty(HospitalHl7.RefusedCodes(null));
+			// the line the listener writes is the one read back
+			var orl = new HospitalHl7.HospitalOrl("AE", "D-3", new[] { ("A1C-X", "test not on this analyser (x)") });
+			Assert.Equal(new[] { "A1C-X" }, HospitalHl7.RefusedCodes(HospitalHl7.OrlLine(orl)));
+			// every test sent refused: not accepted; some: accepted, the refused ones named
+			var all = new HospitalAstmAsk(DateTime.UtcNow, "TEST", new[] { "A1C-X" }, Array.Empty<string>(), null, false, true, new[] { "a1c-x" });
+			var some = all with { Sent = new[] { "A1C-X", "EAG" } };
+			Assert.True(all.NotAccepted); Assert.False(some.NotAccepted);
+			Assert.False((all with { Refused = null }).NotAccepted);
+			var v = Src("Views", "Hospital", "LabOrder.cshtml");
+			Assert.Contains("a.NotAccepted ? T[\"The analyser {0} did not accept the order\", a.Interface]", v, StringComparison.Ordinal);
+			Assert.Contains("!a.Lost && !a.NotAccepted ? \"bg-light-primary\" : \"bg-light-danger\"", v, StringComparison.Ordinal);
+			Assert.Contains("<span class=\"text-danger fw-semibold fs-7 d-block\" data-analyser-refused>@T[\"Refused by the analyser\"]: <bdi class=\"hp-num\" dir=\"ltr\">@string.Join(\", \", a.Refused)</bdi></span>", v, StringComparison.Ordinal);
+		}
+
+		[Fact]
+		public void The_new_words_are_in_every_language_in_Fusha_with_Latin_digits()
+		{
+			var keys = new[] { "The patient does not match the order", "The analyser {0} did not accept the order", "Refused by the analyser" };
+			foreach (var lang in new[] { "", ".ar", ".en", ".fr" })
+			{
+				var x = Src("Resources", "HospitalResources" + lang + ".resx");
+				foreach (var k in keys)
+					Assert.Single(Regex.Matches(x, "<data name=\"" + Regex.Escape(k) + "\"", RegexOptions.IgnoreCase));
+			}
+			var ar = Src("Resources", "HospitalResources.ar.resx");
+			Assert.Contains("<data name=\"The analyser {0} did not accept the order\" xml:space=\"preserve\"><value>لم يقبله المحلل \u2068{0}\u2069</value></data>", ar, StringComparison.Ordinal);
+			Assert.Contains("<data name=\"The patient does not match the order\" xml:space=\"preserve\"><value>المريض لا يطابق صاحب الطلب</value></data>", ar, StringComparison.Ordinal);
+			Assert.Equal(HospitalHl7.PatientMismatch, keys[0]);   // the analyser screen translates the stored reason by this key
+		}
+	}
+}
