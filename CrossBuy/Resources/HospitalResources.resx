@@ -13545,8 +13545,8 @@
   <data name="More than 500 pictures in one request: ask again in parts" xml:space="preserve">
     <value>More than 500 pictures in one request: ask again in parts</value>
   </data>
-  <data name="This patient, last {0} days:" xml:space="preserve">
-    <value>This patient, last {0} days:</value>
+  <data name="This patient, since {0}:" xml:space="preserve">
+    <value>This patient, since {0}:</value>
   </data>
   <data name="Above the hospital's dose alert ({0} mSv)" xml:space="preserve">
     <value>Above the hospital's dose alert ({0} mSv)</value>

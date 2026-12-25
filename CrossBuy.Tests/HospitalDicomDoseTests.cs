@@ -279,7 +279,7 @@ namespace CrossBuy.Tests
 			var keys = HospitalDicomDoseRules.Templates.Concat(new[]
 			{
 				HospitalRadQualityRules.MachineValues, HospitalPacsRules.DoseAlertRange, HospitalPacsRules.DoseWindowRange,
-				"This patient, last {0} days:", "Above the hospital's dose alert ({0} mSv)", "From the machine {0}; irradiation events: {1}; its report is kept in the File Manager.",
+				"This patient, since {0}:", "Above the hospital's dose alert ({0} mSv)", "From the machine {0}; irradiation events: {1}; its report is kept in the File Manager.",
 				"The DLP is the sum of the events (the report gave no total).", "Choose the body region; the machine named: {0}", "A dose report from the machine was kept but not applied:",
 				"From the machine's own report: only the body region can be changed.", "Save the radiation dose of {0}?", "Save the category and follow-up of {0}?",
 				"Dose alert (mSv)", "Dose window (days)",

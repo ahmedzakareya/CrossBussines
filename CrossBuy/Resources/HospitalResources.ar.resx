@@ -13720,8 +13720,8 @@
   <data name="More than 500 pictures in one request: ask again in parts" xml:space="preserve">
     <value>أكثر من 500 صورة في طلب واحد: يُعاد الطلب على أجزاء</value>
   </data>
-  <data name="This patient, last {0} days:" xml:space="preserve">
-    <value>هذا المريض خلال آخر {0} من الأيام:</value>
+  <data name="This patient, since {0}:" xml:space="preserve">
+    <value>هذا المريض منذ {0}:</value>
   </data>
   <data name="Above the hospital's dose alert ({0} mSv)" xml:space="preserve">
     <value>فوق حدّ التنبيه للجرعة في المستشفى ({0} ملي سيفرت)</value>
