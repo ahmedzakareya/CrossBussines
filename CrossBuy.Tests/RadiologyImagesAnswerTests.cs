@@ -303,6 +303,26 @@ namespace CrossBuy.Tests
 			Assert.Equal("11 تقريرًا", CrossBuy.BL.Platform.Ai.PageSay.Ar(11, RadiologyPage.MeasureReports));
 		}
 
+		// p119a2 (live 2026-12-25): the fetus line and the machine's name were not isolated, so an Arabic answer wrapped
+		// «BPD 92.4 mm، … GA 38+1» out of order. The answer isolates them; the report's own text stays plain.
+		[Fact]
+		public void A_fetus_line_and_a_machines_name_are_isolated_inside_an_answer()
+		{
+			Assert.Equal("الجنين \u20661\u2069: \u2066BPD 92.4 mm، GA 38+1\u2069", RadiologyPage.MeasureLine("الجنين 1: BPD 92.4 mm، GA 38+1"));
+			Assert.Equal("Fetus \u2066A\u2069: \u2066BPD 90.0 mm\u2069", RadiologyPage.MeasureLine("Fetus A: BPD 90.0 mm"));
+			Assert.Equal("Fetus \u2066Twin A\u2069: \u2066FL 70.0 mm\u2069", RadiologyPage.MeasureLine("Fetus Twin A: FL 70.0 mm"));
+			Assert.Equal("no measures", RadiologyPage.MeasureLine("no measures"));
+			Assert.Equal("\u2066CT-ROOM-1\u2069", RadiologyPage.Isolated("CT-ROOM-1"));
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs")).Replace("\r\n", "\n");
+			int a = src.IndexOf("private async Task<PageAnswer> MeasureAsync(", StringComparison.Ordinal);
+			var body = src[a..src.IndexOf("\n\t\t}\n", a, StringComparison.Ordinal)];
+			Assert.Contains("facts.Add(\"• \" + MeasureLine(line));", body);
+			Assert.Contains("Isolated(k.CallingAe)", body);
+			Assert.Contains("Isolated(x.CallingAe)", body);
+			Assert.DoesNotContain("+ x.CallingAe +", body);
+			Assert.DoesNotContain("\"• \" + k.CallingAe", body);
+		}
+
 		static string Root()
 		{
 			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);

@@ -562,6 +562,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			return t == null ? refusal : t[key, args.Select(a => (object)("\u2066" + a + "\u2069")).ToArray()].Value;
 		}
 
+		/// A code inside a sentence, isolated left-to-right so an Arabic answer keeps its order (LRI…PDI).
+		public static string Isolated(string code) => "\u2066" + code + "\u2069";
+
+		/// One fetus's line of the report's block, said: «الجنين 1: » then the measures as one isolated left-to-right run,
+		/// so «BPD 92.4 mm، … GA 38+1» reads in its own order inside an Arabic answer. The report's text itself stays plain.
+		public static string MeasureLine(string line)
+		{
+			int at = line.IndexOf(": ", StringComparison.Ordinal);
+			if (at < 0) return line;
+			string head = line[..at];
+			int sp = head.IndexOf(' ');
+			return (sp < 0 ? head : head[..(sp + 1)] + Isolated(head[(sp + 1)..])) + ": " + Isolated(line[(at + 2)..]);
+		}
+
 		private async Task<PageAnswer> MeasureAsync(string question, CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
 		{
 			var how = AskText.Of(
@@ -595,9 +609,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				var a = panel.Applied;
 				if (a != null)
 					foreach (var line in HospitalRadMeasureText.Block(a.ID, a.CallingAe, a.ReceivedAt.ToLocalTime(), panel.Measures, isAr).Split('\n').Skip(1))
-						facts.Add("• " + line);
+						facts.Add("• " + MeasureLine(line));
 				foreach (var k in panel.Kept)
-					facts.Add("• " + k.CallingAe + " — " + (isAr ? "حُفظ ولم يُطبَّق" : "kept, not applied") + $" ({Clock(k.ReceivedAt)}): " + MeasureWhy(k.Refusal!));
+					facts.Add("• " + Isolated(k.CallingAe) + " — " + (isAr ? "حُفظ ولم يُطبَّق" : "kept, not applied") + $" ({Clock(k.ReceivedAt)}): " + MeasureWhy(k.Refusal!));
 				var ga = panel.Measures.Where(m => m.Measure == HospitalRadMeasure.Ga).ToList();
 				int fetuses = panel.Measures.Select(m => m.Fetus).Distinct().Count();
 				string lang = isAr ? "ar" : "en";
@@ -644,7 +658,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Spoken = keptAll.Count == 0
 					? AskText.Of("لا تقرير قياسات محفوظًا دون تطبيق: كل ما أرسلته أجهزة الموجات طُبِّق.", "No measurement report is kept unapplied: everything the ultrasound machines sent was applied.")
 					: AskText.Of($"تقارير قياسات حُفظت ولم تُطبَّق: {PageSay.Ar(keptAll.Count, MeasureReports)}.", $"Measurement reports kept but not applied: {PageSay.En(keptAll.Count, "report", "reports")}."),
-				Facts = keptAll.Select(x => "• " + (accNos.TryGetValue(x.RadOrderId, out var acc) ? "\u2066" + acc + "\u2069 " : "") + x.CallingAe + " — " + MeasureWhy(x.Refusal!) + " (" + Clock(x.ReceivedAt) + ")").ToList(),
+				Facts = keptAll.Select(x => "• " + (accNos.TryGetValue(x.RadOrderId, out var acc) ? Isolated(acc) + " " : "") + Isolated(x.CallingAe) + " — " + MeasureWhy(x.Refusal!) + " (" + Clock(x.ReceivedAt) + ")").ToList(),
 				Notes = how,
 			};
 		}
