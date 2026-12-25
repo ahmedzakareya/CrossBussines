@@ -64,6 +64,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? CreatedByEmployeeId { get; set; }
 		public DateTime? ResolvedAt { get; set; }
 		public int? ResolvedByEmployeeId { get; set; }
+		/// SQL-163: the SNOMED CT concept, from the catalogue with the ICD-10 code, or the problem's own when written in free text.
+		public string? SnomedCode { get; set; }
 	}
 
 	public class HospitalCarePlanItem
@@ -96,6 +98,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalProblems");   // no DbSet: each names its table
 				e.Property(x => x.Code).HasMaxLength(10);
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);   // SQL-163
 				e.Property(x => x.Name).HasMaxLength(200);
 				e.Property(x => x.NameEn).HasMaxLength(200);
 				e.Property(x => x.Kind).HasMaxLength(8);

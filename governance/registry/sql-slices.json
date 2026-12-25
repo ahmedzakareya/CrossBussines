@@ -1538,6 +1538,16 @@
       "gatesCorePath": "No: one new table, its check and foreign key added with it (trusted). No data written. No trigger, so no HasTrigger.",
       "requiredByPublishedCode": "HARD: EF maps the table and EntityRegistry.ResolveAsync queries it (a document link to an import), from sg50a on; sg50b's import screen reads and writes it. Needs hospital_snomed_allergy.sql (SQL-159) and comm_documents_001.sql first.",
       "note": "Creates HospitalSnomedImports (ID, CompanyId, DocumentId bigint NULL with FK_HospitalSnomedImports_Document -> PlatformDocuments(Id), FileName nvarchar(200), Lines/Added/Changed/Unchanged/Refused, CreatedAt/By, AppliedAt/By); CK_HospitalSnomedImports_Counts (every count >= 0, the four outcomes never exceed Lines, an applied import has its file); IX (CompanyId, CreatedAt) and IX (DocumentId). The FK is on Id alone: the application checks the document's company equals the import's on every read. The platform never deletes a document row (Delete archives by status), so the NO ACTION key cannot block it. Guard THROW 53588; read-back THROW 53589."
+    },
+    {
+      "sliceId": "SQL-163",
+      "slice": "hospital_snomed_diagnoses.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (SNOMED CT next to ICD-10: the hospital's ICD-10 catalogue gains a SNOMED CT concept per code, its own ICD-10 -> SNOMED CT map, and the encounter, discharge and problem rows keep the concept as picked; Primary 2026-12-25, item 3, sg51a)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-25 (-S . -E -C -I -b, run three times: idempotent; the four tables' modify_date stayed at the first run, 08:23:02; a third run bracketed by read-backs left them byte-identical; 4 columns varchar(18) NULL, 4 checks trusted and enabled, 0 values). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2 (one row of each table): a leading 0, too short and a letter refused by the check (547), 19 digits by the width (2628); a well-formed code accepted; after the rollback no column was left.",
+      "gatesCorePath": "No: four nullable columns, each with its check added with it (trusted). No data written. No trigger, so no HasTrigger.",
+      "requiredByPublishedCode": "HARD: EF maps SnomedCode on HospitalDiagnosisCode, HospitalEncounterDiagnosis, HospitalDischargeDiagnosis and HospitalProblem from sg51a on, so every read of those tables names the column. Needs hospital_h5_consultation.sql, hospital_discharge_codes.sql (SQL-152) and hospital_h79_care_plans.sql first.",
+      "note": "Adds SnomedCode varchar(18) NULL with CK_<table>_Snomed to HospitalDiagnosisCodes, HospitalEncounterDiagnoses, HospitalDischargeDiagnoses and HospitalProblems. The check is SQL-159's rule exactly (digits only, 6 to 18, no leading 0), so every SNOMED CT column holds the same shape; the Verhoeff check digit and the partition are checked by the application. Guard THROW 53595; read-back THROW 53596."
     }
   ]
 }

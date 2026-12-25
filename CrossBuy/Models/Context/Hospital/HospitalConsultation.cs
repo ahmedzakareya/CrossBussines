@@ -30,6 +30,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string NameEn { get; set; } = "";
 		public bool IsActive { get; set; } = true;
 		public DateTime CreatedAt { get; set; }
+		/// SQL-163: the code's SNOMED CT concept id, the hospital's own ICD-10 -> SNOMED CT map under its own licence; copied
+		/// with the names into a diagnosis or problem when the code is picked.
+		public string? SnomedCode { get; set; }
 	}
 
 	public class HospitalEncounter
@@ -77,6 +80,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string NameEn { get; set; } = "";
 		public bool IsPrimary { get; set; }
 		public int SortOrder { get; set; }
+		/// SQL-163: the SNOMED CT concept the catalogue gave the code when it was picked.
+		public string? SnomedCode { get; set; }
 	}
 
 	public class HospitalPrescriptionLine
@@ -100,7 +105,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public static void Configure(ModelBuilder b)
 		{
 			HospitalScribeModel.Configure(b);   // H254: ambient documentation trail
-			b.Entity<HospitalDiagnosisCode>(e => e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique());
+			b.Entity<HospitalDiagnosisCode>(e =>
+			{
+				e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);   // SQL-163
+			});
 			b.Entity<HospitalEncounter>(e =>
 			{
 				e.Property(x => x.TemperatureC).HasPrecision(4, 1);
@@ -113,6 +122,7 @@ namespace CrossBuy.Models.Context.Hospital
 			});
 			b.Entity<HospitalEncounterDiagnosis>(e =>
 			{
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);   // SQL-163
 				e.HasOne<HospitalEncounter>().WithMany().HasForeignKey(x => x.EncounterId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.EncounterId });
 			});

@@ -1,0 +1,15 @@
+@using CrossBuy.Models.Context.Hospital
+@model IReadOnlyList<HospitalDiagnosisCode>
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* SQL-163: one ICD-10 code per row with its SNOMED CT concept id box, served to cbServerList (searched and paged on the server) *@
+@{ bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar"); }
+@foreach (var c in Model)
+{
+    var name = isAr ? c.Name : c.NameEn;
+    <tr data-dx-row="@c.ID" data-code="@c.Code" data-name="@name">
+        <td class="ps-4"><span class="fw-bold text-gray-800 hp-num" dir="ltr">@c.Code</span></td>
+        <td><span class="text-gray-800" dir="auto">@name</span>@if (isAr && !string.IsNullOrEmpty(c.NameEn)) {<span class="text-muted fs-8 d-block" dir="ltr">@c.NameEn</span>}</td>
+        <td class="min-w-200px"><input class="form-control form-control-solid form-control-sm hp-num" dir="ltr" inputmode="numeric" maxlength="24" name="snomedCode" value="@c.SnomedCode" /></td>
+        <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-light-primary" data-dx-save><i class="ki-outline ki-check fs-5"></i>@T["Save"]</button></td>
+    </tr>
+}

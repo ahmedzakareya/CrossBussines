@@ -98,7 +98,10 @@ namespace CrossBuy.Tests
 		{
 			var sql = Src("CrossBuy/deploy/sql/hospital_discharge_codes.sql");
 			var create = sql[sql.IndexOf("CREATE TABLE dbo.HospitalDischargeDiagnoses", StringComparison.Ordinal)..sql.IndexOf("CONSTRAINT PK_HospitalDischargeDiagnoses", StringComparison.Ordinal)];
-			var cols = Regex.Matches(create, @"\[(\w+)\]").Select(m => m.Groups[1].Value).OrderBy(x => x).ToList();
+			var cols = Regex.Matches(create, @"\[(\w+)\]").Select(m => m.Groups[1].Value)
+				// SQL-163 adds the SNOMED CT concept to the same table
+				.Concat(Regex.Matches(Src("CrossBuy/deploy/sql/hospital_snomed_diagnoses.sql"), @"ALTER TABLE dbo\.HospitalDischargeDiagnoses ADD (\w+) ").Select(m => m.Groups[1].Value))
+				.OrderBy(x => x).ToList();
 			var props = typeof(HospitalDischargeDiagnosis).GetProperties().Select(p => p.Name).OrderBy(x => x).ToList();
 			Assert.Equal(props, cols);
 			Assert.Contains("FOREIGN KEY (SummaryId) REFERENCES dbo.HospitalDischargeSummaries (ID)", sql);
@@ -177,7 +180,8 @@ namespace CrossBuy.Tests
 			Assert.Contains("data-dx-picker", v);
 			Assert.Contains("<div data-fe-at=\"dx\"></div>", v);
 			Assert.Contains("o.diagnoses = dx.map(", v);
-			Assert.Contains("if (!fieldError(res.key, res.error || W.failed)) toast('error', res.error || W.failed);", v);
+			Assert.Contains("if (!fieldError(res.key, res.error || W.failed)) refuse(t, res); return;", v);   // a refusal no field owns still goes in red, never a toast
+			Assert.Contains("cbFieldError.refusal(", v);
 			Assert.Contains("if (sign ? signGaps() : (clearFieldErrors(), false)) return;", v);
 			foreach (var key in new[] { "Choose the principal diagnosis code before signing", "A diagnosis is listed twice", "Mark exactly one diagnosis as principal",
 				"Unknown diagnosis code: {0}", "A summary takes at most 25 diagnosis codes", "Write the final diagnosis before signing", "The follow-up date is in the past" })

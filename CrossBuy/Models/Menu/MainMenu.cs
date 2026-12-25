@@ -662,6 +662,7 @@
 			new() { LabelAr = "العيادات التخصصية", LabelEn = "Specialty clinics", Icon = "ki-outline ki-abstract-26", Items = new()
 			{
 				new() { LabelAr = "قاموس القياسات", LabelEn = "Concept dictionary", Action = "Concepts", Controller = "Hospital" },   // H93
+				new() { LabelAr = "رموز التشخيص ICD-10", LabelEn = "ICD-10 diagnosis codes", Action = "DiagnosisCodes", Controller = "Hospital" },   // SQL-163: each with its SNOMED CT concept
 				new() { LabelAr = "مصمم النماذج", LabelEn = "Template designer", Action = "Templates", Controller = "Hospital" },   // H93
 				new() { LabelAr = "الباطنة", LabelEn = "Internal medicine", Action = "SpecialtyClinic", Controller = "Hospital", RouteValues = new() { ["code"] = "IM" } },   // H94
 				new() { LabelAr = "الأطفال", LabelEn = "Paediatrics", Action = "SpecialtyClinic", Controller = "Hospital", RouteValues = new() { ["code"] = "PED" } },   // H95

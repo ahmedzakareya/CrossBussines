@@ -13540,4 +13540,17 @@
   <data name="Apply to the map" xml:space="preserve"><value>تطبيق على جدول الرموز</value></data>
   <data name="Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out." xml:space="preserve"><value>أتطبّق الملف {0} على جدول الرموز: {1} من الأزواج الجديدة و{2} من المصطلحات المعدَّلة؟ تُستبعَد الأسطر المرفوضة.</value></data>
   <data name="Only the first 50 refused lines are listed." xml:space="preserve"><value>تُعرض أول 50 سطرًا مرفوضًا فقط.</value></data>
+  <data name="ICD-10 diagnosis codes" xml:space="preserve"><value>رموز التشخيص ICD-10</value></data>
+  <data name="Each code with its SNOMED CT concept, copied into the diagnoses and problems it is picked for" xml:space="preserve"><value>كل رمز مع مفهوم SNOMED CT الخاص به، يُنسخ إلى التشخيصات والمشكلات التي يُختار لها</value></data>
+  <data name="The system ships no SNOMED CT code. Enter the concept that matches each ICD-10 code from your hospital's licensed SNOMED CT release. A diagnosis picked afterwards carries the concept with its code; one recorded before keeps what it had." xml:space="preserve"><value>لا يأتي النظام بأي رمز SNOMED CT. أدخِلوا المفهوم المقابل لكل رمز ICD-10 من إصدار SNOMED CT المرخَّص لمستشفاكم. والتشخيص الذي يُختار بعد ذلك يحمل المفهوم مع رمزه؛ أما ما سُجِّل قبله فيبقى على ما كان.</value></data>
+  <data name="The diagnosis codes" xml:space="preserve"><value>رموز التشخيص</value></data>
+  <data name="carry a SNOMED CT concept" xml:space="preserve"><value>تحمل مفهوم SNOMED CT</value></data>
+  <data name="Search by code, name or concept…" xml:space="preserve"><value>ابحث بالرمز أو الاسم أو المفهوم…</value></data>
+  <data name="All codes" xml:space="preserve"><value>كل الرموز</value></data>
+  <data name="With a SNOMED CT concept" xml:space="preserve"><value>لها مفهوم SNOMED CT</value></data>
+  <data name="Without a SNOMED CT concept" xml:space="preserve"><value>بلا مفهوم SNOMED CT</value></data>
+  <data name="ICD-10" xml:space="preserve"><value>ICD-10</value></data>
+  <data name="Save the SNOMED CT concept {1} for the ICD-10 code {0}?" xml:space="preserve"><value>أتحفظ مفهوم SNOMED CT ‏{1} لرمز ICD-10 ‏{0}؟</value></data>
+  <data name="Remove the SNOMED CT concept of the ICD-10 code {0}?" xml:space="preserve"><value>أتحذف مفهوم SNOMED CT لرمز ICD-10 ‏{0}؟</value></data>
+  <data name="The SNOMED CT column of the diagnosis codes is not created yet (SQL-163)" xml:space="preserve"><value>عمود SNOMED CT لرموز التشخيص لم يُنشأ بعد (SQL-163)</value></data>
 </root>

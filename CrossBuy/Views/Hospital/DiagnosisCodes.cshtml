@@ -1,0 +1,93 @@
+@using CrossBuy.BL.Hospital
+@model HospitalDiagnosisCatalogCounts
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    SQL-163 (sg51a): the hospital's ICD-10 diagnosis codes, each with its SNOMED CT concept id: the hospital's own
+    ICD-10 -> SNOMED CT map, entered under its own licence (the product ships no SNOMED code). A diagnosis or problem picked
+    from the catalogue copies the concept with the code's names. Searched and paged by cbServerList; each row saves on its own,
+    asking first and naming the code and the concept; a refusal is written in red under the row's own box.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["ICD-10 diagnosis codes"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DiagnosisCodesPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["ICD-10 diagnosis codes"].Value;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["ICD-10 diagnosis codes"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Concepts")" class="text-muted text-hover-primary">@T["Concept dictionary"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-400 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Each code with its SNOMED CT concept, copied into the diagnoses and problems it is picked for"]</li>
+            </ul>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @* the licence: the hospital's own, never the product's *@
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5">
+            <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+            <div class="d-flex flex-column"><span class="fw-bold fs-6 text-gray-900 mb-1">@T["Your hospital's own SNOMED CT licence"]</span>
+                <span class="fs-7 text-gray-700">@T["The system ships no SNOMED CT code. Enter the concept that matches each ICD-10 code from your hospital's licensed SNOMED CT release. A diagnosis picked afterwards carries the concept with its code; one recorded before keeps what it had."]</span></div>
+        </div>
+
+        <div class="card card-flush">
+            <div class="card-header align-items-center pt-5 gap-2 gap-md-5 border-0">
+                <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["The diagnosis codes"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7"><span id="resultCount">—</span> · <span class="hp-num">@Model.WithSnomed.ToString(inv) / @Model.Codes.ToString(inv)</span> @T["carry a SNOMED CT concept"]</span></h3>
+                <div class="card-toolbar d-flex flex-wrap align-items-center gap-2">
+                    <div class="w-250px"><input type="text" id="f_q" class="form-control form-control-solid form-control-sm" autocomplete="off" placeholder="@T["Search by code, name or concept…"]" /></div>
+                    <div class="w-175px"><select id="f_coded" class="form-select form-select-solid form-select-sm cb-filter">
+                        <option value="">@T["All codes"]</option><option value="yes">@T["With a SNOMED CT concept"]</option><option value="no">@T["Without a SNOMED CT concept"]</option></select></div>
+                    <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
+                    <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-light-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-3"></i></button>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                    <thead><tr class="fw-bold text-muted bg-light">
+                        <th class="ps-4 rounded-start">@T["ICD-10"]</th><th>@T["Diagnosis"]</th><th class="min-w-200px">@T["SNOMED CT concept id"]</th><th class="text-end pe-4 rounded-end"></th>
+                    </tr></thead>
+                    <tbody id="rows"><tr id="loadingRow"><td colspan="4" class="text-center text-muted py-10"><span class="spinner-border spinner-border-sm text-primary me-2"></span>@T["Loading…"]</td></tr>
+                        <tr id="emptyRow" class="d-none"><td colspan="4" class="text-center py-12"><i class="ki-outline ki-abstract-26 fs-3x text-gray-300 mb-4 d-block"></i><span class="fs-6 fw-semibold text-gray-600">@T["Nothing matches."]</span></td></tr></tbody>
+                </table></div>
+                <div class="d-flex flex-stack flex-wrap pt-5"><div class="fs-7 text-muted" id="pageInfo"></div><ul class="pagination" id="pager"></ul></div>
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                askSet: @Json.Serialize(T["Save the SNOMED CT concept {1} for the ICD-10 code {0}?"].Value), askClear: @Json.Serialize(T["Remove the SNOMED CT concept of the ICD-10 code {0}?"].Value) };
+            cbServerList({ url: @Json.Serialize(Url.Action("DiagnosisCodeRows")), isAr: @(isAr ? "true" : "false"),
+                addParams: function (p) { var v = document.getElementById('f_coded').value; if (v) p.set('filter', v); },
+                onReset: function () { document.getElementById('f_coded').value = ''; } });
+            // each row saves on its own, after a confirm naming the code (an isolate keeps «J45.9 — name» whole) and the concept;
+            // a refusal is written in red under the row's own box, never a toast
+            document.getElementById('rows').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-dx-save]'); if (!b) return;
+                var tr = b.closest('tr'), code = tr.querySelector('[name=snomedCode]').value.trim();
+                var label = '\u2068' + tr.getAttribute('data-code') + ' — ' + tr.getAttribute('data-name') + '\u2069';
+                cbFieldError.clear(tr);
+                cbConfirm(code ? W.askSet.replace('{0}', label).replace('{1}', code) : W.askClear.replace('{0}', label)).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    fetch(@Json.Serialize(Url.Content("~/Hospital/Settings/DiagnosisCodes/")) + tr.getAttribute('data-dx-row') + '/Snomed', { method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ snomedCode: code || null }) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { b.disabled = false; if (!res.ok) { cbFieldError.refusal(tr, res, { at: b, failed: W.failed }); return; } toastr.success(W.saved); });
+                });
+            });
+        })();
+    </script>
+}

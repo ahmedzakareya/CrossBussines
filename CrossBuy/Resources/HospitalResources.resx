@@ -13365,4 +13365,17 @@
   <data name="Apply to the map" xml:space="preserve"><value>Apply to the map</value></data>
   <data name="Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out." xml:space="preserve"><value>Apply the file {0} to the map: {1} new pairs and {2} changed terms? Refused lines are left out.</value></data>
   <data name="Only the first 50 refused lines are listed." xml:space="preserve"><value>Only the first 50 refused lines are listed.</value></data>
+  <data name="ICD-10 diagnosis codes" xml:space="preserve"><value>ICD-10 diagnosis codes</value></data>
+  <data name="Each code with its SNOMED CT concept, copied into the diagnoses and problems it is picked for" xml:space="preserve"><value>Each code with its SNOMED CT concept, copied into the diagnoses and problems it is picked for</value></data>
+  <data name="The system ships no SNOMED CT code. Enter the concept that matches each ICD-10 code from your hospital's licensed SNOMED CT release. A diagnosis picked afterwards carries the concept with its code; one recorded before keeps what it had." xml:space="preserve"><value>The system ships no SNOMED CT code. Enter the concept that matches each ICD-10 code from your hospital's licensed SNOMED CT release. A diagnosis picked afterwards carries the concept with its code; one recorded before keeps what it had.</value></data>
+  <data name="The diagnosis codes" xml:space="preserve"><value>The diagnosis codes</value></data>
+  <data name="carry a SNOMED CT concept" xml:space="preserve"><value>carry a SNOMED CT concept</value></data>
+  <data name="Search by code, name or concept…" xml:space="preserve"><value>Search by code, name or concept…</value></data>
+  <data name="All codes" xml:space="preserve"><value>All codes</value></data>
+  <data name="With a SNOMED CT concept" xml:space="preserve"><value>With a SNOMED CT concept</value></data>
+  <data name="Without a SNOMED CT concept" xml:space="preserve"><value>Without a SNOMED CT concept</value></data>
+  <data name="ICD-10" xml:space="preserve"><value>ICD-10</value></data>
+  <data name="Save the SNOMED CT concept {1} for the ICD-10 code {0}?" xml:space="preserve"><value>Save the SNOMED CT concept {1} for the ICD-10 code {0}?</value></data>
+  <data name="Remove the SNOMED CT concept of the ICD-10 code {0}?" xml:space="preserve"><value>Remove the SNOMED CT concept of the ICD-10 code {0}?</value></data>
+  <data name="The SNOMED CT column of the diagnosis codes is not created yet (SQL-163)" xml:space="preserve"><value>The SNOMED CT column of the diagnosis codes is not created yet (SQL-163)</value></data>
 </root>

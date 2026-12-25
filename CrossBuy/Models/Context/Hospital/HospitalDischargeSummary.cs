@@ -65,6 +65,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string NameEn { get; set; } = "";
 		public bool IsPrincipal { get; set; }
 		public int SortOrder { get; set; }
+		/// SQL-163: the SNOMED CT concept the catalogue gave the code when it was chosen.
+		public string? SnomedCode { get; set; }
 	}
 
 	public static class HospitalDischargeSummaryModel
@@ -94,6 +96,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Code).HasMaxLength(20).IsRequired();
 				e.Property(x => x.Name).HasMaxLength(300).IsRequired();
 				e.Property(x => x.NameEn).HasMaxLength(300).IsRequired();
+				e.Property(x => x.SnomedCode).HasMaxLength(18).IsUnicode(false);   // SQL-163
 				e.HasIndex(x => new { x.SummaryId, x.Code }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId });
 			});

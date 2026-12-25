@@ -71,7 +71,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_tables_match_their_slice_and_move_in_a_merge()
 		{
-			var s = HospitalSliceParity.Slice("hospital_h79_care_plans.sql");
+			var s = HospitalSliceParity.Slice("hospital_h79_care_plans.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_snomed_diagnoses.sql");   // SQL-163 the problem's SNOMED CT concept
 			var m = HospitalSliceParity.Model(HospitalCarePlanModel.Configure);
 			foreach (var (t, n) in new[] { (typeof(HospitalProblem), "HospitalProblems"), (typeof(HospitalCarePlanItem), "HospitalCarePlanItems") })
 			{
