@@ -1,5 +1,6 @@
 using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context.Hospital;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace CrossBuy.Tests
@@ -76,6 +77,35 @@ namespace CrossBuy.Tests
 			HospitalSliceParity.ColumnsMatch(model, p + HospitalSliceParity.Slice("hospital_pacs_trail.sql"), typeof(HospitalRadPriorStudy), "HospitalRadPriorStudies");   // p109 (SQL-161) adds Attempts, NextTryAt
 			Assert.Equal(new[] { "HospitalPatients", "HospitalRadOrders" }, HospitalSliceParity.CheckedPrerequisites(p).OrderBy(x => x));
 			foreach (var st in HospitalRadPriorStatus.All) Assert.Contains($"N'{st}'", p);
+			// p115 (SQL-166): a machine's Storage Commitment questions and their pictures
+			var c = HospitalSliceParity.Slice("hospital_rad_commit.sql");
+			HospitalSliceParity.NamesItsTable(model, c, typeof(HospitalRadCommitRequest), "HospitalRadCommitRequests");
+			HospitalSliceParity.ColumnsMatch(model, c, typeof(HospitalRadCommitRequest), "HospitalRadCommitRequests");
+			HospitalSliceParity.NamesItsTable(model, c, typeof(HospitalRadCommitItem), "HospitalRadCommitItems");
+			HospitalSliceParity.ColumnsMatch(model, c, typeof(HospitalRadCommitItem), "HospitalRadCommitItems");
+			Assert.Equal(new[] { "HospitalRadImages", "HospitalRadOrders" }, HospitalSliceParity.CheckedPrerequisites(c).OrderBy(x => x));
+			foreach (var st in HospitalRadCommitState.All) Assert.Contains($"N'{st}'", c);
+			foreach (var st in HospitalRadCommitResult.All) Assert.Contains($"N'{st}'", c);
+			// every key the model names is the slice's, with the slice's delete rule
+			var keys = new (Type T, string Fk, Microsoft.EntityFrameworkCore.DeleteBehavior D, string Sql)[]
+			{
+				(typeof(HospitalRadCommitRequest), "FK_HospitalRadCommitRequests_Order", Microsoft.EntityFrameworkCore.DeleteBehavior.Restrict, "REFERENCES dbo.HospitalRadOrders(ID)\n"),
+				(typeof(HospitalRadCommitItem), "FK_HospitalRadCommitItems_Request", Microsoft.EntityFrameworkCore.DeleteBehavior.Cascade, "REFERENCES dbo.HospitalRadCommitRequests(ID) ON DELETE CASCADE"),
+				(typeof(HospitalRadCommitItem), "FK_HospitalRadCommitItems_Image", Microsoft.EntityFrameworkCore.DeleteBehavior.SetNull, "REFERENCES dbo.HospitalRadImages(ID) ON DELETE SET NULL"),
+			};
+			foreach (var k in keys)
+			{
+				var fk = model.FindEntityType(k.T)!.GetForeignKeys().Single(f => f.GetConstraintName() == k.Fk);
+				Assert.Equal(k.D, fk.DeleteBehavior);
+				Assert.Contains($"CONSTRAINT {k.Fk} FOREIGN KEY", c);
+			}
+			Assert.Contains("REFERENCES dbo.HospitalRadCommitRequests(ID) ON DELETE CASCADE", c);
+			Assert.Contains("REFERENCES dbo.HospitalRadImages(ID) ON DELETE SET NULL", c);
+			foreach (var ix in new[] { "UX_HospitalRadCommitRequests_Company_Ae_Tx", "UX_HospitalRadCommitItems_Request_Sop" })
+			{
+				Assert.Contains($"CREATE UNIQUE INDEX {ix} ", c);
+				Assert.True(model.GetEntityTypes().SelectMany(e => e.GetIndexes()).Single(i => i.GetDatabaseName() == ix).IsUnique, ix);
+			}
 		}
 	}
 }

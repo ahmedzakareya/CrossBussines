@@ -37,7 +37,7 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	/// GAP-1b: the header facts a DICOM file is filed by. Frames > 1 is a multi-frame file (a cine, a tomosynthesis).
-	public sealed record HospitalDicomHeader(string? SeriesUid, string? Series, string? Modality, int? Instance, int Frames, string? SopInstanceUid = null);
+	public sealed record HospitalDicomHeader(string? SeriesUid, string? Series, string? Modality, int? Instance, int Frames, string? SopInstanceUid = null, string? SopClassUid = null);
 
 	public static class HospitalRadImageRules
 	{
@@ -99,6 +99,9 @@ namespace CrossBuy.BL.Hospital
 
 		/// GAP-1b: the header of a DICOM Part 10 file (read through fo-dicom, the pixels skipped), or null when it
 		/// is not one. A field longer than its column is cut, never refused: the series is still the series.
+		/// p115 (SQL-166): lowercase hex SHA-256, the form HospitalRadImages.Sha256 keeps (its check allows only that).
+		public static string Sha256(ReadOnlySpan<byte> bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+
 		public static HospitalDicomHeader? ReadHeader(Stream content)
 		{
 			try
@@ -113,7 +116,8 @@ namespace CrossBuy.BL.Hospital
 					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.Modality, null), 16),
 					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.InstanceNumber, out var n) ? n : null,
 					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.NumberOfFrames, out var fr) && fr > 0 ? fr : 1,
-					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SOPInstanceUID, null), 64));
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SOPInstanceUID, null), 64),
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SOPClassUID, null), 64));   // p115: a machine's Storage Commitment names the class too
 			}
 			catch (Exception) { return null; }   // fo-dicom throws its own types for a broken file; every one means "not a DICOM image"
 		}
@@ -213,6 +217,8 @@ namespace CrossBuy.BL.Hospital
 					return before.OrderId == orderId ? HospitalResult.Success(before.Id) : HospitalResult.Fail(HospitalRadImageRules.FiledElsewhere);
 			}
 			buffer.Position = 0;
+			// p115 (SQL-166): the hash of exactly the bytes handed to the File Manager below, from this same buffer - never a second read
+			var sha256 = HospitalRadImageRules.Sha256(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
 			var name = Path.GetFileName(fileName ?? "");
 			name = string.IsNullOrWhiteSpace(name) ? "image" : name[..Math.Min(200, name.Length)];
 			var doc = await _docs.UploadAsync(new DocumentUploadRequest
@@ -226,7 +232,7 @@ namespace CrossBuy.BL.Hospital
 				ContentType = type!, SizeBytes = (int)buffer.Length, Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim()[..Math.Min(200, caption.Trim().Length)],
 				UploadedAt = nowUtc, UploadedByEmployeeId = employeeId,
 				DicomSeriesUid = head?.SeriesUid, DicomSeries = head?.Series, DicomModality = head?.Modality, DicomInstance = head?.Instance,
-				DicomSopInstanceUid = head?.SopInstanceUid, PriorStudyId = priorStudyId,
+				DicomSopInstanceUid = head?.SopInstanceUid, PriorStudyId = priorStudyId, Sha256 = sha256,
 			};
 			try
 			{
@@ -340,15 +346,27 @@ namespace CrossBuy.BL.Hospital
 		/// already checked the order is the patient's own and released) and a picture not yet moved.
 		private async Task<(Stream Content, string Type)?> ReadAsync(HospitalRadImage img, CancellationToken ct)
 		{
-			string? raw = img.StorageKey;
-			if (img.DocumentId is long d)
-				raw = await (from doc in _db.Set<PlatformDocument>().AsNoTracking()
-							 join v in _db.Set<PlatformDocumentVersion>().AsNoTracking() on doc.CurrentVersionId equals v.Id
-							 where doc.Id == d && doc.CompanyID == img.CompanyId && doc.EntityType == EntityRegistry.HospitalRadOrder && doc.EntityId == img.RadOrderId
-							 select v.StorageKey).FirstOrDefaultAsync(ct);
-			if (!StorageKey.TryParse(raw, out var key)) return null;
-			var s = await _storage.OpenReadAsync(key, ct);
+			if (await StoredAsync(_db, img, ct) is not { } f) return null;
+			var s = await _storage.OpenReadAsync(f.Key, ct);
 			return s == null ? null : (s, img.ContentType);
+		}
+
+		/// Where a picture's bytes are kept: the current version of its File Manager document - of the picture's own company,
+		/// on its own imaging order - with the size that version was stored at; or, for a picture not yet moved, its own key
+		/// (no recorded size). Null: nothing names it. Shared by the portal's read and p115's Storage Commitment proof.
+		public static async Task<(StorageKey Key, long? Size)?> StoredAsync(CrossDbContext db, HospitalRadImage img, CancellationToken ct)
+		{
+			string? raw = img.StorageKey; long? size = null;
+			if (img.DocumentId is long d)
+			{
+				var v = await (from doc in db.Set<PlatformDocument>().AsNoTracking()
+							   join ver in db.Set<PlatformDocumentVersion>().AsNoTracking() on doc.CurrentVersionId equals ver.Id
+							   where doc.Id == d && doc.CompanyID == img.CompanyId && doc.EntityType == EntityRegistry.HospitalRadOrder && doc.EntityId == img.RadOrderId
+								   && ver.CompanyID == img.CompanyId
+							   select new { ver.StorageKey, ver.SizeBytes }).FirstOrDefaultAsync(ct);
+				raw = v?.StorageKey; size = v?.SizeBytes;
+			}
+			return StorageKey.TryParse(raw, out var key) ? (key, size) : null;
 		}
 	}
 }

@@ -498,6 +498,7 @@ namespace CrossBuy.Tests
 		static readonly string[] Readers =
 		{
 			"CrossBuy/BL/Hospital/HospitalConsultSessionService.cs", "CrossBuy/BL/Hospital/HospitalDentalCasesService.Ceph.cs",
+			"CrossBuy/BL/Hospital/HospitalDicomCommit.cs",   // p115: a machine's Storage Commitment - its own company's pictures, never an earlier study's
 			"CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs",   // p103 B2: the earlier studies' own pictures, and only those
 			"CrossBuy/BL/Hospital/HospitalImagingInbound.cs", "CrossBuy/BL/Hospital/HospitalRadImageService.cs", "CrossBuy/BL/Hospital/HospitalRecordPatients.cs",
 		};
@@ -522,6 +523,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("OwnImages(ctx)", Body("public async Task<(Stream Content, string Type)?> OpenForPatientAsync("));
 			Assert.Contains("Where(i => i.PriorStudyId == null)", svc);
 			Assert.Contains("i.PriorStudyId != null && ids.Contains(i.PriorStudyId.Value)", Text("CrossBuy/BL/Hospital/HospitalDicomRetrieve.cs"));
+			Assert.Contains("i.CompanyId == co && o.CompanyId == co && i.PriorStudyId == null", Text("CrossBuy/BL/Hospital/HospitalDicomCommit.cs"));
 		}
 	}
 }

@@ -86,6 +86,63 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime UpdatedAt { get; set; }
 	}
 
+	/// SQL-166 (p115): one question an imaging machine asked (DICOM Storage Commitment, N-ACTION): «do you hold these
+	/// pictures?». Unique per company, machine (calling AE) and its Transaction UID. The answer goes back to the machine
+	/// later (N-EVENT-REPORT); State says whether it has been sent. Every query names CompanyId (no query filter on
+	/// hospital tables).
+	public class HospitalRadCommitRequest
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		/// The order the pictures are on: the one the machine's step names, else the one every kept picture is on.
+		public int? RadOrderId { get; set; }
+		public string CallingAe { get; set; } = "";
+		public string TransactionUid { get; set; } = "";
+		public int RequestedCount { get; set; }
+		public int? CommittedCount { get; set; }
+		public int? FailedCount { get; set; }
+		public string State { get; set; } = HospitalRadCommitState.Queued;
+		/// The tries to send the answer to the machine, and when the next is due (it is honoured after a restart).
+		public int Attempts { get; set; }
+		public DateTime? NextTryAt { get; set; }
+		public DateTime? SentAt { get; set; }
+		public string? Refusal { get; set; }
+		public DateTime CreatedAt { get; set; }
+		public DateTime UpdatedAt { get; set; }
+	}
+
+	/// SQL-166 (p115): one picture a machine asked about, its UIDs as asked, the picture they matched (NULL once that
+	/// picture is removed: SET NULL, so a question never blocks removing a picture) and the answer.
+	public class HospitalRadCommitItem
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int RequestId { get; set; }
+		public string SopClassUid { get; set; } = "";
+		public string SopInstanceUid { get; set; } = "";
+		public int? ImageId { get; set; }
+		/// Committed or Failed; NULL until checked.
+		public string? Result { get; set; }
+		/// Why it was not committed (HospitalDicomCommitRules.Why): a short code, never shown to the machine as text.
+		public string? FailReason { get; set; }
+	}
+
+	public static class HospitalRadCommitState
+	{
+		public const string Queued = "Queued";
+		public const string Sent = "Sent";
+		public const string Unreachable = "Unreachable";
+		public const string Refused = "Refused";
+		public static readonly IReadOnlyList<string> All = new[] { Queued, Sent, Unreachable, Refused };
+	}
+
+	public static class HospitalRadCommitResult
+	{
+		public const string Committed = "Committed";
+		public const string Failed = "Failed";
+		public static readonly IReadOnlyList<string> All = new[] { Committed, Failed };
+	}
+
 	public static class HospitalRadMppsState
 	{
 		public const string InProgress = "InProgress";
@@ -144,6 +201,34 @@ namespace CrossBuy.Models.Context.Hospital
 				// named explicitly: the key is the slice's, and no navigation is left for a convention to guess from
 				e.HasOne<HospitalRadOrder>().WithMany().HasForeignKey(x => x.RadOrderId)
 					.HasConstraintName("FK_HospitalRadPerformedSteps_Order").OnDelete(DeleteBehavior.Restrict);
+			});
+			// SQL-166 (p115): a machine's Storage Commitment questions and their pictures; every key named as the slice names it
+			b.Entity<HospitalRadCommitRequest>(e =>
+			{
+				e.ToTable("HospitalRadCommitRequests");   // no DbSet: it names its table
+				e.Property(x => x.CallingAe).HasMaxLength(16).IsRequired();
+				e.Property(x => x.TransactionUid).HasMaxLength(64).IsRequired();
+				e.Property(x => x.State).HasMaxLength(16).IsRequired();
+				e.Property(x => x.Refusal).HasMaxLength(200);
+				e.HasIndex(x => new { x.CompanyId, x.CallingAe, x.TransactionUid }).IsUnique().HasDatabaseName("UX_HospitalRadCommitRequests_Company_Ae_Tx");
+				e.HasIndex(x => new { x.CompanyId, x.State, x.NextTryAt }).HasDatabaseName("IX_HospitalRadCommitRequests_Company_State_Next");
+				e.HasIndex(x => new { x.CompanyId, x.RadOrderId }).HasDatabaseName("IX_HospitalRadCommitRequests_CompanyId_RadOrderId");
+				e.HasOne<HospitalRadOrder>().WithMany().HasForeignKey(x => x.RadOrderId)
+					.HasConstraintName("FK_HospitalRadCommitRequests_Order").OnDelete(DeleteBehavior.Restrict);
+			});
+			b.Entity<HospitalRadCommitItem>(e =>
+			{
+				e.ToTable("HospitalRadCommitItems");   // no DbSet: it names its table
+				e.Property(x => x.SopClassUid).HasMaxLength(64).IsRequired();
+				e.Property(x => x.SopInstanceUid).HasMaxLength(64).IsRequired();
+				e.Property(x => x.Result).HasMaxLength(16);
+				e.Property(x => x.FailReason).HasMaxLength(16);
+				e.HasIndex(x => new { x.RequestId, x.SopInstanceUid }).IsUnique().HasDatabaseName("UX_HospitalRadCommitItems_Request_Sop");
+				e.HasIndex(x => x.ImageId).HasDatabaseName("IX_HospitalRadCommitItems_ImageId");
+				e.HasOne<HospitalRadCommitRequest>().WithMany().HasForeignKey(x => x.RequestId)
+					.HasConstraintName("FK_HospitalRadCommitItems_Request").OnDelete(DeleteBehavior.Cascade);
+				e.HasOne<HospitalRadImage>().WithMany().HasForeignKey(x => x.ImageId)
+					.HasConstraintName("FK_HospitalRadCommitItems_Image").OnDelete(DeleteBehavior.SetNull);
 			});
 		}
 	}

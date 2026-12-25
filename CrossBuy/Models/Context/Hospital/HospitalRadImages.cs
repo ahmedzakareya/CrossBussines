@@ -40,6 +40,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-146: the DICOM file's SOP Instance UID, so the same picture sent twice (a scanner resends; a device posts again)
 		/// is filed once; unique per company where present (a filtered index: writers need QUOTED_IDENTIFIER ON, as EF sets).
 		public string? DicomSopInstanceUid { get; set; }
+		/// SQL-166 (p115): lowercase hex SHA-256 of exactly the bytes handed to the File Manager when the picture was filed
+		/// (computed from that same buffer, never from a second read). A machine's Storage Commitment is answered «kept»
+		/// only when the stored bytes still hash to it. NULL for pictures filed before SQL-166 (checked by their header).
+		public string? Sha256 { get; set; }
 	}
 
 	public static class HospitalRadImagesModel
@@ -57,6 +61,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.DicomSeries).HasMaxLength(120);
 				e.Property(x => x.DicomModality).HasMaxLength(16);
 				e.Property(x => x.DicomSopInstanceUid).HasMaxLength(64);
+				e.Property(x => x.Sha256).HasMaxLength(64).IsFixedLength().IsUnicode(false);   // SQL-166: char(64)
 				e.HasIndex(x => new { x.CompanyId, x.RadOrderId });
 				e.HasIndex(x => new { x.CompanyId, x.DicomSopInstanceUid }).IsUnique().HasFilter("[DicomSopInstanceUid] IS NOT NULL").HasDatabaseName("UX_HospitalRadImages_Company_Sop");
 				// p103: named explicitly - PriorStudyId is not <Principal>Id, and the key is the company's own (CompanyId, ID)
