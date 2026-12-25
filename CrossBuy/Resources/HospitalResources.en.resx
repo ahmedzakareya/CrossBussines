@@ -7183,6 +7183,8 @@
   <data name="Between patients" xml:space="preserve"><value>Between patients</value></data>
   <data name="Blood" xml:space="preserve"><value>Blood</value></data>
   <data name="Book {0} at {1} and check them in now?" xml:space="preserve"><value>Book {0} at {1} and check them in now?</value></data>
+  <data name="Book {0} at {1} and check him in now?" xml:space="preserve"><value>Book {0} at {1} and check him in now?</value></data>
+  <data name="Book {0} at {1} and check her in now?" xml:space="preserve"><value>Book {0} at {1} and check her in now?</value></data>
   <data name="Booked today" xml:space="preserve"><value>Booked today</value></data>
   <data name="Booking requests patients sent from the portal, waiting for a slot." xml:space="preserve"><value>Booking requests patients sent from the portal, waiting for a slot.</value></data>
   <data name="Cash in the drawer" xml:space="preserve"><value>Cash in the drawer</value></data>

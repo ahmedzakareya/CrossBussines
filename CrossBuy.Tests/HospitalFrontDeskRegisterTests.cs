@@ -38,5 +38,21 @@ namespace CrossBuy.Tests
 			Assert.Contains("var who = body.name || body.nameEn || '';", save);
 			Assert.DoesNotContain("else go();", save);
 		}
+
+		// sg76: the walk-in confirm agrees with the patient's sex (neutral words when it is not recorded), and the registration
+		// confirm names the patient in the screen's language first
+		[Fact]
+		public void The_desk_confirms_agree_with_the_patient_and_the_screen_language()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { d!.FullName, "CrossBuy" }.Concat(p).ToArray()));
+			var view = Read("Views", "Hospital", "FrontDesk.cshtml");
+			Assert.Contains("return s === 'F' ? W.askSlotF : s === 'M' ? W.askSlotM : W.askSlot;", view);
+			Assert.DoesNotContain("cbConfirm(W.askSlot.", view);
+			Assert.Contains("var who = W3.ar ? (body.name || body.nameEn || '') : (body.nameEn || body.name || '');", view);
+			Assert.Contains("data-walkin-name data-sex=\"@pt.Sex\"", Read("Views", "Hospital", "_DeskWalkIn.cshtml"));
+			Assert.Contains("data-desk-name data-sex=\"@p.Sex\"", Read("Views", "Hospital", "_DeskCard.cshtml"));
+		}
 	}
 }

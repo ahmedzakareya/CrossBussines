@@ -6,14 +6,14 @@
 @* H140: the walk-in window — every doctor working today with their free slots from now on. A slot books the patient
    and checks them in at once (the queue number comes with it). The doctor the desk came from is outlined. *@
 @{
-    var pt = ((int Id, string Name, string? NameEn, string Mrn, string? Photo))ViewBag.Patient;
+    var pt = ((int Id, string Name, string? NameEn, string Mrn, string? Photo, string Sex))ViewBag.Patient;
     int? chosen = ViewBag.Doctor as int?;
     string Time(int minute) => (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
 }
 <div class="d-flex flex-wrap align-items-center gap-4 mb-6">
     <div class="d-flex align-items-center flex-grow-1">
         <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (pt.Photo != null) {<img src="@pt.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(pt.NameEn ?? pt.Name)</span>}</div>
-        <div><div class="fw-bold text-gray-900 fs-6"><bdi data-walkin-name>@DisplayName.Of(pt.Name, pt.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@pt.Mrn</div></div>
+        <div><div class="fw-bold text-gray-900 fs-6"><bdi data-walkin-name data-sex="@pt.Sex">@DisplayName.Of(pt.Name, pt.NameEn)</bdi></div><div class="text-muted fs-7 hp-num">@pt.Mrn</div></div>
     </div>
     <div class="w-200px"><select class="form-select form-select-solid form-select-sm" data-walkin-type>@foreach (var v in HospitalVisitTypes.All) { <option value="@v">@T["visit:" + v]</option> }</select></div>
 </div>

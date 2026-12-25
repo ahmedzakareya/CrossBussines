@@ -427,7 +427,10 @@
             var W = { idFirst: @Json.Serialize(T["Confirm the patient's name and date of birth (or file number) first"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), loading: @Json.Serialize(T["Loading…"].Value),
                 pickFirst: @Json.Serialize(T["Open the patient at the counter first."].Value), scan: @Json.Serialize(T["Scan the card now: the reader types into the search."].Value),
                 walkin: @Json.Serialize(T["Walk-in"].Value), pay: @Json.Serialize(T["Collect at the counter"].Value), done: @Json.Serialize(T["Booked and checked in"].Value),
-                collected: @Json.Serialize(T["Collected; the receipt is in the bill."].Value), askSlot: @Json.Serialize(T["Book {0} at {1} and check them in now?"].Value) };
+                collected: @Json.Serialize(T["Collected; the receipt is in the bill."].Value), askSlot: @Json.Serialize(T["Book {0} at {1} and check them in now?"].Value),
+                // sg76: the confirm agrees with the patient's sex; the neutral words when it is not recorded
+                askSlotM: @Json.Serialize(T["Book {0} at {1} and check him in now?"].Value), askSlotF: @Json.Serialize(T["Book {0} at {1} and check her in now?"].Value) };
+            function slotAsk(el) { var s = el && el.getAttribute('data-sex'); return s === 'F' ? W.askSlotF : s === 'M' ? W.askSlotM : W.askSlot; }
             var U = { board: @Json.Serialize(Url.Action("FrontDeskBoard")), grid: @Json.Serialize(Url.Action("FrontDeskGrid")), search: @Json.Serialize(Url.Action("FrontDeskSearch")),
                 card: @Json.Serialize(Url.Content("~/Hospital/FrontDesk/Patient/")), slots: @Json.Serialize(Url.Action("FrontDeskWalkInSlots")), walkin: @Json.Serialize(Url.Action("FrontDeskWalkIn")),
                 move: @Json.Serialize(Url.Content("~/Hospital/FrontDesk/Appointments/")), collect: @Json.Serialize(Url.Content("~/Hospital/Bill/")), deskCollect: @Json.Serialize(Url.Content("~/Hospital/FrontDesk/Bill/")),
@@ -455,6 +458,7 @@
                 camera: @Json.Serialize(T["The camera could not be opened: allow it in the browser, or take the photo from a file."].Value), cameraHttps: @Json.Serialize(T["The camera needs a secure connection: open the system over https (an address starting with https://), or take the photo from a file."].Value), big: @Json.Serialize(T["The photo must be an image of up to 5 MB"].Value),
                 dupAsk: @Json.Serialize(T["A similar file already exists. Open a new file anyway?"].Value),
                 // sg75: the save names whose file is opened and what follows
+                ar: @Json.Serialize(DisplayName.IsArabic),   // sg76: the confirm names the patient in the screen's language first
                 askCounter: @Json.Serialize(T["Open a new file for {0} and open it at the counter?"].Value), askWalkIn: @Json.Serialize(T["Open a new file for {0} and book a walk-in visit?"].Value), dupTitle: @Json.Serialize(T["This patient may already have a file"].Value),
                 saved: @Json.Serialize(T["The file is opened"].Value), photoFail: @Json.Serialize(T["The file is saved but the photo was not; add it from the file."].Value),
                 why: { 'national-id': @Json.Serialize(T["Same ID number"].Value), phone: @Json.Serialize(T["Same mobile"].Value), name: @Json.Serialize(T["Same name"].Value) },
@@ -733,7 +737,7 @@
                             .then(function (x) { return x.json().catch(function () { return { ok: false }; }); }).then(function (j) { done(!!j.ok); });
                     });
                 };
-                var who = body.name || body.nameEn || '';
+                var who = W3.ar ? (body.name || body.nameEn || '') : (body.nameEn || body.name || '');
                 var ask = (then === 'walkin' ? W3.askWalkIn : W3.askCounter).replace('{0}', function () { return '\u2068' + who + '\u2069'; });
                 cbConfirm(dupHits.length ? W3.dupAsk : ask, { kind: dupHits.length ? 'danger' : 'primary' }).then(function (ok) { if (ok) go(); });
             }
@@ -781,14 +785,14 @@
                 if ((t = e.target.closest('[data-desk-walkin]'))) { e.preventDefault(); walkIn(t.getAttribute('data-desk-walkin'), null); return; }
                 if ((t = e.target.closest('[data-desk-walkin-doc]'))) { e.preventDefault(); walkIn(current, t.getAttribute('data-desk-walkin-doc')); return; }
                 if ((t = e.target.closest('[data-desk-slot]'))) {
-                    e.preventDefault(); var who = (mBody.querySelector('[data-walkin-name]') || {}).textContent || '';
-                    cbConfirm(W.askSlot.replace('{0}', who).replace('{1}', t.textContent.trim()), { kind: 'primary' }).then(function (ok) { if (ok) book(t.getAttribute('data-patient'), t.getAttribute('data-doctor'), t.getAttribute('data-desk-slot'), t); });
+                    e.preventDefault(); var wn = mBody.querySelector('[data-walkin-name]'), who = (wn || {}).textContent || '';
+                    cbConfirm(slotAsk(wn).replace('{0}', who).replace('{1}', t.textContent.trim()), { kind: 'primary' }).then(function (ok) { if (ok) book(t.getAttribute('data-patient'), t.getAttribute('data-doctor'), t.getAttribute('data-desk-slot'), t); });
                     return;
                 }
                 if ((t = e.target.closest('[data-grid-free]'))) {
                     e.preventDefault(); if (!current) { deskPick(); return; }
-                    var who = (cardEl.querySelector('[data-desk-name]') || {}).textContent || '';
-                    cbConfirm(W.askSlot.replace('{0}', who).replace('{1}', t.getAttribute('data-time')), { kind: 'primary' }).then(function (ok) { if (ok) book(current, t.getAttribute('data-doctor'), t.getAttribute('data-grid-free'), null); });
+                    var dn = cardEl.querySelector('[data-desk-name]'), who = (dn || {}).textContent || '';
+                    cbConfirm(slotAsk(dn).replace('{0}', who).replace('{1}', t.getAttribute('data-time')), { kind: 'primary' }).then(function (ok) { if (ok) book(current, t.getAttribute('data-doctor'), t.getAttribute('data-grid-free'), null); });
                     return;
                 }
                 if ((t = e.target.closest('[data-desk-pay]'))) { e.preventDefault(); payPatient = t.getAttribute('data-desk-pay'); windowOf(W.pay, U.card + payPatient + '/Pay'); return; }

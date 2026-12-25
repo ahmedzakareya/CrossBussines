@@ -185,9 +185,9 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound();
 			var now = DateTime.UtcNow; var (today, _, local) = DeskClock(now);
-			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.ID == patient && x.CompanyId == ctx.CompanyId).Select(x => new { x.ID, x.Name, x.NameEn, x.Mrn, x.PhotoPath }).FirstOrDefaultAsync(ct);
+			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.ID == patient && x.CompanyId == ctx.CompanyId).Select(x => new { x.ID, x.Name, x.NameEn, x.Mrn, x.PhotoPath, x.Sex }).FirstOrDefaultAsync(ct);
 			if (p == null) return NotFound();
-			ViewBag.Patient = (p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath);
+			ViewBag.Patient = (p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Sex);   // sg76: the walk-in confirm agrees with the patient's sex
 			ViewBag.Doctor = doctor;
 			return PartialView("_DeskWalkIn", await FrontDeskSvc.WalkInSlotsAsync(ctx, local, now, ct));
 		}
