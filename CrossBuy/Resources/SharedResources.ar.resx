@@ -268,7 +268,7 @@
     <value>الحد الاقصي لحجم الملف هو 1 ميجا بايت واقصي عدد ممكن هو 5 ملفات</value>
   </data>
   <data name="FillRequiredFields" xml:space="preserve">
-    <value>اكمل الحقول المطلوبة !</value>
+    <value>أكمل الحقول المطلوبة.</value>
   </data>
   <data name="FillRequiredFieldsForParentCompany" xml:space="preserve">
     <value>قم بإختيار الشركة الام للشركة الحالية !</value>
@@ -427,7 +427,7 @@
     <value>حفظ</value>
   </data>
   <data name="SaveFailed" xml:space="preserve">
-    <value>حدث خطأ لم يتم حفظ البيانات !</value>
+    <value>حدث خطأ؛ لم تُحفظ البيانات.</value>
   </data>
   <data name="Saving" xml:space="preserve">
     <value>جار الحفظ ....</value>

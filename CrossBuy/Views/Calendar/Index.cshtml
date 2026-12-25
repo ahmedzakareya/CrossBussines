@@ -276,6 +276,7 @@
         addModalEl.querySelector('[data-kt-calendar="title"]').textContent='@Localizer["Add Event"]';
         var s = startDate || new Date(); var e = endDate || new Date(s.getTime()+60*60*1000);
         fpSD.setDate(s); fpST.setDate(s); fpED.setDate(e); fpET.setDate(e);
+        cbFieldError.clear(form);   // sg65: no refusal left from an earlier try
         addModal.show();
     }
     function openEdit(ev){
@@ -294,17 +295,27 @@
         fpSD.setDate(s); fpST.setDate(s); fpED.setDate(e); fpET.setDate(e);
         var ids = ev.extendedProps.attendeeIds||[], names = ev.extendedProps.attendees||[];
         window.__cbSetAttendees(ids.map(function(id,i){ return {id:id, name:names[i]||('#'+id)}; }));
-        viewModal.hide(); addModal.show();
+        viewModal.hide(); cbFieldError.clear(form); addModal.show();
     }
     document.getElementById('kt_modal_add_event_close').addEventListener('click', function(){ addModal.hide(); });
     document.getElementById('kt_modal_add_event_cancel').addEventListener('click', function(){ addModal.hide(); });
 
+    // sg65: every refusal of this dialog is said in red on it - under the field, or at the foot of the dialog above Submit -
+    // and the dialog stays open with what was typed; never a toast. The server answers codes for its own refusals.
+    var cbEvBody = form.querySelector('.modal-body');
+    var cbEvRefuse = function(res){
+        var code = res && res.error;
+        if(code === 'title_required'){ cbFieldError.refusal(form, { error: '@Localizer["Event name is required"]' }, { at: form.querySelector('[name=title]') }); return; }
+        var msg = (!code || code === 'not_owner' || code === 'not_found') ? '@Localizer["Could not save"]' : code;
+        cbFieldError.refusal(cbEvBody, { error: msg });
+    };
     form.addEventListener('submit', function(e){
         e.preventDefault();
-        if(!form.querySelector('[name=title]').value.trim()){ if(window.toastr) toastr.error('@Localizer["Event name is required"]'); return; }
+        cbFieldError.clear(form);
+        if(!form.querySelector('[name=title]').value.trim()){ cbEvRefuse({ error: 'title_required' }); return; }
         var allDay = document.getElementById('cbAllDay').checked;
         var sd = combine(fpSD, fpST, allDay), ed = combine(fpED, fpET, allDay);
-        if(!sd){ if(window.toastr) toastr.error('@Localizer["Pick a start date"]'); return; }
+        if(!sd){ cbFieldError.refusal(form, { error: '@Localizer["Pick a start date"]' }, { at: document.getElementById('cbStartDate') }); return; }
         var fd = new FormData(form);
         fd.set('allDay', allDay ? 'true' : 'false');
         fd.set('start', localStr(sd));
@@ -314,8 +325,8 @@
         fetch('@Url.Action("Save","Calendar")', {method:'POST', credentials:'same-origin', body:fd})
             .then(function(r){return r.json();}).then(function(res){ btn.disabled=false;
                 if(res && res.ok){ addModal.hide(); calendar.refetchEvents(); if(window.toastr){ toastr.success('@Localizer["Saved"]'); if(res.invited > 0) toastr.info('@Localizer["Invitations emailed to attendees"]'); } }
-                else { if(window.toastr) toastr.error('@Localizer["Could not save"]'); } })
-            .catch(function(){ btn.disabled=false; if(window.toastr) toastr.error('@Localizer["Could not save"]'); });
+                else { cbEvRefuse(res); } })
+            .catch(function(){ btn.disabled=false; cbEvRefuse(null); });
     });
 
     // ---------- view modal ----------
@@ -334,6 +345,7 @@
         m.querySelector('[data-kt-calendar="event_attendees"]').textContent = (p.attendees && p.attendees.length) ? p.attendees.join(', ') : '—';
         var edit = document.getElementById('kt_modal_view_event_edit'), del = document.getElementById('kt_modal_view_event_delete');
         edit.classList.toggle('d-none', !p.canEdit); del.classList.toggle('d-none', !p.canEdit);
+        cbFieldError.clear(document.querySelector('#kt_modal_view_event .modal-body'));   // sg65: no refusal left from another event
         viewModal.show();
     }
     document.getElementById('kt_modal_view_event_edit').addEventListener('click', function(){ if(currentEvent) openEdit(currentEvent); });
@@ -363,9 +375,10 @@
                     // listed — indistinguishable from a click that never registered. The server answers
                     // { ok: false } with no reason on purpose, because "not yours" and "does not exist"
                     // must not be told apart, so the message here is deliberately the same for both.
-                    if(window.toastr) toastr.error('@Localizer["Could not delete"]');
+                    // sg65: said in red in the event's own dialog, never a toast
+                    cbFieldError.refusal(document.querySelector('#kt_modal_view_event .modal-body'), { error: '@Localizer["Could not delete"]' });
                 })
-                .catch(function(){ if(window.toastr) toastr.error('@Localizer["Could not delete"]'); });
+                .catch(function(){ cbFieldError.refusal(document.querySelector('#kt_modal_view_event .modal-body'), { error: '@Localizer["Could not delete"]' }); });
         });
     });
 
