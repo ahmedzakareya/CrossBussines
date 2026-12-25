@@ -424,7 +424,7 @@
                         templateSelection: function (o) { var f = /^i:/.test(o.id || '') ? formulary.filter(function (x) { return 'i:' + x.id === o.id; })[0] : null; return f ? f.name : o.text; } })
                       .on('change', function () {
                         var r = rx[+$s.attr('data-i')], v = $s.val() || '';
-                        if (/^i:/.test(v)) { var f = formulary.filter(function (x) { return 'i:' + x.id === v; })[0]; r.itemId = f ? f.id : null; r.drug = f ? f.raw : '';   // sg77: Western digits are for the eye only; the line keeps the item's name as stored }
+                        if (/^i:/.test(v)) { var f = formulary.filter(function (x) { return 'i:' + x.id === v; })[0]; r.itemId = f ? f.id : null; r.drug = f ? f.raw : ''; }   // sg77: Western digits are for the eye only; the line keeps the item's name as stored
                         else { r.itemId = null; r.drug = v.replace(/^t:/, ''); }
                         checkRx(r, true);
                       })
