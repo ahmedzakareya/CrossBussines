@@ -348,6 +348,50 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("deviceStep: sop", src);
 		}
 
+		// keys with a {n} placeholder given arguments in the localizer indexer and then read through .Value: the text comes out unformatted
+		static List<string> UnformattedKeys(string s)
+		{
+			var found = new List<string>();
+			for (var i = s.IndexOf("T[\"", StringComparison.Ordinal); i >= 0; i = s.IndexOf("T[\"", i + 3, StringComparison.Ordinal))
+			{
+				if (i > 0 && (char.IsLetterOrDigit(s[i - 1]) || s[i - 1] == '_')) continue;
+				var j = i + 3; while (s[j] != '"') j += s[j] == '\\' ? 2 : 1;
+				var key = s[(i + 3)..j];
+				int k = j + 1, depth = 1; bool inStr = false, args = false;
+				while (depth > 0 && k < s.Length)
+				{
+					var c = s[k];
+					if (inStr) { if (c == '\\') k++; else if (c == '"') inStr = false; }
+					else if (c == '"') inStr = true;
+					else if (c is '[' or '(') depth++;
+					else if (c is ']' or ')') depth--;
+					else if (c == ',' && depth == 1) args = true;
+					k++;
+				}
+				if (args && Regex.IsMatch(key, @"\{\d\}") && string.CompareOrdinal(s, k, ".Value", 0, 6) == 0) found.Add(key);
+			}
+			return found;
+		}
+
+		[Fact]
+		public void The_hospital_views_fill_their_arguments_in()
+		{
+			// «الجهاز {0}» reached RAD-000017's exam trail on screen (p114 live): the indexer's .Value is the unformatted text; T.GetString(key, args).Value formats.
+			// Three peer views carried the trap before this pin; Primary routed them to «hospital». A fix there needs no change here; a new one fails.
+			var before = new HashSet<string> { "Calls.cshtml", "DentalLab.cshtml", "DentalOrthoPhotos.cshtml" };
+			var bad = new List<string>();
+			foreach (var f in Directory.GetFiles(Path.Combine(Root(), "CrossBuy", "Views", "Hospital"), "*.cshtml"))
+				foreach (var key in UnformattedKeys(File.ReadAllText(f)))
+					if (!before.Contains(Path.GetFileName(f))) bad.Add(Path.GetFileName(f) + ": " + key);
+			Assert.Empty(bad);
+			// the scanner itself: it catches the trap with one or more arguments, and lets an inner T[..].Value given as an argument pass
+			Assert.Equal(new[] { "Machine {0}", "{0} of {1}" }, UnformattedKeys("a T[\"Machine {0}\", x].Value b T[\"{0} of {1}\", y, z].Value"));
+			Assert.Empty(UnformattedKeys("T[\"Angle {0}\", T[\"angs:\" + c].Value] T.GetString(\"Machine {0}\", x).Value T[\"Mark {0}\"].Value"));
+			var view = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			Assert.Equal(2, Regex.Matches(view, @"T\.GetString\(""Machine \{0\}""").Count);
+			Assert.Contains("T.GetString(\"Reason the machine gave: {0}\"", view);
+		}
+
 		[Fact]
 		public void An_order_a_machine_reported_is_never_deleted()
 		{

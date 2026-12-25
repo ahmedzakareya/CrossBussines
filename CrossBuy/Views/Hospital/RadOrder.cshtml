@@ -24,7 +24,7 @@
     var mpps = (ViewBag.MppsSteps as List<HospitalRadPerformedStep>) ?? new();
     int arrivedDicom = images.Count(i => i.IsDicom);
     string? byMachine = mpps.FirstOrDefault(s => s.MovedOrder)?.CallingAe;
-    string WhoScan(int? id) => id == null && byMachine != null ? T["Machine {0}", "\u2066" + byMachine + "\u2069"].Value : Who(id);
+    string WhoScan(int? id) => id == null && byMachine != null ? T.GetString("Machine {0}", "\u2066" + byMachine + "\u2069").Value : Who(id);   // GetString formats; the indexer's .Value drops the argument
     var returns = (ViewBag.MppsReturns as List<CrossBuy.BL.Platform.Orchestration.HospitalRadDevicePayload>) ?? new();
     string MppsClass(string st) => st == HospitalRadMppsState.InProgress ? "badge-light-primary" : st == HospitalRadMppsState.Refused ? "badge-light-danger" : "badge-light";
     // the exam trail spans days (ordered on one, scanned and reported on others): a step not done today shows its day too
@@ -299,7 +299,7 @@
                             // p114 B2: the trail as rows with their actor; a machine's return to waiting sits after the arrival, naming the machine
                             var rows = trail.Select((t, n) => (t.Label, t.At, Actor: n is 1 or 2 or 3 ? WhoScan(t.By) : Who(t.By), t.Icon)).ToList();
                             rows.InsertRange(2, returns.Select(r => (T["Returned to waiting"].Value, (DateTime?)r.At,
-                                T["Machine {0}", "\u2066" + r.Device + "\u2069"].Value + (r.ReasonCode != null ? " · " + T["Reason the machine gave: {0}", "\u2066" + r.ReasonCode + "\u2069"].Value : ""), "ki-arrow-circle-left")));
+                                T.GetString("Machine {0}", "\u2066" + r.Device + "\u2069").Value + (r.ReasonCode != null ? " · " + T.GetString("Reason the machine gave: {0}", "\u2066" + r.ReasonCode + "\u2069").Value : ""), "ki-arrow-circle-left")));
                         }
                         @for (int i = 0; i < rows.Count; i++)
                         {
