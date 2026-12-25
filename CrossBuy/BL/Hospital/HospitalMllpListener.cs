@@ -467,14 +467,30 @@ namespace CrossBuy.BL.Hospital
 		/// here with its reason and logged; the next is looked at, at most ten in one look.
 		public static async Task<(string Text, int OutboxId)> AstmDownloadAsync(IServiceProvider sp, HospitalMllpListenerOptions l, CancellationToken ct)
 		{
+			var (_, o, id) = await NextDownloadAsync(sp, l, HospitalInterfaceChannel.Astm, ct);
+			return o == null ? ("", 0) : (HospitalAstmQuery.Answer(new[] { o }, HospitalNursingService.UtcToWard(DateTime.UtcNow)), id);
+		}
+
+		/// p124 B2: the same next order for an analyser that speaks HL7, as OML^O33 (control id «D-» and the outbox row),
+		/// with the codes it names, in order, so its ORL^O34 can name a refused test by its OBR.
+		public static async Task<(string Text, int OutboxId, IReadOnlyList<string> Codes)> Hl7DownloadAsync(IServiceProvider sp, HospitalMllpListenerOptions l, CancellationToken ct)
+		{
+			var (i, o, id) = await NextDownloadAsync(sp, l, HospitalInterfaceChannel.Mllp, ct);
+			return o == null ? ("", 0, Array.Empty<string>()) : (HospitalHl7.Oml(o, HospitalOrderDownload.MessageId(id), i!.AnalyserDevice, HospitalNursingService.UtcToWard(DateTime.UtcNow)), id, o.DeviceCodes);
+		}
+
+		/// SQL-173 / p124 B2: the next order waiting for this link's analyser, whatever its protocol; logged on the link's
+		/// channel. The key is read without counting a use; an order with nothing left to send is closed with its reason.
+		private static async Task<(HospitalInterface? I, HospitalAstmQueryOrder? Order, int OutboxId)> NextDownloadAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string channel, CancellationToken ct)
+		{
 			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct, touch: false);
-			if (open == null || open.Value.I.SendsOrdersOn == null) return ("", 0);
+			if (open == null || open.Value.I.SendsOrdersOn == null) return (null, null, 0);
 			var i = open.Value.I; int co = i.CompanyId; int max = HospitalOrderDownload.MaxTries;
 			var db = sp.GetRequiredService<CrossDbContext>();
 			for (int look = 0; look < 10; look++)
 			{
 				var row = await db.Set<HospitalInterfaceOutboxRow>().Where(r => r.CompanyId == co && r.InterfaceId == i.ID && r.SentAt == null && r.Tries < max).OrderBy(r => r.ID).FirstOrDefaultAsync(ct);
-				if (row == null) return ("", 0);
+				if (row == null) return (i, null, 0);
 				var q = new HospitalAstmQueryRequest(i.AnalyserDevice ?? "", new[] { row.AccessionNo }, HospitalOrderDownload.MessageId(row.ID));
 				var a = await BuildAsync(sp, i, q, ct);
 				string id = HospitalOrderDownload.MessageId(row.ID);
@@ -482,17 +498,26 @@ namespace CrossBuy.BL.Hospital
 				{
 					HospitalOrderDownload.Done(row, DateTime.UtcNow, a.Log.FirstOrDefault());
 					await db.SaveChangesAsync(ct);
-					await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, id, "AE", HospitalOrderDownload.LogLine(a), ct);
+					await LoggedAsync(sp, i, channel, id, "AE", HospitalOrderDownload.LogLine(a), ct);
 					continue;
 				}
-				await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, id, "AA", HospitalOrderDownload.LogLine(a), ct);
-				return (HospitalAstmQuery.Answer(a.Orders, HospitalNursingService.UtcToWard(DateTime.UtcNow)), row.ID);
+				await LoggedAsync(sp, i, channel, id, "AA", HospitalOrderDownload.LogLine(a), ct);
+				return (i, a.Orders[0], row.ID);   // one specimen asked: at most one order
 			}
-			return ("", 0);
+			return (i, null, 0);
 		}
 
 		/// SQL-173: the analyser took the order (SentAt), or did not (one more try; logged as a query's lost answer is).
-		public static async Task AstmDownloadDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, int outboxId, bool taken, CancellationToken ct)
+		public static Task AstmDownloadDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, int outboxId, bool taken, CancellationToken ct) =>
+			DownloadDoneAsync(sp, l, outboxId, HospitalInterfaceChannel.Astm, taken ? null : HospitalAstmQuery.LostText, null, ct);
+
+		/// p124 B2: the analyser's ORL^O34 to an order sent as OML^O33, or none (null: silence, the link closed, or not an
+		/// ORL): AA taken; AE or AR taken as answered (a refusal is not tried again: the analyser said no), each refused
+		/// test logged with its reason; no answer, one more try, logged as an answer not taken.
+		public static Task Hl7DownloadDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, int outboxId, HospitalHl7.HospitalOrl? orl, CancellationToken ct) =>
+			DownloadDoneAsync(sp, l, outboxId, HospitalInterfaceChannel.Mllp, orl == null ? HospitalHl7.NoOrl : null, orl, ct);
+
+		private static async Task DownloadDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, int outboxId, string channel, string? failed, HospitalHl7.HospitalOrl? orl, CancellationToken ct)
 		{
 			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct, touch: false);
 			if (open == null) return;
@@ -500,9 +525,11 @@ namespace CrossBuy.BL.Hospital
 			var db = sp.GetRequiredService<CrossDbContext>();
 			var row = await db.Set<HospitalInterfaceOutboxRow>().FirstOrDefaultAsync(r => r.ID == outboxId && r.CompanyId == co && r.InterfaceId == i.ID, ct);
 			if (row == null || row.SentAt != null) return;
-			if (taken) HospitalOrderDownload.Done(row, DateTime.UtcNow); else HospitalOrderDownload.Failed(row, HospitalAstmQuery.LostText);
+			bool refused = orl != null && orl.Code != "AA";
+			if (failed == null) HospitalOrderDownload.Done(row, DateTime.UtcNow, refused ? HospitalHl7.OrlLine(orl!) : null); else HospitalOrderDownload.Failed(row, failed);
 			await db.SaveChangesAsync(ct);
-			if (!taken) await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, HospitalOrderDownload.MessageId(row.ID), "AR", HospitalAstmQuery.LostText, ct);
+			if (failed != null) await LoggedAsync(sp, i, channel, HospitalOrderDownload.MessageId(row.ID), "AR", failed, ct);
+			else if (refused) await LoggedAsync(sp, i, channel, HospitalOrderDownload.MessageId(row.ID), orl!.Code, HospitalHl7.OrlLine(orl), ct);
 		}
 
 		/// SQL-172: an answer the analyser never took (no ACK in time, or NAK six times at one frame): the log says so.
@@ -685,19 +712,67 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalMllp.IsPoct(l)) { await ServePoctAsync(l, client, stop); return; }
 			var stream = client.GetStream();
 			var buffer = new List<byte>(); var chunk = new byte[8192]; var messages = new List<string>();
+			// p124 B2: an order waiting for this analyser goes out as OML^O33 when the link is free; its ORL^O34 is awaited
+			// (OrlWaitSeconds), and whatever else the analyser sends meanwhile is filed and answered as always
+			(int Id, string Control, IReadOnlyList<string> Codes, DateTime Until)? sent = null;
+			DateTime heard = DateTime.UtcNow, pollAt = DateTime.UtcNow;
 			try
 			{
 				while (!stop.IsCancellationRequested)
 				{
+					if (sent == null && DateTime.UtcNow >= pollAt)
+					{
+						pollAt = DateTime.UtcNow.AddSeconds(HospitalOrderDownload.PollSeconds);
+						try
+						{
+							using var scope = _scopes.CreateScope();
+							var (text, id, codes) = await HospitalInterfaceInbound.Hl7DownloadAsync(scope.ServiceProvider, l, stop);
+							if (id > 0)
+							{
+								await stream.WriteAsync(HospitalMllp.Frame(text), stop);
+								sent = (id, HospitalOrderDownload.MessageId(id), codes, DateTime.UtcNow.AddSeconds(HospitalHl7.OrlWaitSeconds));
+							}
+						}
+						catch (Exception ex) when (ex is not OperationCanceledException and not IOException)
+						{
+							_log.LogError(ex, "Hospital MLLP: the orders waiting for the analyser on port {Port} could not be read.", l.Port);
+						}
+					}
+					if (sent is { } w && DateTime.UtcNow >= w.Until)
+					{
+						sent = null;
+						_log.LogWarning("Hospital MLLP: an order sent on port {Port} was not answered.", l.Port);
+						using var scope = _scopes.CreateScope();
+						await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, w.Id, null, stop);
+					}
 					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
-					idle.CancelAfter(Idle);
-					int n = await stream.ReadAsync(chunk, idle.Token);
-					if (n == 0) return;
+					var now = DateTime.UtcNow;
+					var until = heard + Idle - now;
+					var next = sent is { } s0 ? s0.Until - now : pollAt - now;
+					if (next < until) until = next;
+					idle.CancelAfter(until < TimeSpan.FromMilliseconds(50) ? TimeSpan.FromMilliseconds(50) : until);
+					int n;
+					try { n = await stream.ReadAsync(chunk, idle.Token); }
+					catch (OperationCanceledException) when (!stop.IsCancellationRequested && DateTime.UtcNow - heard < Idle) { continue; }   // time to look, or to give up waiting
+					if (n == 0) break;
+					heard = DateTime.UtcNow;
 					buffer.AddRange(chunk.AsSpan(0, n).ToArray());
 					messages.Clear();
-					if (!HospitalMllp.TryTake(buffer, messages)) { _log.LogWarning("Hospital MLLP: a frame over 1 MB on port {Port}; connection closed.", l.Port); return; }
+					if (!HospitalMllp.TryTake(buffer, messages)) { _log.LogWarning("Hospital MLLP: a frame over 1 MB on port {Port}; connection closed.", l.Port); break; }
 					foreach (var m in messages)
 					{
+						if (sent is { } a && HospitalHl7.ParseOrl(m, a.Codes) is { } orl && orl.Control == a.Control)
+						{
+							sent = null;   // the answer to our order: not answered in turn
+							using var scope = _scopes.CreateScope();
+							await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, a.Id, orl, stop);
+							continue;
+						}
+						if (HospitalHl7.ParseOrl(m, Array.Empty<string>()) != null)   // an answer to no order waiting (late, or another's): never answered, never filed
+						{
+							_log.LogWarning("Hospital MLLP: an order answer on port {Port} matched no order waiting; ignored.", l.Port);
+							continue;
+						}
 						string ack;
 						try
 						{
@@ -715,6 +790,13 @@ namespace CrossBuy.BL.Hospital
 			}
 			catch (OperationCanceledException) { }
 			catch (IOException) { }
+			finally
+			{
+				// the link went with an order unanswered: one more try (the next link sends it again)
+				if (sent is { } lost && !stop.IsCancellationRequested)
+					try { using var scope = _scopes.CreateScope(); await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, lost.Id, null, CancellationToken.None); }
+					catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: an unanswered order on port {Port} could not be counted.", l.Port); }
+			}
 		}
 
 		/// SQL-130: an ASTM session — each frame answered at once (ACK or NAK), each message filed after its EOT.

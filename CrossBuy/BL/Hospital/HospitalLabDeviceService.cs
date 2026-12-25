@@ -215,13 +215,15 @@ namespace CrossBuy.BL.Hospital
 			{
 				var rows = await (from m in _db.Set<HospitalInterfaceMessage>().AsNoTracking()
 								  join i in _db.Set<HospitalInterface>().AsNoTracking() on m.InterfaceId equals i.ID
-								  where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm && m.MessageId != null && (m.MessageId.StartsWith("Q-") || m.MessageId.StartsWith(HospitalOrderDownload.Prefix)) && m.Detail != null && m.Detail.Contains(key)
+								  where m.CompanyId == co && i.CompanyId == co && m.MessageId != null && m.Detail != null && m.Detail.Contains(key)
+									&& ((m.Channel == HospitalInterfaceChannel.Astm && (m.MessageId.StartsWith("Q-") || m.MessageId.StartsWith(HospitalOrderDownload.Prefix)))
+										|| (m.Channel == HospitalInterfaceChannel.Mllp && m.MessageId.StartsWith(HospitalOrderDownload.Prefix)))   // p124 B2: sent as OML^O33
 								  orderby m.ID descending
 								  select new { m.ID, m.ReceivedAt, m.MessageId, m.Detail, i.Name }).Take(5).ToListAsync(ct);
 				if (rows.Count == 0) return Array.Empty<HospitalAstmAsk>();
 				var ids = rows.Select(r => r.MessageId).Distinct().ToList(); long from = rows.Min(r => r.ID);
 				var after = await _db.Set<HospitalInterfaceMessage>().AsNoTracking().Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))
-					.OrderBy(m => m.ID).Select(m => new { m.ID, m.MessageId, m.Detail }).ToListAsync(ct);
+					.OrderBy(m => m.ID).Select(m => new { m.ID, m.MessageId, m.Detail, m.Ack }).ToListAsync(ct);
 				var list = new List<HospitalAstmAsk>();
 				foreach (var r in rows)
 				{
@@ -229,7 +231,7 @@ namespace CrossBuy.BL.Hospital
 					if (seg == null) continue;
 					// lost: the next line of the same query after this one is the listener's «not taken»
 					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
-					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail == HospitalAstmQuery.LostText,
+					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl || (next?.Ack == "AR" && next.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal)),   // p124 B2: refused by the analyser (ORL AR)
 						r.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal)));   // p123 B2: sent unasked
 				}
 				list.Reverse();   // p122d: the latest five, oldest first, as the specimen trail above them reads

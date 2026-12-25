@@ -1,3 +1,5 @@
+using CrossBuy.Models.Context.Hospital;
+
 namespace CrossBuy.BL.Hospital
 {
 	// ==========================================================================================
@@ -153,6 +155,91 @@ namespace CrossBuy.BL.Hospital
 				sb.Append("ERR||SPM^" + e.Index + "^2|" + ErrCode(e.Reason) + "|E||||" + Esc(text.Length > 200 ? text[..200] : text) + "\r");
 			}
 			return sb.ToString();
+		}
+
+		// ==========================================================================================
+		// p124 B2 — IHE LAW orders: an order waiting for an analyser that speaks HL7 goes out on its link as OML^O33
+		// (MSH, PID, then the specimen: SPM, and per test ORC NW, TQ1 priority, OBR its code), built from the same
+		// answer an ASTM analyser gets (HospitalAstmQuery.Build: this company's rows only, the named analyser's codes
+		// only, the name only when the interface sends it and the file is not restricted). The analyser answers ORL^O34:
+		// MSA AA taken; AE or AR, each test it refused named by an ERR (location OBR^n) or by its ORC (UA, DE, UX).
+		// ==========================================================================================
+		/// How long the link waits for the analyser's ORL^O34 (seconds); silence counts one try.
+		public const int OrlWaitSeconds = 30;
+		public const string NoOrl = "The analyser did not answer the order (no ORL)";
+
+		public static string Oml(HospitalAstmQueryOrder o, string controlId, string? device, DateTime nowWard)
+		{
+			static string E(string? s) => (s ?? "").Replace("\\", "\\E\\").Replace("|", "\\F\\").Replace("^", "\\S\\").Replace("&", "\\T\\").Replace("~", "\\R\\").Replace("\r", " ").Replace("\n", " ").Trim();
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			string sex = o.Sex == HospitalPatientSex.Male ? "M" : o.Sex == HospitalPatientSex.Female ? "F" : "U";
+			string birth = o.Birth is DateTime b ? b.ToString("yyyyMMdd", inv) : "";
+			string coll = o.CollectedAt is DateTime c ? c.ToString("yyyyMMddHHmmss", inv) : "";
+			var sb = new System.Text.StringBuilder();
+			sb.Append("MSH|^~\\&|CROSSBUSINESS|HOSPITAL|" + E(device) + "||" + nowWard.ToString("yyyyMMddHHmmss", inv) + "||OML^O33^OML_O33|" + E(controlId) + "|P|2.5.1\r");
+			// PID-3 the file number, PID-5 the name (one component: our names are not split; empty when not sent), PID-7, PID-8
+			sb.Append("PID|1||" + E(o.Mrn) + "^^^HOSPITAL^MR||" + E(o.Name) + "||" + birth + "|" + sex + "\r");
+			// SPM-2 the specimen (our accession), SPM-17 collected
+			sb.Append("SPM|1|" + E(o.Specimen) + new string('|', 15) + coll + "\r");
+			int n = 0;
+			foreach (var code in o.DeviceCodes)
+			{
+				n++;
+				sb.Append("ORC|NW|" + E(o.Specimen) + "\r");
+				sb.Append("TQ1|1||||||||" + o.Priority + "\r");          // TQ1-9 priority: S stat, R routine
+				sb.Append("OBR|" + n + "|" + E(o.Specimen) + "||" + E(code) + "\r");
+			}
+			return sb.ToString();
+		}
+
+		/// The analyser's ORL^O34 to one OML^O33: its code (AA, AE, AR), the control id it answers, and the tests it
+		/// refused, each with its reason. Null when the message is not an ORL^O34.
+		public sealed record HospitalOrl(string Code, string Control, IReadOnlyList<(string Code, string Why)> Refused);
+
+		public static HospitalOrl? ParseOrl(string? raw, IReadOnlyList<string> codesSent)
+		{
+			var segs = (raw ?? "").Trim('\uFEFF', '\u000B', '\u001C', ' ', '\t', '\r', '\n').Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
+			var msh = segs.FirstOrDefault();
+			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return null;
+			char fs = msh[3], cs = msh[4];
+			var m = msh.Split(fs);
+			var type = (m.Length > 8 ? m[8] : "").Split(cs);
+			if (type.Length < 2 || !type[0].Trim().Equals("ORL", StringComparison.OrdinalIgnoreCase) || !type[1].Trim().Equals("O34", StringComparison.OrdinalIgnoreCase)) return null;
+			string F(string[] f, int n) => f.Length > n ? f[n] : "";
+			string C(string field, int n) { var c = field.Split(cs); return c.Length > n - 1 ? c[n - 1].Trim() : ""; }
+			var msa = segs.FirstOrDefault(s => s.StartsWith("MSA" + fs))?.Split(fs);
+			if (msa == null) return null;
+			string code = F(msa, 1).Trim().ToUpperInvariant(), control = F(msa, 2).Trim(), said = F(msa, 3).Trim();
+			var refused = new List<(string Code, string Why)>();
+			void Add(string c, string why) { if (c.Length > 0 && !refused.Any(r => string.Equals(r.Code, c, StringComparison.OrdinalIgnoreCase))) refused.Add((c, why.Length > 0 ? why : "refused")); }
+			string pendingOrc = "";
+			foreach (var s in segs.Skip(1))
+			{
+				var f = s.Split(fs);
+				if (f[0] == "ERR")
+				{
+					string where = F(f, 2), why = F(f, 8).Trim() is { Length: > 0 } w ? w : C(F(f, 3), 2);
+					if (C(where, 1) == "OBR" && int.TryParse(C(where, 2), out int k) && k >= 1 && k <= codesSent.Count) Add(codesSent[k - 1], why);
+				}
+				else if (f[0] == "ORC") pendingOrc = F(f, 1).Trim().ToUpperInvariant();
+				else if (f[0] == "OBR" && pendingOrc is "UA" or "DE" or "UX")
+				{
+					string c = C(F(f, 4), 1);
+					var sent = codesSent.FirstOrDefault(x => string.Equals(x, c, StringComparison.OrdinalIgnoreCase));
+					if (sent != null) Add(sent, pendingOrc == "UA" ? "unable to accept" : pendingOrc == "DE" ? "data errors" : "change refused");
+					pendingOrc = "";
+				}
+			}
+			// refused as a whole and naming no test: every test it was sent
+			if (code == "AR" && refused.Count == 0) foreach (var c in codesSent) Add(c, said);
+			return new HospitalOrl(code is "AA" or "AE" or "AR" ? code : "AR", control, refused);
+		}
+
+		/// The log line of the analyser's answer: the tests refused and why (codes and reasons only; at most 500).
+		public static string OrlLine(HospitalOrl a)
+		{
+			var s = a.Refused.Count == 0 ? "The analyser took the order" : "Refused by the analyser: " + string.Join("; ", a.Refused.Select(r => r.Code + " (" + r.Why + ")"));
+			return s.Length <= 500 ? s : s[..497] + "...";
 		}
 
 		/// A result is filed only when final or a correction.

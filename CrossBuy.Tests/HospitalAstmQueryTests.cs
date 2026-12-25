@@ -360,8 +360,9 @@ namespace CrossBuy.Tests
 		{
 			Assert.Contains("\"" + HospitalAstmQuery.LostText + "\"", Src("BL", "Hospital", "HospitalMllpListener.cs"));
 			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
-			Assert.Contains("next?.Detail == HospitalAstmQuery.LostText", svc);
-			Assert.Contains("where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm", svc);
+			Assert.Contains("next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl", svc);   // p124 B2: an HL7 order unanswered reads the same
+			Assert.Contains("where m.CompanyId == co && i.CompanyId == co && m.MessageId != null", svc);
+			Assert.Contains("(m.Channel == HospitalInterfaceChannel.Astm && (m.MessageId.StartsWith(\"Q-\") || m.MessageId.StartsWith(HospitalOrderDownload.Prefix)))", svc);
 			Assert.Contains("Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))", svc);
 			Assert.Contains("list.Reverse();   // p122d", svc);   // the trail reads oldest first (live: the lines ran newest first under it)
 		}
