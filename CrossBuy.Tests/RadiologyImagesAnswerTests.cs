@@ -18,5 +18,73 @@ namespace CrossBuy.Tests
 		[InlineData("مين النتائج الحرجة؟", false)]
 		public void Only_a_question_about_the_pictures_is_answered_with_them(string text, bool images)
 			=> Assert.Equal(images, RadiologyPage.AsksImages(text));
+
+		// p110: the earlier studies are asked about by the archive or by «earlier» with a study word, and they are
+		// answered before the pictures - «أرشيف الصور» says «الصور».
+		[Theory]
+		[InlineData("الفحوص السابقة في أرشيف الصور", true)]
+		[InlineData("الفحوص السابقة لـ RAD-000011", true)]
+		[InlineData("ايه اللي اتجاب من الارشيف؟", true)]
+		[InlineData("earlier studies of RAD-000011", true)]
+		[InlineData("what did PACS send", true)]
+		[InlineData("كم صورة في RAD-000010؟", false)]
+		[InlineData("مين المريض السابق؟", false)]
+		[InlineData("كام واحد تحت التصوير؟", false)]
+		[InlineData("مين النتائج الحرجة؟", false)]
+		public void Only_a_question_about_earlier_studies_is_answered_with_them(string text, bool priors)
+			=> Assert.Equal(priors, RadiologyPage.AsksPriors(text));
+
+		[Fact]
+		public void The_order_screen_has_the_radiology_assistant_under_the_screens_own_permission()
+		{
+			var get = typeof(CrossBuy.Controllers.HospitalController).GetMethods().Single(m => m.Name == "RadOrder" && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute), false).Length > 0);
+			var perm = (CrossBuy.Models.HospitalPermAttribute)get.GetCustomAttributes(typeof(CrossBuy.Models.HospitalPermAttribute), false).Single();
+			// whoever may open the order may ask its assistant: RadiologyPage asks the same hospital action
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			Assert.Equal(CrossBuy.BL.HospitalActions.Read, perm.PermissionAction);
+			Assert.Contains("public string Action => HospitalActions.Read;", src);
+			var view = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "RadOrder.cshtml"));
+			Assert.Contains("ViewData[\"PageAiKey\"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;", view);
+			// the assistant reads what was brought and never asks the archive
+			int a = src.IndexOf("private async Task<PageAnswer> PriorsAsync(", StringComparison.Ordinal);
+			Assert.True(a > 0);
+			Assert.DoesNotContain("HospitalDicomQueryClient", src);
+			Assert.DoesNotContain("RequestAsync(", src[a..]);
+			// a per-order answer reads a patient's history: the access line comes before the read, marked as the assistant's
+			var body = src[a..];
+			int log = body.IndexOf("HospitalAccessTrail.ReadAsync(db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen)", StringComparison.Ordinal);
+			int read = body.IndexOf("OfPatientAsync(ctx, patientId", StringComparison.Ordinal);
+			Assert.True(log > 0 && read > log, "the assistant logs the patient read before it reads");
+			Assert.Equal("ai:hospital.radiology", RadiologyPage.AssistantScreen);
+			// the company-wide list names no patient: accession, date, kind and state only
+			int dept = body.IndexOf("// THE DEPARTMENT:", StringComparison.Ordinal);
+			Assert.True(dept > 0);
+			var deptBody = body[dept..body.IndexOf("\n\t\t}", dept, StringComparison.Ordinal)];
+			foreach (var forbidden in new[] { "Patient", "Mrn", "Name" })
+				Assert.DoesNotContain(forbidden, deptBody);
+			Assert.DoesNotContain("PatientId", src[src.IndexOf("private string PriorLine(", StringComparison.Ordinal)..a]);
+		}
+
+		[Fact]
+		public void The_archives_own_text_is_cleaned_and_capped_before_the_assistant_says_it()
+		{
+			Assert.Equal("", RadiologyPage.FromArchive(null, 60));
+			Assert.Equal("CT chest with contrast", RadiologyPage.FromArchive("  CT chest\r\n\twith   contrast ", 60));
+			Assert.Equal("evil", RadiologyPage.FromArchive("\u202Eev\u200Bil\u2066", 60));   // bidi override, zero-width, isolate: out
+			var cut = RadiologyPage.FromArchive(new string('x', 100), 60);
+			Assert.Equal(60, cut.Length);
+			Assert.EndsWith("…", cut);
+			Assert.Equal("<b>a&b</b>", RadiologyPage.FromArchive("<b>a&b</b>", 60));   // shown as text (textContent), never as markup
+			var src = System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "BL", "Platform", "Ai", "Pages", "RadiologyPage.cs"));
+			Assert.Contains("FromArchive(s.Modalities, 20), FromArchive(s.Description, 60)", src);
+			Assert.Contains("n.textContent = text;", System.IO.File.ReadAllText(System.IO.Path.Combine(Root(), "CrossBuy", "Views", "Shared", "_PageAi.cshtml")));
+		}
+
+		static string Root()
+		{
+			var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			return d?.FullName ?? throw new InvalidOperationException("repo root");
+		}
 	}
 }

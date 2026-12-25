@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Platform.Ai.Pages
@@ -106,6 +107,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var contrast = open.Where(r => r.ContrastAlert).ToList();
 			var down = rooms.Where(c => c.Room.InMaintenance || !c.Room.IsActive).ToList();
 			int todayAll = s.TodayByModality.Values.Sum();
+			var priors = await PriorStateAsync(_sp, ctx.CompanyId, now, ct);   // p110: earlier studies from the archive
 
 			static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
@@ -118,6 +120,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				new("stat", AskText.Of("عاجلة مفتوحة", "Stat and open"), N(stat), stat > 0),
 				new("contrast", AskText.Of("تنبيه صبغة", "Contrast alerts"), N(contrast.Count), contrast.Count > 0),
 				new("roomsDown", AskText.Of("غرف متوقفة", "Rooms out of service"), N(down.Count), down.Count > 0),
+				new("priorsStuck", AskText.Of("فحوص سابقة لم تُحضَر", "Earlier studies not brought"), N(priors.Failed + priors.Waiting), priors.Failed + priors.Waiting > 0),
 			};
 			// The pipeline, in the department's own order, so the tiles say where work is stuck.
 			foreach (var st in HospitalRadStatus.All)
@@ -147,6 +150,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				findings.Add(new PageFinding(AskText.Of(
 					$"صُوِّرت وتنتظر التقرير: {PageSay.Ar(s.AwaitingReport, Exams)}؛ الطبيب لا يرى شيئًا قبل التوقيع.",
 					$"Scanned and awaiting a report: {PageSay.En(s.AwaitingReport, "exam", "exams")}; the doctor sees nothing until it is signed.")));
+			// p110: an earlier study the archive did not send - the staff asked for it and it is not in the file
+			if (priors.Failed > 0)
+				findings.Add(new PageFinding(AskText.Of(
+					$"فحوص سابقة تعذّر إحضارها من أرشيف الصور خلال سبعة أيام: {PageSay.Ar(priors.Failed, Exams)}؛ يُعاد طلبها من بطاقة الأرشيف في الطلب.",
+					$"Earlier studies the image archive could not send in the last seven days: {PageSay.En(priors.Failed, "study", "studies")}; ask again from the archive card on the order.")));
+			if (priors.Waiting > 0)
+				findings.Add(new PageFinding(AskText.Of(
+					$"فحوص سابقة تنتظر إعادة المحاولة لأن أرشيف الصور لم يُجب: {PageSay.Ar(priors.Waiting, Exams)}.",
+					$"Earlier studies waiting for another try because the image archive did not answer: {PageSay.En(priors.Waiting, "study", "studies")}.")));
 			if (findings.Count == 0)
 				findings.Add(new PageFinding(AskText.Of(
 					"القسم منضبط: لا نتيجة حرجة معلّقة، ولا غرفة متوقفة.",
@@ -166,7 +178,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Provenance = new AskProvenance
 				{
 					CompanyId = scope.CompanyId,
-					Sources = new[] { "HospitalRadOrders", "HospitalRadRooms", "HospitalPatients" },
+					Sources = new[] { "HospitalRadOrders", "HospitalRadRooms", "HospitalPatients", "HospitalRadPriorStudies" },
 					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.Read,
 				},
 			};
@@ -198,6 +210,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 			// THE PICTURES (GAP-1/1b). «كم صورة في RAD-000010؟», «كم سلسلة DICOM؟» — answered from the order's
 			// own files, grouped the way the order shows them (one tile per DICOM series).
+			// p110: EARLIER STUDIES FROM THE IMAGE ARCHIVE - before the pictures, because «أرشيف الصور» says «الصور».
+			// Read from what was brought; the archive itself is never asked from here (no record number leaves).
+			if (AsksPriors(question))
+				return await PriorsAsync(question, ctx, isAr, ct);
+
 			if (AsksImages(question))
 				return await ImagesAsync(question, ctx, isAr, ct);
 
@@ -308,6 +325,137 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					"هذه قائمة عمل القسم. الصور والتقرير يُفتحان من الطلب نفسه بصلاحيته.",
 					"This is the department's worklist. The images and the report open from the order itself, under its own permission."),
 				People = rows.Take(25).Select(r => Row(r, now, isAr)).ToList(),
+			};
+		}
+
+		// ---- p110: the earlier studies brought from the image archive ----------------------------------
+
+		/// Where an assistant read of a patient's file is said to happen, in the access log's Screen column.
+		public const string AssistantScreen = "ai:" + PageKey;
+
+		private static readonly HashSet<string> ArchiveWords = new(StringComparer.Ordinal) { "ارشيف", "الارشيف", "pacs", "archive" };
+		private static readonly HashSet<string> EarlierWords = new(StringComparer.Ordinal) { "سابق", "سابقه", "السابق", "السابقه", "earlier", "prior", "priors", "previous" };
+		private static readonly HashSet<string> StudyWords = new(StringComparer.Ordinal)
+		{
+			"فحص", "فحوص", "الفحص", "الفحوص", "دراسه", "دراسات", "الدراسه", "الدراسات", "study", "studies", "exam", "exams", "priors",
+		};
+
+		private static bool Has(IEnumerable<string> words, HashSet<string> set) => words.Any(w =>
+			set.Contains(w) || (w.Length > 3 && (w[0] is 'ب' or 'و' or 'ل' or 'ف') && (set.Contains(w[1..]) || (w.StartsWith("لل") && set.Contains("ال" + w[2..])))));
+
+		/// <summary>Does the sentence ask about earlier studies from the image archive? Exposed for the tests.</summary>
+		/// The archive named is enough; «سابق» alone is not (the previous patient, the previous step) - it needs a study word.
+		public static bool AsksPriors(string? question)
+		{
+			var words = ArabicText.Words(question).Select(w => w.ToLowerInvariant()).ToList();
+			return Has(words, ArchiveWords) || (Has(words, EarlierWords) && Has(words, StudyWords));
+		}
+
+		/// The company's earlier studies that need a hand: failed within seven days, and waiting for another try.
+		private static async Task<(int Failed, int Waiting)> PriorStateAsync(IServiceProvider sp, int companyId, DateTime nowUtc, CancellationToken ct)
+		{
+			var db = sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+			var since = nowUtc.AddDays(-7);
+			try
+			{
+				var q = db.Set<HospitalRadPriorStudy>().AsNoTracking().Where(x => x.CompanyId == companyId);
+				int failed = await q.CountAsync(x => x.Status == HospitalRadPriorStatus.Failed && x.FinishedAt >= since, ct);
+				int waiting = await q.CountAsync(x => x.Status == HospitalRadPriorStatus.Requested && x.NextTryAt != null, ct);
+				return (failed, waiting);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (0, 0); }   // the slice is not applied here
+		}
+
+		/// Text the archive wrote (free text from outside): control and invisible formatting characters out (a bidi override, a
+		/// zero-width joiner, a line break meant for a prompt), runs of space made one, and capped. The chat shows facts as text
+		/// (textContent), so it is not HTML-encoded here - that would put «&amp;» on the screen.
+		public static string FromArchive(string? text, int max)
+		{
+			if (string.IsNullOrWhiteSpace(text)) return "";
+			var sb = new System.Text.StringBuilder(text.Length);
+			bool space = false;
+			foreach (var ch in text)
+			{
+				if (char.IsControl(ch) || char.IsWhiteSpace(ch)) { if (!space && sb.Length > 0) { sb.Append(' '); space = true; } continue; }
+				if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.Format) continue;
+				sb.Append(ch); space = false;
+			}
+			var t = sb.ToString().Trim();
+			return t.Length <= max ? t : t[..(max - 1)].TrimEnd() + "…";
+		}
+
+		/// One earlier study, said: its date, kind and description, and where it stands.
+		private string PriorLine(HospitalRadPriorStudy s, int pictures, bool isAr, IReadOnlyList<int> retry, int minutes)
+		{
+			var t = _sp.GetService<Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.HospitalResources>>();
+			string date = s.StudyDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+			string what = string.Join(" · ", new[] { FromArchive(s.Modalities, 20), FromArchive(s.Description, 60) }.Where(x => x.Length > 0));
+			string state = s.Status switch
+			{
+				HospitalRadPriorStatus.Done => isAr ? $"أُحضر إلى ملف المريض، الصور: {pictures.ToString(CultureInfo.InvariantCulture)}" : $"brought into the patient's file, {PageSay.En(pictures, "picture", "pictures")}",
+				HospitalRadPriorStatus.Retrieving => isAr ? $"في الطريق من الأرشيف، وصل {s.Received.ToString(CultureInfo.InvariantCulture)} من {(s.Expected?.ToString(CultureInfo.InvariantCulture) ?? "—")}" : $"on its way from the archive, {s.Received} of {(s.Expected?.ToString(CultureInfo.InvariantCulture) ?? "—")} received",
+				HospitalRadPriorStatus.Requested when s.NextTryAt is DateTime at => t == null ? (isAr ? "ينتظر إعادة المحاولة" : "waiting for another try")
+					: t[HospitalDicomRetrieveRules.Retrying, "\u2066" + HospitalNursingService.UtcToWard(at).ToString("HH:mm", CultureInfo.InvariantCulture) + "\u2069", s.Attempts + 1, retry.Count + 1].Value,
+				HospitalRadPriorStatus.Requested => isAr ? "طُلب، وينتظر الأرشيف" : "asked for, waiting for the archive",
+				_ => (isAr ? "تعذّر الإحضار: " : "could not be brought: ") + (s.Error == null ? "—" : t == null ? s.Error : t[s.Error, minutes].Value),
+			};
+			return $"• \u2066{date}\u2069 — {what} — {state}";
+		}
+
+		private async Task<PageAnswer> PriorsAsync(string question, CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
+		{
+			var config = _sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+			var retry = HospitalDicomRetrieveRules.RetrySchedule(config?[HospitalDicomRetrieveRules.RetryKey]);
+			int minutes = HospitalDicomRetrieveRules.Minutes(config?.GetValue<int?>(HospitalDicomQueryRules.Section + ":RetrieveMinutes"));
+			var how = AskText.Of(
+				"لإحضار فحص سابق: الأشعة ← الطلب ← بطاقة «الفحوص السابقة في أرشيف الصور» ← «اسأل الأرشيف» ثم «أحضِر الفحص». المساعد لا يسأل الأرشيف بنفسه: يقرأ ما أُحضر فقط.",
+				"To bring an earlier study: Radiology → the order → the «Earlier studies at the image archive» card → «Ask the archive», then «Bring the study». The assistant never asks the archive itself: it reads only what was brought.");
+			var db = _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+
+			// ONE ORDER, NAMED: its patient's earlier studies - they belong to the patient, so every order of theirs shows them.
+			if (await OrderNamedAsync(_sp, ctx, question, ct) is var (id, no, _))
+			{
+				int patientId = await db.HospitalRadOrders.AsNoTracking().Where(r => r.ID == id && r.CompanyId == ctx.CompanyId).Select(r => r.PatientId).FirstAsync(ct);
+				// a patient's history is read: the same line the order screen writes, marked as read through the assistant
+				await HospitalAccessTrail.ReadAsync(db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Radiology, patientId, DateTime.UtcNow, ct, AssistantScreen);
+				var brought = await ActivatorUtilities.CreateInstance<HospitalRadPriorService>(_sp).OfPatientAsync(ctx, patientId, ct);
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = brought.Count == 0
+						? AskText.Of($"لم يُحضَر من الأرشيف أي فحص سابق لمريض الطلب ⁦{no}⁩.", $"No earlier study has been brought from the archive for the patient of {no}.")
+						: AskText.Of($"لمريض الطلب ⁦{no}⁩ فحوص سابقة طُلبت من الأرشيف: {PageSay.Ar(brought.Count, Exams)}، منها مُحضَر {PageSay.Ar(brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done), Exams)}.",
+							$"The patient of {no} has {PageSay.En(brought.Count, "earlier study", "earlier studies")} asked for from the archive, {brought.Count(b => b.Study.Status == HospitalRadPriorStatus.Done)} of them brought."),
+					Facts = brought.Select(b => PriorLine(b.Study, b.Pictures.Count, isAr, retry, minutes)).ToList(),
+					Notes = how,
+				};
+			}
+
+			// THE DEPARTMENT: where the earlier studies stand, and the ones that need a hand.
+			List<HospitalRadPriorStudy> rows;
+			try
+			{
+				rows = await db.Set<HospitalRadPriorStudy>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId)
+					.OrderByDescending(x => x.RequestedAt).ThenByDescending(x => x.ID).Take(200).ToListAsync(ct);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { rows = new(); }
+			int done = rows.Count(x => x.Status == HospitalRadPriorStatus.Done);
+			int going = rows.Count(x => x.Status == HospitalRadPriorStatus.Retrieving || (x.Status == HospitalRadPriorStatus.Requested && x.NextTryAt == null));
+			int waiting = rows.Count(x => x.Status == HospitalRadPriorStatus.Requested && x.NextTryAt != null);
+			int failed = rows.Count(x => x.Status == HospitalRadPriorStatus.Failed);
+			var stuck = rows.Where(x => x.Status == HospitalRadPriorStatus.Failed || (x.Status == HospitalRadPriorStatus.Requested && x.NextTryAt != null)).Take(25).ToList();
+			var orders = await db.HospitalRadOrders.AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && stuck.Select(s => s.RadOrderId).Contains(r.ID))
+				.Select(r => new { r.ID, r.AccessionNo }).ToDictionaryAsync(r => r.ID, r => r.AccessionNo, ct);
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = rows.Count == 0
+					? AskText.Of("لم يُطلب من أرشيف الصور أي فحص سابق بعد.", "No earlier study has been asked for from the image archive yet.")
+					: AskText.Of(
+						$"الفحوص السابقة المطلوبة من الأرشيف: مُحضَرة {PageSay.Ar(done, Exams)}، في الطريق {PageSay.Ar(going, Exams)}، تنتظر إعادة المحاولة {PageSay.Ar(waiting, Exams)}، تعذّر إحضارها {PageSay.Ar(failed, Exams)}.",
+						$"Earlier studies asked for from the archive: {done} brought, {going} on their way, {waiting} waiting for another try, {failed} could not be brought."),
+				Facts = stuck.Select(s => (orders.TryGetValue(s.RadOrderId, out var acc) ? "\u2066" + acc + "\u2069 " : "") + PriorLine(s, 0, isAr, retry, minutes).TrimStart('•', ' ')).Select(x => "• " + x).ToList(),
+				Notes = how,
 			};
 		}
 

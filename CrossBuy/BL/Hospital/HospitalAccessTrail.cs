@@ -40,7 +40,8 @@ namespace CrossBuy.BL.Hospital
 
 		/// One line per patient read in an area (lab, radiology, pharmacy, fhir), unless the same person read them there
 		/// in the last 10 minutes. Never throws: the read goes on whatever the log does.
-		public static async Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, IEnumerable<int> patientIds, DateTime nowUtc, CancellationToken ct = default)
+		/// p110: screen names where the read happened when it is not the area's own screen (the assistant: "ai:hospital.radiology").
+		public static async Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, IEnumerable<int> patientIds, DateTime nowUtc, CancellationToken ct = default, string? screen = null)
 		{
 			if (!HospitalAccessArea.All.Contains(area)) return;
 			var ids = patientIds.Where(p => p > 0).Distinct().Take(200).ToList();
@@ -53,7 +54,8 @@ namespace CrossBuy.BL.Hospital
 					.Where(l => l.CompanyId == companyId && l.EmployeeId == employeeId && l.Area == area && l.At >= since && ids.Contains(l.PatientId))
 					.Select(l => l.PatientId).Distinct().ToListAsync(ct);
 				foreach (var p in HospitalAccessTrailRules.ToLog(ids, lately))
-					rows.Add(new HospitalPatientAccessLog { CompanyId = companyId, PatientId = p, EmployeeId = employeeId, Action = HospitalPatientAccessActions.Open, Area = area, At = nowUtc });
+					rows.Add(new HospitalPatientAccessLog { CompanyId = companyId, PatientId = p, EmployeeId = employeeId, Action = HospitalPatientAccessActions.Open, Area = area, At = nowUtc,
+						Screen = string.IsNullOrEmpty(screen) ? null : screen.Length > 200 ? screen[..200] : screen });
 				if (rows.Count == 0) return;
 				db.HospitalPatientAccessLogs.AddRange(rows);
 				await db.SaveChangesAsync(ct);
@@ -73,8 +75,8 @@ namespace CrossBuy.BL.Hospital
 			}
 		}
 
-		public static Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, int patientId, DateTime nowUtc, CancellationToken ct = default) =>
-			ReadAsync(db, companyId, employeeId, area, new[] { patientId }, nowUtc, ct);
+		public static Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, int patientId, DateTime nowUtc, CancellationToken ct = default, string? screen = null) =>
+			ReadAsync(db, companyId, employeeId, area, new[] { patientId }, nowUtc, ct, screen);
 
 		/// One line per refusal of the restricted-file guard: who, on which patient, the kind and id of the record the
 		/// screen was asked for, the screen, when (SQL-147). Every attempt is kept — no quiet window. Never throws: the

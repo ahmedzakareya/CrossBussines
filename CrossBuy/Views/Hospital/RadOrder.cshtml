@@ -9,6 +9,7 @@
     var p = Model.Patient;
     var name = DisplayName.Of(p.Name, p.NameEn);
     ViewData["Title"] = DisplayName.Of(o.Name, o.NameEn) + " — " + o.AccessionNo;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;   // p110: the order's own department answers here (its earlier studies, its pictures)
     bool canRad = ViewBag.CanRad == true, canReport = ViewBag.CanReport == true;
     var previous = (ViewBag.Previous as List<HospitalRadOrder>) ?? new();
     // H31: the exam's pictures; attached by the radiographer or the radiologist until the report is signed
