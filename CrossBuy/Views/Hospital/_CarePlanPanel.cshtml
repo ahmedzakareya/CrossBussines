@@ -111,7 +111,7 @@ else
                             <td><span class="badge @(p.Kind == HospitalProblemKind.Chronic ? "badge-light-info" : "badge-light-primary") fs-7 fw-bold">@T["pk:" + p.Kind]</span></td>
                             <td><span class="text-gray-800 fw-semibold hp-num" dir="ltr">@(p.OnsetDate?.ToString("yyyy-MM-dd") ?? "—")</span></td>
                             <td>@if (active) {<span class="badge badge-light-primary fs-7 fw-bold">@T["pbs:Active"]</span>} else {<span class="badge badge-light fs-7 fw-bold">@T["pbs:Resolved"]</span><div class="fs-8 text-muted hp-num mt-1">@Ltr(D(p.ResolvedAt!.Value))</div>}</td>
-                            <td class="text-end pe-4">@if (active && canConsult) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Resolved"]" data-bs-toggle="tooltip" data-pb-resolve="@p.ID" data-what="@DisplayName.Of(p.Name, p.NameEn ?? p.Name)"><i class="ki-outline ki-check-circle fs-3"></i></button>}</td>
+                            <td class="text-end pe-4">@if (active && canConsult) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Resolved"]" data-bs-toggle="tooltip" data-pb-resolve="@p.ID" data-what="@HospitalUi.Name(p.Name, p.NameEn ?? p.Name)"><i class="ki-outline ki-check-circle fs-3"></i></button>}</td>
                         </tr>
                     }
                     </tbody>

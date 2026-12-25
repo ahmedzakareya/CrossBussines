@@ -94,7 +94,7 @@
                                 <td><span class="fw-bold hp-num" dir="ltr">@p.Bed</span>@if (p.Ward != null) {<div class="text-muted fs-8">@HospitalUi.Name(p.Ward, p.WardEn)</div>}</td>
                                 <td>@if (s != null) {<span class="badge badge-light-@LTone(s.Level) fs-7">@T["lvl:" + s.Level]</span>} else {<span class="badge badge-light fs-8">@T["Not classified"]</span>}</td>
                                 <td class="fs-8">@foreach (var f in fs) {var def = HospitalAcuityRules.Factors.FirstOrDefault(x => x.Code == f); if (def != null) {<span class="badge badge-light fs-8 me-1 mb-1">@HospitalUi.Name(def.Ar, def.En)</span>}}</td>
-                                <td class="text-end">@if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-acu="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-f="@s?.Factors">@(s == null ? T["Classify"] : T["Change"])</button>}</td>
+                                <td class="text-end">@if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-acu="@p.AdmissionId" data-name="@HospitalUi.Name(p.Name, p.NameEn)" data-f="@s?.Factors">@(s == null ? T["Classify"] : T["Change"])</button>}</td>
                             </tr>
                         }
                         </tbody>

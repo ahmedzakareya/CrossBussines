@@ -95,7 +95,7 @@
                                     <td class="text-end pe-4 text-nowrap">@if (!ended && ready)
                                     {
                                         @if (canNurse) {<button type="button" class="btn btn-sm btn-primary" data-rs-check="@r.ID"><i class="ki-outline ki-check-square fs-4"></i>@T["Record a check"]</button>}
-                                        @if (canOrder) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Renew the order for 24 hours"]" data-bs-toggle="tooltip" data-rs-renew="@r.ID" data-who="@DisplayName.Of(row.Patient, row.PatientEn)"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
+                                        @if (canOrder) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Renew the order for 24 hours"]" data-bs-toggle="tooltip" data-rs-renew="@r.ID" data-who="@HospitalUi.Name(row.Patient, row.PatientEn)"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
                                         @if (canNurse) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["End the restraint"]" data-bs-toggle="tooltip" data-rs-end="@r.ID"><i class="ki-outline ki-lock-2 fs-3"></i></button>}
                                     }</td>
                                 </tr>

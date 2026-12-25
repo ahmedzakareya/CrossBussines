@@ -143,7 +143,7 @@
                                     else {<span class="text-muted fs-7">@T["Not known"]</span>}</td>
                                 <td>@foreach (var b in bars) {<span class="badge badge-light-danger fs-8 me-1 mb-1">@T["bar:" + b]</span>}@if (p.Note != null) {<div class="text-muted fs-8" dir="auto">@p.Note</div>}</td>
                                 <td class="text-end text-nowrap">@if (canAdmit && Model.Ready)
-                                    {<button type="button" class="btn btn-sm btn-light-primary" data-cap="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-date="@(p.Planned ? p.Expected!.Value.ToString("yyyy-MM-dd", inv) : "")"
+                                    {<button type="button" class="btn btn-sm btn-light-primary" data-cap="@p.AdmissionId" data-name="@HospitalUi.Name(p.Name, p.NameEn)" data-date="@(p.Planned ? p.Expected!.Value.ToString("yyyy-MM-dd", inv) : "")"
                                         data-conf="@p.Confidence" data-bars="@p.Barriers" data-note="@p.Note">@T["Plan"]</button>}</td>
                             </tr>
                         }

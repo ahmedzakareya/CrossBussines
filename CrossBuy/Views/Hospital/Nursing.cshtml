@@ -267,7 +267,7 @@
                                                                 }
                                                                 else if (line.BagLeft is { NextBagMissing: true } && canAskBag && !stopped)
                                                                 {
-                                                                    <span class="mt-2"><button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-next-bag="@o.ID" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-drug="@D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-delivery fs-5"></i>@T["Ask for the next bag"]</button></span>
+                                                                    <span class="mt-2"><button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-next-bag="@o.ID" data-who="@HospitalUi.Name(p.Name, p.NameEn)" data-drug="@D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-delivery fs-5"></i>@T["Ask for the next bag"]</button></span>
                                                                 }
                                                             }
                                                             @if (o.OrderMode != null)
@@ -324,34 +324,34 @@
                                                 <td class="text-end pe-4"><div class="d-flex flex-column align-items-end gap-2">
                                                     @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running && inf.State != HospitalInfusionState.Paused)
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-start="1" data-bag="@line.WaitingBag" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@HospitalUi.Name(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-start="1" data-bag="@line.WaitingBag" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
                                                     }
                                                     @* SQL-150: the same bag paused, and resumed at the bedside - never a new bag *@
                                                     @if (inf != null && !stopped && canAdmit && inf.State == HospitalInfusionState.Running)
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-pause-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Pause infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-pause-inf="@o.ID" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Pause infusion"]</button>
                                                     }
                                                     @if (inf != null && !stopped && canAdmit && inf.State == HospitalInfusionState.Paused)
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-resume-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Resume infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-resume-inf="@o.ID" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Resume infusion"]</button>
                                                     }
                                                     @* SQL-149: the nurse records the bag's actual end (finished, or the line removed) *@
                                                     @if (inf != null && !stopped && canAdmit && HospitalInfusionRules.CanEnd(inf))
                                                     {
-                                                        <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-end-inf="@o.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-minus-circle fs-5"></i>@T["End infusion"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-end-inf="@o.ID" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-minus-circle fs-5"></i>@T["End infusion"]</button>
                                                     }
                                                     @if (!o.AsNeeded && !stopped && canAdmit && inf == null)
                                                     {
                                                         <div class="d-flex align-items-center justify-content-end gap-2">
                                                             @if (line.AsNeededGiven.Any()) {<span class="badge badge-light-primary fs-8 fw-bold hp-num">@T["{0} given", line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)]</span>}
-                                                            <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-extra="1" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Outside its hours"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Dose now"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-extra="1" data-who="@HospitalUi.Name(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Outside its hours"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Dose now"]</button>
                                                         </div>
                                                     }
                                                     @if (o.AsNeeded)
                                                     {
                                                         <div class="d-flex align-items-center justify-content-end gap-2">
                                                             <span class="badge badge-light-primary fs-8 fw-bold hp-num">@T["{0} given", line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)]</span>
-                                                            @if (canAdmit && !stopped) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["As needed"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose">@T["Give"]</button>}
+                                                            @if (canAdmit && !stopped) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7" data-dose="@o.ID" data-due="" data-who="@HospitalUi.Name(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["As needed"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose">@T["Give"]</button>}
                                                         </div>
                                                     }
                                                     @if (canConsult && !stopped) {<button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-stop-order="@o.ID" data-what="@D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-minus-circle fs-5"></i>@T["Stop"]</button>}
@@ -402,7 +402,7 @@
                             <div class="separator separator-dashed my-5"></div>
                             <div class="row g-3 align-items-end" data-task-form>
                                 <div class="col-md-4"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Patient"]</label>
-                                    <select class="form-select form-select-sm form-select-solid" data-k="admissionId" data-nurse-select>@foreach (var p in b.Patients) { <option value="@p.AdmissionId" data-name="@DisplayName.Of(p.Name, p.NameEn)" data-bed="@p.Bed">&#x2066;@p.Bed&#x2069; · @HospitalUi.Name(p.Name, p.NameEn)</option> }</select></div>
+                                    <select class="form-select form-select-sm form-select-solid" data-k="admissionId" data-nurse-select>@foreach (var p in b.Patients) { <option value="@p.AdmissionId" data-name="@HospitalUi.Name(p.Name, p.NameEn)" data-bed="@p.Bed">&#x2066;@p.Bed&#x2069; · @HospitalUi.Name(p.Name, p.NameEn)</option> }</select></div>
                                 <div class="col-md-5"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Nursing tasks"]</label>
                                     <input class="form-control form-control-sm form-control-solid" maxlength="200" data-k="title" placeholder="@T["e.g. dressing change"]" /></div>
                                 <div class="col-md-2"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Time"]</label>

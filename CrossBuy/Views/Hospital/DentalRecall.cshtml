@@ -104,7 +104,7 @@
                                     else { <span class="badge badge-light-danger fs-8 fw-bold">@T["rcl:ToTell"]</span> }</td>
                                 <td class="pe-4 text-end text-nowrap">@if (canConsult && f.Recall.ClosedAt == null)
                                     {
-                                        if (f.Recall.NotifiedAt == null) { <button type="button" class="btn btn-sm btn-light-primary" data-rcl-told="@f.Recall.ID" data-what="@DisplayName.Of(f.PatientName, f.PatientNameEn)"><i class="ki-outline ki-message-text fs-5"></i>@T["Patient told"]</button> }
+                                        if (f.Recall.NotifiedAt == null) { <button type="button" class="btn btn-sm btn-light-primary" data-rcl-told="@f.Recall.ID" data-what="@HospitalUi.Name(f.PatientName, f.PatientNameEn)"><i class="ki-outline ki-message-text fs-5"></i>@T["Patient told"]</button> }
                                         else { <button type="button" class="btn btn-sm btn-light-primary" data-rcl-close="@f.Recall.ID"><i class="ki-outline ki-check-square fs-5"></i>@T["Close with outcome"]</button> }
                                     }</td>
                             </tr>
@@ -151,8 +151,8 @@
                                             else if (r.State == "Overdue") {<span class="badge badge-light-danger fs-7 fw-bold">@T["recall:Overdue"]</span>}
                                             else {<span class="badge badge-light-secondary fs-7 fw-bold">@T["recall:NotDue"]</span>}
                                             @if (r.Recall.Attempts > 0) { <div class="text-danger fw-semibold fs-8 mt-1">@T["Contact attempts"] <span class="hp-num">@r.Recall.Attempts</span></div> }</td>
-                                        <td class="text-end pe-4">@if (canBook && HospitalDentalRecallSmsRules.Due(r.State, r.Recall.DueDate, DateTime.Now.Date)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" title="@T["Send the recall message"]" data-bs-toggle="tooltip" data-rsms="@r.Recall.ID" data-what="@DisplayName.Of(r.PatientName, r.PatientNameEn)"><i class="ki-outline ki-sms fs-3"></i></button> }
-                                            @if (canBook && r.State == "Overdue") { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Contact attempt"]" data-bs-toggle="tooltip" data-contact="@r.Recall.ID" data-what="@DisplayName.Of(r.PatientName, r.PatientNameEn)"><i class="ki-outline ki-message-text fs-3"></i></button> }</td>
+                                        <td class="text-end pe-4">@if (canBook && HospitalDentalRecallSmsRules.Due(r.State, r.Recall.DueDate, DateTime.Now.Date)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" title="@T["Send the recall message"]" data-bs-toggle="tooltip" data-rsms="@r.Recall.ID" data-what="@HospitalUi.Name(r.PatientName, r.PatientNameEn)"><i class="ki-outline ki-sms fs-3"></i></button> }
+                                            @if (canBook && r.State == "Overdue") { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Contact attempt"]" data-bs-toggle="tooltip" data-contact="@r.Recall.ID" data-what="@HospitalUi.Name(r.PatientName, r.PatientNameEn)"><i class="ki-outline ki-message-text fs-3"></i></button> }</td>
                                     </tr>
                                 }
                             </tbody>

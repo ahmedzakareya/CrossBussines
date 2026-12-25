@@ -53,7 +53,7 @@
                     @HospitalUi.Avatar(b.Photo, HospitalUi.Name(b.Name, b.NameEn), 45)
                     <div class="flex-grow-1 min-w-0"><a href="@Url.Action("Patient", new { id = b.PatientId })" class="fw-bold text-gray-900 text-hover-primary fs-5">@HospitalUi.Name(b.Name, b.NameEn)</a>
                         <div class="text-muted fs-8">@T["Bed"] <span class="hp-num" dir="ltr">@(b.Bed ?? "—")</span> · @T["Day of life {0}", b.DayOfLife]</div></div>
-                    @if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Today's record"]" data-bs-toggle="tooltip" data-nicu="@b.AdmissionId" data-name="@DisplayName.Of(b.Name, b.NameEn)" data-t="@(b.Today == null ? "" : Json.Serialize(new { b.Today.WeightGrams, b.Today.LengthCm, b.Today.HeadCm, b.Today.FeedsMl, b.Today.FeedType, b.Today.Tpn, b.Today.Phototherapy, b.Today.Bilirubin }).ToString())"><i class="ki-outline ki-notepad-edit fs-3"></i></button>}
+                    @if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Today's record"]" data-bs-toggle="tooltip" data-nicu="@b.AdmissionId" data-name="@HospitalUi.Name(b.Name, b.NameEn)" data-t="@(b.Today == null ? "" : Json.Serialize(new { b.Today.WeightGrams, b.Today.LengthCm, b.Today.HeadCm, b.Today.FeedsMl, b.Today.FeedType, b.Today.Tpn, b.Today.Phototherapy, b.Today.Bilirubin }).ToString())"><i class="ki-outline ki-notepad-edit fs-3"></i></button>}
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-4">
                     @if (b.GestationWeeks is int ga) {<span class="badge badge-light fs-8">@T["Born at {0} weeks", ga]</span>}

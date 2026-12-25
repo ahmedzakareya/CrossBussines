@@ -87,7 +87,7 @@
                                         <td class="text-end text-nowrap">@if (active)
                                             {
                                                 <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Work it"]" data-bs-toggle="tooltip" data-den="@r.Work.ID" data-cause="@r.Work.RootCause" data-due="@r.Work.DueDate.ToString("yyyy-MM-dd", inv)" data-note="@r.Work.Note"><i class="ki-outline ki-pencil fs-3"></i></button>
-                                                @if (r.Line.Status == HospitalClaimLineStatus.Rejected) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Resubmit"]" data-bs-toggle="tooltip" data-den-resubmit="@r.Line.ID" data-ask="@string.Format(T["Resubmit {0} in this month's batch: write the justification the payer will read."].Value, DisplayName.Of(r.Line.Description, r.Line.DescriptionEn))"><i class="ki-outline ki-arrow-circle-right fs-3"></i></button>}
+                                                @if (r.Line.Status == HospitalClaimLineStatus.Rejected) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Resubmit"]" data-bs-toggle="tooltip" data-den-resubmit="@r.Line.ID" data-ask="@string.Format(T["Resubmit {0} in this month's batch: write the justification the payer will read."].Value, HospitalUi.Name(r.Line.Description, r.Line.DescriptionEn))"><i class="ki-outline ki-arrow-circle-right fs-3"></i></button>}
                                             }</td>
                                     </tr>
                                 }

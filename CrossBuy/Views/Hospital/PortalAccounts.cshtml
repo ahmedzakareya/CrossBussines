@@ -118,7 +118,7 @@
                                             <div class="symbol-group symbol-hover">
                                                 @foreach (var f in r.Family)
                                                 {
-                                                    <div class="symbol symbol-30px symbol-circle cursor-pointer @(f.Scope != HospitalPortalProxyScope.Full || f.ExpiresAt != null ? "border border-2 border-info" : "")" title="@HospitalUi.Name(f.Name, f.NameEn) · @T["rel:" + f.Relation] · @T["proxy:" + f.Scope]@(f.ExpiresAt is DateTime fe ? " · " + fe.ToLocalTime().ToString("yyyy-MM-dd") : "")" data-proxy="@a.ID" data-patient="@f.PatientId" data-scope="@f.Scope" data-until="@f.ExpiresAt?.ToLocalTime().ToString("yyyy-MM-dd")" data-name="@DisplayName.Of(f.Name, f.NameEn)">@if (f.Photo != null) {<img src="@f.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(f.NameEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(f.NameEn)</span>}</div>
+                                                    <div class="symbol symbol-30px symbol-circle cursor-pointer @(f.Scope != HospitalPortalProxyScope.Full || f.ExpiresAt != null ? "border border-2 border-info" : "")" title="@HospitalUi.Name(f.Name, f.NameEn) · @T["rel:" + f.Relation] · @T["proxy:" + f.Scope]@(f.ExpiresAt is DateTime fe ? " · " + fe.ToLocalTime().ToString("yyyy-MM-dd") : "")" data-proxy="@a.ID" data-patient="@f.PatientId" data-scope="@f.Scope" data-until="@f.ExpiresAt?.ToLocalTime().ToString("yyyy-MM-dd")" data-name="@HospitalUi.Name(f.Name, f.NameEn)">@if (f.Photo != null) {<img src="@f.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(f.NameEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(f.NameEn)</span>}</div>
                                                 }
                                             </div>
                                         }
@@ -142,7 +142,7 @@
                                             }
                                             @foreach (var it in items)
                                             {
-                                                <div class="menu-item px-3"><a href="#" class="menu-link px-3 @(it.Danger ? "text-danger" : "")" data-pa-act="@it.Key" data-id="@a.ID" data-name="@DisplayName.Of(a.Name, a.NameEn ?? a.Name)" data-email="@a.Email" data-user="@r.UserName"><i class="ki-outline @it.Icon fs-5 me-2"></i>@it.Text</a></div>
+                                                <div class="menu-item px-3"><a href="#" class="menu-link px-3 @(it.Danger ? "text-danger" : "")" data-pa-act="@it.Key" data-id="@a.ID" data-name="@HospitalUi.Name(a.Name, a.NameEn ?? a.Name)" data-email="@a.Email" data-user="@r.UserName"><i class="ki-outline @it.Icon fs-5 me-2"></i>@it.Text</a></div>
                                             }
                                         </div>
                                     </td>

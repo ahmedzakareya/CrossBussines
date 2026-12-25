@@ -136,7 +136,7 @@
                             @if (!Model.HasCabinet) {<div class="text-muted fs-8 mb-4">@T["This ward keeps no cabinet: every medicine comes from the pharmacy."]</div>}
                             @if (canFill && fill.Count > 0)
                             {
-                                <button type="button" class="btn btn-primary w-100" data-fill="@Model.WardId" data-window="@window" data-ask="@string.Format(T["Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store."].Value, DisplayName.Of(Model.WardName, Model.WardNameEn), fill.Sum(l => l.Bags > 0 && l.BagMl != null ? l.Bags : 1))"><i class="ki-outline ki-delivery fs-4"></i>@T["Fill the cart"]</button>
+                                <button type="button" class="btn btn-primary w-100" data-fill="@Model.WardId" data-window="@window" data-ask="@string.Format(T["Fill the cart of {0}? {1} deliveries will be prepared from the pharmacy store."].Value, HospitalUi.Name(Model.WardName, Model.WardNameEn), fill.Sum(l => l.Bags > 0 && l.BagMl != null ? l.Bags : 1))"><i class="ki-outline ki-delivery fs-4"></i>@T["Fill the cart"]</button>
                             }
                             @if (Model.LastFill is { } lf)
                             {

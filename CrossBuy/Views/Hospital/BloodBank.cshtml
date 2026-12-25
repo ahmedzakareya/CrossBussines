@@ -124,7 +124,7 @@
                                                 @if (bg.Stopped) {<span class="badge badge-danger fs-8">@T["Stopped: suspected reaction"]</span>}
                                                 else if (bg.EndedAt is DateTime ended) {<span class="badge badge-light fs-8">@T["Ended"] <span class="hp-num ms-1" dir="ltr">@HospitalNursingService.UtcToWard(ended).ToString("HH:mm")</span></span>}
                                                 else if (bg.TransfusedAt is DateTime tx) {<span class="badge badge-light-primary fs-8">@T["Transfusing since"] <span class="hp-num ms-1" dir="ltr">@HospitalNursingService.UtcToWard(tx).ToString("HH:mm")</span></span>}
-                                                else if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-transfuse="@bg.Id" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-drop fs-6"></i>@T["Start transfusion"]</button>}</div>
+                                                else if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-transfuse="@bg.Id" data-what="@bg.UnitNo — @HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-drop fs-6"></i>@T["Start transfusion"]</button>}</div>
                                             @* SQL-125: the sets around the bag (before / 15 minutes / after the end), and the reaction path *@
                                             @if (bg.Plan != null) {
                                                 var next = bg.Plan.FirstOrDefault(x => x.State == HospitalTransfusionState.Due).Phase;
@@ -134,12 +134,12 @@
                                                 </div>
                                                 @if (canAdmit) {
                                                     <div class="d-flex justify-content-end flex-wrap gap-1 mt-1">
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)" data-phase="@(next ?? (bg.TransfusedAt == null ? HospitalTransfusionPhase.Before : ""))" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-pulse fs-6"></i>@T["Observations"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@HospitalUi.Name(r.Patient, r.PatientEn)" data-phase="@(next ?? (bg.TransfusedAt == null ? HospitalTransfusionPhase.Before : ""))" data-what="@bg.UnitNo — @HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-pulse fs-6"></i>@T["Observations"]</button>
                                                         @if (bg.TransfusedAt != null && bg.EndedAt == null) {
-                                                            <button type="button" class="btn btn-sm btn-light py-1 px-2 fs-8" data-bb-end="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-6"></i>@T["End transfusion"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light py-1 px-2 fs-8" data-bb-end="@bg.Id" data-unit="@bg.UnitNo" data-who="@HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-6"></i>@T["End transfusion"]</button>
                                                         }
                                                         @if (bg.TransfusedAt != null) {
-                                                            <button type="button" class="btn btn-sm btn-light-danger py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)" data-phase="@HospitalTransfusionPhase.Reaction" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-information-5 fs-6"></i>@T["Suspected reaction"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light-danger py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@HospitalUi.Name(r.Patient, r.PatientEn)" data-phase="@HospitalTransfusionPhase.Reaction" data-what="@bg.UnitNo — @HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-information-5 fs-6"></i>@T["Suspected reaction"]</button>
                                                         }
                                                     </div>
                                                 }
@@ -153,7 +153,7 @@
                                             <button type="button" class="btn btn-sm btn-light-danger" data-bb-move="@r.Row.ID" data-to="Incompatible" data-reason="1">@T["tx:Incompatible"]</button>
                                             <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Compatible">@T["tx:Compatible"]</button>
                                         }
-                                        @if (canLab && st == HospitalTransfusionStatus.Compatible) { <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Issued" data-confirm="1" data-who="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue"]</button> }
+                                        @if (canLab && st == HospitalTransfusionStatus.Compatible) { <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Issued" data-confirm="1" data-who="@HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue"]</button> }
                                         @if ((canLab || canConsult) && open(st)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-bb-move="@r.Row.ID" data-to="Cancelled" data-reason="1" title="@T["Cancel request"]"><i class="ki-outline ki-minus-circle fs-3"></i></button> }
                                     </div></td>
                                 </tr>

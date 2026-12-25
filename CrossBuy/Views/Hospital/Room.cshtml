@@ -111,7 +111,7 @@
                                                 {
                                                     <div class="d-inline-flex gap-2">
                                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-transfer="@o2.AdmissionId" data-patient="@o2.PatientId" title="@T["Transfer"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-loop fs-3"></i></button>
-                                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-discharge="@o2.AdmissionId" data-name="@DisplayName.Of(o2.Name, o2.NameEn)" title="@T["Discharge"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-right fs-3"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-discharge="@o2.AdmissionId" data-name="@HospitalUi.Name(o2.Name, o2.NameEn)" title="@T["Discharge"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-right fs-3"></i></button>
                                                     </div>
                                                 }
                                                 else if (canAdmit && b.Status == HospitalBedStatus.Vacant)

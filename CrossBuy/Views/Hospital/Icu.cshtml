@@ -52,7 +52,7 @@
         }
     </div></div>
 
-    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" data-icu="@(p?.AdmissionId ?? 0)" data-icu-who="@(p == null ? "" : DisplayName.Of(p.Name, p.NameEn))">
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" data-icu="@(p?.AdmissionId ?? 0)" data-icu-who="@(p == null ? "" : HospitalUi.Name(p.Name, p.NameEn))">
         @if (!ready)
         {
             <div class="notice d-flex rounded border border-dashed p-6 mb-5 hp-notice"><div class="fs-6 text-gray-700">@T[HospitalIcuService.NoTables]</div></div>

@@ -194,7 +194,7 @@
                                     else { <span class="badge badge-light-danger fs-8 fw-bold">@T["rcl:ToTell"]</span> }</td>
                                 <td class="pe-4 text-end text-nowrap">@if (canWork && f.Recall.ClosedAt == null)
                                     {
-                                        if (f.Recall.NotifiedAt == null) { <button type="button" class="btn btn-sm btn-light-primary" data-cs-told="@f.Recall.ID" data-what="@DisplayName.Of(f.PatientName, f.PatientNameEn)"><i class="ki-outline ki-message-text fs-5"></i>@T["Patient told"]</button> }
+                                        if (f.Recall.NotifiedAt == null) { <button type="button" class="btn btn-sm btn-light-primary" data-cs-told="@f.Recall.ID" data-what="@HospitalUi.Name(f.PatientName, f.PatientNameEn)"><i class="ki-outline ki-message-text fs-5"></i>@T["Patient told"]</button> }
                                         else { <button type="button" class="btn btn-sm btn-light-primary" data-cs-close="@f.Recall.ID"><i class="ki-outline ki-check-square fs-5"></i>@T["Close with outcome"]</button> }
                                     }</td>
                             </tr>

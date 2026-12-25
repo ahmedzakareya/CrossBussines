@@ -74,7 +74,7 @@
                     {
                         <tr><td><bdi class="hp-num" dir="ltr">@m.Device</bdi></td><td><bdi class="hp-num" dir="ltr">@m.Test</bdi></td>
                             <td><span class="fw-semibold text-gray-800">@HospitalUi.Name(m.Name, m.NameEn)</span> <bdi class="text-muted fs-8 hp-num" dir="ltr">@m.Code</bdi></td>
-                            <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-dv-link data-device="@m.Device" data-analyte="@m.AnalyteId" data-label="@DisplayName.Of(m.Name, m.NameEn) (@m.Code)"><i class="ki-outline ki-fasten fs-4"></i>@T["Link its code"]</button></td></tr>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-dv-link data-device="@m.Device" data-analyte="@m.AnalyteId" data-label="@HospitalUi.Name(m.Name, m.NameEn) (@m.Code)"><i class="ki-outline ki-fasten fs-4"></i>@T["Link its code"]</button></td></tr>
                     }
                     </tbody></table></div></div>
             </div>

@@ -142,7 +142,7 @@
                                 int waited0 = HospitalReviewRules.WaitingMinutes(r.PrescribedAt, r.ReviewedAt, now); bool lateRow = r.Status == HospitalDispenseStatus.New && waited0 > HospitalRxPriority.TargetMinutes(r.Priority);
                                 @* H271: a prescription late for review is pinned on top, tinted, edged and named (the owner) *@
                                 <tr data-row data-late="@(lateRow ? "1" : "0")" class="cursor-pointer @(sel?.Dispense.ID == r.Id ? "bg-light-primary" : lateRow ? "bg-light-danger" : "")" style="@(lateRow ? "box-shadow: inset -4px 0 0 var(--bs-danger)" : "")" data-href="@(Url.Action("Pharmacy", new { rx = r.Id, status }))#rx-detail">
-                                    <td class="ps-4"><a href="@(Url.Action("Pharmacy", new { rx = r.Id, status }))#rx-detail" class="text-gray-900 fw-bold text-hover-primary fs-6 hp-num">@r.RxNo</a></td>
+                                    <td class="ps-4 text-nowrap"><a href="@(Url.Action("Pharmacy", new { rx = r.Id, status }))#rx-detail" class="text-gray-900 fw-bold text-hover-primary fs-6 hp-num">@r.RxNo</a></td>
                                     <td><div class="d-flex align-items-center gap-3">
                                         <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (r.PatientPhoto != null) {<img src="@r.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientNameEn)</span>}</div>
                                         <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold fs-6 text-hover-primary">@HospitalUi.Name(r.PatientName, r.PatientNameEn)</a><span class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</span></div></div></td>
@@ -476,7 +476,7 @@
                                 }
                                 <div class="d-flex gap-3">
                                     <button type="button" class="btn btn-light-danger" data-reject="@d.ID" data-ask="@string.Format(T["Why is prescription {0} refused? It will not be dispensed."].Value, d.RxNo)"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Refuse the prescription"]</button>
-                                    <button type="button" class="btn btn-primary btn-lg" data-step="Dispense" data-id="@d.ID" data-patient="@d.PatientId" data-confirm="@string.Format(T["Dispense {0} to {1}? The stock leaves the pharmacy store and the items are charged on the bill."].Value, d.RxNo, DisplayName.Of(p.Name, p.NameEn))">@Duo("basket", "fs-2")@(d.Status == HospitalDispenseStatus.Partial ? T["Dispense what is owed"] : T["Dispense and charge"])</button>
+                                    <button type="button" class="btn btn-primary btn-lg" data-step="Dispense" data-id="@d.ID" data-patient="@d.PatientId" data-confirm="@string.Format(T["Dispense {0} to {1}? The stock leaves the pharmacy store and the items are charged on the bill."].Value, d.RxNo, HospitalUi.Name(p.Name, p.NameEn))">@Duo("basket", "fs-2")@(d.Status == HospitalDispenseStatus.Partial ? T["Dispense what is owed"] : T["Dispense and charge"])</button>
                                 </div>
                             }
                             else if (done)

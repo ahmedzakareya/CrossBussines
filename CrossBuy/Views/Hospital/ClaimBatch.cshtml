@@ -64,7 +64,7 @@
             }
             else if (canBill && draft && Model.Claims.Count > 0)
             {
-                <button type="button" class="btn btn-sm btn-primary" data-submit-batch data-ask="@string.Format(T["Submit {0} to {1}? {2} claims for {3} {4}; the batch can no longer change."].Value, b.BatchNo, DisplayName.Of(Model.Row.Payer, Model.Row.PayerEn), Model.Row.Claims, Money(Model.Row.Amount), cur)"><i class="ki-outline ki-send fs-4"></i>@T["Submit batch"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-submit-batch data-ask="@string.Format(T["Submit {0} to {1}? {2} claims for {3} {4}; the batch can no longer change."].Value, b.BatchNo, HospitalUi.Name(Model.Row.Payer, Model.Row.PayerEn), Model.Row.Claims, Money(Model.Row.Amount), cur)"><i class="ki-outline ki-send fs-4"></i>@T["Submit batch"]</button>
             }
             @if (canBill && !draft && files != null)
             {
@@ -78,7 +78,7 @@
             @if (canBill && files != null) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["The payer's claim sheet columns"]" data-bs-toggle="tooltip" data-sheet-setup="@b.PayerId"><i class="ki-outline ki-setting-2 fs-3"></i></button>}
             @if (canBill && !draft && ledger is { } lr && lr.Item1 > 0)
             {
-                <button type="button" class="btn btn-sm btn-primary" data-remit data-owed="@Plain(lr.Item1)" data-ask="@string.Format(T["{0} still owes {1} {2} on this batch: enter the amount it paid."].Value, DisplayName.Of(Model.Row.Payer, Model.Row.PayerEn), Money(lr.Item1), cur)" data-ask2="@T["And the payer's payment reference:"]"><i class="ki-outline ki-bank fs-4"></i>@T["Record payer payment"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-remit data-owed="@Plain(lr.Item1)" data-ask="@string.Format(T["{0} still owes {1} {2} on this batch: enter the amount it paid."].Value, HospitalUi.Name(Model.Row.Payer, Model.Row.PayerEn), Money(lr.Item1), cur)" data-ask2="@T["And the payer's payment reference:"]"><i class="ki-outline ki-bank fs-4"></i>@T["Record payer payment"]</button>
             }
         </div>
     </div></div>

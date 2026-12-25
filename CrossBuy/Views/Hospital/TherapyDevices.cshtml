@@ -222,7 +222,7 @@
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Send a programme to a pump"]</h1><div class="text-muted fw-semibold fs-6">@T["The order goes as the doctor wrote it. The pump takes or refuses it; the nurse checks it on the pump and starts it at the bed."]</div></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Pump"]</label>
             <select class="form-select form-select-solid" name="device" data-cb-need="@T["Choose the pump"]"><option value="">@T["Choose…"]</option>
-                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@DisplayName.Of(pu.Patient, pu.PatientEn)">@pu.Device · @HospitalUi.Name(pu.Patient, pu.PatientEn) · @T["Bed"] @("\u2066" + pu.Bed + "\u2069")</option>}
+                @foreach (var pu in pumps) {<option value="@pu.Device" data-adm="@pu.AdmissionId" data-bed="@pu.Bed" data-who="@HospitalUi.Name(pu.Patient, pu.PatientEn)">@pu.Device · @HospitalUi.Name(pu.Patient, pu.PatientEn) · @T["Bed"] @("\u2066" + pu.Bed + "\u2069")</option>}
             </select></div>
         <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Medication order"]</label>
             <select class="form-select form-select-solid" name="orderId" data-cb-need="@T["Choose the medication order"]"><option value="">@T["Choose the pump first"]</option></select>

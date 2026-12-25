@@ -50,7 +50,7 @@
             @if (canManage)
             {
                 if (draft) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-edit-list><i class="ki-outline ki-pencil fs-4"></i>@T["Edit"]</button> }
-                if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-post="Copy" data-confirm="@string.Format(T["Copy {0} as a new draft version?"].Value, DisplayName.Of(l.Name, l.NameEn))"><i class="ki-outline ki-copy fs-4"></i>@T["Copy as a new version"]</button> }
+                if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-post="Copy" data-confirm="@string.Format(T["Copy {0} as a new draft version?"].Value, HospitalUi.Name(l.Name, l.NameEn))"><i class="ki-outline ki-copy fs-4"></i>@T["Copy as a new version"]</button> }
                 if (!archived)
                 {
                     <button type="button" class="btn btn-sm btn-light-primary" data-pick-category><i class="ki-outline ki-category fs-4"></i>@T["Add a category"]</button>
@@ -59,7 +59,7 @@
                 if (draft)
                 {
                     if (stale > 0) { <span title="@T["Review the not-updated prices first"]" data-bs-toggle="tooltip"><button type="button" class="btn btn-sm btn-light" disabled><i class="ki-outline ki-lock fs-4"></i>@T["Approve the list"]</button></span> }
-                    else { <button type="button" class="btn btn-sm btn-primary" data-post="Approve" data-confirm="@string.Format(T["Approve the list {0}? The bills of its patients are priced from it from now on."].Value, DisplayName.Of(l.Name, l.NameEn))"><i class="ki-outline ki-check fs-4"></i>@T["Approve the list"]</button> }
+                    else { <button type="button" class="btn btn-sm btn-primary" data-post="Approve" data-confirm="@string.Format(T["Approve the list {0}? The bills of its patients are priced from it from now on."].Value, HospitalUi.Name(l.Name, l.NameEn))"><i class="ki-outline ki-check fs-4"></i>@T["Approve the list"]</button> }
                 }
                 if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-danger" data-post="Archive" data-confirm="@T["Archive this list? Patients must be moved off it first."]"><i class="ki-outline ki-archive fs-4"></i>@T["Archive"]</button> }
             }

@@ -91,7 +91,7 @@
                                                 if (s.Drg != null) {<div class="fw-bold text-gray-800 fs-7 mt-1"><span class="hp-num" dir="ltr">@s.Drg.Code</span> · @HospitalUi.Name(s.Drg.Name, s.Drg.NameEn) <span class="text-primary hp-num" dir="ltr">(@a.Weight.ToString("0.000", inv))</span>@if (a.Manual) {<span class="badge badge-light-info fs-9 ms-1">@T["Manual"]</span>}</div>}
                                                 else {<div class="badge badge-light-danger fs-8 mt-1">@T["Ungroupable"]</div>}
                                             }</td>
-                                        <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary" data-drg="@s.AdmissionId" data-name="@DisplayName.Of(s.Name, s.NameEn)" data-dx="@s.StartDx" data-group="@s.Assignment?.DrgId">@(s.Assignment == null ? T["Code"] : T["Recode"])</button></td>
+                                        <td class="text-end"><button type="button" class="btn btn-sm btn-light-primary" data-drg="@s.AdmissionId" data-name="@HospitalUi.Name(s.Name, s.NameEn)" data-dx="@s.StartDx" data-group="@s.Assignment?.DrgId">@(s.Assignment == null ? T["Code"] : T["Recode"])</button></td>
                                     </tr>
                                 }
                                 </tbody>

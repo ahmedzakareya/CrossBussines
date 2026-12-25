@@ -118,7 +118,7 @@
                                         </div></td>
                                         <td>@if (canDiet && ready)
                                             {
-                                                <select class="form-select form-select-sm form-select-solid" data-dt-diet="@r.AdmissionId" data-was="@r.Diet" data-name="@DisplayName.Of(r.Name, r.NameEn)" data-sent="@(r.Meal != null && r.Meal.Status != HospitalMealStatus.Served ? "1" : "")">
+                                                <select class="form-select form-select-sm form-select-solid" data-dt-diet="@r.AdmissionId" data-was="@r.Diet" data-name="@HospitalUi.Name(r.Name, r.NameEn)" data-sent="@(r.Meal != null && r.Meal.Status != HospitalMealStatus.Served ? "1" : "")">
                                                     @foreach (var d in HospitalDiet.All) { <option value="@d" selected="@(r.Diet == d)">@T["diet:" + d]</option> }
                                                 </select>
                                             }

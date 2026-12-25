@@ -119,7 +119,7 @@
                             <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-gray-200 border-bottom-dashed">
                                 <div class="min-w-0"><div class="fw-bold text-gray-800 fs-7">@HospitalUi.Name(p.Payer.Name, p.Payer.NameEn)</div>
                                     <div class="fs-8">@if (g?.Enabled == true) {<span class="badge badge-light-primary fs-8">@T["Gateway on"]</span>} else if (g != null) {<span class="badge badge-light fs-8">@T["Gateway off"]</span>} else {<span class="text-muted">@T["Files only"]</span>}</div></div>
-                                @if (canManage && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light" data-fx-gw="@p.Payer.ID" data-url="@g?.BaseUrl" data-header="@g?.KeyHeader" data-haskey="@(g?.ApiKey != null ? "1" : "")" data-on="@(g?.Enabled == true ? "1" : "")" data-name="@DisplayName.Of(p.Payer.Name, p.Payer.NameEn)"><i class="ki-outline ki-setting-2 fs-3"></i></button>}
+                                @if (canManage && Model.Ready) {<button type="button" class="btn btn-sm btn-icon btn-light" data-fx-gw="@p.Payer.ID" data-url="@g?.BaseUrl" data-header="@g?.KeyHeader" data-haskey="@(g?.ApiKey != null ? "1" : "")" data-on="@(g?.Enabled == true ? "1" : "")" data-name="@HospitalUi.Name(p.Payer.Name, p.Payer.NameEn)"><i class="ki-outline ki-setting-2 fs-3"></i></button>}
                             </div>
                         }
                     </div>

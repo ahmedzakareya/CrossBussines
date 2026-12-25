@@ -195,7 +195,7 @@
                                         <td><span class="text-gray-800 fw-bold fs-7 d-block">@HospitalUi.Name(l.Description, l.DescriptionEn)</span><bdi class="text-muted fw-semibold fs-7 hp-num" dir="ltr">@l.Code</bdi></td>
                                         <td><span class="badge badge-light-danger fs-7 fw-bold hp-num me-1">@l.RejectCode</span><span class="text-gray-600 fw-semibold fs-7"><bdi>@l.RejectReason</bdi></span></td>
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@Money(l.InsurerAmount)</span></td>
-                                        <td class="text-end pe-4">@if (canBill) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Resubmit"]" data-bs-toggle="tooltip" data-resubmit="@l.ID" data-ask="@string.Format(T["Resubmit {0} in this month's batch: write the justification the payer will read."].Value, DisplayName.Of(l.Description, l.DescriptionEn))"><i class="ki-outline ki-arrow-circle-right fs-3"></i></button>}</td>
+                                        <td class="text-end pe-4">@if (canBill) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Resubmit"]" data-bs-toggle="tooltip" data-resubmit="@l.ID" data-ask="@string.Format(T["Resubmit {0} in this month's batch: write the justification the payer will read."].Value, HospitalUi.Name(l.Description, l.DescriptionEn))"><i class="ki-outline ki-arrow-circle-right fs-3"></i></button>}</td>
                                     </tr>
                                 }
                             </tbody>

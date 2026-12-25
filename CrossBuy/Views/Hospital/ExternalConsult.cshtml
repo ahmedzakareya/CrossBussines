@@ -141,8 +141,8 @@
                                             <td class="text-end text-nowrap">@if (live) {
                                                     // SQL-124: a live exam on this grant is rejoined; otherwise one is started (asked first)
                                                     if (exams.TryGetValue(g.ID, out var examId)) {<a href="@Url.Action("ConsultExam", new { id = examId })" class="btn btn-sm btn-primary me-1"><i class="ki-outline ki-screen fs-4"></i>@T["Join the exam"]</a>}
-                                                    else {<button type="button" class="btn btn-sm btn-light-primary me-1" data-ec-exam="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)" data-ec-cons-name="@DisplayName.Of(r.Consultant, r.ConsultantEn)"><i class="ki-outline ki-screen fs-4"></i>@T["Start a remote exam"]</button>}
-                                                }@if (live) {<button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["End the access"]" data-bs-toggle="tooltip" data-ec-revoke="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-lock-2 fs-4"></i></button>}</td>
+                                                    else {<button type="button" class="btn btn-sm btn-light-primary me-1" data-ec-exam="@g.ID" data-ec-name="@HospitalUi.Name(r.Patient, r.PatientEn)" data-ec-cons-name="@HospitalUi.Name(r.Consultant, r.ConsultantEn)"><i class="ki-outline ki-screen fs-4"></i>@T["Start a remote exam"]</button>}
+                                                }@if (live) {<button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["End the access"]" data-bs-toggle="tooltip" data-ec-revoke="@g.ID" data-ec-name="@HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-lock-2 fs-4"></i></button>}</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -176,7 +176,7 @@
                                                 else if (o.Status == HospitalConsultOpinionStatus.Accepted) {<span class="badge badge-light-info"><span class="bullet bullet-dot bg-info me-2"></span>@T["Accepted"]</span>}
                                                 else {<span class="badge badge-light-danger"><span class="bullet bullet-dot bg-danger me-2"></span>@T["Declined"]</span>}
                                                 @if (r.DecidedBy != null) {<div class="text-muted fs-8 mt-1">@r.DecidedBy</div>}</td>
-                                            <td class="text-end text-nowrap">@if (o.Status == HospitalConsultOpinionStatus.Pending) {<button type="button" class="btn btn-sm btn-primary" data-ec-decide="@o.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-4"></i>@T["Decide"]</button>}</td>
+                                            <td class="text-end text-nowrap">@if (o.Status == HospitalConsultOpinionStatus.Pending) {<button type="button" class="btn btn-sm btn-primary" data-ec-decide="@o.ID" data-ec-name="@HospitalUi.Name(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-4"></i>@T["Decide"]</button>}</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -212,7 +212,7 @@
                                                 {
                                                     <button type="button" class="btn btn-sm btn-icon btn-light-primary me-1" title="@T["Edit"]" data-bs-toggle="tooltip" data-ec-cons="@c.ID"
                                                         data-c='@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, name = c.Name, nameEn = c.NameEn, specialty = c.Specialty, institution = c.Institution, country = c.Country, licenseNo = c.LicenseNo, email = c.Email, phone = c.Phone, fee = c.Fee, hasSignIn = c.UserId != null })'><i class="ki-outline ki-notepad-edit fs-4"></i></button>
-                                                    <button type="button" class="btn btn-sm btn-icon @(c.IsActive ? "btn-light-danger" : "btn-light-primary")" title="@(c.IsActive ? T["Stop"] : T["Restore"])" data-bs-toggle="tooltip" data-ec-active="@c.ID" data-ec-to="@(!c.IsActive ? "true" : "false")" data-ec-name="@DisplayName.Of(c.Name, c.NameEn)"><i class="ki-outline @(c.IsActive ? "ki-lock-2" : "ki-lock-3") fs-4"></i></button>
+                                                    <button type="button" class="btn btn-sm btn-icon @(c.IsActive ? "btn-light-danger" : "btn-light-primary")" title="@(c.IsActive ? T["Stop"] : T["Restore"])" data-bs-toggle="tooltip" data-ec-active="@c.ID" data-ec-to="@(!c.IsActive ? "true" : "false")" data-ec-name="@HospitalUi.Name(c.Name, c.NameEn)"><i class="ki-outline @(c.IsActive ? "ki-lock-2" : "ki-lock-3") fs-4"></i></button>
                                                 }</td>
                                         </tr>
                                     }

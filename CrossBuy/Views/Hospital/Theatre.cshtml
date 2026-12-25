@@ -151,7 +151,7 @@
             var room = rooms.FirstOrDefault(r => r.Id == sc.RoomId);
             var issuedSets = (ViewBag.CaseSets as List<string>) ?? new List<string>();
             bool kitShort = kit != null && kit.IssuedAt == null && kit.Lines.Any(l => l.InStore < l.Qty);
-            <div class="row g-5 g-xl-8" data-case-what="@DisplayName.Of(sc.Name, sc.NameEn) — @DisplayName.Of(sel.PatientName, sel.PatientNameEn)">
+            <div class="row g-5 g-xl-8" data-case-what="@HospitalUi.Name(sc.Name, sc.NameEn) — @HospitalUi.Name(sel.PatientName, sel.PatientNameEn)">
                 <div class="col-12 d-none text-danger fs-6 fw-semibold" data-case-err></div>
                 <div class="col-xl-7">
                     @* H126: the case — demo39 card-header (title over a muted line, actions in the toolbar) and list-widget rows *@
@@ -167,7 +167,7 @@
                                 @if (sc.Status is HospitalSurgeryStatus.InProgress or HospitalSurgeryStatus.Done) { <a href="@Url.Action("OperativeNote", new { id = sc.ID })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Operative note"]</a> }   @* H260 *@
                                 @if (canConsult && sc.Status == HospitalSurgeryStatus.InProgress) { <button type="button" class="btn btn-sm btn-primary" data-case-move="Done" data-id="@sc.ID"><i class="ki-outline ki-check-circle fs-4"></i>@T["Close the case"]</button> }
                                 @if (canBook && sc.Status == HospitalSurgeryStatus.Planned) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-case-move="Cancelled" data-id="@sc.ID" title="@T["Cancel"]" data-bs-toggle="tooltip"><i class="ki-outline ki-minus-circle fs-2"></i></button> }
-                                @if (canBook && sc.Status == HospitalSurgeryStatus.Planned) { var fromRoom = rooms.FirstOrDefault(r => r.Id == sc.RoomId); <button type="button" class="btn btn-sm btn-light-primary" data-case-resched="@sc.ID" data-room="@sc.RoomId" data-room-name="@(fromRoom == null ? "" : DisplayName.Of(fromRoom.Name, fromRoom.NameEn))" data-date="@sc.CaseDate.ToString("yyyy-MM-dd", inv)" data-start="@HospitalTheatreRules.Clock(sc.StartMinute)" data-minutes="@sc.DurationMinutes"><i class="ki-outline ki-arrows-loop fs-4"></i>@T["Move"]</button> }
+                                @if (canBook && sc.Status == HospitalSurgeryStatus.Planned) { var fromRoom = rooms.FirstOrDefault(r => r.Id == sc.RoomId); <button type="button" class="btn btn-sm btn-light-primary" data-case-resched="@sc.ID" data-room="@sc.RoomId" data-room-name="@(fromRoom == null ? "" : HospitalUi.Name(fromRoom.Name, fromRoom.NameEn))" data-date="@sc.CaseDate.ToString("yyyy-MM-dd", inv)" data-start="@HospitalTheatreRules.Clock(sc.StartMinute)" data-minutes="@sc.DurationMinutes"><i class="ki-outline ki-arrows-loop fs-4"></i>@T["Move"]</button> }
                             </div>
                         </div>
                         <div class="card-body pt-2">
@@ -332,7 +332,7 @@
                                     <div class="separator separator-dashed my-4"></div>
                                     <div class="row g-3 mb-2">
                                         <div class="col-md-6"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Procedure kit"]</label>
-                                            <select class="form-select form-select-sm form-select-solid" data-kit-pick="@sc.ServiceId" data-name="@DisplayName.Of(sc.Name, sc.NameEn)" data-control="select2" data-allow-clear="true" data-placeholder="@T["The procedure's kit..."]">
+                                            <select class="form-select form-select-sm form-select-solid" data-kit-pick="@sc.ServiceId" data-name="@HospitalUi.Name(sc.Name, sc.NameEn)" data-control="select2" data-allow-clear="true" data-placeholder="@T["The procedure's kit..."]">
                                                 <option></option>
                                                 @foreach (var k in kitItems) { <option value="@k.Id" selected="@(k.Id == kit.KitItemId)">@k.Code · @HospitalUi.Name(k.Name, k.NameEn)</option> }
                                             </select></div>

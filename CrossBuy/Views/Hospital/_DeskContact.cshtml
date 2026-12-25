@@ -43,7 +43,7 @@
                 <div class="col-md-6"><label class="fs-7 fw-semibold mb-2">@T["Note"]</label><input class="form-control form-control-solid" data-ct="needsnote" maxlength="200" value="@pref?.NeedsNote" /></div>
             </div>
             <div class="d-flex flex-stack flex-wrap gap-3 mt-6">
-                <div class="fs-7">@if (Model.OptedOut) {<span class="badge badge-light-danger fs-7 me-2">@T["No messages at all"]</span><a href="#" class="fw-bold" data-ct-optin data-who="@DisplayName.Of(p.Name, p.NameEn)">@T["Allow messages again"]</a>}
+                <div class="fs-7">@if (Model.OptedOut) {<span class="badge badge-light-danger fs-7 me-2">@T["No messages at all"]</span><a href="#" class="fw-bold" data-ct-optin data-who="@HospitalUi.Name(p.Name, p.NameEn)">@T["Allow messages again"]</a>}
                     else {<a href="#" class="text-danger fw-bold" data-ct-optout>@T["The patient wants no messages at all"]</a>}</div>
                 <button type="button" class="btn btn-primary" data-ct-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button>
             </div>

@@ -101,7 +101,7 @@
                                     <td class="text-end pe-4 text-nowrap">
                                         @if (v.Status == HospitalDeviceVitalStatus.Pending)
                                         {
-                                            <button type="button" class="btn btn-sm btn-icon btn-primary" title="@T["Chart it"]" data-bs-toggle="tooltip" data-mv-accept="@v.ID" data-who="@DisplayName.Of(r.Patient ?? "", r.PatientEn)"><i class="ki-outline ki-check fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-primary" title="@T["Chart it"]" data-bs-toggle="tooltip" data-mv-accept="@v.ID" data-who="@HospitalUi.Name(r.Patient ?? "", r.PatientEn)"><i class="ki-outline ki-check fs-3"></i></button>
                                             <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Discard reading"]" data-bs-toggle="tooltip" data-mv-discard="@v.ID"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                     </td>

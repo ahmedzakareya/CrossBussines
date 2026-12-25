@@ -86,7 +86,7 @@
                                         <button type="button" class="btn btn-sm btn-icon btn-light ms-1" title="@T["Safety test"]" data-bs-toggle="tooltip" data-bm-test="@d.ID"><i class="ki-outline ki-flash-circle fs-3"></i></button>
                                         if (r.NextPmScheduleId != null) {<button type="button" class="btn btn-sm btn-icon btn-light ms-1" title="@T["PM done today"]" data-bs-toggle="tooltip" data-bm-pm="@d.ID" data-sch="@r.NextPmScheduleId"><i class="ki-outline ki-wrench fs-3"></i></button>}
                                     }
-                                    @if (canManage) {<button type="button" class="btn btn-sm btn-icon btn-light ms-1" data-bm-dev="@d.ID" data-d="@(Json.Serialize(new { d.AssetId, d.RoomId, d.Category, d.RiskClass, d.SerialNo, d.Manufacturer, d.ModelName, retired = d.Status == HospitalBiomedStatus.Retired, name = DisplayName.Of(r.AssetName, r.AssetNameEn) }).ToString())"><i class="ki-outline ki-pencil fs-3"></i></button>}</td>
+                                    @if (canManage) {<button type="button" class="btn btn-sm btn-icon btn-light ms-1" data-bm-dev="@d.ID" data-d="@(Json.Serialize(new { d.AssetId, d.RoomId, d.Category, d.RiskClass, d.SerialNo, d.Manufacturer, d.ModelName, retired = d.Status == HospitalBiomedStatus.Retired, name = HospitalUi.Name(r.AssetName, r.AssetNameEn) }).ToString())"><i class="ki-outline ki-pencil fs-3"></i></button>}</td>
                             </tr>
                         }
                         </tbody>

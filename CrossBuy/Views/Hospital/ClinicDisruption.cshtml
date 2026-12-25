@@ -101,7 +101,7 @@
                                         @if (x.Reached == true) {<span class="badge badge-light-primary fs-7">@T["Reached"]</span>}
                                         else if (r.ToCall)
                                         {
-                                            <div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-sm btn-primary py-1 px-3" data-cd-call="@x.ID" data-reached="1" data-who="@DisplayName.Of(r.PatientName, r.PatientNameEn)">@T["Reached"]</button>
+                                            <div class="d-flex justify-content-end gap-2"><button type="button" class="btn btn-sm btn-primary py-1 px-3" data-cd-call="@x.ID" data-reached="1" data-who="@HospitalUi.Name(r.PatientName, r.PatientNameEn)">@T["Reached"]</button>
                                                 <button type="button" class="btn btn-sm btn-light-danger py-1 px-3" data-cd-call="@x.ID" data-reached="0">@T["Not reached"]</button></div>
                                         }
                                         @if (x.Calls > 0) {<div class="fs-8 text-muted mt-1">@T["Calls"] <span class="hp-num">@x.Calls</span>@if (x.CallNote != null) {<text> · </text><bdi>@x.CallNote</bdi>}</div>}

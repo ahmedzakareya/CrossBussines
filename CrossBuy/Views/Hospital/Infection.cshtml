@@ -84,7 +84,7 @@
                                         <td><span class="badge badge-light-danger fs-7 fw-bold">@T["prec:" + i.Precaution]</span>
                                             <div class="fs-7 mt-1">@if (i.Organism != null) {<bdi dir="ltr" class="fw-semibold">@i.Organism</bdi>} @if (i.Reason != null) {<span class="text-muted">@(i.Organism != null ? " · " : "")<bdi>@i.Reason</bdi></span>}</div></td>
                                         <td class="text-nowrap"><span class="text-gray-800 fw-bold hp-num">@Local(i.StartedAt)</span>@if (i.StartedByEmployeeId is int sb && Model.People.TryGetValue(sb, out var who)) {<div class="text-muted fw-semibold fs-7">@who</div>}</td>
-                                        <td class="text-end pe-4">@if (canEnd) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["End"]" data-bs-toggle="tooltip" data-end-iso="@i.ID" data-what="@DisplayName.Of(p.Name, p.NameEn) — @T["prec:" + i.Precaution]"><i class="ki-outline ki-minus-circle fs-3"></i></button>}</td>
+                                        <td class="text-end pe-4">@if (canEnd) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["End"]" data-bs-toggle="tooltip" data-end-iso="@i.ID" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @T["prec:" + i.Precaution]"><i class="ki-outline ki-minus-circle fs-3"></i></button>}</td>
                                     </tr>
                                 }
                                 </tbody>
@@ -112,7 +112,7 @@
                                             <span class="text-muted fw-semibold d-block fs-7">@if (p.Bed != null) {<text>@HospitalUi.Name(p.Ward ?? "", p.WardEn ?? p.Ward ?? "") · @T["Bed"]&nbsp;<bdi class="hp-num fw-bold">@p.Bed</bdi></text>}</span></div></div></td>
                                         <td><span class="text-gray-800 fw-bold fs-6">@T["dev:" + d.Kind]</span>@if (d.Site != null) {<div class="text-muted fw-semibold fs-7"><bdi>@d.Site</bdi></div>}</td>
                                         <td><span class="badge @(d.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-7 fw-bold hp-num">@T["Day {0}", d.Day]</span></td>
-                                        <td class="text-end pe-4">@if (canWard) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Removed"]" data-bs-toggle="tooltip" data-remove-dev="@d.Id" data-what="@DisplayName.Of(p.Name, p.NameEn) — @T["dev:" + d.Kind]"><i class="ki-outline ki-exit-up fs-3"></i></button>}</td>
+                                        <td class="text-end pe-4">@if (canWard) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Removed"]" data-bs-toggle="tooltip" data-remove-dev="@d.Id" data-what="@HospitalUi.Name(p.Name, p.NameEn) — @T["dev:" + d.Kind]"><i class="ki-outline ki-exit-up fs-3"></i></button>}</td>
                                     </tr>
                                 }
                                 </tbody>

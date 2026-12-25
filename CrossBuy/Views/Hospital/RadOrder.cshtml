@@ -61,7 +61,7 @@
                     <option value="">@T["Room with the shortest queue"]</option>
                     @foreach (var m in Model.Rooms) { <option value="@m.ID" disabled="@m.InMaintenance">@m.Code · @HospitalUi.Name(m.Name, m.NameEn)@(m.InMaintenance ? " — " + T["Maintenance"].Value : "")</option> }
                 </select>
-                <button type="button" class="btn btn-sm btn-primary" data-step="Arrive" data-confirm="@string.Format(T["Mark {0} arrived for {1}? A room of the exam's type is given."].Value, name, DisplayName.Of(o.Name, o.NameEn))"><i class="ki-outline ki-entrance-left fs-4"></i>@T["Arrived"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-step="Arrive" data-confirm="@string.Format(T["Mark {0} arrived for {1}? A room of the exam's type is given."].Value, name, HospitalUi.Name(o.Name, o.NameEn))"><i class="ki-outline ki-entrance-left fs-4"></i>@T["Arrived"]</button>
             }
             @if (canRad && o.Status == HospitalRadStatus.Arrived) { <button type="button" class="btn btn-sm btn-primary" data-step="Start" data-confirm="@(Model.ContrastAlert ? string.Format(T["{0} has a recorded contrast allergy. Start the scan anyway?"].Value, name) : string.Format(T["Start the scan of {0} in {1}?"].Value, name, Model.Room?.Code ?? "—"))" data-confirm-kind="@(Model.ContrastAlert ? "danger" : "primary")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Start scan"]</button> }
             @if (canRad && o.Status == HospitalRadStatus.Scanning) { <button type="button" class="btn btn-sm btn-primary" data-step="End" data-confirm="@T["End the scan? The room is freed and the report can be written."]"><i class="ki-outline ki-check-square fs-4"></i>@T["End scan"]</button> }

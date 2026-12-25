@@ -124,7 +124,7 @@
                             @if (canWrite) { <div class="mb-3"><select class="form-select form-select-solid" data-no-select2 data-dx-picker data-placeholder="@T["Search code or description..."]"></select></div> }
                             <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
                                 <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Diagnosis"]</th><th class="w-125px">@T["Code"]</th><th class="w-125px">@T["Type"]</th><th class="w-100px pe-4 rounded-end"></th></tr></thead>
-                                <tbody data-dx-list data-dx-state="@System.Text.Json.JsonSerializer.Serialize(Model.Codes.Select(d => new { code = d.Code, name = DisplayName.Of(d.Name, d.NameEn), primary = d.IsPrincipal }))" data-dx-edit="@(canWrite ? "1" : "0")"></tbody>
+                                <tbody data-dx-list data-dx-state="@System.Text.Json.JsonSerializer.Serialize(Model.Codes.Select(d => new { code = d.Code, name = HospitalUi.Name(d.Name, d.NameEn), primary = d.IsPrincipal }))" data-dx-edit="@(canWrite ? "1" : "0")"></tbody>
                             </table></div><div data-fe-at="dx"></div>
                             <div class="text-gray-500 fw-semibold fs-7 mt-2">@(Model.NeedsCode ? T["The hospital signs a summary only with its principal diagnosis code."] : T["Optional: the inpatient claim sends these codes; without them it sends the written diagnosis."])</div></div>
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Course in hospital"]</label>

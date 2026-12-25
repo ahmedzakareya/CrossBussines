@@ -180,7 +180,7 @@
                                                 }
                                                 else { <span class="text-muted fs-8">@T[c.Row.Status == HospitalConsignmentStatus.Returned ? "Back with the supplier" : "In store"]</span> }</td>
                                             <td><span class="badge badge-light-@ConsKind(stt) fs-7 fw-bold">@T["cons:" + stt]</span>@if (c.PoNo != null) {<bdi class="d-block text-muted fw-semibold fs-8 hp-num mt-1" dir="ltr">@c.PoNo</bdi>}</td>
-                                            <td class="text-end">@if (mayStore && c.Row.Status == HospitalConsignmentStatus.InStore) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cons-return="@c.Row.ID" data-what="@DisplayName.Of(c.Item, c.ItemEn) — @(c.Row.SerialNo ?? c.Row.Lot)" data-vendor="@DisplayName.Of(c.Vendor, c.VendorEn)" title="@T["Return to the supplier"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-left fs-3"></i></button> }</td>
+                                            <td class="text-end">@if (mayStore && c.Row.Status == HospitalConsignmentStatus.InStore) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cons-return="@c.Row.ID" data-what="@HospitalUi.Name(c.Item, c.ItemEn) — @(c.Row.SerialNo ?? c.Row.Lot)" data-vendor="@HospitalUi.Name(c.Vendor, c.VendorEn)" title="@T["Return to the supplier"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-left fs-3"></i></button> }</td>
                                         </tr>
                                     }
                                 </tbody>

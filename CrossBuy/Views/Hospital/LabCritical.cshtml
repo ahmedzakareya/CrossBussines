@@ -71,7 +71,7 @@
                         @foreach (var r in top)
                         {
                             var d = r.Practitioner; bool waiting = waitingFor.Contains(d.EmployeeId ?? 0); bool off = !r.HasUser || acknowledged || !canLab;
-                            <div class="hp-crit-pick p-4 mb-3 d-flex align-items-center gap-4 @(preselect == r && !off ? "on" : "") @(off ? "off" : "")" data-pick="@d.ID" data-name="@DisplayName.Of(d.Name, d.NameEn)" @(off ? "data-off" : "")>
+                            <div class="hp-crit-pick p-4 mb-3 d-flex align-items-center gap-4 @(preselect == r && !off ? "on" : "") @(off ? "off" : "")" data-pick="@d.ID" data-name="@HospitalUi.Name(d.Name, d.NameEn)" @(off ? "data-off" : "")>
                                 <div class="symbol symbol-45px symbol-circle flex-shrink-0">@if (d.EmployeeId is int e && photos.TryGetValue(e, out var ph)) {<img src="@ph" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.NameEn)" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(d.NameEn)</span>}</div>
                                 <div class="flex-grow-1 min-w-0">
                                     <div class="text-gray-900 fw-bold fs-6">@HospitalUi.Name(d.Name, d.NameEn)</div>
