@@ -272,12 +272,13 @@
                 recordingGroups: Array.prototype.filter.call(document.querySelectorAll('[data-recgroup]'), function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-recgroup'); })
             };
             btn.disabled = true;
+            var page = document.getElementById('kt_app_content') || document.body, CALL_FIELDS = { 'The ring time must be between 10 and 120 seconds': 'hcRing', 'Choose a video quality from the list': 'hcHeight', 'Choose how long recordings are kept from the list': 'hcRecDays', 'Write the relay address as turn:host:port or stun:host:port': 'hcUrls', 'Write the media server address as wss://host:port': 'hcSfuUrl' };
             fetch(saveUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value }, body: JSON.stringify(body) })
                 .then(function (r) { return r.json(); }).then(function (res) {
                     btn.disabled = false;
-                    if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    if (!res.ok) { cbFieldError.refusal(page, res, { at: btn, failed: W.failed, fields: CALL_FIELDS, find: function (r, n) { return document.getElementById(n); } }); return; }
                     toastr.success(W.saved); setTimeout(function () { location.reload(); }, 700);
-                }).catch(function () { btn.disabled = false; toastr.error(W.failed); });
+                }).catch(function () { btn.disabled = false; cbFieldError.refusal(page, { error: W.failed }, { at: btn }); });
         });
     });
 })();

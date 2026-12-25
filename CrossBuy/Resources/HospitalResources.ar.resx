@@ -519,7 +519,7 @@
   <data name="Weight kg" xml:space="preserve"><value>الوزن كجم</value></data>
   <data name="Worklist" xml:space="preserve"><value>قائمة الطبيب</value></data>
   <data name="check every prescription against it." xml:space="preserve"><value>راجع كل روشتة مقابلها.</value></data>
-  <data name="e.g. 1 tab twice daily · 30 days" xml:space="preserve"><value>مثال: قرص مرتين يومياً · ٣٠ يوم</value></data>
+  <data name="e.g. 1 tab twice daily · 30 days" xml:space="preserve"><value>مثال: قرص مرتين يومياً · ٣٠ يومًا</value></data>
   <data name="enc:Draft" xml:space="preserve"><value>مسودة</value></data>
   <data name="enc:Signed" xml:space="preserve"><value>موقّعة</value></data>
   <data name="min" xml:space="preserve"><value>د</value></data>

@@ -18,15 +18,15 @@ namespace CrossBuy.Tests
 		/// The views that still show a server refusal as a toast. Remove a name when its view is fixed; never add one.
 		public static readonly string[] StillToasting =
 		{
-			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog", "CallSettings",
-			"CanvasSheet", "Capacity", "Cardiology", "CartFill", "Cashier", "Catalog", "CatalogEntry", "Charity", "CheckinGaps",
+			"Antenatal", "Appointments", "BillingSettings", "Biomed", "BloodBank", "BreakGlassGate", "BreakGlassLog",
+			"CanvasSheet", "Capacity", "Cardiology", "Cashier", "Catalog", "CatalogEntry", "Charity", "CheckinGaps",
 			"ChemoCourse", "ChemoRegimens", "ClaimBatch", "ClinicDisruption", "ClinicDisruptions", "ClinicalRules", "Clinics", "Compounding",
-			"Concepts", "ConsentForms", "Consult", "Consults", "ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants",
-			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "DeviceAlarms", "DeviceVitals", "Dialysis",
+			"Concepts", "ConsentForms", "Consult", "ControlledRegister", "Denials", "Dental", "DentalChart", "DentalImplants",
+			"DentalLab", "DentalOrtho", "DentalOrthoPhotos", "DentalPlan", "DentalRecall", "Dialysis",
 			"DialysisPatient", "DialysisSession", "Dietary", "DischargeSummary", "Disposals", "Downtime", "Drg", "Duplicates", "Emergency",
-			"Endoscopy", "Estimate", "Estimates", "Fees", "FhirExchange", "FormularyRequests", "FrontDesk", "Handoffs", "Insurance",
-			"IntakeReview", "Interfaces", "Kitchen", "KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard", "MedRouting",
-			"Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable", "Nursing", "OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound",
+			"Endoscopy", "Estimate", "Estimates", "Fees", "FhirExchange", "FormularyRequests", "FrontDesk", "Insurance",
+			"IntakeReview", "Interfaces", "Kitchen", "KitchenSetting", "LabDevices", "LabQc", "LabTests", "LabourWard",
+			"Morgue", "MorgueCase", "Nicu", "NoShowRisk", "Notifiable", "OnCall", "Oncology", "OrderSet", "OrderSets", "Outbound",
 			"Packages", "Partograph", "Pathology", "Patient", "PatientEdit", "PatientVaccines", "Payers", "PortalAccounts", "PortalMessages",
 			"PortalRefills", "PortalRequests", "PortalSettings", "PortalWaitlist", "Practitioner", "Practitioners", "Pregnancy", "PriceList",
 			"PriceLists", "Privacy", "Questionnaires", "RadFollowUps", "RadPeerReview", "RadTemplates", "RadiologySetup", "Recall",
@@ -85,6 +85,25 @@ namespace CrossBuy.Tests
 			var prompt = File.ReadAllText(Path.Combine(Views, "_HospitalPrompt.cshtml"));
 			Assert.Contains("preConfirm: o.save ?", prompt);
 			Assert.Contains("Swal.showValidationMessage(res.error", prompt);
+		}
+
+		[Fact]
+		public void The_remote_exam_views_show_their_refusals_in_red_never_as_a_toast()
+		{
+			// the remote-exam tab's eight views: every refusal goes through cbFieldError.refusal (or a cbPrompt that saves);
+			// no error toast is left, not even for a check the screen makes itself
+			foreach (var v in new[] { "Nursing", "Consults", "MedRouting", "CartFill", "DeviceAlarms", "DeviceVitals", "CallSettings", "Handoffs" })
+			{
+				Assert.DoesNotContain(v, StillToasting);
+				var html = File.ReadAllText(Path.Combine(Views, v + ".cshtml"));
+				Assert.Contains("cbFieldError.refusal(", html);
+				Assert.DoesNotContain("toastr.error(", html);
+				Assert.DoesNotContain("toast('error'", html);
+			}
+			Assert.Contains("'Write the recommendations': 'recommendations'", File.ReadAllText(Path.Combine(Views, "Consults.cshtml")));
+			Assert.Contains("'Enter how many units leave the store': 'n-qty'", File.ReadAllText(Path.Combine(Views, "MedRouting.cshtml")));
+			Assert.Contains("'The ring time must be between 10 and 120 seconds': 'hcRing'", File.ReadAllText(Path.Combine(Views, "CallSettings.cshtml")));
+			foreach (var v in new[] { "Consults", "MedRouting", "DeviceVitals", "Handoffs" }) Assert.Contains("save: function (", File.ReadAllText(Path.Combine(Views, v + ".cshtml")));
 		}
 
 		[Fact]

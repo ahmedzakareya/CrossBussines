@@ -899,7 +899,7 @@
                 if (tm && window.flatpickr && !tm._flatpickr) flatpickr(tm, { enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, disableMobile: true });
             }
             window.__themeTaskForm = themeTaskForm; themeTaskForm();
-            function done(btn, modal, at) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (at || btn) nsRed(at || btn, res.error || W.failed); else toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal, at) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (at || btn) nsRed(at || btn, res.error || W.failed); else cbFieldError.refusal(modal || document.getElementById('kt_app_content') || document.body, res, { failed: W.failed }); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             // Choosing another ward reloads the board for it (a filter is a GET, never a write).
             var wardSel = document.querySelector('#wardForm [name=ward]');
             if (wardSel && window.CB && CB.onSelectChange) CB.onSelectChange(wardSel, function () { document.getElementById('wardForm').submit(); });

@@ -272,7 +272,8 @@
                     tips();
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            // a refusal shows in red under its field in the dialog, or under the button that asked - never as a toast
+            function done(btn, modal, fields) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { cbFieldError.refusal(modal || (btn && (btn.closest('tr,.card') || btn.parentElement)) || document.body, res, { at: btn, failed: W.failed, fields: fields, find: function (r, n) { return r.querySelector('[data-' + n + ']'); } }); return; } if (modal) cbFieldError.clear(modal); toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             tips();
 
             var sEl = document.getElementById('stepModal'), step = null;
@@ -289,12 +290,12 @@
             }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-step],[data-cancel],[data-new-delivery]'); if (!t) return;
-                if (t.hasAttribute('data-new-delivery')) { viaFor(); bootstrap.Modal.getOrCreateInstance(nEl).show(); return; }
+                if (t.hasAttribute('data-new-delivery')) { viaFor(); cbFieldError.clear(nEl); bootstrap.Modal.getOrCreateInstance(nEl).show(); return; }
                 if (t.hasAttribute('data-cancel')) {
                     var back = t.getAttribute('data-returns') === '1';   // H131: the issued dose returns to the store
-                    cbPrompt((back ? W.ret : W.cancel).replace('{0}', t.getAttribute('data-what')), { kind: 'danger', textarea: true }).then(function (reason) {
-                        if (reason == null) return; t.disabled = true; post(root + '/' + t.getAttribute('data-cancel') + '/Cancel', { reason: reason }).then(function (res) {
-                            if (res.ok && back) toast('info', W.returned); done(t)(res); });
+                    cbPrompt((back ? W.ret : W.cancel).replace('{0}', t.getAttribute('data-what')), { kind: 'danger', textarea: true, failed: W.failed, save: function (reason) { return post(root + '/' + t.getAttribute('data-cancel') + '/Cancel', { reason: reason }); } }).then(function (reason) {
+                        if (reason == null) return; (function (res) {   // saved inside the dialog: a refusal stayed there in red
+                            if (res.ok && back) toast('info', W.returned); done(t)(res); })({ ok: true });
                     });
                     return;
                 }
@@ -349,10 +350,10 @@
             sEl.addEventListener('click', function (e) { if (!e.target.closest('[data-s-noscan]')) return; e.preventDefault(); sEl.querySelector('[data-s-override-wrap]').classList.remove('d-none'); sEl.querySelector('[data-s-override]').focus(); });
             if (nEl) nEl.querySelector('[data-n-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, o = nEl.querySelector('[data-n-order]');
-                if (!o.value) { toast('error', @Json.Serialize(T["Choose the medication order"].Value)); return; }
+                if (!o.value) { cbFieldError.refusal(nEl, { error: @Json.Serialize(T["Choose the medication order"].Value), field: 'n-order' }, { at: btn, find: function (r, n) { return r.querySelector('[data-' + n + ']'); } }); return; }
                 var body = { medOrderId: Number(o.value), priority: (nEl.querySelector('[name=n-prio]:checked') || {}).value, via: nEl.querySelector('[data-n-via]').value,
                     quantity: Number(String(nEl.querySelector('[data-n-qty]').value || '0').replace(',', '.')) };
-                cbConfirm(W.send.replace('{0}', o.options[o.selectedIndex].textContent.trim())).then(function (ok) { if (!ok) return; btn.disabled = true; post(root, body).then(done(btn, nEl)); });
+                cbConfirm(W.send.replace('{0}', o.options[o.selectedIndex].textContent.trim())).then(function (ok) { if (!ok) return; btn.disabled = true; post(root, body).then(done(btn, nEl, { 'Choose how it travels': 'n-via', 'A controlled drug goes by porter, signed for on receipt': 'n-via', 'The quantity cannot be negative': 'n-qty', 'Enter how many units leave the store': 'n-qty', 'That is more than one delivery carries': 'n-qty', 'This order is stopped': 'n-order', 'The patient is no longer admitted': 'n-order', 'This order already has a delivery on its way': 'n-order' })); });
             });
         })();
     </script>

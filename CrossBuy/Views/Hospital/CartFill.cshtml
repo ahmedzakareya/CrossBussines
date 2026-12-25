@@ -194,9 +194,9 @@
                     fetch(@Json.Serialize(Url.Action("CartFillSend")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
                         body: JSON.stringify({ wardId: Number(b.getAttribute('data-fill')), window: b.getAttribute('data-window') }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { b.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        .then(function (res) { b.disabled = false; var at = b.closest('.card') || document.body; if (!res.ok) { cbFieldError.refusal(at, res, { at: b, failed: W.failed }); return; }
                             toastr.success(W.done.replace('{0}', res.sent));
-                            (res.problems || []).forEach(function (p) { toastr.error(p); });
+                            if ((res.problems || []).length) { cbFieldError.refusal(at, { error: W.skipped + ': ' + res.problems.join(' · ') }, { at: b }); return; }   // what was not filled stays in red under the button
                             setTimeout(function () { location.reload(); }, 900); });
                 });
             });

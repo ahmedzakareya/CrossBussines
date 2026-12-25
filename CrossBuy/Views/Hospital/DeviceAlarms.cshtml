@@ -149,9 +149,9 @@
                     fetch(W.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk.value }, body: JSON.stringify({ on: want }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (res) {
                             sw.disabled = false;
-                            if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { cbFieldError.refusal(sw.closest('.card') || document.body, res, { at: sw.closest('.form-check') || sw, failed: W.failed }); return; }
                             toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600);
-                        }).catch(function () { sw.disabled = false; toastr.error(W.failed); });
+                        }).catch(function () { sw.disabled = false; cbFieldError.refusal(sw.closest('.card') || document.body, { error: W.failed }, { at: sw.closest('.form-check') || sw }); });
                 });
             });
         })();

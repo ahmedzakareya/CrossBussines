@@ -165,10 +165,10 @@
             mv.querySelector('[data-mv-file]').addEventListener('change', function () { var f = this.files && this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { mv.querySelector('[data-mv-raw]').value = r.result; }; r.readAsText(f); });
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-mv-open],[data-mv-send],[data-mv-accept],[data-mv-discard],[data-acvpu],[data-acc-save]'); if (!t) return;
-                if (t.hasAttribute('data-mv-open')) { mv.querySelector('[data-mv-raw]').value = ''; mv.querySelector('[data-mv-file]').value = ''; bootstrap.Modal.getOrCreateInstance(mv).show(); return; }
+                if (t.hasAttribute('data-mv-open')) { mv.querySelector('[data-mv-raw]').value = ''; mv.querySelector('[data-mv-file]').value = ''; cbFieldError.clear(mv); bootstrap.Modal.getOrCreateInstance(mv).show(); return; }
                 if (t.hasAttribute('data-mv-send')) {
                     t.disabled = true;
-                    post(root + 'Receive', { raw: mv.querySelector('[data-mv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.received); setTimeout(function () { location.reload(); }, 500); });
+                    post(root + 'Receive', { raw: mv.querySelector('[data-mv-raw]').value }).then(function (res) { t.disabled = false; if (!res.ok) { cbFieldError.refusal(mv, res, { at: mv.querySelector('[data-mv-raw]'), failed: W.failed }); return; } toastr.success(W.received); setTimeout(function () { location.reload(); }, 500); });
                     return;
                 }
                 if (t.hasAttribute('data-mv-accept')) {
@@ -176,7 +176,7 @@
                     am.querySelector('[data-acc-who]').textContent = t.getAttribute('data-who');
                     am.querySelectorAll('[data-acvpu]').forEach(function (b) { b.classList.remove('btn-primary'); b.classList.add('btn-light'); });
                     am.querySelector('[data-acc-oxygen]').checked = false; am.querySelector('[data-acc-scale2]').checked = false; am.querySelector('[data-acc-note]').value = '';
-                    bootstrap.Modal.getOrCreateInstance(am).show(); return;
+                    cbFieldError.clear(am); bootstrap.Modal.getOrCreateInstance(am).show(); return;
                 }
                 if (t.hasAttribute('data-acvpu')) {
                     acvpu = t.getAttribute('data-acvpu');
@@ -184,20 +184,20 @@
                     return;
                 }
                 if (t.hasAttribute('data-acc-save')) {
-                    if (!acvpu) { toastr.error(W.acvpu); return; }
+                    if (!acvpu) { cbFieldError.refusal(am, { error: W.acvpu }, { at: am.querySelector('[data-acvpu]') }); return; }
                     var pain = am.querySelector('[data-acc-pain]').value; t.disabled = true;
                     post(root + current + '/Accept', { consciousness: acvpu, onOxygen: am.querySelector('[data-acc-oxygen]').checked, spO2Scale2: am.querySelector('[data-acc-scale2]').checked,
                         painScore: pain === '' ? null : Number(pain), note: am.querySelector('[data-acc-note]').value }).then(function (res) {
-                        t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        t.disabled = false; if (!res.ok) { cbFieldError.refusal(am, res, { at: t, failed: W.failed }); return; }
                         bootstrap.Modal.getOrCreateInstance(am).hide();
                         toastr[res.escalated ? 'error' : 'success'](W.charted.replace('{0}', res.news2 == null ? '—' : res.news2).replace('{1}', res.riskText || '—') + (res.escalated ? ' · ' + W.escalated : ''));
                         setTimeout(function () { location.reload(); }, 900);
                     });
                     return;
                 }
-                cbPrompt(W.discard, { kind: 'danger', textarea: true }).then(function (reason) {
+                cbPrompt(W.discard, { kind: 'danger', textarea: true, failed: W.failed, save: function (reason) { return post(root + t.getAttribute('data-mv-discard') + '/Discard', { reason: reason }); } }).then(function (reason) {
                     if (reason == null) return; t.disabled = true;
-                    post(root + t.getAttribute('data-mv-discard') + '/Discard', { reason: reason }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } setTimeout(function () { location.reload(); }, 300); });
+                    setTimeout(function () { location.reload(); }, 300);   // saved inside the dialog: a refusal stayed there in red
                 });
             });
         })();

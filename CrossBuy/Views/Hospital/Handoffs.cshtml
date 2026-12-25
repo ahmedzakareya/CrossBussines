@@ -81,12 +81,13 @@
                 fail: @Json.Serialize(T["Why can your team not take {0}? The desk is told."].Value), saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(r) { if (!r.ok) { toastr.error(r.error || r.message || W.failed); return; } toastr.success(W.saved); list.reload(); }
+            // a refusal shows in red under the row's button (or inside the reason dialog), never as a toast
+            function done(r, at) { if (!r.ok) { cbFieldError.refusal(at ? (at.closest('tr') || at.parentElement) : document.body, { ok: false, error: r.error || r.message, key: r.key, field: r.field }, { at: at, failed: W.failed }); return; } toastr.success(W.saved); list.reload(); }
             document.addEventListener('click', function (e) {
                 var b = e.target.closest('[data-ho-act]'); if (!b) return;
                 e.preventDefault(); var id = b.getAttribute('data-id'), who = b.getAttribute('data-who'), act = b.getAttribute('data-ho-act');
-                if (act === 'Fail') { cbPrompt(W.fail.replace('{0}', who), { textarea: true }).then(function (why) { if (why != null) post(base + id + '/Fail', { reason: why }).then(done); }); return; }
-                cbConfirm((act === 'Accept' ? W.accept : W.arrived).replace('{0}', who), { kind: 'primary' }).then(function (ok) { if (ok) post(base + id + '/' + act).then(done); });
+                if (act === 'Fail') { cbPrompt(W.fail.replace('{0}', who), { textarea: true, failed: W.failed, save: function (why) { return post(base + id + '/Fail', { reason: why }); } }).then(function (why) { if (why != null) done({ ok: true }); }); return; }
+                cbConfirm((act === 'Accept' ? W.accept : W.arrived).replace('{0}', who), { kind: 'primary' }).then(function (ok) { if (ok) post(base + id + '/' + act).then(function (r) { done(r, b); }); });
             });
         })();
     </script>
