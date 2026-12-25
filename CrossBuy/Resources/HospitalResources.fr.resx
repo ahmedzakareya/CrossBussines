@@ -14144,4 +14144,9 @@
   <data name="cnt:radKept:many" xml:space="preserve"><value>Le système a confirmé la conservation de {0} images sur {1} pour l'appareil</value></data>
   <data name="cnt:radKept:hundred" xml:space="preserve"><value>Le système a confirmé la conservation de {0} images sur {1} pour l'appareil</value></data>
   <data name="cnt:hdJoin" xml:space="preserve"><value>{0}, {1} et {2}.</value></data>
+  <data name="Rename" xml:space="preserve"><value>Renommer</value></data>
+  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>Le nouveau nom de l'interface (son code ne change pas) :</value></data>
+  <data name="Rename {0} to {1}?" xml:space="preserve"><value>Renommer ⁨{0}⁩ en ⁨{1}⁩ ?</value></data>
+  <data name="On" xml:space="preserve"><value>Activée</value></data>
+  <data name="Off" xml:space="preserve"><value>Désactivée</value></data>
 </root>

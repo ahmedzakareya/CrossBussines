@@ -395,7 +395,7 @@
                     var old = rn.getAttribute('data-name');
                     cbPrompt(W.renameText, { title: W.renameTitle, value: old, check: function (v) { v = (v || '').trim(); return v.length > 0 && v.length <= 100 ? null : W.nameRule; } }).then(function (v) {
                         if (v == null) return; v = v.trim(); if (v === old) return;
-                        cbConfirm(W.renameAsk.replace('{0}', '\u2068' + old + '\u2069').replace('{1}', '\u2068' + v + '\u2069')).then(function (ok) {
+                        cbConfirm(W.renameAsk.replace('{0}', function () { return old; }).replace('{1}', function () { return v; })).then(function (ok) {
                             if (!ok) return; rn.disabled = true;
                             post(root + '/' + rn.getAttribute('data-if-rename') + '/Rename', { name: v }).then(function (res) { rn.disabled = false; if (!res.ok) { refuse(rn, res); return; } location.reload(); });
                         });

@@ -14317,4 +14317,7 @@
   <data name="cnt:radKept:many" xml:space="preserve"><value>أكّد النظام حفظ {0} من {1} صورة للجهاز</value></data>
   <data name="cnt:radKept:hundred" xml:space="preserve"><value>أكّد النظام حفظ {0} من {1} صورة للجهاز</value></data>
   <data name="cnt:hdJoin" xml:space="preserve"><value>{0}، و{1}، و{2}.</value></data>
+  <data name="Rename" xml:space="preserve"><value>إعادة التسمية</value></data>
+  <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>الاسم الجديد للواجهة (لا يتغير رمزها):</value></data>
+  <data name="Rename {0} to {1}?" xml:space="preserve"><value>تغيير اسم ⁨{0}⁩ إلى ⁨{1}⁩؟</value></data>
 </root>

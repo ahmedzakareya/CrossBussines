@@ -73,16 +73,34 @@ namespace CrossBuy.Tests
 			int s = At(v, "var rn = e.target.closest('[data-if-rename]');");
 			string h = v[s..v.IndexOf("var pn = e.target.closest('[data-if-pname]');", s, StringComparison.Ordinal)];
 			int prompt = At(h, "cbPrompt(W.renameText, { title: W.renameTitle, value: old, check:");
-			int confirm = At(h, "cbConfirm(W.renameAsk.replace('{0}', '\\u2068' + old + '\\u2069').replace('{1}', '\\u2068' + v + '\\u2069'))");
+			// p124g2: the resx isolates both names; the script adds none (it did, and Arabic showed two pairs around each)
+			int confirm = At(h, "cbConfirm(W.renameAsk.replace('{0}', function () { return old; }).replace('{1}', function () { return v; }))");
+			Assert.DoesNotContain("\\u2068", h, StringComparison.Ordinal);
 			int post = At(h, "post(root + '/' + rn.getAttribute('data-if-rename') + '/Rename', { name: v })");
 			Assert.True(prompt < confirm && confirm < post);
 			At(h, "if (!res.ok) { refuse(rn, res); return; }");
-			foreach (var (f, ask) in new[] { ("HospitalResources.resx", "Rename {0} to {1}?"), ("HospitalResources.en.resx", "Rename {0} to {1}?"), ("HospitalResources.ar.resx", "تغيير اسم \u2068{0}\u2069 إلى \u2068{1}\u2069؟"), ("HospitalResources.fr.resx", "Renommer {0} en {1} ?") })
+			foreach (var (f, ask) in new[] { ("HospitalResources.resx", "Rename \u2068{0}\u2069 to \u2068{1}\u2069?"), ("HospitalResources.en.resx", "Rename \u2068{0}\u2069 to \u2068{1}\u2069?"), ("HospitalResources.ar.resx", "تغيير اسم \u2068{0}\u2069 إلى \u2068{1}\u2069؟"), ("HospitalResources.fr.resx", "Renommer \u2068{0}\u2069 en \u2068{1}\u2069 ?") })
 			{
 				var r = Src("Resources", f);
 				Assert.Contains("<data name=\"Rename {0} to {1}?\" xml:space=\"preserve\"><value>" + ask + "</value></data>", r, StringComparison.Ordinal);
 				Assert.Contains("<data name=\"Rename\" xml:space=\"preserve\">", r, StringComparison.Ordinal);
 				Assert.Contains("<data name=\"The interface's new name (its code does not change):\" xml:space=\"preserve\">", r, StringComparison.Ordinal);
+			}
+		}
+
+		[Fact]
+		public void Every_key_the_interfaces_screen_uses_is_in_all_four_resx()
+		{
+			// p124g2: sg86 rewrote the 4 resx from copies older than p124g and the rename keys vanished, with the screen showing
+			// raw English keys in Arabic. Every literal T["…"] of Interfaces.cshtml must stay a <data> entry in each file.
+			var v = Src("Views", "Hospital", "Interfaces.cshtml");
+			var keys = System.Text.RegularExpressions.Regex.Matches(v, "T\\[\"((?:[^\"\\\\]|\\\\.)*)\"(?=\\]|,)").Select(m => m.Groups[1].Value.Replace("\\\"", "\"")).Distinct().ToList();
+			Assert.True(keys.Count > 40, "keys found: " + keys.Count);
+			Assert.Contains("Rename {0} to {1}?", keys);
+			foreach (var f in new[] { "HospitalResources.resx", "HospitalResources.ar.resx", "HospitalResources.en.resx", "HospitalResources.fr.resx" })
+			{
+				var names = System.Xml.Linq.XDocument.Parse(Src("Resources", f)).Root!.Elements("data").Select(d => (string)d.Attribute("name")!).ToHashSet(StringComparer.Ordinal);
+				Assert.Empty(keys.Where(k => !names.Contains(k)).Select(k => f + ": " + k));
 			}
 		}
 	}
