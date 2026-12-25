@@ -11228,6 +11228,7 @@
   <data name="Comparing needs two perio exams; this patient has {0}." xml:space="preserve"><value>Comparing needs two perio exams; this patient has {0}.</value></data>
   <data name="{0} teeth" xml:space="preserve"><value>{0} teeth</value></data>
   <data name="The comparison could not be loaded" xml:space="preserve"><value>The comparison could not be loaded</value></data>
+  <data name="The root canal record could not be loaded" xml:space="preserve"><value>The root canal record could not be loaded</value></data>
   <data name="Choose two perio exams of this patient" xml:space="preserve"><value>Choose two perio exams of this patient</value></data>
   <data name="Choose two different perio exams" xml:space="preserve"><value>Choose two different perio exams</value></data>
   <data name="The earlier exam must come before the later one" xml:space="preserve"><value>The earlier exam must come before the later one</value></data>

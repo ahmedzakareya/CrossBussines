@@ -285,7 +285,7 @@
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
-            var W = Object.assign({}, window.HospitalDentalText, { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+            var W = Object.assign({}, window.HospitalDentalText, { failed: @Json.Serialize(T["The change could not be saved"].Value), loadFailed: @Json.Serialize(T["The root canal record could not be loaded"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 add: @Json.Serialize(T["Add a procedure to this tooth"].Value),
                 voidQ: @Json.Serialize(T["Take this mark off the chart? It stays in the record as made in error."].Value), noTooth: @Json.Serialize(T["— no tooth —"].Value),
                 need: @Json.Serialize(T["this code bills {0} surfaces"].Value), recordQ: @Json.Serialize(T["Record this on tooth {0}?"].Value), planQ: @Json.Serialize(T["Add {0} to the plan?"].Value),
@@ -787,12 +787,13 @@
                     rcTooth = n; rcM.querySelector('[data-rc-title]').textContent = R.title.replace('{0}', HD.label(n));
                     return fetch(root + '/RootCanal?patientId=' + patientId + '&tooth=' + n, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (d) { if (!d.ok) { rcFailed(); return; } rcDraw(d); rcRestore(kept); })
-                        .catch(rcFailed);
+                        .then(function (d) { if (!d.ok) { rcFailed(d); return; } rcDraw(d); rcRestore(kept); })
+                        .catch(function () { rcFailed(); });
                     // sg68: a record that cannot load - refused, or the network failed - is said in red in the dialog, which
                     // opens on it. The general line exists only once rcDraw ran, so the body is reset to that line alone: never a
-                    // toast, never silence, and never the previous tooth's form left open under this tooth's title.
-                    function rcFailed() { rcM.querySelector('[data-rc-body]').innerHTML = '<div class="text-danger fs-7 mb-4 d-none" data-rc-err="general"></div>'; rcShow('general', W.failed); }
+                    // toast, never silence, and never the previous tooth's form left open under this tooth's title. sg70: a load
+                    // failure says so in its own words (the server's refusal when it gave one), never "the change could not be saved".
+                    function rcFailed(d) { rcM.querySelector('[data-rc-body]').innerHTML = '<div class="text-danger fs-7 mb-4 d-none" data-rc-err="general"></div>'; rcShow('general', (d && d.error) || W.loadFailed); }
                 }
                 // a refusal goes under the field it is about (a canal's, under its own row); anything else above the form
                 function rcDone(btn, rowKey) {

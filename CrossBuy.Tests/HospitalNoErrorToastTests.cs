@@ -65,9 +65,13 @@ namespace CrossBuy.Tests
 			// sg68: the general line exists only after a successful draw, so a failed first load reset the body to it; a network
 			// failure was never caught at all
 			var v = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "DentalChart.cshtml"));
-			Assert.Contains(".then(function (d) { if (!d.ok) { rcFailed(); return; } rcDraw(d); rcRestore(kept); })", v);
-			Assert.Contains(".catch(rcFailed);", v);
-			Assert.Contains("function rcFailed() { rcM.querySelector('[data-rc-body]').innerHTML = '<div class=\"text-danger fs-7 mb-4 d-none\" data-rc-err=\"general\"></div>'; rcShow('general', W.failed); }", v);
+			Assert.Contains(".then(function (d) { if (!d.ok) { rcFailed(d); return; } rcDraw(d); rcRestore(kept); })", v);
+			Assert.Contains(".catch(function () { rcFailed(); });", v);
+			// sg70: in load words of its own (the server's refusal when it gave one), never "the change could not be saved"
+			Assert.Contains("function rcFailed(d) { rcM.querySelector('[data-rc-body]').innerHTML = '<div class=\"text-danger fs-7 mb-4 d-none\" data-rc-err=\"general\"></div>'; rcShow('general', (d && d.error) || W.loadFailed); }", v);
+			Assert.Contains("loadFailed: @Json.Serialize(T[\"The root canal record could not be loaded\"].Value)", v);
+			foreach (var l in new[] { "", ".en", ".ar", ".fr" })
+				Assert.Contains("<data name=\"The root canal record could not be loaded\"", File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Resources", "HospitalResources" + l + ".resx")));
 		}
 
 		[Fact]

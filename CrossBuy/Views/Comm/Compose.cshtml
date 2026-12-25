@@ -7,7 +7,7 @@
     var emTo = (ViewBag.To as string) ?? ""; var emCc = (ViewBag.Cc as string) ?? "";
     var emSubject = (ViewBag.Subject as string) ?? ""; var emBody = (ViewBag.Body as string) ?? "";
     var inherited = ViewBag.Inherited as List<CrossBuy.BL.MailAttachmentDto> ?? new();
-    var title = kind == "Forward" ? Localizer["Forward"].Value : (kind == "Reply" || kind == "ReplyAll") ? Localizer["Reply"].Value : Localizer["New message"].Value;
+    var title = kind == "Forward" ? Localizer["Forward"].Value : (kind == "Reply" || kind == "ReplyAll") ? Localizer["Reply"].Value : Localizer["New Message"].Value;   // sg70: the resx holds "New Message"; a key differing only by case is dropped by resgen
 }
 <style>
     .cbrecip-box { min-height: 40px; align-content: center; }
