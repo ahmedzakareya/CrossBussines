@@ -787,7 +787,7 @@
                     rcTooth = n; rcM.querySelector('[data-rc-title]').textContent = R.title.replace('{0}', HD.label(n));
                     return fetch(root + '/RootCanal?patientId=' + patientId + '&tooth=' + n, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (d) { if (!d.ok) { toast('error', W.failed); return; } rcDraw(d); rcRestore(kept); });
+                        .then(function (d) { if (!d.ok) { rcShow('general', W.failed); return; } rcDraw(d); rcRestore(kept); });   // sg67: in the dialog, never a toast
                 }
                 // a refusal goes under the field it is about (a canal's, under its own row); anything else above the form
                 function rcDone(btn, rowKey) {

@@ -115,7 +115,7 @@
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), reg: @Json.Serialize(T["Open a file for this unidentified patient?"].Value), id: @Json.Serialize(T["Settle this patient's identity? It cannot be undone."].Value),
-                      erFail: @Json.Serialize(T["The file is open, but the emergency visit was not:"].Value) };
+                      erFail: @Json.Serialize(T["The file is open, but the emergency visit was not:"].Value), openFile: @Json.Serialize(T["Open the file"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var rm = document.getElementById('regModal'), im = document.getElementById('idModal'), current = 0;
@@ -134,8 +134,16 @@
                 if (rs) { var b = {}; rm.querySelectorAll('[data-r]').forEach(function (i) { var k = i.getAttribute('data-r'); b[k] = i.type === 'checkbox' ? i.checked : (k === 'estimatedAge' ? Number(i.value || 0) : (k === 'esi' ? (i.value ? Number(i.value) : null) : ((i.value || '').trim() || null))); });
                     cbConfirm(W.reg).then(function (ok) { if (!ok) return; rs.disabled = true;
                         post(@Json.Serialize(Url.Action("RegisterUnidentified")), b).then(function (res) { rs.disabled = false; if (!res.ok) { refuse(rs, res); return; }
-                            if (res.erError) toastr.error(W.erFail + ' ' + res.erError);
-                            location.href = @Json.Serialize(Url.Content("~/Hospital/Patient/")) + res.id; }); }); return; }
+                            var rec = @Json.Serialize(Url.Content("~/Hospital/Patient/")) + res.id;
+                            if (res.erError) {
+                                // sg67: said in red under Save, not in a toast the jump to the record wiped at once
+                                rs.disabled = true;
+                                cbFieldError.refusal(rs.parentElement, { error: W.erFail + ' ' + res.erError }, { at: rs });
+                                var line = rs.parentElement.parentElement.querySelector('[data-cb-field-error]');
+                                if (line) { var a = document.createElement('a'); a.href = rec; a.className = 'fw-bold ms-2'; a.setAttribute('data-er-open', String(res.id)); a.textContent = W.openFile; line.appendChild(a); }
+                                return;
+                            }
+                            location.href = rec; }); }); return; }
                 var is = e.target.closest('[data-id-save]'); if (!is) return;
                 var merge = im.querySelector('input[name="how"]:checked').value === 'merge', c = {};
                 im.querySelectorAll('[data-i]').forEach(function (i) { var k = i.getAttribute('data-i'), v = (window.jQuery && k === 'existingPatientId') ? (jQuery(i).val() || '') : (i.value || '').trim(); c[k] = v || null; });

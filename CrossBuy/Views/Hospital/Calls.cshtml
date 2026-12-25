@@ -456,8 +456,10 @@
     document.querySelectorAll('[data-consult]').forEach(function (b) {
         b.addEventListener('click', function () {
             var to = document.getElementById('hcTo').value;
-            if (!pid.value) { toastr.error(W.choosePatient); return; }
-            if (!to) { toastr.error(W.choosePerson); return; }
+            // sg67: what is missing is said in red under its field, never a toast
+            var dlg = document.getElementById('hcConsult');
+            if (!pid.value) { cbFieldError.refusal(dlg, { error: W.choosePatient }, { at: pq }); return; }
+            if (!to) { cbFieldError.refusal(dlg, { error: W.choosePerson }, { at: document.getElementById('hcTo') }); return; }
             bootstrap.Modal.getInstance(document.getElementById('hcConsult')).hide();
             window.cbCalls.start(+to, b.getAttribute('data-consult') === '1', +pid.value, document.getElementById('hcWhy').value.trim() || null);
         });

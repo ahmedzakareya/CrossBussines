@@ -401,7 +401,7 @@
                 b = e.target.closest('[data-ec-exam]');
                 if (b) {
                     cbConfirm(fmt(W.exam, b.getAttribute('data-ec-name'), b.getAttribute('data-ec-cons-name'))).then(function (ok) {
-                        if (ok) post('Grant/' + b.getAttribute('data-ec-exam') + '/Exam').then(function (res) { if (res && res.ok && res.url) location.href = res.url; else if (window.toastr) toastr.error((res && res.error) || W.failed); });
+                        if (ok) post('Grant/' + b.getAttribute('data-ec-exam') + '/Exam').then(function (res) { if (res && res.ok && res.url) location.href = res.url; else cbFieldError.refusal(b.parentElement, { error: (res && res.error) || W.failed }, { at: b }); });   // sg67: under the button, never a toast
                     });
                     return;
                 }
@@ -422,7 +422,7 @@
                 if (b) {
                     var to = b.getAttribute('data-ec-to') === 'true', name = b.getAttribute('data-ec-name');
                     cbConfirm(fmt(to ? W.restore : W.stop, name), to ? undefined : { kind: 'danger' }).then(function (ok) {
-                        if (ok) post('Consultant/' + b.getAttribute('data-ec-active') + '/Active', { active: to }).then(function (res) { if (res && res.ok) refresh(); else if (window.toastr) toastr.error((res && res.error) || W.failed); });
+                        if (ok) post('Consultant/' + b.getAttribute('data-ec-active') + '/Active', { active: to }).then(function (res) { if (res && res.ok) refresh(); else cbFieldError.refusal(b.parentElement, { error: (res && res.error) || W.failed }, { at: b }); });   // sg67: under the button, never a toast
                     });
                     return;
                 }

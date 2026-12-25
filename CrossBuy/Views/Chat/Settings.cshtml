@@ -223,7 +223,7 @@
         saved = Localizer["Settings saved"].Value, failed = Localizer["Could not save"].Value, release = Localizer["Release"].Value, by = Localizer["by"].Value,
         none = Localizer["No holds"].Value, noExports = Localizer["No exports yet"].Value, rows = Localizer["messages (count)"].Value, messages = Localizer["Messages"].Value,
         people = Localizer["Active people"].Value, calls = Localizer["Calls"].Value, minutes = Localizer["Call minutes"].Value, busiest = Localizer["Busiest conversations"].Value,
-        choose = Localizer["Choose a person or a conversation"].Value, release2 = Localizer["Release this hold?"].Value, cancel = Localizer["Cancel"].Value }));
+        choose = Localizer["Choose a person or a conversation"].Value, why = Localizer["Write the reason for the hold"].Value, release2 = Localizer["Release this hold?"].Value, cancel = Localizer["Cancel"].Value }));
     function $(id) { return document.getElementById(id); }
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
     var tok = function () { return document.querySelector('input[name="__RequestVerificationToken"]').value; };
@@ -258,7 +258,7 @@
     $('holdAdd').onclick = function () {
         var who = $('holdWho').value, conv = $('holdConv').value, why = $('holdWhy').value.trim();
         if (!who && !conv) { cbFieldError.refusal($('holdWho').parentElement, { error: G.choose }, { at: $('holdWho') }); return; }
-        if (!why) { cbFieldError.refusal($('holdWhy').parentElement, { error: G.choose }, { at: $('holdWhy') }); return; }
+        if (!why) { cbFieldError.refusal($('holdWhy').parentElement, { error: G.why }, { at: $('holdWhy') }); return; }
         post('@Url.Action("AddHold")', { employeeId: who || null, conversationId: who ? null : conv, reason: why }).then(function () { $('holdWhy').value = ''; load(); });
     };
     $('exGo').onclick = function () {

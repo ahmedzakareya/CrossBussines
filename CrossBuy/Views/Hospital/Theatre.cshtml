@@ -538,7 +538,15 @@
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
             function what() { var w = document.querySelector('[data-case-what]'); return w ? w.getAttribute('data-case-what') : ''; }
-            function say(el, msg) { if (!el) { if (msg) toast('error', msg); return; } el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'nearest' }); }
+            function say(el, msg) { if (!el) { pageSay(msg); return; } el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'nearest' }); }
+            // sg67: a refusal that has no line of its own is said in red at the top of the case, never in a toast
+            function pageSay(msg) {
+                var host = document.querySelector('[data-case-what]'), l = document.querySelector('[data-th-page-err]');
+                if (!msg) { if (l) l.remove(); return; }
+                if (!host) return;
+                if (!l) { l = document.createElement('div'); l.setAttribute('data-th-page-err', ''); l.setAttribute('role', 'alert'); l.className = 'alert bg-light-danger text-danger fw-semibold mb-5'; host.parentElement.insertBefore(l, host); }
+                l.textContent = msg; l.scrollIntoView({ block: 'nearest' });
+            }
             function errAfter(node) {
                 var e = node.nextElementSibling;
                 if (!e || !e.hasAttribute('data-th-err')) { e = document.createElement('div'); e.setAttribute('data-th-err', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 w-100 d-none'; node.after(e); }

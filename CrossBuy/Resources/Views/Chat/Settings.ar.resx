@@ -421,4 +421,7 @@
   <data name="…or a group or channel" xml:space="preserve">
     <value>…أو مجموعة أو قناة</value>
   </data>
+  <data name="Write the reason for the hold" xml:space="preserve">
+    <value>اكتب سبب التجميد.</value>
+  </data>
 </root>

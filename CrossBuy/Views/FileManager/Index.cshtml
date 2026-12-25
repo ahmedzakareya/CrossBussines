@@ -205,7 +205,7 @@
                   '<input id="sw_en" dir="ltr" class="form-control form-control-solid" placeholder="@Localizer["Name (English)"]" value="'+escAttr(enVal||'')+'">',
             showCancelButton: true, buttonsStyling: false,
             confirmButtonText: '@Localizer["Save"]', cancelButtonText: '@Localizer["Cancel"]',
-            customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-active-light' },
+            customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-active-light', validationMessage: 'bg-light-danger text-danger fw-semibold' },   // sg67: the theme's red
             // sg66: an empty Arabic name is refused in the dialog itself, in red, and the dialog stays open
             preConfirm: function(){
                 var ar = document.getElementById('sw_ar'), v = (ar.value||'').trim();

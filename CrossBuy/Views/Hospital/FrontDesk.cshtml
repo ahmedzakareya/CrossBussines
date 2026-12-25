@@ -496,8 +496,8 @@
                 fetch(b.getAttribute('data-report-view'), { cache: 'no-store' }).then(function (r) {
                     var type = r.headers.get('content-type') || '';
                     if (r.ok && type.indexOf('text/html') < 0) { b.setAttribute('data-print-checked', '1'); b.click(); b.removeAttribute('data-print-checked'); failed = failed.filter(function (f) { return f.btn !== b; }); printFailShow(); return; }
-                    if (!failed.some(function (f) { return f.btn === b; })) failed.push({ btn: b, label: label }); printFailShow(); toastr.error(W0.printFailed);
-                }, function () { connLost(); if (!failed.some(function (f) { return f.btn === b; })) failed.push({ btn: b, label: label }); printFailShow(); toastr.error(W0.printFailed); });
+                    if (!failed.some(function (f) { return f.btn === b; })) failed.push({ btn: b, label: label }); printFailShow();
+                }, function () { connLost(); if (!failed.some(function (f) { return f.btn === b; })) failed.push({ btn: b, label: label }); printFailShow(); });
             }, true);
             document.addEventListener('click', function (e) { var r = e.target.closest && e.target.closest('[data-print-retry]'); if (!r) return; e.preventDefault();
                 var f = failed[Number(r.getAttribute('data-print-retry'))]; if (f && document.body.contains(f.btn)) f.btn.click(); else { failed.splice(Number(r.getAttribute('data-print-retry')), 1); printFailShow(); toastr.info(W0.reopen); } });
@@ -565,7 +565,9 @@
                 bootstrap.Modal.getOrCreateInstance(modalEl).show(); get(url).then(function (h) { mBody.innerHTML = h; s2(mBody, modalEl); tips(mBody); menus();
                     if (window.flatpickr) mBody.querySelectorAll('[data-fp-date]').forEach(function (el) { flatpickr(el, { dateFormat: 'Y-m-d', minDate: el.getAttribute('data-min') || null, disableMobile: true, static: true,
                         locale: @(isAr ? "true" : "false") && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default' }); }); }); }
-            function walkIn(patient, doctor) { if (!patient) { toastr.warning(W.pickFirst); return; } windowOf(W.walkin, U.slots + '?patient=' + patient + (doctor ? '&doctor=' + doctor : '')); }
+            // sg67: "choose a patient first" in red under the search box it is about, never a toast
+            function deskPick() { var s = document.querySelector('[data-desk-search]'); cbFieldError.refusal(s.closest('.card, form') || s.parentElement.parentElement, { error: W.pickFirst }, { at: s }); }
+            function walkIn(patient, doctor) { if (!patient) { deskPick(); return; } windowOf(W.walkin, U.slots + '?patient=' + patient + (doctor ? '&doctor=' + doctor : '')); }
             function book(patient, doctor, minute, btn) {
                 if (btn) btn.disabled = true;
                 post(U.walkin, { patientId: Number(patient), practitionerId: Number(doctor), startMinute: minute == null ? null : Number(minute), visitType: (mBody.querySelector('[data-walkin-type]') || {}).value })
@@ -780,7 +782,7 @@
                     return;
                 }
                 if ((t = e.target.closest('[data-grid-free]'))) {
-                    e.preventDefault(); if (!current) { toastr.warning(W.pickFirst); return; }
+                    e.preventDefault(); if (!current) { deskPick(); return; }
                     var who = (cardEl.querySelector('[data-desk-name]') || {}).textContent || '';
                     cbConfirm(W.askSlot.replace('{0}', who).replace('{1}', t.getAttribute('data-time')), { kind: 'primary' }).then(function (ok) { if (ok) book(current, t.getAttribute('data-doctor'), t.getAttribute('data-grid-free'), null); });
                     return;
