@@ -337,7 +337,18 @@ namespace CrossBuy.Tests
 			foreach (var key in HospitalAstmQuery.Reasons.Select(r => "aq:" + r).Concat(new[] { HospitalInterfaceService.NameOnlyLab, "Link its code", "Tests the analysers have no code for",
 				"Patient name to the analyser", "is sent", "is not sent", "Sent to the analyser {0}", "The analyser {0} did not take the order", "The analyser {0} asked; nothing was sent" }))
 				Assert.All(res, r => Assert.Contains("<data name=\"" + System.Net.WebUtility.HtmlEncode(key).Replace("&#39;", "'") + "\"", r));
-			Assert.All(res, r => Assert.DoesNotContain("<data name=\"sent\"", r));   // "Sent" exists: a key differing only by case is dropped
+			Assert.All(res, r => Assert.DoesNotContain("<data name=\"sent\"", r));
+			// p122d: a name put into an Arabic sentence (an interface, an analyte) takes its own direction (FSI); LRI turned
+			// «محلل الدم XN-350 (ASTM)» round on screen
+			var ar = res[2];
+			foreach (var key in new[] { "Sent to the analyser {0}", "The analyser {0} did not take the order", "The analyser {0} asked; nothing was sent",
+				"The code of {0} on the analyser {1}", "Link the code {0} on {1} to {2}?" })
+			{
+				int i = ar.IndexOf("<data name=\"" + key + "\"", StringComparison.Ordinal); Assert.True(i >= 0, key);
+				var v = ar.Substring(i, ar.IndexOf("</data>", i, StringComparison.Ordinal) - i);
+				// ordinal: under the culture's comparison the isolates are ignorable, and any "{0}" would match either way
+				Assert.Contains("\u2068{0}\u2069", v, StringComparison.Ordinal); Assert.DoesNotContain("\u2066{", v, StringComparison.Ordinal);
+			}   // "Sent" exists: a key differing only by case is dropped
 			// the reasons are the very words Build writes
 			var src = Src("BL", "Hospital", "HospitalAstmQuery.cs");
 			foreach (var pin in new[] { "\": no information (\" + NoOrder + \")\"", "(o.Status == HospitalLabStatus.Ordered ? NotCollected : Locked)", "\": no information (\" + NothingToAsk + miss + \")\"" })
@@ -352,6 +363,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("next?.Detail == HospitalAstmQuery.LostText", svc);
 			Assert.Contains("where m.CompanyId == co && i.CompanyId == co && m.Channel == HospitalInterfaceChannel.Astm", svc);
 			Assert.Contains("Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))", svc);
+			Assert.Contains("list.Reverse();   // p122d", svc);   // the trail reads oldest first (live: the lines ran newest first under it)
 		}
 
 		[Fact]
@@ -386,6 +398,27 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("toastr", lo.Substring(lo.IndexOf("data-analyser-ask", StringComparison.Ordinal), 200));
 			var ld = Src("Views", "Hospital", "LabDevices.cshtml");
 			Assert.Contains("data-dv-link", ld); Assert.Contains("cbPrompt(W.linkAsk", ld); Assert.Contains("cbConfirm(W.linkSave", ld); Assert.Contains("<partial name=\"_HospitalPrompt\" />", ld);
+		}
+
+		[Fact]
+		public void A_refused_results_message_leaves_the_order_as_it_was()
+		{
+			// p122d: live, an analyser's message whose only code was unknown (filed nothing, refused) marked collected order
+			// LAB-000018 «Received»; the analyser's next query then answered it as in the laboratory
+			Assert.False(HospitalLabDeviceRules.ReceivesSpecimen(HospitalLabStatus.Collected, 0));   // refused: nothing filed, nothing changes
+			Assert.True(HospitalLabDeviceRules.ReceivesSpecimen(HospitalLabStatus.Collected, 1));    // a result filed: the specimen is in the lab
+			foreach (var s in new[] { HospitalLabStatus.Ordered, HospitalLabStatus.Received, HospitalLabStatus.Resulted, HospitalLabStatus.Verified })
+				Assert.False(HospitalLabDeviceRules.ReceivesSpecimen(s, 3));
+			var svc = Src("BL", "Hospital", "HospitalLabDeviceService.cs");
+			// the only receipt is inside «applied > 0», in the transaction that files the results, and a failure rolls both back
+			Assert.Single(System.Text.RegularExpressions.Regex.Matches(svc, @"_lab\.ReceiveAsync\("));
+			int filed = svc.IndexOf("if (applied > 0)", StringComparison.Ordinal), rec = svc.IndexOf("_lab.ReceiveAsync(", StringComparison.Ordinal),
+				loop = svc.IndexOf("foreach (var o in msg.Results)", StringComparison.Ordinal);
+			Assert.True(loop > 0 && loop < filed && filed < rec, "the specimen is received only after the codes are read and something is filed");
+			var block = svc.Substring(filed, svc.IndexOf("Done(HospitalLabDeviceRules.Status(applied", filed, StringComparison.Ordinal) - filed);
+			foreach (var pin in new[] { "await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))", "if (HospitalLabDeviceRules.ReceivesSpecimen(order!.Status, applied))",
+				"if (failed == null) await tx.CommitAsync(); else await tx.RollbackAsync();", "_db.ChangeTracker.Clear(); Done(HospitalDeviceMessageStatus.Refused, 0, failed.Error)" })
+				Assert.Contains(pin, block);
 		}
 
 		[Fact]

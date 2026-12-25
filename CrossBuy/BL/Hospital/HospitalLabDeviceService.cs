@@ -41,6 +41,10 @@ namespace CrossBuy.BL.Hospital
 			return result;
 		}
 
+		/// p122d: a device message receives a collected specimen in the lab only when it files a result of it; a message
+		/// that files nothing (every code unknown, not final, other units) leaves the order as it was.
+		public static bool ReceivesSpecimen(string status, int applied) => status == HospitalLabStatus.Collected && applied > 0;
+
 		public static string Status(int applied, int skipped) =>
 			applied == 0 ? HospitalDeviceMessageStatus.Refused : skipped == 0 ? HospitalDeviceMessageStatus.Accepted : HospitalDeviceMessageStatus.Partial;
 
@@ -102,13 +106,8 @@ namespace CrossBuy.BL.Hospital
 				: order.Status == HospitalLabStatus.Verified ? "This result is verified and locked"
 				: order.Status == HospitalLabStatus.Ordered ? "The specimen was never collected" : null;
 			if (refuse != null) { Done(HospitalDeviceMessageStatus.Refused, 0, refuse); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }
-			if (order!.Status == HospitalLabStatus.Collected)
-			{
-				var rec = await _lab.ReceiveAsync(ctx, order.ID, employeeId, nowUtc, ct);   // the device has the specimen: it is in the lab
-				if (!rec.Ok) { Done(HospitalDeviceMessageStatus.Refused, 0, rec.Error); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }
-			}
 
-			var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.ServiceId == order.ServiceId && a.IsActive).ToListAsync(ct);
+			var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.ServiceId == order!.ServiceId && a.IsActive).ToListAsync(ct);
 			var maps = await Maps(ctx).AsNoTracking().Where(m => m.Device == row.Device).ToListAsync(ct);
 			var existing = await _db.HospitalLabResults.AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && r.LabOrderId == order.ID).ToListAsync(ct);
 			var values = existing.ToDictionary(r => r.AnalyteId, r => (string?)(r.Value is decimal v ? v.ToString(System.Globalization.CultureInfo.InvariantCulture) : r.TextValue));
@@ -127,8 +126,25 @@ namespace CrossBuy.BL.Hospital
 			}
 			if (applied > 0)
 			{
-				var saved = await _lab.SaveResultsAsync(ctx, order.ID, values, order.Comment, employeeId, nowUtc, ct);
-				if (!saved.Ok) { _db.ChangeTracker.Clear(); Done(HospitalDeviceMessageStatus.Refused, 0, saved.Error); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }
+				// p122d: the specimen is received in the lab only with a result filed from it, in one transaction with the
+				// results. A refused message changes nothing (live: a message whose every code was unknown marked a collected
+				// order «Received», and the analyser's own query then took it as ready).
+				HospitalResult? failed = null;
+				await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+				{
+					if (HospitalLabDeviceRules.ReceivesSpecimen(order!.Status, applied))
+					{
+						var rec = await _lab.ReceiveAsync(ctx, order.ID, employeeId, nowUtc, ct);   // the device has the specimen and a result of it: it is in the lab
+						if (!rec.Ok) failed = rec;
+					}
+					if (failed == null)
+					{
+						var saved = await _lab.SaveResultsAsync(ctx, order.ID, values, order.Comment, employeeId, nowUtc, ct);
+						if (!saved.Ok) failed = saved;
+					}
+					if (failed == null) await tx.CommitAsync(); else await tx.RollbackAsync();
+				}
+				if (failed != null) { _db.ChangeTracker.Clear(); Done(HospitalDeviceMessageStatus.Refused, 0, failed.Error); await _db.SaveChangesAsync(ct); return HospitalResult.Success(row.ID); }
 			}
 			Done(HospitalLabDeviceRules.Status(applied, skipped.Count), applied, skipped.Count == 0 ? null : string.Join(", ", skipped));
 			await _db.SaveChangesAsync(ct);
@@ -215,6 +231,7 @@ namespace CrossBuy.BL.Hospital
 					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
 					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail == HospitalAstmQuery.LostText));
 				}
+				list.Reverse();   // p122d: the latest five, oldest first, as the specimen trail above them reads
 				return list;
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return Array.Empty<HospitalAstmAsk>(); }

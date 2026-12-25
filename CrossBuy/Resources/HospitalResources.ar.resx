@@ -13972,19 +13972,19 @@
     <value>إرسال الاسم</value>
   </data>
   <data name="Stop sending the patient&#x27;s name to {0}? The analyser still gets the file number, sex and date of birth." xml:space="preserve">
-    <value>أتوقف إرسال اسم المريض إلى ⁦{0}⁩؟ يظل الجهاز يتلقى رقم الملف والجنس وتاريخ الميلاد.</value>
+    <value>أتوقف إرسال اسم المريض إلى ⁨{0}⁩؟ يظل الجهاز يتلقى رقم الملف والجنس وتاريخ الميلاد.</value>
   </data>
   <data name="Send the patient&#x27;s name to {0} when it asks for its orders? A restricted file never sends it." xml:space="preserve">
-    <value>أتُرسِل اسم المريض إلى ⁦{0}⁩ حين يطلب طلباته؟ الملف المقيَّد لا يُرسَل اسمه أبدًا.</value>
+    <value>أتُرسِل اسم المريض إلى ⁨{0}⁩ حين يطلب طلباته؟ الملف المقيَّد لا يُرسَل اسمه أبدًا.</value>
   </data>
   <data name="The analyser {0} did not take the order" xml:space="preserve">
-    <value>لم يتسلّم الجهاز ⁦{0}⁩ الطلب</value>
+    <value>لم يتسلّم الجهاز ⁨{0}⁩ الطلب</value>
   </data>
   <data name="Sent to the analyser {0}" xml:space="preserve">
-    <value>أُرسِل إلى الجهاز ⁦{0}⁩</value>
+    <value>أُرسِل إلى الجهاز ⁨{0}⁩</value>
   </data>
   <data name="The analyser {0} asked; nothing was sent" xml:space="preserve">
-    <value>سأل الجهاز ⁦{0}⁩ ولم يُرسَل شيء</value>
+    <value>سأل الجهاز ⁨{0}⁩ ولم يُرسَل شيء</value>
   </data>
   <data name="Tests sent" xml:space="preserve">
     <value>التحاليل المرسلة</value>
@@ -14017,10 +14017,10 @@
     <value>ربط رمزه</value>
   </data>
   <data name="The code of {0} on the analyser {1}" xml:space="preserve">
-    <value>رمز ⁦{0}⁩ على الجهاز ⁦{1}⁩</value>
+    <value>رمز ⁨{0}⁩ على الجهاز ⁨{1}⁩</value>
   </data>
   <data name="Link the code {0} on {1} to {2}?" xml:space="preserve">
-    <value>أتربط الرمز ⁦{0}⁩ على ⁦{1}⁩ بـ ⁦{2}⁩؟</value>
+    <value>أتربط الرمز ⁨{0}⁩ على ⁨{1}⁩ بـ ⁨{2}⁩؟</value>
   </data>
   <data name="Write the analyser&#x27;s code (up to 40 characters)" xml:space="preserve">
     <value>اكتب رمز الجهاز (حتى ⁦40⁩ حرفًا)</value>
