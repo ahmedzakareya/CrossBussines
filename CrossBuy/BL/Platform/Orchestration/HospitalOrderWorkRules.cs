@@ -33,7 +33,8 @@ namespace CrossBuy.BL.Platform.Orchestration
 	}
 
 	/// Payload of every HospitalLabOrder / HospitalRadOrder work event: the order's own labels and the step's two times.
-	public sealed record HospitalOrderWorkPayload(string AccessionNo, string Name, string? NameEn, DateTime? StartedAt, DateTime At);
+	/// p114: Device names the imaging machine (its AE title) when the machine itself reported the step, not a person.
+	public sealed record HospitalOrderWorkPayload(string AccessionNo, string Name, string? NameEn, DateTime? StartedAt, DateTime At, string? Device = null);
 
 	public abstract class HospitalOrderWorkRule : ITaskOrchestrationRule
 	{

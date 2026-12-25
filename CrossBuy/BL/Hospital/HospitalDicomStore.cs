@@ -28,6 +28,9 @@ namespace CrossBuy.BL.Hospital
 	// refused at the association, and the refusal is logged with its address (at most once a minute per AE and address).
 	// No device configured ⇒ no port opens. Loopback unless Bind is set.
 	//
+	// SQL-165 (p114): the same port, under the same device rule, takes the machine's report of the exam itself (DICOM
+	// MPPS, N-CREATE / N-SET), recorded by HospitalDicomMpps.cs.
+	//
 	// WHAT IS ANSWERED. Success (0x0000) when the picture is filed or was already filed; a refusal (an order not open, another
 	// patient, no accession, a file that is not an image) is a processing failure (0x0110) whose Error Comment says why, so the
 	// modality's own log shows the reason. Each picture is written to the interface's message log (channel DICOM).
@@ -98,9 +101,11 @@ namespace CrossBuy.BL.Hospital
 		public static HospitalDicomStoreDevice? Device(HospitalDicomStoreOptions o, string? callingAe) =>
 			o.Devices.FirstOrDefault(d => string.Equals(d.CallingAe, (callingAe ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
-		/// Only pictures are taken (a storage SOP class); the verification echo is answered.
+		/// Pictures (a storage SOP class) and, p114, the machine's report of the exam (Modality Performed Procedure Step);
+		/// the verification echo is answered.
 		public static bool Accepts(DicomUID abstractSyntax) =>
-			abstractSyntax == DicomUID.Verification || abstractSyntax.StorageCategory != DicomStorageCategory.None;
+			abstractSyntax == DicomUID.Verification || abstractSyntax == DicomUID.ModalityPerformedProcedureStep
+			|| abstractSyntax.StorageCategory != DicomStorageCategory.None;
 
 		/// The C-STORE status for a filing outcome, and the Error Comment (a DICOM LO: at most 64 characters).
 		public static (DicomStatus Status, string? Comment) Answer(HospitalDicomStoreOutcome r) =>
@@ -130,14 +135,17 @@ namespace CrossBuy.BL.Hospital
 
 	/// What every association shares: the port's options, how a picture is filed for a device (the application's path in
 	/// production; a stub in a test), and the log.
+	/// p114: Mpps records a step (create = N-CREATE, else N-SET; the step's SOP Instance UID; the message's data set);
+	/// null: an MPPS message is refused.
 	public sealed record HospitalDicomStoreState(HospitalDicomStoreOptions Options,
-		Func<HospitalDicomStoreDevice, DicomFile, CancellationToken, Task<HospitalDicomStoreOutcome>> File, ILogger Log)
+		Func<HospitalDicomStoreDevice, DicomFile, CancellationToken, Task<HospitalDicomStoreOutcome>> File, ILogger Log,
+		Func<HospitalDicomStoreDevice, bool, string, DicomDataset?, CancellationToken, Task<HospitalMppsOutcome>>? Mpps = null)
 	{
 		internal ConcurrentDictionary<string, DateTime> Refusals { get; } = new();
 	}
 
 	/// One association with a device.
-	public sealed class HospitalDicomStoreScp : DicomService, IDicomServiceProvider, IDicomCStoreProvider, IDicomCEchoProvider
+	public sealed class HospitalDicomStoreScp : DicomService, IDicomServiceProvider, IDicomCStoreProvider, IDicomCEchoProvider, IDicomNServiceProvider
 	{
 		private static readonly DicomTransferSyntax[] Syntaxes =
 		{
@@ -197,6 +205,48 @@ namespace CrossBuy.BL.Hospital
 			return response;
 		}
 
+		// ---- p114: the machine's report of the exam (MPPS) ----
+
+		public async Task<DicomNCreateResponse> OnNCreateRequestAsync(DicomNCreateRequest request)
+		{
+			// the machine may leave the step's UID to the receiver (PS3.4 F.7.2.1): then one is made and returned
+			var sop = request.SOPInstanceUID?.UID;
+			bool made = string.IsNullOrWhiteSpace(sop);
+			if (made) sop = DicomUIDGenerator.GenerateDerivedFromUUID().UID;
+			var r = await Mpps(true, sop!, request.SOPClassUID, request.Dataset);
+			var response = new DicomNCreateResponse(request, r.Status);
+			if (made && r.Ok) response.Command.AddOrUpdate(DicomTag.AffectedSOPInstanceUID, sop!);
+			if (r.Error != null) response.Command.AddOrUpdate(DicomTag.ErrorComment, HospitalDicomMppsRules.Clip(r.Error, 64)!);
+			return response;
+		}
+
+		public async Task<DicomNSetResponse> OnNSetRequestAsync(DicomNSetRequest request)
+		{
+			var sop = request.SOPInstanceUID?.UID;
+			var r = string.IsNullOrWhiteSpace(sop) ? new HospitalMppsOutcome(DicomStatus.NoSuchObjectInstance, HospitalDicomMppsRules.Unknown)
+				: await Mpps(false, sop, request.SOPClassUID, request.Dataset);
+			var response = new DicomNSetResponse(request, r.Status);
+			if (r.Error != null) response.Command.AddOrUpdate(DicomTag.ErrorComment, HospitalDicomMppsRules.Clip(r.Error, 64)!);
+			return response;
+		}
+
+		private async Task<HospitalMppsOutcome> Mpps(bool create, string sop, DicomUID? sopClass, DicomDataset? ds)
+		{
+			if (sopClass != DicomUID.ModalityPerformedProcedureStep) return new(DicomStatus.NoSuchSOPClass, null);
+			if (_device == null || State.Mpps == null) return new(DicomStatus.ProcessingFailure, HospitalDicomMppsRules.NotOpen);
+			try { return await State.Mpps(_device, create, sop, ds, CancellationToken.None); }
+			catch (Exception ex)
+			{
+				State.Log.LogError(ex, "Hospital DICOM store: an exam step from {Ae} could not be recorded.", _device.CallingAe);
+				return new(DicomStatus.ProcessingFailure, HospitalDicomMppsRules.Failed);
+			}
+		}
+
+		public Task<DicomNActionResponse> OnNActionRequestAsync(DicomNActionRequest request) => Task.FromResult(new DicomNActionResponse(request, DicomStatus.NoSuchSOPClass));
+		public Task<DicomNDeleteResponse> OnNDeleteRequestAsync(DicomNDeleteRequest request) => Task.FromResult(new DicomNDeleteResponse(request, DicomStatus.NoSuchSOPClass));
+		public Task<DicomNEventReportResponse> OnNEventReportRequestAsync(DicomNEventReportRequest request) => Task.FromResult(new DicomNEventReportResponse(request, DicomStatus.NoSuchSOPClass));
+		public Task<DicomNGetResponse> OnNGetRequestAsync(DicomNGetRequest request) => Task.FromResult(new DicomNGetResponse(request, DicomStatus.NoSuchSOPClass));
+
 		public Task OnCStoreRequestExceptionAsync(string tempFileName, Exception e)
 		{
 			State.Log.LogWarning(e, "Hospital DICOM store: a picture from {Ae} could not be received.", _device?.CallingAe);
@@ -248,7 +298,7 @@ namespace CrossBuy.BL.Hospital
 			IDicomServer? server = null;
 			try
 			{
-				server = DicomServerFactory.Create<HospitalDicomStoreScp>(o.Bind, o.Port, userState: new HospitalDicomStoreState(o, HospitalDicomStoreFiling.For(_scopes), _log));
+				server = DicomServerFactory.Create<HospitalDicomStoreScp>(o.Bind, o.Port, userState: new HospitalDicomStoreState(o, HospitalDicomStoreFiling.For(_scopes), _log, HospitalDicomMppsFiling.For(_scopes)));
 				_log.LogInformation("Hospital DICOM store: AE {Ae} listening on {Bind}:{Port} for {Count} device(s).", o.AeTitle, o.Bind, o.Port, o.Devices.Count);
 				await Task.Delay(Timeout.Infinite, stop);
 			}

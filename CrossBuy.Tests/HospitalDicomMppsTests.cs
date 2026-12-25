@@ -1,0 +1,314 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Hospital;
+using FellowOakDicom;
+using FellowOakDicom.Network;
+using FellowOakDicom.Network.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// SQL-165 (p114): an imaging machine reports an exam's start and end (DICOM MPPS). DATABASE-FREE: the decisions are
+	// pure; the port runs for real on loopback with a real fo-dicom sender, but the recording is a stub; the source and
+	// the slice are read as text.
+	public class HospitalDicomMppsTests
+	{
+		const string Own = "CROSSBUSINESS", Ct = "CT-ROOM-1";
+		static readonly HospitalMppsMessage Start = new("IN PROGRESS", "RAD-1", "MRN-1", null, null, null, null, null, null);
+		static HospitalMppsMessage With(string? state) => Start with { State = state };
+
+		// ---- what a message says ----
+
+		[Fact]
+		public void A_message_is_read_from_its_data_set()
+		{
+			var ds = new DicomDataset
+			{
+				{ DicomTag.PerformedProcedureStepStatus, "DISCONTINUED" },
+				{ DicomTag.PatientID, "MRN-100003" },
+				{ DicomTag.PerformedProcedureStepStartDate, "20261225" }, { DicomTag.PerformedProcedureStepStartTime, "101500" },
+				{ DicomTag.PerformedProcedureStepEndDate, "20261225" }, { DicomTag.PerformedProcedureStepEndTime, "1032" },
+				{ DicomTag.ScheduledStepAttributesSequence, new DicomDataset { { DicomTag.AccessionNumber, "RAD-000123" } } },
+				{ DicomTag.PerformedSeriesSequence,
+					new DicomDataset { { DicomTag.ReferencedImageSequence, new DicomDataset(), new DicomDataset() } },
+					new DicomDataset { { DicomTag.ReferencedImageSequence, new DicomDataset() } } },
+				{ DicomTag.PerformedProcedureStepDiscontinuationReasonCodeSequence, new DicomDataset { { DicomTag.CodeValue, "110514" }, { DicomTag.CodeMeaning, "Incorrect worklist entry selected" } } },
+			};
+			var m = HospitalDicomMppsRules.Read(ds);
+			Assert.Equal(("DISCONTINUED", "RAD-000123", "MRN-100003", 2, 3, "110514", "Incorrect worklist entry selected"),
+				(m.State, m.Accession, m.PatientId, m.Series, m.Images, m.ReasonCode, m.ReasonText));
+			Assert.Equal(new DateTime(2026, 12, 25, 10, 15, 0, DateTimeKind.Local).ToUniversalTime(), m.StartedAt);
+			Assert.Equal(new DateTime(2026, 12, 25, 10, 32, 0, DateTimeKind.Local).ToUniversalTime(), m.EndedAt);
+			Assert.Null(HospitalDicomMppsRules.Read(new DicomDataset()).Series);   // no series said: unknown, not 0
+			Assert.Null(HospitalDicomMppsRules.When("2026-12-25", "10"));
+		}
+
+		[Fact]
+		public void The_three_DICOM_statuses_map_and_anything_else_does_not()
+		{
+			Assert.Equal(HospitalRadMppsState.InProgress, HospitalDicomMppsRules.State("IN PROGRESS"));
+			Assert.Equal(HospitalRadMppsState.Completed, HospitalDicomMppsRules.State(" completed "));
+			Assert.Equal(HospitalRadMppsState.Discontinued, HospitalDicomMppsRules.State("DISCONTINUED"));
+			Assert.Null(HospitalDicomMppsRules.State("PAUSED"));
+			Assert.Null(HospitalDicomMppsRules.State(null));
+		}
+
+		// ---- a start (N-CREATE) ----
+
+		[Fact]
+		public void A_start_is_refused_without_creating_anything_when_it_names_no_open_order()
+		{
+			var d = HospitalDicomMppsRules.Create(With("COMPLETED"), HospitalRadStatus.Arrived, true, false, true);
+			Assert.Equal((0x0106, HospitalDicomMppsRules.NotStarted, (string?)null), (d.Answer.Status.Code, d.Answer.Error, d.State));
+			d = HospitalDicomMppsRules.Create(Start with { Accession = null }, HospitalRadStatus.Arrived, true, false, true);
+			Assert.Equal((0x0106, HospitalDicomMppsRules.NoAccession), (d.Answer.Status.Code, d.Answer.Error));
+			d = HospitalDicomMppsRules.Create(Start, HospitalRadStatus.Arrived, true, true, true);
+			Assert.Equal((0x0111, (string?)null), (d.Answer.Status.Code, d.State));
+			d = HospitalDicomMppsRules.Create(Start, null, true, false, true);   // no order: never made, nothing kept
+			Assert.Equal((0x0110, HospitalDicomMppsRules.NoOrder, (string?)null, false), (d.Answer.Status.Code, d.Answer.Error, d.State, d.KeepRefusal));
+		}
+
+		[Theory]
+		[InlineData(HospitalRadStatus.Reporting)]
+		[InlineData(HospitalRadStatus.Signed)]
+		public void A_start_on_an_order_being_reported_or_signed_is_refused_and_kept_on_it(string status)
+		{
+			var d = HospitalDicomMppsRules.Create(Start, status, true, false, true);
+			Assert.Equal((0x0110, HospitalDicomMppsRules.PastScan, HospitalRadMppsState.Refused, HospitalMppsMove.None, true),
+				(d.Answer.Status.Code, d.Answer.Error, d.State, d.Move, d.KeepRefusal));
+		}
+
+		[Fact]
+		public void A_start_for_another_patient_is_refused_and_kept()
+		{
+			var d = HospitalDicomMppsRules.Create(Start, HospitalRadStatus.Arrived, false, false, true);
+			Assert.Equal((0x0110, HospitalDicomMppsRules.OtherPatient, HospitalRadMppsState.Refused, HospitalMppsMove.None), (d.Answer.Status.Code, d.Answer.Error, d.State, d.Move));
+		}
+
+		[Theory]
+		[InlineData(HospitalRadStatus.Scheduled, true, HospitalMppsMove.Start)]
+		[InlineData(HospitalRadStatus.Arrived, true, HospitalMppsMove.Start)]
+		[InlineData(HospitalRadStatus.Scanning, true, HospitalMppsMove.None)]   // the radiographer started it already
+		[InlineData(HospitalRadStatus.Arrived, false, HospitalMppsMove.None)]   // the setting off: today's behaviour
+		[InlineData(HospitalRadStatus.Scheduled, false, HospitalMppsMove.None)]
+		public void A_start_moves_the_order_only_when_the_setting_says_so(string status, bool startsScan, HospitalMppsMove move)
+		{
+			var d = HospitalDicomMppsRules.Create(Start, status, true, false, startsScan);
+			Assert.True(d.Answer.Ok);
+			Assert.Equal((HospitalRadMppsState.InProgress, move), (d.State, d.Move));
+		}
+
+		// ---- an update (N-SET) ----
+
+		[Fact]
+		public void An_update_of_an_unknown_refused_foreign_or_finished_step_is_refused()
+		{
+			var c = With("COMPLETED");
+			var d = HospitalDicomMppsRules.Set(c, null, null, Ct, false, "", true, true);
+			Assert.Equal((0x0112, false), (d.Answer.Status.Code, d.KeepRefusal));
+			d = HospitalDicomMppsRules.Set(c, HospitalRadMppsState.Refused, Ct, Ct, false, HospitalRadStatus.Signed, true, true);
+			Assert.Equal((0x0112, HospitalDicomMppsRules.StartRefused), (d.Answer.Status.Code, d.Answer.Error));
+			d = HospitalDicomMppsRules.Set(c, HospitalRadMppsState.InProgress, Ct, "XR-ROOM-2", true, HospitalRadStatus.Scanning, true, true);
+			Assert.Equal((0x0110, HospitalDicomMppsRules.OtherDevice, true, HospitalMppsMove.None), (d.Answer.Status.Code, d.Answer.Error, d.KeepRefusal, d.Move));
+			foreach (var done in new[] { HospitalRadMppsState.Completed, HospitalRadMppsState.Discontinued })
+			{
+				d = HospitalDicomMppsRules.Set(c, done, Ct, Ct, true, HospitalRadStatus.Scanning, true, true);
+				Assert.Equal((0xA710, HospitalDicomMppsRules.Final, true, HospitalMppsMove.None), (d.Answer.Status.Code, d.Answer.Error, d.KeepRefusal, d.Move));
+			}
+			d = HospitalDicomMppsRules.Set(With("PAUSED"), HospitalRadMppsState.InProgress, Ct, Ct, true, HospitalRadStatus.Scanning, true, true);
+			Assert.Equal((0x0106, HospitalDicomMppsRules.BadState), (d.Answer.Status.Code, d.Answer.Error));
+		}
+
+		[Theory]
+		// COMPLETED ends only a scan this step started, with the setting on
+		[InlineData("COMPLETED", true, HospitalRadStatus.Scanning, true, false, HospitalMppsMove.End)]
+		[InlineData("COMPLETED", false, HospitalRadStatus.Scanning, true, false, HospitalMppsMove.None)]
+		[InlineData("COMPLETED", true, HospitalRadStatus.Scanning, false, false, HospitalMppsMove.None)]
+		// never backwards: the radiographer ended or the doctor signed already
+		[InlineData("COMPLETED", true, HospitalRadStatus.Reporting, true, true, HospitalMppsMove.None)]
+		[InlineData("DISCONTINUED", true, HospitalRadStatus.Reporting, true, true, HospitalMppsMove.None)]
+		[InlineData("DISCONTINUED", true, HospitalRadStatus.Signed, true, true, HospitalMppsMove.None)]
+		// DISCONTINUED returns to waiting only with its own setting, and only an order this step moved
+		[InlineData("DISCONTINUED", true, HospitalRadStatus.Scanning, true, true, HospitalMppsMove.Return)]
+		[InlineData("DISCONTINUED", true, HospitalRadStatus.Scanning, true, false, HospitalMppsMove.None)]
+		[InlineData("DISCONTINUED", false, HospitalRadStatus.Scanning, true, true, HospitalMppsMove.None)]
+		[InlineData(null, true, HospitalRadStatus.Scanning, true, true, HospitalMppsMove.None)]   // an update without a status: still in progress
+		public void An_update_moves_the_order_forward_only(string? state, bool moved, string order, bool startsScan, bool returns, HospitalMppsMove move)
+		{
+			var d = HospitalDicomMppsRules.Set(With(state), HospitalRadMppsState.InProgress, Ct, "ct-room-1", moved, order, startsScan, returns);
+			Assert.True(d.Answer.Ok);
+			Assert.Equal(move, d.Move);
+			Assert.Equal(HospitalDicomMppsRules.State(state) ?? HospitalRadMppsState.InProgress, d.State);
+		}
+
+		// ---- the port for real ----
+
+		sealed class Stub
+		{
+			public readonly ConcurrentQueue<(string Ae, bool Create, string Sop, string? State)> Calls = new();
+			public Task<HospitalMppsOutcome> Mpps(HospitalDicomStoreDevice d, bool create, string sop, DicomDataset? ds, CancellationToken ct)
+			{
+				var m = HospitalDicomMppsRules.Read(ds);
+				Calls.Enqueue((d.CallingAe, create, sop, m.State));
+				if (m.Accession == "SIGNED-1") return Task.FromResult(new HospitalMppsOutcome(DicomStatus.ProcessingFailure, HospitalDicomMppsRules.PastScan));
+				if (!create && sop.EndsWith(".9")) return Task.FromResult(new HospitalMppsOutcome(HospitalDicomMppsRules.MayNoLongerBeUpdated, HospitalDicomMppsRules.Final));
+				return Task.FromResult(HospitalMppsOutcome.Success);
+			}
+			public Task<HospitalDicomStoreOutcome> File(HospitalDicomStoreDevice d, DicomFile f, CancellationToken ct) => Task.FromResult(new HospitalDicomStoreOutcome(true, null));
+		}
+
+		// an OS-chosen (ephemeral) loopback port, never the application's store port or the device test receiver's 2576
+		static int FreePort()
+		{
+			var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); var p = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
+			Assert.NotEqual(2576, p); Assert.NotEqual(11113, p);
+			return p;
+		}
+
+		static async Task<IDicomServer> Listen(int port, Stub stub, bool mpps = true)
+		{
+			HospitalDicomSetup.Ensure();
+			var o = HospitalDicomStoreRules.Validate(new HospitalDicomStoreOptions
+			{
+				Port = port, Bind = "127.0.0.1", AeTitle = Own, Devices = new() { new() { CallingAe = Ct, Interface = "PACS-SIM-CT", Key = "k" } },
+			}).Ok!;
+			var server = DicomServerFactory.Create<HospitalDicomStoreScp>("127.0.0.1", port, userState: new HospitalDicomStoreState(o, stub.File, NullLogger.Instance, mpps ? stub.Mpps : null));
+			for (var i = 0; i < 50 && !server.IsListening; i++) await Task.Delay(100);
+			Assert.True(server.IsListening);
+			return server;
+		}
+
+		static DicomDataset Step(string status, string accession) => new()
+		{
+			{ DicomTag.PerformedProcedureStepStatus, status },
+			{ DicomTag.PatientID, "MRN-1" },
+			{ DicomTag.ScheduledStepAttributesSequence, new DicomDataset { { DicomTag.AccessionNumber, accession } } },
+		};
+
+		static Task<List<(ushort Code, string? Comment)>> Send(int port, params DicomRequest[] requests) => SendAs(port, Ct, Own, requests);
+
+		static async Task<List<(ushort Code, string? Comment)>> SendAs(int port, string callingAe, string calledAe, params DicomRequest[] requests)
+		{
+			var answers = new List<(ushort, string?)>();
+			var client = DicomClientFactory.Create("127.0.0.1", port, false, callingAe, calledAe);
+			foreach (var rq in requests)
+			{
+				var i = answers.Count;
+				lock (answers) answers.Add((0xFFFF, null));
+				void Got(DicomResponse rs) { lock (answers) answers[i] = (rs.Status.Code, rs.Command.GetSingleValueOrDefault<string?>(DicomTag.ErrorComment, null)); }
+				if (rq is DicomNCreateRequest c) c.OnResponseReceived = (_, rs) => Got(rs);
+				if (rq is DicomNSetRequest s) s.OnResponseReceived = (_, rs) => Got(rs);
+				await client.AddRequestAsync(rq);
+			}
+			await client.SendAsync();
+			return answers;
+		}
+
+		static DicomNCreateRequest Create(string uid, DicomDataset ds) => new(DicomUID.ModalityPerformedProcedureStep, new DicomUID(uid, "step", DicomUidType.SOPInstance)) { Dataset = ds };
+		static DicomNSetRequest Update(string uid, DicomDataset ds) => new(DicomUID.ModalityPerformedProcedureStep, new DicomUID(uid, "step", DicomUidType.SOPInstance)) { Dataset = ds };
+
+		[Fact]
+		public async Task A_device_starts_and_completes_a_step_and_each_answer_carries_its_status()
+		{
+			var port = FreePort(); var stub = new Stub();
+			using var server = await Listen(port, stub);
+			var a = await Send(port,
+				Create("1.2.826.0.1.3680043.10.1.1", Step("IN PROGRESS", "RAD-1")),
+				Update("1.2.826.0.1.3680043.10.1.1", Step("COMPLETED", "RAD-1")),
+				Create("1.2.826.0.1.3680043.10.1.2", Step("IN PROGRESS", "SIGNED-1")),
+				Update("1.2.826.0.1.3680043.10.1.9", Step("COMPLETED", "RAD-1")));
+			Assert.Equal(new (ushort, string?)[] { (0x0000, null), (0x0000, null), (0x0110, HospitalDicomMppsRules.PastScan), (0xA710, HospitalDicomMppsRules.Final) }, a);
+			var calls = stub.Calls.ToList();
+			Assert.Equal(4, calls.Count);
+			Assert.All(calls, c => Assert.Equal(Ct, c.Ae));
+			Assert.Equal((true, "1.2.826.0.1.3680043.10.1.1", "IN PROGRESS"), (calls[0].Create, calls[0].Sop, calls[0].State));
+			Assert.Equal((false, "1.2.826.0.1.3680043.10.1.1", "COMPLETED"), (calls[1].Create, calls[1].Sop, calls[1].State));
+		}
+
+		[Fact]
+		public async Task A_port_with_no_step_recorder_refuses_the_step_and_another_SOP_class_is_not_heard()
+		{
+			var port = FreePort(); var stub = new Stub();
+			using var server = await Listen(port, stub, mpps: false);
+			var a = Assert.Single(await Send(port, Create("1.2.826.0.1.3680043.10.1.3", Step("IN PROGRESS", "RAD-1"))));
+			Assert.Equal(((ushort)0x0110, HospitalDicomMppsRules.Clip(HospitalDicomMppsRules.NotOpen, 64)!.TrimEnd()), a);   // an Error Comment is a DICOM LO: 64 characters, trailing spaces dropped
+			Assert.Empty(stub.Calls);
+			Assert.True(HospitalDicomStoreRules.Accepts(DicomUID.ModalityPerformedProcedureStep));
+			Assert.False(HospitalDicomStoreRules.Accepts(DicomUID.ModalityPerformedProcedureStepRetrieve));
+		}
+
+		[Fact]
+		public async Task MPPS_does_not_widen_the_port_an_unknown_machine_or_a_wrong_called_AE_is_refused_before_any_step()
+		{
+			var port = FreePort(); var stub = new Stub();
+			using var server = await Listen(port, stub);
+			var unknown = await Assert.ThrowsAsync<DicomAssociationRejectedException>(() =>
+				SendAs(port, "CT-ROOM-9", Own, Create("1.2.826.0.1.3680043.10.1.4", Step("IN PROGRESS", "RAD-1"))));
+			Assert.Equal(DicomRejectReason.CallingAENotRecognized, unknown.RejectReason);
+			var update = await Assert.ThrowsAsync<DicomAssociationRejectedException>(() =>
+				SendAs(port, "CT-ROOM-9", Own, Update("1.2.826.0.1.3680043.10.1.1", Step("COMPLETED", "RAD-1"))));
+			Assert.Equal(DicomRejectReason.CallingAENotRecognized, update.RejectReason);
+			var called = await Assert.ThrowsAsync<DicomAssociationRejectedException>(() =>
+				SendAs(port, Ct, "OTHER-PACS", Create("1.2.826.0.1.3680043.10.1.5", Step("IN PROGRESS", "RAD-1"))));
+			Assert.Equal(DicomRejectReason.CalledAENotRecognized, called.RejectReason);
+			Assert.Empty(stub.Calls);   // nothing reached the recorder
+		}
+
+		// ---- tenancy and the slice ----
+
+		static string Root()
+		{
+			for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
+				if (Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "deploy", "sql"))) return d.FullName;
+			throw new InvalidOperationException("the repository root was not found");
+		}
+
+		[Fact]
+		public void Every_query_on_the_steps_names_the_company()
+		{
+			// no query filter covers hospital tables: each statement that reads or writes a step names CompanyId itself
+			var found = 0;
+			foreach (var f in Directory.GetFiles(Path.Combine(Root(), "CrossBuy"), "*.cs", SearchOption.AllDirectories))
+			{
+				if (f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) || f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)) continue;
+				var src = File.ReadAllText(f);
+				foreach (Match m in Regex.Matches(src, @"Set<HospitalRadPerformedStep>\(\)"))
+				{
+					var end = src.IndexOf(';', m.Index);
+					var statement = src[m.Index..end];
+					found++;
+					if (statement.Contains(".Add(")) { Assert.Contains("CompanyId = co", src); continue; }   // a new step is given the bound company
+					Assert.True(Regex.IsMatch(statement, @"\.Where\(x => x\.CompanyId == co\b|FirstOrDefaultAsync\(x => x\.CompanyId == co\b|AnyAsync\(x => x\.CompanyId == co\b|x\.CompanyId == companyId\b"),
+						Path.GetFileName(f) + ": a query on HospitalRadPerformedSteps does not name the company: " + statement.Trim());
+				}
+			}
+			Assert.True(found >= 5, "expected the step queries, found " + found);
+		}
+
+		[Fact]
+		public void The_table_and_the_two_settings_match_the_slice()
+		{
+			var model = HospitalSliceParity.Model(HospitalPacsModel.Configure);
+			var s = HospitalSliceParity.Slice("hospital_rad_mpps.sql");
+			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalRadPerformedStep), "HospitalRadPerformedSteps");
+			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalRadPerformedStep), "HospitalRadPerformedSteps");
+			foreach (var st in HospitalRadMppsState.All) Assert.Contains($"N'{st}'", s);
+			var e = model.FindEntityType(typeof(HospitalRadPerformedStep))!;
+			var fk = Assert.Single(e.GetForeignKeys());
+			Assert.Equal(("FK_HospitalRadPerformedSteps_Order", "RadOrderId", typeof(HospitalRadOrder)), (fk.GetConstraintName(), fk.Properties.Single().Name, fk.PrincipalEntityType.ClrType));
+			var ux = e.GetIndexes().Single(i => i.GetDatabaseName() == "UX_HospitalRadPerformedSteps_Company_Sop");
+			Assert.Equal((true, "CompanyId,SopInstanceUid"), (ux.IsUnique, string.Join(",", ux.Properties.Select(p => p.Name))));
+			var settings = model.FindEntityType(typeof(HospitalPacsSettings))!;
+			foreach (var c in new[] { nameof(HospitalPacsSettings.MppsStartsScan), nameof(HospitalPacsSettings.MppsDiscontinuedReturns) })
+			{
+				Assert.True(settings.FindProperty(c)!.IsNullable);
+				Assert.Contains($"ADD {c} bit NULL;", s);
+			}
+		}
+	}
+}
