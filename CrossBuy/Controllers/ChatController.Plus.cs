@@ -451,11 +451,15 @@ namespace CrossBuy.Controllers
 		}
 
 		// ---------------- search, catch-up ----------------
+		// GET /Chat/Find?q=&c=&from=&since=yyyy-MM-dd&until=yyyy-MM-dd&has=file|image|voice|link|any&page= — chat search
+		// (SQL-184): the one search (ChatService.SearchAsync), a page of rows; X-More says whether another page follows.
 		[HttpGet]
-		public async Task<IActionResult> Find(string? q, int? c, int? from, string? has)
+		public async Task<IActionResult> Find(string? q, int? c, int? from, DateTime? since, DateTime? until, string? has, int page = 1)
 		{
 			var me = await MeAsync(); if (me == null) return Json(Array.Empty<object>());
-			return Json(await Plus.FindAsync(me.Value.companyId, me.Value.empId, q ?? "", c, from, has));
+			var hits = await _chat.SearchAsync(new ChatSearchQuery { Q = q ?? "", ConversationId = c, FromEmployeeId = from, FromDate = since, ToDate = until, Has = has, Page = page });
+			Response.Headers["X-More"] = hits.HasMore ? "1" : "0";
+			return Json(ChatPlusService.FindRows(hits.Items));
 		}
 		[HttpGet]
 		public async Task<IActionResult> CatchUp(int c, int since)

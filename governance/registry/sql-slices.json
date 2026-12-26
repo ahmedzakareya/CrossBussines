@@ -1751,6 +1751,16 @@
       "gatesCorePath": "No: four nullable columns on two existing hospital tables, one trusted check and one filtered unique index (one chart entry closes one delivery). No key, no trigger, no data written.",
       "requiredByPublishedCode": "HARD from sg101 on: EF maps HospitalMedDelivery.ChartLinkReason, ChartLinkedByEmployeeId and ChartLinkedAt and HospitalPharmacySettings.DischargeReturnsDeliveries, read by every medicine delivery read (the MedRouting board, every step, the nursing chart's give, every discharge) and every pharmacy settings read and save: without the slice those fail. Needs hospital_h21_med_routing.sql and the pharmacy settings first.",
       "note": "HospitalPharmacySettings + DischargeReturnsDeliveries bit NULL (NULL or 0 = a discharge refuses while a delivery is open; 1 = it cancels it, the dose back to the store). HospitalMedDeliveries + ChartLinkReason nvarchar(300) NULL + ChartLinkedByEmployeeId int NULL + ChartLinkedAt datetime2 NULL; CK_HospitalMedDeliveries_ChartLink (none of the three, or reason and time on a given delivery with its MarEntryId, Stage = 5); UX_HospitalMedDeliveries_MarEntryId unique on MarEntryId WHERE NOT NULL. Guard THROW 53705; read-back THROW 53706."
+    },
+    {
+      "sliceId": "SQL-184",
+      "slice": "chat_message_search_text.sql",
+      "tree": "CANONICAL",
+      "owner": "Communication (p133, Primary 2026-12-26, gap P1.1: chat search finds Arabic as it is typed - one normaliser BL/Communication/ChatSearchText on the stored column and on the query (alef forms, ta marbuta/ha, ya/alef maqsura, a leading «ال», diacritics, tatweel, Arabic-Indic digits, Latin case); one search ChatService.SearchAsync behind the Hub, /Chat/Find and /api/chat/find, members only inside the company, filters person, conversation, dates, has, paged with no total cap; device tab)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2, the slice run twice inside it (read-back passed both times; the index was filtered ([SearchText] IS NOT NULL); 0 rows carried text, no data written). After the rollback neither the column nor the index existed and the table's checksum was unchanged.",
+      "gatesCorePath": "No: one nullable column and one filtered nonclustered index on the existing chat messages table. No key, no check, no trigger, no data written.",
+      "requiredByPublishedCode": "HARD from p133 on: EF maps ChatMessage.SearchText, read and written by every chat message send, edit, delete, forward, transcript and search, and by the retention sweep: without the slice those fail. Needs chat_p3.sql first. TARGET: this slice goes live BEFORE (or with) the p133 code, never after.",
+      "note": "ChatMessages + SearchText nvarchar(max) NULL; IX_ChatMessages_Search (ConversationId, ID) INCLUDE (SenderEmployeeId, CreatedAt, AttachmentType, SearchText) WHERE SearchText IS NOT NULL. Existing rows are filled by the application from the same normaliser when a member of their conversation first searches (500 a batch), never by T-SQL: a second copy of the folding rules could drift. Guard THROW 53831; read-back THROW 53832."
     }
 
 

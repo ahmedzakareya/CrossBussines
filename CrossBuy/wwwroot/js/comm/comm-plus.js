@@ -820,27 +820,45 @@
 	}
 
 	/* ================================================================================================================
-	   SEARCH across every conversation (in the list), with has:file / has:image / has:voice / has:link
+	   SEARCH across every conversation (in the list): /Chat/Find is the one chat search (SQL-184) — Arabic letter forms,
+	   a leading «ال» and diacritics are folded on the server. Words in the box: has:file|image|voice|link|any,
+	   since:YYYY-MM-DD, until:YYYY-MM-DD. "Show more" reads the next page (the server says whether there is one).
 	   ================================================================================================================ */
 	var findT = null, lastFind = '';
 	C.on('list', function (box, s) {
 		if (C.tab() !== 'chats') return;
 		if (!s || s.length < 2) { approvalsItem(box); return; }
 		clearTimeout(findT);
-		var q = s, has = null, m = /\bhas:(file|image|voice|link)\b/.exec(q); if (m) { has = m[1]; q = q.replace(m[0], '').trim(); }
+		var q = s, extra = '';
+		[['has', /\bhas:(file|image|voice|link|any)\b/], ['since', /\bsince:(\d{4}-\d{2}-\d{2})\b/], ['until', /\buntil:(\d{4}-\d{2}-\d{2})\b/]].forEach(function (w) {
+			var m = w[1].exec(q); if (m) { extra += '&' + w[0] + '=' + m[1]; q = q.replace(m[0], '').trim(); }
+		});
 		findT = setTimeout(function () {
 			lastFind = s;
-			getJson('/Chat/Find?q=' + encodeURIComponent(q) + (has ? '&has=' + has : '')).then(function (rows) {
-				if (lastFind !== s || C.tab() !== 'chats') return;
-				var old = box.querySelector('.cm-findsec'); if (old) old.remove();
-				var hl = function (txt) { var e = esc(txt || ''); if (!q) return e; var i = (txt || '').toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? e : esc(txt.slice(0, i)) + '<mark>' + esc(txt.slice(i, i + q.length)) + '</mark>' + esc(txt.slice(i + q.length)); };
-				var html = '<div class="cm-findsec"><div class="cm-sec">' + esc(t('Messages')) + ' · ' + num((rows || []).length) + '</div>' + (rows || []).map(function (r) {
-					return '<div class="cm-item" role="button" tabindex="0" data-hit="' + r.id + '" data-c="' + r.conversationId + '" data-root="' + (r.threadRootId || '') + '">' + av(r.sender, r.avatar, 36) +
-						'<div class="cm-item-body"><div class="cm-line1"><span class="nm">' + esc(r.conversation || '') + '</span><span class="when num">' + esc(C.when(r.at)) + '</span></div><div class="cm-line2"><span class="last"><span class="tx"><b>' + esc(r.sender || '') + ':</b> ' + hl(r.body) + '</span></span></div></div></div>';
-				}).join('') + ((rows || []).length ? '' : '<div class="cm-empty py-3">' + esc(t('No message matches')) + '</div>') + '</div>';
-				box.insertAdjacentHTML('beforeend', html);
-				box.querySelectorAll('[data-hit]').forEach(function (it) { it.onclick = function (e) { e.stopPropagation(); goHit(+it.getAttribute('data-c'), +it.getAttribute('data-hit'), +(it.getAttribute('data-root') || 0)); }; });
-			});
+			var old = box.querySelector('.cm-findsec'); if (old) old.remove();
+			box.insertAdjacentHTML('beforeend', '<div class="cm-findsec"><div class="cm-sec">' + esc(t('Messages')) + ' · <span class="num" data-findn>0</span></div><div data-findrows></div></div>');
+			var sec = box.querySelector('.cm-findsec'), list = sec.querySelector('[data-findrows]'), shown = 0;
+			var hl = function (txt) { var e = esc(txt || ''); if (!q) return e; var i = (txt || '').toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? e : esc(txt.slice(0, i)) + '<mark>' + esc(txt.slice(i, i + q.length)) + '</mark>' + esc(txt.slice(i + q.length)); };
+			function page(n) {
+				fetch('/Chat/Find?q=' + encodeURIComponent(q) + extra + '&page=' + n, { credentials: 'same-origin' }).then(function (r) {
+					return r.ok ? r.json().then(function (rows) { return { rows: rows || [], more: r.headers.get('X-More') === '1' }; }) : { rows: [], more: false };
+				}).catch(function () { return { rows: [], more: false }; }).then(function (res) {
+					if (lastFind !== s || C.tab() !== 'chats' || !sec.isConnected) return;
+					var btn = sec.querySelector('[data-findmore]'); if (btn) btn.remove();
+					shown += res.rows.length;
+					sec.querySelector('[data-findn]').textContent = num(shown) + (res.more ? '+' : '');
+					list.insertAdjacentHTML('beforeend', res.rows.map(function (r) {
+						return '<div class="cm-item" role="button" tabindex="0" data-hit="' + r.id + '" data-c="' + r.conversationId + '" data-root="' + (r.threadRootId || '') + '">' + av(r.sender, r.avatar, 36) +
+							'<div class="cm-item-body"><div class="cm-line1"><span class="nm">' + esc(r.conversation || '') + '</span><span class="when num">' + esc(C.when(r.at)) + '</span></div><div class="cm-line2"><span class="last"><span class="tx"><b>' + esc(r.sender || '') + ':</b> ' + hl(r.body) + '</span></span></div></div></div>';
+					}).join('') + (shown ? '' : '<div class="cm-empty py-3">' + esc(t('No message matches')) + '</div>'));
+					list.querySelectorAll('[data-hit]:not([data-wired])').forEach(function (it) { it.setAttribute('data-wired', '1'); it.onclick = function (e) { e.stopPropagation(); goHit(+it.getAttribute('data-c'), +it.getAttribute('data-hit'), +(it.getAttribute('data-root') || 0)); }; });
+					if (res.more) {
+						sec.insertAdjacentHTML('beforeend', '<div class="cm-pager" data-findmore><button type="button" class="cm-pill light">' + esc(t('Show more')) + '</button></div>');
+						sec.querySelector('[data-findmore] button').onclick = function (e) { e.stopPropagation(); this.disabled = true; page(n + 1); };
+					}
+				});
+			}
+			page(1);
 		}, 300);
 	});
 	var pendingGoto = null;

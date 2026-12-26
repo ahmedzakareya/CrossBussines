@@ -112,6 +112,12 @@ namespace CrossBuy.BL.Communication
 				_db.ChangeTracker.Clear();
 				return await _db.Set<ChatTranscript>().AsNoTracking().FirstAsync(t => t.MessageId == row.MessageId, ct);
 			}
+			// chat search (SQL-184): what was heard is found like what was typed
+			if (row.Status == "done")
+			{
+				var m = await _db.ChatMessages.FirstOrDefaultAsync(x => x.ID == row.MessageId, ct);
+				if (m != null) { await ChatSearchText.RefreshAsync(_db, m, ct); await _db.SaveChangesAsync(ct); }
+			}
 			return row;
 		}
 

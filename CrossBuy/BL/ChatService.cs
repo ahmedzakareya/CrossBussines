@@ -1,8 +1,10 @@
+using CrossBuy.BL.Communication;
 using CrossBuy.Hubs;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Chat;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL
 {
@@ -43,6 +45,89 @@ namespace CrossBuy.BL
         public string SenderName { get; set; } = "";
         public string? Body { get; set; }
         public DateTime CreatedAt { get; set; }
+
+        /// chat search (SQL-184): what the screens need to draw a hit and open it in its thread
+        public int? ThreadRootId { get; set; }
+        public string? SenderAvatar { get; set; }
+        public string? AttachmentType { get; set; }
+        public string? AttachmentName { get; set; }
+    }
+
+    /// What a chat search asks (SQL-184). Every filter narrows the caller's own reach; none widens it.
+    public class ChatSearchQuery
+    {
+        public string? Q { get; set; }
+        public int? ConversationId { get; set; }
+        public int? FromEmployeeId { get; set; }
+        /// whole days, both ends included
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+        /// file | image | voice | link | any (any attachment)
+        public string? Has { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 30;
+    }
+
+    public class ChatSearchPage
+    {
+        public List<ChatSearchHitDto> Items { get; set; } = new();
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; }
+        public bool HasMore { get; set; }
+    }
+
+    /// <summary>
+    /// The predicate of chat search, apart from the store, so it is pinned without a database (ChatSearchTests runs it
+    /// over plain lists). <see cref="Reach"/> is every conversation the caller may search: the ones they are a member of,
+    /// inside the resolved company. <see cref="Apply"/> narrows messages to that reach and to the query.
+    /// </summary>
+    public static class ChatSearchFilter
+    {
+        public static readonly string[] HasKinds = { "file", "image", "voice", "link", "any" };
+        public const int MaxPageSize = 100;
+
+        /// Membership AND the company on the conversation row: a membership row carries no company, so a stale or
+        /// crafted one pointing at another company's conversation reaches nothing.
+        public static IQueryable<int> Reach(IQueryable<ConversationMember> members, IQueryable<Conversation> convs, int companyId, int meId)
+        {
+            var mine = members.Where(m => m.EmployeeId == meId).Select(m => m.ConversationId);
+            return convs.Where(c => c.CompanyID == companyId && mine.Contains(c.ID)).Select(c => c.ID);
+        }
+
+        /// Whether the query asks anything at all. A typed text with no word of two letters asks nothing, even with a
+        /// filter: the person meant a word and gets no answer rather than a list that ignores it.
+        public static bool Asks(ChatSearchQuery q, List<string> terms)
+        {
+            if (!string.IsNullOrWhiteSpace(q.Q)) return terms.Count > 0;
+            return q.ConversationId != null || q.FromEmployeeId != null || q.FromDate != null || q.ToDate != null || HasKinds.Contains(q.Has);
+        }
+
+        public static IQueryable<ChatMessage> Apply(IQueryable<ChatMessage> msgs, IQueryable<int> reach, ChatSearchQuery q, List<string> terms)
+        {
+            var x = msgs.Where(m => reach.Contains(m.ConversationId) && m.DeletedAt == null);
+            foreach (var t in terms) { var term = t; x = x.Where(m => m.SearchText != null && m.SearchText.Contains(term)); }
+            if (q.ConversationId is int cid) x = x.Where(m => m.ConversationId == cid);
+            if (q.FromEmployeeId is int fid) x = x.Where(m => m.SenderEmployeeId == fid);
+            if (q.FromDate is DateTime f) { var from = f.Date; x = x.Where(m => m.CreatedAt >= from); }
+            if (q.ToDate is DateTime u) { var until = u.Date.AddDays(1); x = x.Where(m => m.CreatedAt < until); }
+            switch (q.Has)
+            {
+                case "file": x = x.Where(m => m.AttachmentPath != null && m.AttachmentType == "file"); break;
+                case "image": x = x.Where(m => m.AttachmentPath != null && m.AttachmentType == "image"); break;
+                case "voice": x = x.Where(m => m.AttachmentPath != null && m.AttachmentType == "audio"); break;
+                case "link": x = x.Where(m => m.Body != null && m.Body.Contains("http")); break;
+                case "any": x = x.Where(m => m.AttachmentPath != null); break;
+            }
+            return x;
+        }
+
+        /// One page, newest first; one row more than the page is read to know whether another page follows. The
+        /// result has no total cap: page after page reaches the oldest match.
+        public static (int skip, int take, int page, int size) Window(ChatSearchQuery q)
+        {
+            int size = Math.Clamp(q.PageSize, 1, MaxPageSize), page = Math.Clamp(q.Page, 1, 100_000);
+            return ((page - 1) * size, size + 1, page, size);
+        }
     }
 
     public class ChatMsgDto
@@ -107,6 +192,10 @@ namespace CrossBuy.BL
         /// membership, intersected with the RESOLVED company. Empty for an unresolved scope, a caller
         /// without the Communication read authority, or a query too short to be a search.
         Task<List<ChatSearchHitDto>> SearchMessagesAsync(string? q, int take = 30);
+
+        /// Chat search (SQL-184), the one search every door uses: the Hub, the chat screen's Find and the mobile API.
+        /// The same refusals as SearchMessagesAsync, the filters of ChatSearchQuery, a page at a time.
+        Task<ChatSearchPage> SearchAsync(ChatSearchQuery query);
         Task<bool> AddMemberAsync(int companyId, int meId, int conversationId, int newMemberId);
         Task<bool> RemoveMemberAsync(int companyId, int meId, int conversationId, int memberId);
     }
@@ -499,6 +588,7 @@ namespace CrossBuy.BL
             {
                 ConversationId = conversationId, SenderEmployeeId = meId, Body = string.IsNullOrWhiteSpace(trimmed) ? null : trimmed,
                 AttachmentPath = attPath, AttachmentName = attName, AttachmentType = attType, ReplyToId = replyToId, CreatedAt = now,
+                SearchText = ChatSearchText.Build(string.IsNullOrWhiteSpace(trimmed) ? null : trimmed, attName),
             };
             _db.ChatMessages.Add(msg);
             await _db.SaveChangesAsync();
@@ -577,6 +667,7 @@ namespace CrossBuy.BL
             var newBody = body.Trim();
             if (newBody.Length > MaxMessageLength) return false;
             m.Body = newBody; m.EditedAt = DateTime.UtcNow;
+            await ChatSearchText.RefreshAsync(_db, m);
             await _db.SaveChangesAsync();
             await _hub.Clients.Group(ChatHub.ConvGroup(m.ConversationId)).SendAsync("edited", new { conversationId = m.ConversationId, id = m.ID, body = m.Body, editedAt = m.EditedAt });
             return true;
@@ -592,7 +683,7 @@ namespace CrossBuy.BL
             var m = await _db.ChatMessages.FirstOrDefaultAsync(x => x.ID == messageId && x.SenderEmployeeId == meId && x.DeletedAt == null);
             if (m == null) return false;
             if (!await MayAsync(ctx, CommunicationActions.Send, m.ConversationId)) return false;
-            m.DeletedAt = DateTime.UtcNow; m.Body = null; m.AttachmentPath = null;
+            m.DeletedAt = DateTime.UtcNow; m.Body = null; m.AttachmentPath = null; m.SearchText = null;
             await _db.SaveChangesAsync();
             await _hub.Clients.Group(ChatHub.ConvGroup(m.ConversationId)).SendAsync("deleted", new { conversationId = m.ConversationId, id = m.ID });
             return true;
@@ -659,58 +750,72 @@ namespace CrossBuy.BL
         // reason — the same reasoning MyConversationsAsync states.
         // =========================================================================================
         public async Task<List<ChatSearchHitDto>> SearchMessagesAsync(string? q, int take = 30)
+            => (await SearchAsync(new ChatSearchQuery { Q = q ?? "", PageSize = take })).Items;
+
+        // ONE NORMALISER, BOTH SIDES. The typed text goes through ChatSearchText.Terms and every message is stored
+        // through ChatSearchText.Build (SearchText), so «أ/ا», «ة/ه», «ى/ي», a leading «ال», diacritics, tatweel and
+        // Latin case are folded the same way on both sides and cannot drift.
+        //
+        // A conversation the caller is not in and a conversation that does not exist answer the same: the filter
+        // narrows the caller's reach, so either one leaves nothing, and the page comes back empty.
+        public async Task<ChatSearchPage> SearchAsync(ChatSearchQuery query)
         {
-            var term = (q ?? "").Trim();
+            query ??= new ChatSearchQuery();
+            var (skip, takeOne, page, size) = ChatSearchFilter.Window(query);
+            var empty = new ChatSearchPage { Page = page, PageSize = size };
 
             // A one-character search is a scan of every message the caller can reach, and it returns so
             // much that it answers nothing. Refused as empty rather than served expensively.
-            if (term.Length < 2) return new();
+            var terms = ChatSearchText.Terms(query.Q);
+            if (!ChatSearchFilter.Asks(query, terms)) return empty;
 
             var ctx = await ScopeAsync();
-            if (ctx == null) return new();
+            if (ctx == null) return empty;
 
             bool mayRead;
             try { mayRead = await _access.CanAsync(ctx, CommunicationActions.Read, null); }
             catch (Exception) { mayRead = false; }
-            if (!mayRead) return new();
+            if (!mayRead) return empty;
 
             int companyId = ctx.CompanyId;
             int meId = ctx.EmployeeId!.Value;
 
-            var myConvIds = await _db.ConversationMembers.AsNoTracking()
-                .Where(m => m.EmployeeId == meId)
-                .Select(m => m.ConversationId)
-                .ToListAsync();
-            if (myConvIds.Count == 0) return new();
-
             // The company predicate on the conversation ROW — the barrier a membership row cannot pass.
+            var reach = ChatSearchFilter.Reach(_db.ConversationMembers.AsNoTracking(), _db.Conversations.AsNoTracking(), companyId, meId);
+
+            // rows written before SQL-184 (or cleared after a rule change) are indexed before they are read: a unit of
+            // work of its own (one UPDATE of SearchText per row), and a failure there is logged, never the search's
+            try { await ChatSearchText.FillAsync(_db, reach); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                (_services?.GetService(typeof(ILogger<ChatService>)) as ILogger)
+                    ?.LogWarning(ex, "chat search: filling the search text failed; searching what is filled");
+            }
+
+            var rows = await ChatSearchFilter.Apply(_db.ChatMessages.AsNoTracking(), reach, query, terms)
+                .OrderByDescending(m => m.ID)
+                .Skip(skip).Take(takeOne)
+                .Select(m => new { m.ID, m.ConversationId, m.SenderEmployeeId, m.Body, m.CreatedAt, m.ThreadRootId, m.AttachmentType, m.AttachmentName })
+                .ToListAsync();
+            if (rows.Count == 0) return empty;
+            bool more = rows.Count > size;
+            var hits = rows.Take(size).ToList();
+
+            var convIds = hits.Select(h => h.ConversationId).Distinct().ToList();
             var convs = await _db.Conversations.AsNoTracking()
-                .Where(c => myConvIds.Contains(c.ID) && c.CompanyID == companyId)
+                .Where(c => convIds.Contains(c.ID) && c.CompanyID == companyId)
                 .Select(c => new { c.ID, c.Kind, c.Title })
                 .ToListAsync();
-            if (convs.Count == 0) return new();
-
-            var allowedIds = convs.Select(c => c.ID).ToList();
-
-            var hits = await _db.ChatMessages.AsNoTracking()
-                .Where(m => allowedIds.Contains(m.ConversationId)
-                            && m.DeletedAt == null
-                            && m.Body != null
-                            && m.Body.Contains(term))
-                .OrderByDescending(m => m.ID)
-                .Take(Math.Clamp(take, 1, 100))
-                .Select(m => new { m.ID, m.ConversationId, m.SenderEmployeeId, m.Body, m.CreatedAt })
-                .ToListAsync();
-            if (hits.Count == 0) return new();
 
             // Names resolved once for the page, inside the company — an author from outside it simply
             // has no row here, so a hit cannot be used to read a foreign employee's name.
             var senderIds = hits.Select(h => h.SenderEmployeeId).Distinct().ToList();
             var people = await _db.Employee.AsNoTracking()
                 .Where(e => senderIds.Contains(e.ID) && e.EmpCompanyID == companyId)
-                .Select(e => new { e.ID, e.FullName, e.FullNameEn })
+                .Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage })
                 .ToListAsync();
             var nameById = people.ToDictionary(p => p.ID, p => Nm(p.FullName, p.FullNameEn));
+            var avatarById = people.ToDictionary(p => p.ID, p => string.IsNullOrEmpty(p.ProfileImage) ? null : p.ProfileImage);
 
             // A direct conversation has no stored title; it is named for the other member, exactly as
             // the conversation list names it.
@@ -736,7 +841,7 @@ namespace CrossBuy.BL
 
             var convById = convs.ToDictionary(c => c.ID);
 
-            return hits.Select(h =>
+            var items = hits.Where(h => convById.ContainsKey(h.ConversationId)).Select(h =>
             {
                 var c = convById[h.ConversationId];
                 bool isGroup = c.Kind == "Group";
@@ -752,8 +857,13 @@ namespace CrossBuy.BL
                     SenderName = nameById.TryGetValue(h.SenderEmployeeId, out var sn) ? sn : "",
                     Body = h.Body,
                     CreatedAt = h.CreatedAt,
+                    ThreadRootId = h.ThreadRootId,
+                    SenderAvatar = avatarById.GetValueOrDefault(h.SenderEmployeeId),
+                    AttachmentType = h.AttachmentType,
+                    AttachmentName = h.AttachmentName,
                 };
             }).ToList();
+            return new ChatSearchPage { Items = items, Page = page, PageSize = size, HasMore = more };
         }
 
         public async Task<List<ChatDirectoryDto>> DirectoryAsync(int companyId, int meId, string? q)

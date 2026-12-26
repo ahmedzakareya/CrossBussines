@@ -182,12 +182,15 @@ namespace CrossBuy.Controllers.Api
 			return Ok(await _chat.DirectoryAsync(me.CompanyId, me.EmployeeId!.Value, q));
 		}
 
-		/// GET /api/chat/find?q= — a message across every conversation of mine.
+		/// GET /api/chat/find?q=&c=&from=&since=&until=&has=&page= — a message across every conversation of mine: the one
+		/// chat search (ChatService.SearchAsync, SQL-184), the rows the app already reads; X-More says another page follows.
 		[HttpGet("find")]
-		public async Task<IActionResult> Find(string? q, CancellationToken ct)
+		public async Task<IActionResult> Find(string? q, int? c, int? from, DateTime? since, DateTime? until, string? has, CancellationToken ct, int page = 1)
 		{
 			var me = await MeAsync(ct); if (me == null) return NotFound(Missing);
-			return Ok(await Plus.FindAsync(me.CompanyId, me.EmployeeId!.Value, q ?? "", null, null, null));
+			var hits = await _chat.SearchAsync(new ChatSearchQuery { Q = q ?? "", ConversationId = c, FromEmployeeId = from, FromDate = since, ToDate = until, Has = has, Page = page });
+			Response.Headers["X-More"] = hits.HasMore ? "1" : "0";
+			return Ok(ChatPlusService.FindRows(hits.Items));
 		}
 
 		/// GET /api/chat/pulse — the unread count (the app's badge).

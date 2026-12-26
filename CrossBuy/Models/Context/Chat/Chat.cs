@@ -71,6 +71,9 @@ namespace CrossBuy.Models.Context.Chat
         public DateTime? EditedAt { get; set; }
         public DateTime? DeletedAt { get; set; }             // soft delete
         public DateTime CreatedAt { get; set; }
+        /// Chat search's index of this message (SQL-184): its text, file name and voice transcript through
+        /// BL/Communication/ChatSearchText, the one normaliser. NULL when deleted. Never shown; never the record.
+        public string? SearchText { get; set; }
     }
 
     public class ChatReaction

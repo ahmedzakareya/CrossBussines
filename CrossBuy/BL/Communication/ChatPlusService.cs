@@ -94,6 +94,7 @@ namespace CrossBuy.BL.Communication
 			{
 				ConversationId = convId, SenderEmployeeId = senderId, Body = string.IsNullOrEmpty(body) ? null : body, ThreadRootId = p.ThreadRootId, ForwardedFromId = p.ForwardedFromId,
 				AttachmentPath = p.AttachmentPath, AttachmentName = p.AttachmentName, AttachmentType = p.AttachmentType, CreatedAt = now,
+				SearchText = ChatSearchText.Build(string.IsNullOrEmpty(body) ? null : body, p.AttachmentName),
 			};
 			_db.ChatMessages.Add(msg);
 			await _db.SaveChangesAsync();
@@ -549,32 +550,16 @@ namespace CrossBuy.BL.Communication
 		}
 
 		// ------------------------------------------------------------------------------------------
-		// SEARCH across every conversation of mine (with "from", "in", "has" filters)
+		// SEARCH: the rows the chat screen's Find and the mobile API's find draw. The search itself is ChatService.SearchAsync
+		// (SQL-184), the one search every door uses; this only shapes its hits the way these two screens always read them.
 		// ------------------------------------------------------------------------------------------
-		public async Task<List<object>> FindAsync(int companyId, int meId, string q, int? convId, int? fromId, string? has, int take = 40)
-		{
-			q = (q ?? "").Trim();
-			if (q.Length < 2 && fromId == null && string.IsNullOrEmpty(has)) return new();
-			var mine = _db.ConversationMembers.AsNoTracking().Where(m => m.EmployeeId == meId).Select(m => m.ConversationId);
-			var query = _db.ChatMessages.AsNoTracking().Where(m => mine.Contains(m.ConversationId) && m.DeletedAt == null
-				&& _db.Conversations.Any(c => c.ID == m.ConversationId && c.CompanyID == companyId));
-			if (q.Length >= 2) query = query.Where(m => (m.Body != null && m.Body.Contains(q)) || (m.AttachmentName != null && m.AttachmentName.Contains(q)));
-			if (convId is int cid) query = query.Where(m => m.ConversationId == cid);
-			if (fromId is int fid) query = query.Where(m => m.SenderEmployeeId == fid);
-			if (has == "file") query = query.Where(m => m.AttachmentPath != null && m.AttachmentType == "file");
-			if (has == "image") query = query.Where(m => m.AttachmentType == "image");
-			if (has == "voice") query = query.Where(m => m.AttachmentType == "audio");
-			if (has == "link") query = query.Where(m => m.Body != null && m.Body.Contains("http"));
-			var rows = await query.OrderByDescending(m => m.ID).Take(Math.Clamp(take, 1, 100)).ToListAsync();
-			var titles = await ConvTitlesAsync(rows.Select(r => r.ConversationId).Distinct().ToList(), meId);
-			var names = await NamesAsync(rows.Select(r => r.SenderEmployeeId));
-			return rows.Select(r => (object)new
+		public static List<object> FindRows(IEnumerable<ChatSearchHitDto> hits)
+			=> hits.Select(h => (object)new
 			{
-				id = r.ID, conversationId = r.ConversationId, conversation = titles.GetValueOrDefault(r.ConversationId), threadRootId = r.ThreadRootId,
-				sender = names.GetValueOrDefault(r.SenderEmployeeId).name, avatar = names.GetValueOrDefault(r.SenderEmployeeId).avatar,
-				body = Preview(r.Body, r.AttachmentType, r.AttachmentName), at = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc),
+				id = h.MessageId, conversationId = h.ConversationId, conversation = h.ConversationTitle, threadRootId = h.ThreadRootId,
+				sender = h.SenderName, avatar = h.SenderAvatar,
+				body = Preview(h.Body, h.AttachmentType, h.AttachmentName), at = DateTime.SpecifyKind(h.CreatedAt, DateTimeKind.Utc),
 			}).ToList();
-		}
 
 		// ------------------------------------------------------------------------------------------
 		// CATCH UP — what I missed in a conversation, gathered without a language model (the local model is off by
@@ -651,7 +636,7 @@ namespace CrossBuy.BL.Communication
 			var rows = await _db.ChatMessages.Where(m => m.CreatedAt < cutoff && m.DeletedAt == null
 				&& _db.Conversations.Any(c => c.ID == m.ConversationId && c.CompanyID == companyId)
 				&& !heldConvs.Contains(m.ConversationId) && !heldPeople.Contains(m.SenderEmployeeId)).OrderBy(m => m.ID).Take(2000).ToListAsync();
-			foreach (var m in rows) { m.DeletedAt = nowUtc; m.Body = null; m.AttachmentPath = null; }
+			foreach (var m in rows) { m.DeletedAt = nowUtc; m.Body = null; m.AttachmentPath = null; m.SearchText = null; }
 			if (rows.Count > 0) await _db.SaveChangesAsync();
 			return rows.Count;
 		}
