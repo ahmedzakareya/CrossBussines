@@ -14286,4 +14286,7 @@
   <data name="A controlled drug is not yet ordered in the emergency department: its dose needs a witness at the bedside" xml:space="preserve">
     <value>A controlled drug is not yet ordered in the emergency department: its dose needs a witness at the bedside</value>
   </data>
+  <data name="Close the visit of {0} as &quot;{1}&quot;? It leaves the board." xml:space="preserve">
+    <value>Close the visit of {0} as "{1}"? It leaves the board.</value>
+  </data>
 </root>

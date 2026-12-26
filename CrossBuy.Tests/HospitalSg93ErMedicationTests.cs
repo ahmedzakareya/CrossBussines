@@ -211,6 +211,23 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("warning", panel, StringComparison.Ordinal);
 		}
 
+		/// sg95: every fixed key the emergency screen and its dose panel ask for is in every language - one was missing
+		/// (the close confirm) and showed its English template on the Arabic screen. A key ending in ':' is a prefix the
+		/// view completes (route:, mar:, er:...); those are not fixed keys.
+		[Theory]
+		[InlineData("HospitalResources.resx")]
+		[InlineData("HospitalResources.ar.resx")]
+		[InlineData("HospitalResources.en.resx")]
+		[InlineData("HospitalResources.fr.resx")]
+		public void Every_key_the_emergency_screen_asks_for_exists_in_every_language(string file)
+		{
+			var names = Regex.Matches(Read("CrossBuy", "Resources", file), "<data name=\"([^\"]*)\"").Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[1].Value)).ToHashSet(StringComparer.Ordinal);
+			var missing = new[] { "Emergency.cshtml", "_ErMedication.cshtml" }
+				.SelectMany(v => Regex.Matches(Read("CrossBuy", "Views", "Hospital", v), @"T\[""((?:[^""\\]|\\.)+)""\]").Select(m => m.Groups[1].Value.Replace("\\\"", "\"")))
+				.Where(k => !k.EndsWith(':')).Distinct().Where(k => !names.Contains(k)).ToList();
+			Assert.True(missing.Count == 0, file + " misses: " + string.Join(" | ", missing));
+		}
+
 		[Theory]
 		[InlineData("HospitalResources.resx")]
 		[InlineData("HospitalResources.ar.resx")]
