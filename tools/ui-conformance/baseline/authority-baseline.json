@@ -5,7 +5,7 @@
   "_reblessing": "Re-blessing is a deliberate act by the module owner, in a DEDICATED commit, never bundled with a feature change.",
   "inventory-views": {
     "glob": "CrossBuy/Views/Inventory/*.cshtml",
-    "aggregate": "b8ccaecedbd03a3eac25beb6a545925b95cf81ccaaed01c83bbcec71404df6bd",
+    "aggregate": "b5d90e1b186979652a51a2862c921a8ad16c14517f928c1bdf58d8bd1ee97a9b",
     "note": "95 views. THE visual authority."
   },
   "inventory-shell": {
