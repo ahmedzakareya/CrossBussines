@@ -205,7 +205,7 @@
                                                     <input type="hidden" name="id" value="@row.Id" />
                                                     @* accept is a convenience for the file picker only; the server decides what it
                                                        stores from the content type, and writes its own file name. *@
-                                                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm form-control-solid w-auto" required />
+                                                    <partial name="_FilePick" model="@(new FilePick("image/jpeg,image/png,image/webp", "data-portal-photo", "photo", Required: true))" />
                                                     <button type="submit" class="btn btn-sm btn-primary">@(isAr ? "رفع" : "Upload")</button>
                                                 </form>
                                                 @if (row.HasPhoto)

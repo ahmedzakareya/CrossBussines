@@ -60,7 +60,7 @@
         else {<div class="bg-light rounded p-4 mb-6 fs-7 hp-num" dir="ltr" style="text-align:start">allergen,member,term<br />9999991108,9999992100,Amoxicillin</div>}
         <div data-import-step="file">
             <label class="fs-6 fw-semibold mb-2 required">@T["The CSV file"]</label>
-            <partial name="_FilePick" model="@((".csv,.txt,text/csv", "data-import-file", "file"))" />
+            <partial name="_FilePick" model="@(new FilePick(".csv,.txt,text/csv", "data-import-file", "file"))" />
             <div class="text-muted fs-7 mt-2">@(dx ? T["Up to 2 MB and 20,000 lines. Nothing in the diagnosis codes changes until you apply it."] : T["Up to 2 MB and 20,000 lines. Nothing on the map changes until you apply it."])</div>
             <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-import-read><i class="ki-outline ki-file-up fs-4"></i>@T["Read the file"]</button></div>
         </div>

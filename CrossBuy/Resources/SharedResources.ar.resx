@@ -11089,4 +11089,16 @@
   <data name="Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first." xml:space="preserve">
     <value>الفئة ({0}) ليس لها حسابُ بضاعةٍ مستلمة غير مفوترة. والاستلام على حساب المخزون بدلًا منه يُحمِّل قيمةً على المخزون لبضاعةٍ لا تدخله، ولا يمكن تسويتها أبدًا؛ اضبط حساب البضاعة المستلمة غير المفوترة للفئة أولًا.</value>
   </data>
+  <data name="Choose a file" xml:space="preserve">
+    <value>اختر ملفًا</value>
+  </data>
+  <data name="No file chosen" xml:space="preserve">
+    <value>لم يُختر ملف</value>
+  </data>
+  <data name="{0} files chosen" xml:space="preserve">
+    <value>عدد الملفات المختارة: {0}</value>
+  </data>
+  <data name="Choose a file first" xml:space="preserve">
+    <value>اختر ملفًا أولًا</value>
+  </data>
 </root>

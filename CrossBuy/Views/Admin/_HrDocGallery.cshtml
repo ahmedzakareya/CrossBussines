@@ -34,7 +34,7 @@
                         <input type="hidden" name="kind" id="dgUpKind" value="" />
                         <input type="hidden" name="ownerId" id="dgUpOwner" value="" />
                         <input type="hidden" name="employeeId" value="@galEmp" />
-                        <input type="file" name="files" multiple class="form-control form-control-sm form-control-solid" required />
+                        <partial name="_FilePick" model="@(new FilePick("", "data-gal-files", "files", Multiple: true, Required: true))" />
                         <button type="submit" class="btn btn-sm btn-primary flex-shrink-0"><i class="ki-outline ki-cloud-add fs-4"></i>@Localizer["Add files"]</button>
                     </form>
                 </div>

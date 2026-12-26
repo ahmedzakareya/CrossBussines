@@ -247,7 +247,7 @@
                        It is stored in the File Manager on this request (never under /uploads). *@
                     <div id="leave_cert" class="mb-7 d-none">
                         <label class="required fw-semibold fs-6 mb-2" id="leave_cert_label">@(isAr ? "الشهادة الطبية" : "Medical certificate")</label>
-                        <input type="file" name="certificate" id="leave_cert_file" accept=".pdf,.png,.jpg,.jpeg,.webp,.avif,.doc,.docx" class="form-control form-control-solid" />
+                        <partial name="_FilePick" model="@(new FilePick(".pdf,.png,.jpg,.jpeg,.webp,.avif,.doc,.docx", "data-leave-cert", "certificate"))" />
                         <div class="form-text">@(isAr ? "لائحة شركتك تشترطها لهذا النوع. PDF أو صورة، حتى 15 ميجابايت؛ تُحفظ في مدير الملفات ويراها المعتمِدون." : "Your company's policy requires it for this type. PDF or image, up to 15 MB; it is kept in the File Manager and your approvers can open it.")</div>
                     </div>
                     @* the colleague who covers during the leave (optional) — the same field the mobile form has *@
@@ -282,12 +282,12 @@
 
             // HR3: show (and require) the certificate field for the types the policy marks
             var certTypes = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(certTypeIds));
-            var typeSel = document.getElementById('leave_type'), certBox = document.getElementById('leave_cert'), certFile = document.getElementById('leave_cert_file');
+            var typeSel = document.getElementById('leave_type'), certBox = document.getElementById('leave_cert'), certFile = document.querySelector('[data-leave-cert]'), certPick = certFile.closest('[data-file-pick]');
             function refreshCert() {
                 var need = certTypes.indexOf(parseInt(typeSel.value, 10)) >= 0;
                 certBox.classList.toggle('d-none', !need);
-                certFile.required = need;
-                if (!need) certFile.value = '';
+                certPick.toggleAttribute('data-file-pick-required', need);   // the shared picker refuses the submit in red under it
+                if (!need) cbFilePick.clear(certFile);
             }
             typeSel.addEventListener('change', refreshCert);
             if (window.jQuery) jQuery(typeSel).on('change', refreshCert);   // select2 does not reach addEventListener

@@ -225,7 +225,7 @@
                 <input type="hidden" name="applicationId" value="@Model.ID" />
                 <input type="hidden" name="requiredDocumentTypeId" id="upTypeId" />
                 <div class="modal-body px-8 py-6">
-                    <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@Localizer["File"]</label><input type="file" name="file" id="upFile" class="form-control form-control-solid" required /></div>
+                    <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@Localizer["File"]</label><partial name="_FilePick" model="@(new FilePick("", "data-up-file", "file", Required: true))" /></div>
                     <div id="upPreview" class="text-center mb-5 d-none"><img src="" style="max-height:160px;max-width:100%;border-radius:.5rem;" /></div>
                     <div class="row g-4">
                         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@Localizer["Document number"]</label><input name="docNumber" class="form-control form-control-solid" /></div>
@@ -264,11 +264,12 @@
             document.getElementById('upTypeId').value = b.getAttribute('data-type') || '';
             document.getElementById('upTitle').textContent = b.getAttribute('data-label') || '@Localizer["Upload"]';
             var p = document.getElementById('upPreview'); if (p) { p.classList.add('d-none'); p.querySelector('img').src = ''; }
+            cbFilePick.clear(document.querySelector('[data-up-file]'));
             $('#uploadModal').modal('show');
         });
     });
     // preview the selected image before uploading
-    var upFile = document.getElementById('upFile');
+    var upFile = document.querySelector('[data-up-file]');
     if (upFile) upFile.addEventListener('change', function () {
         var p = document.getElementById('upPreview'), f = this.files && this.files[0];
         if (f && /^image\//.test(f.type)) { var r = new FileReader(); r.onload = function (e) { p.querySelector('img').src = e.target.result; p.classList.remove('d-none'); }; r.readAsDataURL(f); }

@@ -43,7 +43,7 @@
         }
         var opener = document.querySelector('[data-import-open]');
         if (opener) opener.addEventListener('click', function () {
-            cbFieldError.clear(iRoot); hpFilePick.clear(iEl.querySelector('[name=file]')); plan = null; iStep('file');
+            cbFieldError.clear(iRoot); cbFilePick.clear(iEl.querySelector('[name=file]')); plan = null; iStep('file');
             bootstrap.Modal.getOrCreateInstance(iEl).show();
         });
         iEl.querySelector('[data-import-read]').addEventListener('click', function (e) {

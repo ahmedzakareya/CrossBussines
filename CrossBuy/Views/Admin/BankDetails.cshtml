@@ -53,7 +53,7 @@
                     <a href="@Url.Action("BankDetailsTemplate")" class="btn btn-light-primary"><i class="ki-outline ki-file-down fs-3"></i>@L("1. تنزيل النموذج", "1. Download the template")</a>
                     <form data-cb-native asp-action="BankDetailsUpload" method="post" enctype="multipart/form-data" class="d-flex gap-2">
                         @Html.AntiForgeryToken()
-                        <input type="file" name="file" accept=".xlsx" class="form-control form-control-sm form-control-solid" required />
+                        <partial name="_FilePick" model="@(new FilePick(".xlsx", "data-bank-file", "file", Required: true))" />
                         <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="ki-outline ki-file-up fs-4"></i>@L("2. رفع ومراجعة", "2. Upload & review")</button>
                     </form>
                 </div></div></div>

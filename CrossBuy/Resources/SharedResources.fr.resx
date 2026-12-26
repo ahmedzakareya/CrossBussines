@@ -9232,4 +9232,16 @@
   <data name="Category ({0}) has no goods-received-not-invoiced account. Receiving against inventory instead would debit stock value for goods that never enter stock, and nothing could ever clear it - configure the category&#x27;s GRNI account first." xml:space="preserve">
     <value>La catégorie ({0}) n&#x27;a pas de compte de marchandises reçues non facturées. Réceptionner sur le stock à la place débiterait une valeur de stock pour des marchandises qui n&#x27;y entrent jamais, sans jamais pouvoir la solder - configurez d&#x27;abord le compte GRNI de la catégorie.</value>
   </data>
+  <data name="Choose a file" xml:space="preserve">
+    <value>Choisir un fichier</value>
+  </data>
+  <data name="No file chosen" xml:space="preserve">
+    <value>Aucun fichier choisi</value>
+  </data>
+  <data name="{0} files chosen" xml:space="preserve">
+    <value>{0} fichiers choisis</value>
+  </data>
+  <data name="Choose a file first" xml:space="preserve">
+    <value>Choisissez d'abord un fichier</value>
+  </data>
 </root>

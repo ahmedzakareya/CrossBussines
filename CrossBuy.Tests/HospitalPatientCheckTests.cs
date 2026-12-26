@@ -166,36 +166,54 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void The_hospital_file_inputs_are_the_themed_picker()
+		public void Every_visible_file_input_is_the_one_shared_picker()
 		{
-			// p124f/f2: no hospital screen shows the browser's own «Choose File / No file chosen» (it ignores the screen's
-			// language); each uses _FilePick: a themed button, the file's name, the native input hidden. Emptying the input
-			// goes through hpFilePick.clear, or the old file name would stay on screen.
+			// p124f/f2, shared in p127: no screen shows the browser's own «Choose File / No file chosen» (it ignores the
+			// screen's language); each uses Views/Shared/_FilePick: a themed button, the file's name, the native input hidden.
+			// Emptying the input goes through cbFilePick.clear, or the old file name would stay on screen. A required picker
+			// refuses the submit itself, in red under it (a hidden input cannot use the browser's required).
 			var input = new Regex("<input[^>]*type=\"file\"[^>]*>");
-			foreach (var v in new[] { "LabDevices", "DeviceVitals", "ClaimBatch", "DentalOrthoPhotos", "_SnomedImport" })
+			foreach (var v in new[] { "Hospital/LabDevices", "Hospital/DeviceVitals", "Hospital/ClaimBatch", "Hospital/DentalOrthoPhotos", "Hospital/_SnomedImport",
+				"Admin/ApplicationDetail", "Admin/AttendanceImport", "Admin/BankDetails", "Admin/HrDocuments", "Admin/_HrDocGallery", "Crm/PortalUsers", "People/Leaves", "Project/DailySiteReports" })
 			{
-				var s = Src("Views", "Hospital", v + ".cshtml");
+				var s = Src(new[] { "Views" }.Concat((v + ".cshtml").Split('/')).ToArray());
 				Assert.Empty(input.Matches(s).Where(m => !m.Value.Contains("class=\"d-none\"", StringComparison.Ordinal)).Select(m => v + ": " + m.Value));
-				Assert.Contains("<partial name=\"_FilePick\"", s, StringComparison.Ordinal);
+				Assert.Contains("<partial name=\"_FilePick\" model=\"@(new FilePick(", s, StringComparison.Ordinal);
 				Assert.DoesNotMatch(new Regex("-file\\]'\\)\\.value = ''|\\[name=file\\]'\\)\\.value = ''"), s);
 			}
 			Assert.Equal(2, Regex.Matches(Src("Views", "Hospital", "ClaimBatch.cshtml"), "<partial name=\"_FilePick\"").Count);
-			var pick = Src("Views", "Hospital", "_FilePick.cshtml");
-			Assert.Contains("<input type=\"file\" class=\"d-none\"", pick, StringComparison.Ordinal);
+			Assert.Equal(2, Regex.Matches(Src("Views", "Admin", "HrDocuments.cshtml"), "<partial name=\"_FilePick\"").Count);
+			// one picker: the hospital's own copy is gone, and nothing points at it or at its old name
+			Assert.False(File.Exists(Path.Combine(Root(), "CrossBuy", "Views", "Hospital", "_FilePick.cshtml")));
+			Assert.False(File.Exists(Path.Combine(Root(), "CrossBuy", "wwwroot", "js", "hospital", "hospital-file-pick.js")));
+			var stale = Directory.EnumerateFiles(Path.Combine(Root(), "CrossBuy", "Views"), "*.cshtml", SearchOption.AllDirectories)
+				.Concat(Directory.EnumerateFiles(Path.Combine(Root(), "CrossBuy", "wwwroot", "js"), "*.js", SearchOption.AllDirectories))
+				.Where(f => { var t = File.ReadAllText(f); return t.Contains("hospital-file-pick", StringComparison.Ordinal) || t.Contains("hpFilePick", StringComparison.Ordinal); })
+				.Select(f => Path.GetRelativePath(Root(), f)).ToList();
+			Assert.Empty(stale);
+			var pick = Src("Views", "Shared", "_FilePick.cshtml");
+			Assert.Contains("@model CrossBuy.Models.FilePick", pick, StringComparison.Ordinal);
+			Assert.Contains("class=\"d-none\" accept=\"@Model.Accept\"", pick, StringComparison.Ordinal);
 			Assert.Contains("@T[\"Choose a file\"]", pick, StringComparison.Ordinal);
 			Assert.Contains("data-none=\"@T[\"No file chosen\"]\"", pick, StringComparison.Ordinal);
-			Assert.Contains("<script src=\"~/js/hospital/hospital-file-pick.js\" asp-append-version=\"true\"", pick, StringComparison.Ordinal);
-			Assert.True(pick.IndexOf("@if (!Context.Items.ContainsKey(\"hp-file-pick\"))", StringComparison.Ordinal) is var once and > 0 && once < pick.IndexOf("<script src=", StringComparison.Ordinal));   // one tag per page
-			Assert.Contains("@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T", pick, StringComparison.Ordinal);   // not IViewLocalizer
-			var js = Src("wwwroot", "js", "hospital", "hospital-file-pick.js");
-			Assert.Contains("if (window.hpFilePick) return;", js, StringComparison.Ordinal);
+			Assert.Contains("data-need=\"@T[\"Choose a file first\"]\"", pick, StringComparison.Ordinal);
+			Assert.Contains("<script src=\"~/js/file-pick.js\" asp-append-version=\"true\"", pick, StringComparison.Ordinal);
+			Assert.True(pick.IndexOf("@if (!Context.Items.ContainsKey(\"cb-file-pick\"))", StringComparison.Ordinal) is var once and > 0 && once < pick.IndexOf("<script src=", StringComparison.Ordinal));   // one tag per page
+			Assert.Contains("@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> T", pick, StringComparison.Ordinal);   // not IViewLocalizer
+			var js = Src("wwwroot", "js", "file-pick.js");
+			Assert.Contains("if (window.cbFilePick) return;", js, StringComparison.Ordinal);
 			Assert.Contains("clear: function (input) { if (!input) return; input.value = ''; sync(input); }", js, StringComparison.Ordinal);
-			Assert.Contains("hpFilePick.clear(iEl.querySelector('[name=file]'))", Src("wwwroot", "js", "hospital", "snomed-import.js"), StringComparison.Ordinal);
-			foreach (var (f, v) in new[] { ("HospitalResources.resx", "No file chosen"), ("HospitalResources.en.resx", "No file chosen"), ("HospitalResources.ar.resx", "لم يُختر ملف"), ("HospitalResources.fr.resx", "Aucun fichier choisi") })
+			Assert.Contains("e.preventDefault(); e.stopImmediatePropagation();", js, StringComparison.Ordinal);   // a required picker with no file stops the submit
+			Assert.Contains("cbFilePick.clear(iEl.querySelector('[name=file]'))", Src("wwwroot", "js", "hospital", "snomed-import.js"), StringComparison.Ordinal);
+			Assert.Contains("certPick.toggleAttribute('data-file-pick-required', need)", Src("Views", "People", "Leaves.cshtml"), StringComparison.Ordinal);
+			foreach (var (f, none, need) in new[] { ("SharedResources.resx", "No file chosen", "Choose a file first"), ("SharedResources.en.resx", "No file chosen", "Choose a file first"),
+				("SharedResources.ar.resx", "لم يُختر ملف", "اختر ملفًا أولًا"), ("SharedResources.fr.resx", "Aucun fichier choisi", "Choisissez d'abord un fichier") })
 			{
 				var r = Src("Resources", f);
 				Assert.Contains("<data name=\"Choose a file\" xml:space=\"preserve\">", r, StringComparison.Ordinal);
-				Assert.Contains("<data name=\"No file chosen\" xml:space=\"preserve\"><value>" + v + "</value></data>", r, StringComparison.Ordinal);
+				Assert.Contains("<data name=\"No file chosen\" xml:space=\"preserve\">\n    <value>" + none + "</value>", r, StringComparison.Ordinal);
+				Assert.Contains("<data name=\"Choose a file first\" xml:space=\"preserve\">\n    <value>" + need + "</value>", r, StringComparison.Ordinal);
+				Assert.Contains("<data name=\"{0} files chosen\" xml:space=\"preserve\">", r, StringComparison.Ordinal);
 			}
 		}
 

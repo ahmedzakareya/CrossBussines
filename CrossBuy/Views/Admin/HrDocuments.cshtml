@@ -190,7 +190,7 @@
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Start"]</label><input name="startDate" type="date" class="form-control form-control-sm form-control-solid" data-control="flatpickr" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["End"]</label><input name="endDate" type="date" class="form-control form-control-sm form-control-solid" data-control="flatpickr" placeholder="@Localizer["blank = permanent"]" /></div>
                                     <div class="col-12"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@SR["Notes"]</label><input name="notes" class="form-control form-control-sm form-control-solid" /></div>
-                                    <div class="col-12"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Contract files (optional)"]</label><input name="files" type="file" multiple class="form-control form-control-sm form-control-solid" /></div>
+                                    <div class="col-12"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Contract files (optional)"]</label><partial name="_FilePick" model="@(new FilePick("", "data-hr-files", "files", Multiple: true))" /></div>
                                 </div>
                                 <button class="btn btn-sm btn-primary w-100 mt-4"><i class="ki-outline ki-notepad-edit fs-4"></i>@Localizer["Add contract"]</button>
                             </form>
@@ -245,7 +245,7 @@
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@SR["Number"]</label><input name="docNumber" class="form-control form-control-sm form-control-solid" /></div>
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Issue date"]</label><input name="issueDate" type="date" class="form-control form-control-sm form-control-solid" data-control="flatpickr" /></div>
                                     <div class="col-md-6"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Expiry date"]</label><input name="expiryDate" type="date" class="form-control form-control-sm form-control-solid" data-control="flatpickr" /></div>
-                                    <div class="col-12"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Files (optional)"]</label><input name="files" type="file" multiple class="form-control form-control-sm form-control-solid" /></div>
+                                    <div class="col-12"><label class="fw-semibold fs-8 text-muted mb-1 d-block">@Localizer["Files (optional)"]</label><partial name="_FilePick" model="@(new FilePick("", "data-hr-files", "files", Multiple: true))" /></div>
                                 </div>
                                 <button class="btn btn-sm btn-primary w-100 mt-4"><i class="ki-outline ki-notepad-edit fs-4"></i>@Localizer["Add document"]</button>
                             </form>
