@@ -176,7 +176,9 @@
                                                 <tr><td colspan="3" class="ps-3 pt-4 pb-1 text-gray-500 fw-bold fs-8"><bdi class="hp-num" dir="ltr">@g.Key.ToString("HH:mm", inv)–@g.Key.AddMinutes(HospitalTheatreMonitorRules.BucketMinutes).ToString("HH:mm", inv)</bdi></td></tr>
                                                 @foreach (var r in g)
                                                 {
-                                                    var vals = string.Join(" · ", new[] { r.HeartRate != null ? "HR " + r.HeartRate : null, r.SystolicBp != null ? "BP " + r.SystolicBp + "/" + r.DiastolicBp : null, r.SpO2 != null ? "SpO₂ " + r.SpO2 + "%" : null, r.EtCo2 != null ? "EtCO₂ " + r.EtCo2 : null }.Where(x => x != null));
+                                                    // the confirm says the values as the card does: in the reader's language, each value left-to-right
+                                                    string Lv(string label, string v) => label + " ⁦" + v + "⁩";
+                                                    var vals = string.Join(" · ", new[] { r.HeartRate != null ? Lv(T["HR"].Value, r.HeartRate.Value.ToString(inv)) : null, r.SystolicBp != null ? Lv(T["BP"].Value, r.SystolicBp + "/" + r.DiastolicBp) : null, r.SpO2 != null ? Lv("SpO₂", r.SpO2 + "%") : null, r.EtCo2 != null ? Lv("EtCO₂", r.EtCo2.Value.ToString(inv)) : null, r.RespRate != null ? Lv(T["RR"].Value, r.RespRate.Value.ToString(inv)) : null, r.TempC != null ? Lv(T["Temp"].Value, r.TempC.Value.ToString("0.0", inv)) : null }.Where(x => x != null));
                                                     <tr data-mon="@r.Id" data-mon-vals="@vals" data-mon-at="@r.At.ToString("HH:mm", inv)">
                                                         <td class="ps-3 hp-num text-nowrap" dir="ltr">@r.At.ToString("HH:mm", inv)</td>
                                                         <td class="text-gray-800">
@@ -185,6 +187,8 @@
                                                                 @if (r.SystolicBp != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["BP"]</span><bdi class="hp-num" dir="ltr">@r.SystolicBp/@r.DiastolicBp</bdi></span>}
                                                                 @if (r.SpO2 != null) {<span class="badge badge-light"><span class="text-muted me-1">SpO₂</span><bdi class="hp-num" dir="ltr">@r.SpO2%</bdi></span>}
                                                                 @if (r.EtCo2 != null) {<span class="badge badge-light"><span class="text-muted me-1">EtCO₂</span><bdi class="hp-num" dir="ltr">@r.EtCo2</bdi></span>}
+                                                                @if (r.RespRate != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["RR"]</span><bdi class="hp-num" dir="ltr">@r.RespRate</bdi></span>}
+                                                                @if (r.TempC != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["Temp"]</span><bdi class="hp-num" dir="ltr">@r.TempC.Value.ToString("0.0", inv)</bdi></span>}
                                                             </span>
                                                             <div class="text-muted fs-8"><bdi dir="ltr">@r.Device</bdi>@foreach (var left in HospitalDeviceVitalRules.Said(r.Detail, k => T[k].Value)) {<text> · </text><bdi>@left</bdi>}</div>
                                                             <div class="d-none mt-2" data-mon-why><input class="form-control form-control-sm form-control-solid" maxlength="@HospitalTheatreMonitorRules.ReasonMax" placeholder="@T["Reason"]" data-mon-reason /></div>

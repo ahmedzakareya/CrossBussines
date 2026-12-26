@@ -57,7 +57,8 @@ namespace CrossBuy.BL.Hospital
 		IReadOnlyList<HospitalMonitorReading>? Waiting = null);   // p125 B2: the theatre monitor's readings waiting on this record
 
 	/// p125 B2: one theatre monitor reading waiting for the anaesthetist; At is theatre-local.
-	public sealed record HospitalMonitorReading(int Id, DateTime At, string Device, int? HeartRate, int? SystolicBp, int? DiastolicBp, int? SpO2, int? EtCo2, string? Detail);
+	public sealed record HospitalMonitorReading(int Id, DateTime At, string Device, int? HeartRate, int? SystolicBp, int? DiastolicBp, int? SpO2, int? EtCo2, string? Detail,
+		int? RespRate = null, decimal? TempC = null);   // p125 B2b: shown, so a reading the chart cannot take is seen for what it carries
 
 	public static class HospitalAnaesthesiaRules
 	{
@@ -184,7 +185,7 @@ namespace CrossBuy.BL.Hospital
 				waiting = (await Monitor(ctx).AsNoTracking().Where(x => x.AnaesthesiaId == a.ID && x.Status == HospitalDeviceVitalStatus.Pending)
 					.OrderByDescending(x => x.TakenAt).ThenByDescending(x => x.ID).Take(200).ToListAsync(ct))
 					.Select(x => new HospitalMonitorReading(x.ID, HospitalNursingService.UtcToWard(x.TakenAt ?? x.ReceivedAt), x.Device,
-						x.HeartRate, x.SystolicBp, x.DiastolicBp, x.SpO2, x.EtCo2, x.Detail)).ToList();
+						x.HeartRate, x.SystolicBp, x.DiastolicBp, x.SpO2, x.EtCo2, x.Detail, x.RespRate, x.TempC)).ToList();
 			return new HospitalAnaesthesiaView(c, p.Name, p.NameEn, p.Mrn, p.Allergies, a, entries, people, last, waiting);
 		}
 
