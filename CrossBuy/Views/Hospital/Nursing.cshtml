@@ -687,36 +687,7 @@
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-set-place>@T["Place the chosen lines"]</button></div>
 </div></div></div>
-<div class="modal fade" id="obsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Record observations"] — <span data-obs-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
-    <div class="modal-body py-6 px-lg-10"><div class="row g-4">
-        <div class="col-4"><label class="form-label fs-7">@T["Respiration /min"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="respRate" min="0" max="80" /></div>
-        <div class="col-4"><label class="form-label fs-7">SpO₂ %</label><input type="number" class="form-control form-control-solid hp-num" data-ob="spO2" min="50" max="100" /></div>
-        <div class="col-4 d-flex flex-column justify-content-end gap-2">
-            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-ob="onOxygen" /><span class="form-check-label fs-7">@T["On oxygen"]</span></label>
-            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-ob="spO2Scale2" /><span class="form-check-label fs-8">@T["SpO₂ scale 2 (target 88–92%)"]</span></label></div>
-        <div class="col-4"><label class="form-label fs-7">@T["Systolic BP"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="systolicBp" min="40" max="300" /></div>
-        <div class="col-4"><label class="form-label fs-7">@T["Diastolic BP"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="diastolicBp" min="20" max="200" /></div>
-        <div class="col-4"><label class="form-label fs-7">@T["Pulse /min"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="heartRate" min="20" max="250" /></div>
-        <div class="col-4"><label class="form-label fs-7">@T["Temperature °C"]</label><input type="number" step="0.1" class="form-control form-control-solid hp-num" data-ob="tempC" min="30" max="45" /></div>
-        <div class="col-4"><label class="form-label fs-7">@T["Pain (0–10)"]</label><select class="form-select form-select-solid" data-ob="painScore"><option value="">—</option>@for (int i = 0; i <= 10; i++) { <option value="@i">@i</option> }</select></div>
-        <div class="col-12"><label class="form-label fs-7">@T["Consciousness (ACVPU)"]</label><div class="btn-group w-100" data-ob-acvpu>
-            @foreach (var c in HospitalConsciousness.All) { <button type="button" class="btn btn-sm btn-light" data-acvpu="@c" title="@T["acvpu:" + c]">@c · @T["acvpu:" + c]</button> }
-        </div></div>
-        @* SQL-144: a child under 16 is scored on Bedside PEWS, which reads three more things *@
-        <div class="col-12 d-none" data-pews-only><div class="row g-4 rounded border border-dashed border-gray-300 p-3 mx-0">
-            <div class="col-12 fs-8 fw-bold text-gray-700">@T["PEWS readings for a child"]</div>
-            <div class="col-6"><label class="form-label fs-7">@T["Capillary refill"]</label><select class="form-select form-select-solid" data-ob="capRefill"><option value="">—</option><option value="0">@T["Under 3 seconds"]</option><option value="1">@T["3 seconds or more"]</option></select></div>
-            <div class="col-6"><label class="form-label fs-7">@T["Work of breathing"]</label><select class="form-select form-select-solid" data-ob="respEffort"><option value="">—</option>@foreach (var r in HospitalRespEffort.All) {<option value="@r">@T["effort:" + r]</option>}</select></div>
-            <div class="col-12"><label class="form-label fs-7">@T["Oxygen given"]</label><select class="form-select form-select-solid" data-ob="oxygenFlow"><option value="">—</option>@foreach (var f in HospitalOxygenFlow.All) {<option value="@f">@T["o2flow:" + f]</option>}</select></div>
-        </div></div>
-        <div class="col-12"><label class="form-label fs-7">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-ob="note" /></div>
-        <div class="col-12 text-muted fs-8" data-ews-note="NEWS2">@T["NEWS2 is worked out when all seven readings are entered; a score that needs a response opens an urgent task for the ward."]</div>
-        <div class="col-12 text-muted fs-8 d-none" data-ews-note="PEWS">@T["This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward."]</div>
-        <div class="col-12 text-muted fs-8 d-none" data-ews-note="MEOWS">@T["This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward."]</div>
-    </div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-obs-save>@T["Save"]</button></div>
-</div></div></div>
+<partial name="_ObsEntryModal" />   @* sg91: shared with the emergency department *@
 <div class="modal fade" id="riskModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-700px"><div class="modal-content">
     <div class="modal-header"><h2 class="fw-bold m-0"><span data-risk-title></span> — <span data-risk-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
@@ -852,6 +823,7 @@
 
 @section Scripts {
     <script src="~/js/hospital/hospital-device-alarms.js" asp-append-version="true"></script>
+    <script src="~/js/hospital/hospital-obs-entry.js" asp-append-version="true"></script>
     <partial name="_PersonSelect" />
     <script>
         // the sweep: a refusal shows in red under the field or button it is about, never in a toast (owner rule)
@@ -1289,24 +1261,13 @@
             loadPanel();
             // the board redraws its content after each of its own saves; a fresh panel placeholder loads itself
             new MutationObserver(function () { loadPanel(); }).observe(document.getElementById('kt_app_content'), { childList: true, subtree: false });
-            var oEl = document.getElementById('obsModal'), rEl = document.getElementById('riskModal'), cEl = document.getElementById('chartModal'), cur = null, acvpu = '';
-            function num(v) { return v === '' || v == null ? null : Number(v); }
+            var oEl = document.getElementById('obsModal'), rEl = document.getElementById('riskModal'), cEl = document.getElementById('chartModal'), cur = null;
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-obs-new],[data-risk-new],[data-obs-chart],[data-acvpu]'); if (!t) return;
+                var t = e.target.closest('[data-obs-new],[data-risk-new],[data-obs-chart]'); if (!t) return;   // sg91: ACVPU is the shared form's (hospital-obs-entry.js)
                 if (t.tagName === 'A') e.preventDefault();
-                if (t.hasAttribute('data-acvpu')) {
-                    acvpu = acvpu === t.getAttribute('data-acvpu') ? '' : t.getAttribute('data-acvpu');
-                    oEl.querySelectorAll('[data-acvpu]').forEach(function (b) { var on = b.getAttribute('data-acvpu') === acvpu; b.classList.toggle('btn-primary', on); b.classList.toggle('btn-light', !on); });
-                    return;
-                }
                 cur = { id: Number(t.getAttribute('data-obs-new') || t.getAttribute('data-risk-new') || t.getAttribute('data-obs-chart')), who: t.getAttribute('data-who'), kind: t.getAttribute('data-kind'), scale: t.getAttribute('data-scale') || 'NEWS2' };
                 if (t.hasAttribute('data-obs-new')) {
-                    oEl.querySelector('[data-pews-only]').classList.toggle('d-none', cur.scale !== 'PEWS');
-                    oEl.querySelectorAll('[data-ews-note]').forEach(function (n) { n.classList.toggle('d-none', n.getAttribute('data-ews-note') !== cur.scale); });
-                    oEl.querySelectorAll('[data-ob-err]').forEach(function (x) { x.remove(); });
-                    oEl.querySelector('[data-obs-who]').textContent = cur.who;
-                    oEl.querySelectorAll('[data-ob]').forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
-                    acvpu = ''; oEl.querySelectorAll('[data-acvpu]').forEach(function (b) { b.classList.remove('btn-primary'); b.classList.add('btn-light'); });
+                    HospObsEntry.reset(oEl, cur.who, cur.scale);
                     bootstrap.Modal.getOrCreateInstance(oEl).show(); return;
                 }
                 if (t.hasAttribute('data-risk-new')) {
@@ -1328,21 +1289,11 @@
                 var v = picks(); rEl.querySelector('[data-risk-total]').textContent = v.indexOf(null) >= 0 ? '—' : v.reduce(function (a, b) { return a + b; }, 0);
             });
             oEl.querySelector('[data-obs-save]').addEventListener('click', function (e) {
-                var btn = e.currentTarget, g = function (k) { return oEl.querySelector('[data-ob=' + k + ']'); };
-                var body = { admissionId: cur.id, respRate: num(g('respRate').value), spO2: num(g('spO2').value), onOxygen: g('onOxygen').checked, spO2Scale2: g('spO2Scale2').checked,
-                    systolicBp: num(g('systolicBp').value), diastolicBp: num(g('diastolicBp').value), heartRate: num(g('heartRate').value), tempC: num(g('tempC').value),
-                    painScore: num(g('painScore').value), consciousness: acvpu || null, note: g('note').value.trim() || null };
-                if (cur.scale === 'PEWS') {
-                    body.capRefillSlow = g('capRefill').value === '' ? null : g('capRefill').value === '1';
-                    body.respEffort = g('respEffort').value || null; body.oxygenFlow = g('oxygenFlow').value || null;
-                    body.onOxygen = body.oxygenFlow === 'Low' || body.oxygenFlow === 'High';
-                }
+                var btn = e.currentTarget, body = HospObsEntry.body(oEl); body.admissionId = cur.id;
                 cbConfirm(W.askObs.replace('{0}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(base, body).then(function (res) { btn.disabled = false; if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(oEl).hide();
-                        var text = res.scale === 'MEOWS' && res.red != null ? W.meows.replace('{0}', res.red).replace('{1}', res.yellow).replace('{2}', W.mrisk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '')
-                            : res.news2 == null ? (W.incomplete2[res.scale] || W.incomplete)
-                            : (res.scale === 'PEWS' ? W.pews : W.score).replace('{0}', res.news2).replace('{1}', W.risk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '');
+                        var text = HospObsEntry.resultText(res, W) + (res.escalated ? '\n' + W.escalated : '');   // an unscored set never escalates
                         if (res.escalated && window.Swal) Swal.fire({ text: text, icon: 'error', confirmButtonText: 'OK', customClass: { confirmButton: 'btn btn-danger' }, buttonsStyling: false });
                         else toastr.success(text);
                         if (res.escalated) swapPage(); else redraw(); }); });

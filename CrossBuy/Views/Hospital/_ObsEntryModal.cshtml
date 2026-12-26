@@ -1,0 +1,47 @@
+@using CrossBuy.Models.Context.Hospital
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    sg91 — the form a set of observations is entered on, shared by the ward (Nursing) and the emergency department
+    (Emergency). ViewData["ObsFor"] = "er" changes only what the footnotes promise: a ward set can open a ward task, an
+    emergency set does not (the doctor is on the board). hospital-obs-entry.js reads and resets it.
+*@
+@{ bool er = (ViewData["ObsFor"] as string) == "er"; }
+<div class="modal fade" id="obsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Record observations"] — <span data-obs-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10"><div class="row g-4">
+        <div class="col-4"><label class="form-label fs-7">@T["Respiration /min"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="respRate" min="0" max="80" /></div>
+        <div class="col-4"><label class="form-label fs-7">SpO₂ %</label><input type="number" class="form-control form-control-solid hp-num" data-ob="spO2" min="50" max="100" /></div>
+        <div class="col-4 d-flex flex-column justify-content-end gap-2">
+            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-ob="onOxygen" /><span class="form-check-label fs-7">@T["On oxygen"]</span></label>
+            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-ob="spO2Scale2" /><span class="form-check-label fs-8">@T["SpO₂ scale 2 (target 88–92%)"]</span></label></div>
+        <div class="col-4"><label class="form-label fs-7">@T["Systolic BP"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="systolicBp" min="40" max="300" /></div>
+        <div class="col-4"><label class="form-label fs-7">@T["Diastolic BP"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="diastolicBp" min="20" max="200" /></div>
+        <div class="col-4"><label class="form-label fs-7">@T["Pulse /min"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="heartRate" min="20" max="250" /></div>
+        <div class="col-4"><label class="form-label fs-7">@T["Temperature °C"]</label><input type="number" step="0.1" class="form-control form-control-solid hp-num" data-ob="tempC" min="30" max="45" /></div>
+        <div class="col-4"><label class="form-label fs-7">@T["Pain (0–10)"]</label><select class="form-select form-select-solid" data-ob="painScore"><option value="">—</option>@for (int i = 0; i <= 10; i++) { <option value="@i">@i</option> }</select></div>
+        <div class="col-12"><label class="form-label fs-7">@T["Consciousness (ACVPU)"]</label><div class="btn-group w-100" data-ob-acvpu>
+            @foreach (var c in HospitalConsciousness.All) { <button type="button" class="btn btn-sm btn-light" data-acvpu="@c" title="@T["acvpu:" + c]">@c · @T["acvpu:" + c]</button> }
+        </div></div>
+        @* SQL-144: a child under 16 is scored on Bedside PEWS, which reads three more things *@
+        <div class="col-12 d-none" data-pews-only><div class="row g-4 rounded border border-dashed border-gray-300 p-3 mx-0">
+            <div class="col-12 fs-8 fw-bold text-gray-700">@T["PEWS readings for a child"]</div>
+            <div class="col-6"><label class="form-label fs-7">@T["Capillary refill"]</label><select class="form-select form-select-solid" data-ob="capRefill"><option value="">—</option><option value="0">@T["Under 3 seconds"]</option><option value="1">@T["3 seconds or more"]</option></select></div>
+            <div class="col-6"><label class="form-label fs-7">@T["Work of breathing"]</label><select class="form-select form-select-solid" data-ob="respEffort"><option value="">—</option>@foreach (var r in HospitalRespEffort.All) {<option value="@r">@T["effort:" + r]</option>}</select></div>
+            <div class="col-12"><label class="form-label fs-7">@T["Oxygen given"]</label><select class="form-select form-select-solid" data-ob="oxygenFlow"><option value="">—</option>@foreach (var f in HospitalOxygenFlow.All) {<option value="@f">@T["o2flow:" + f]</option>}</select></div>
+        </div></div>
+        <div class="col-12"><label class="form-label fs-7">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-ob="note" /></div>
+        @if (er)
+        {
+            <div class="col-12 text-muted fs-8" data-ews-note="NEWS2">@T["NEWS2 is worked out when all seven readings are entered. A set taken in the emergency department opens no ward task: tell the doctor of a rising score."]</div>
+            <div class="col-12 text-muted fs-8 d-none" data-ews-note="PEWS">@T["This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed."]</div>
+            <div class="col-12 text-muted fs-8 d-none" data-ews-note="MEOWS">@T["This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS)."]</div>
+        }
+        else
+        {
+            <div class="col-12 text-muted fs-8" data-ews-note="NEWS2">@T["NEWS2 is worked out when all seven readings are entered; a score that needs a response opens an urgent task for the ward."]</div>
+            <div class="col-12 text-muted fs-8 d-none" data-ews-note="PEWS">@T["This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed; 4 or more opens an urgent task for the ward."]</div>
+            <div class="col-12 text-muted fs-8 d-none" data-ews-note="MEOWS">@T["This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS). One red or two yellow readings open an urgent task for the ward."]</div>
+        }
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-obs-save>@T["Save"]</button></div>
+</div></div></div>

@@ -14233,4 +14233,16 @@
   <data name="The message asks for nothing (no Q record)" xml:space="preserve">
     <value>The message asks for nothing (no Q record)</value>
   </data>
+  <data name="NEWS2 is worked out when all seven readings are entered. A set taken in the emergency department opens no ward task: tell the doctor of a rising score." xml:space="preserve">
+    <value>NEWS2 is worked out when all seven readings are entered. A set taken in the emergency department opens no ward task: tell the doctor of a rising score.</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed." xml:space="preserve">
+    <value>This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS)." xml:space="preserve">
+    <value>This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS).</value>
+  </data>
+  <data name="Identify the patient first" xml:space="preserve">
+    <value>Identify the patient first</value>
+  </data>
 </root>

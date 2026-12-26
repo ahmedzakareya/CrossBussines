@@ -14257,4 +14257,16 @@
   <data name="The message asks for nothing (no Q record)" xml:space="preserve">
     <value>Le message ne demande rien (pas d'enregistrement Q)</value>
   </data>
+  <data name="NEWS2 is worked out when all seven readings are entered. A set taken in the emergency department opens no ward task: tell the doctor of a rising score." xml:space="preserve">
+    <value>Le NEWS2 est calculé lorsque les sept mesures sont saisies. Une série prise aux urgences n'ouvre aucune tâche de service : prévenez le médecin si le score monte.</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed." xml:space="preserve">
+    <value>Cet enfant a moins de 16 ans : la série est cotée sur le PEWS (selon l'âge), pas sur le NEWS2. Les sept mesures du PEWS sont nécessaires.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS)." xml:space="preserve">
+    <value>Cette patiente est enceinte ou à moins de 42 jours d'un accouchement : la série est lue sur la feuille obstétricale (MEOWS).</value>
+  </data>
+  <data name="Identify the patient first" xml:space="preserve">
+    <value>Identifiez d'abord le patient</value>
+  </data>
 </root>

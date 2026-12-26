@@ -14380,4 +14380,16 @@
   <data name="The message asks for nothing (no Q record)" xml:space="preserve">
     <value>الرسالة لا تسأل عن شيء (لا سجل ⁨Q⁩)</value>
   </data>
+  <data name="NEWS2 is worked out when all seven readings are entered. A set taken in the emergency department opens no ward task: tell the doctor of a rising score." xml:space="preserve">
+    <value>يُحسب NEWS2 عند إدخال القراءات السبع كلها. القراءات المأخوذة في قسم الطوارئ لا تفتح مهمة في الجناح: أبلغ الطبيب إذا ارتفعت الدرجة.</value>
+  </data>
+  <data name="This child is under 16, so the set is scored on PEWS (by age), not NEWS2. All seven PEWS readings are needed." xml:space="preserve">
+    <value>هذا الطفل دون السادسة عشرة، فتُحسب القراءات على مقياس PEWS (بحسب العمر) لا NEWS2. يلزم إدخال قراءات PEWS السبع كلها.</value>
+  </data>
+  <data name="This patient is pregnant or within 42 days of a birth, so the set is read on the obstetric chart (MEOWS)." xml:space="preserve">
+    <value>هذه المريضة حامل أو في الأيام الاثنين والأربعين التي تلي الولادة، فتُقرأ القراءات على مخطط التوليد (MEOWS).</value>
+  </data>
+  <data name="Identify the patient first" xml:space="preserve">
+    <value>حدِّد هوية المريض أولًا</value>
+  </data>
 </root>

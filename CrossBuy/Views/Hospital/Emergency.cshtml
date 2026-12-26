@@ -155,6 +155,7 @@
                                     </div>
                                     <div class="fw-semibold text-gray-800 mt-3 fs-7" dir="auto">@v.Complaint</div>
                                     @if (Vitals(v).Length > 0) {<div class="text-muted fs-8 mt-1"><bdi dir="ltr" class="hp-num">@Vitals(v)</bdi>@if (r.DangerZone) {<span class="badge badge-light-danger fs-9 ms-1">@T["danger-zone vitals"]</span>}</div>}
+                                    @if (r.LastSet is { News2: int lsn } ls) {<div class="mt-1"><span class="badge @HospitalNews2Rules.Badge(ls.News2Risk) fs-8 fw-bold hp-num" data-er-news2>@(ls.Scale ?? HospitalEwsScale.News2) @lsn</span></div>}
                                     @if (r.Allergies != null) {<div class="text-danger fs-8 mt-1"><i class="ki-outline ki-information-5 fs-8 text-danger"></i> <bdi>@HospitalAllergyText.Display(r.Allergies)</bdi></div>}
                                     <div class="d-flex flex-stack mt-3 pt-3 border-top border-gray-200">
                                         <span class="fs-8 text-muted">@T["Bay"] <span class="hp-num fw-bold text-gray-700">@(r.Bay ?? "—")</span></span>
@@ -244,6 +245,14 @@
                 </div></div>
             </div>
         }
+        @* sg91: the visit's observation sets, scored as on the ward (a set belongs to a file: shown once the patient is known) *@
+        <div data-v-obs-wrap class="d-none">
+            <div class="separator mb-5"></div>
+            <div class="d-flex flex-stack mb-3"><h5 class="fw-bold text-gray-900 m-0">@T["Observations"]</h5>
+                @if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary" data-v-obs-new><i class="ki-outline ki-pulse fs-4"></i>@T["Record observations"]</button>}</div>
+            <div class="fw-semibold fs-7 text-gray-800 mb-3 d-none" data-v-obs-last></div>
+            <div data-v-obs></div>
+        </div>
         @if (canAdmit || canConsult)
         {
             <div class="separator mb-5"></div>
@@ -295,8 +304,11 @@
     </div></div></div>
 }
 
+@if (canAdmit) { <partial name="_ObsEntryModal" view-data="@(new ViewDataDictionary(ViewData) { { "ObsFor", "er" } })" /> }   @* sg91 *@
+
 @section Scripts {
     <partial name="_PersonSelect" />
+    <script src="~/js/hospital/hospital-obs-entry.js" asp-append-version="true"></script>
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -308,7 +320,14 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), triageQ: @Json.Serialize(T["Save the triage at {0}?"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 arrive: @Json.Serialize(T["Register the arrival of {0}?"].Value), unknown: @Json.Serialize(T["an unknown patient"].Value), need: @Json.Serialize(T["Enter the presenting complaint"].Value),
                 move: @Json.Serialize(T["Move {0} to {1}?"].Value), close: @Json.Serialize(T["Close the visit of {0} as \"{1}\"? It leaves the board."].Value),
-                identify: @Json.Serialize(T["Link this visit to the file of {0}?"].Value), bay: @Json.Serialize(T["Place {0} in bay {1}?"].Value), baySave: @Json.Serialize(T["Save the bay {0}?"].Value) };
+                identify: @Json.Serialize(T["Link this visit to the file of {0}?"].Value), bay: @Json.Serialize(T["Place {0} in bay {1}?"].Value), baySave: @Json.Serialize(T["Save the bay {0}?"].Value),
+                // sg91: the observation set's confirm and its score in words (the same phrases as the ward's)
+                askObs: @Json.Serialize(T["Record these observations for {0}?"].Value), score: @Json.Serialize(T["NEWS2 {0} — {1}"].Value),
+                incomplete: @Json.Serialize(T["Saved. NEWS2 needs all seven readings, so this set is not scored."].Value),
+                pews: @Json.Serialize(T["PEWS {0} — {1}"].Value), meows: @Json.Serialize(T["MEOWS: {0} red, {1} yellow — {2}"].Value),
+                mrisk: { Low: @Json.Serialize(T["meowsrisk:Low"].Value), High: @Json.Serialize(T["meowsrisk:High"].Value) },
+                incomplete2: { PEWS: @Json.Serialize(T["Saved. PEWS needs all seven of its readings, so this set is not scored."].Value), MEOWS: @Json.Serialize(T["Saved. MEOWS needs all seven of its readings, so this set is not read."].Value) },
+                risk: { Low: @Json.Serialize(T["news2risk:Low"].Value), LowSingle: @Json.Serialize(T["news2risk:LowSingle"].Value), Medium: @Json.Serialize(T["news2risk:Medium"].Value), High: @Json.Serialize(T["news2risk:High"].Value) } };
             var stageText = @Json.Serialize(HospitalErStage.Board.ToDictionary(s => s, s => T["er:" + s].Value));
             var root = @Json.Serialize(Url.Action("Emergency")), patients = @Json.Serialize(Url.Action("SearchPatients"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -371,6 +390,8 @@
                 var doc = vEl.querySelector('[data-v-doctor]'); if (doc) $(doc).val(cur.doctorId ? String(cur.doctorId) : null).trigger('change');
                 vEl.querySelectorAll('[data-v-move]').forEach(function (b) { b.classList.toggle('d-none', b.getAttribute('data-v-move') === cur.stage); });
                 var idw = vEl.querySelector('[data-v-identify-wrap]'); if (idw) idw.classList.toggle('d-none', cur.known);
+                var last = vEl.querySelector('[data-v-obs-last]'); last.textContent = ''; last.classList.add('d-none');
+                loadObs();
                 danger();
                 bootstrap.Modal.getOrCreateInstance(vEl).show();
             });
@@ -382,6 +403,37 @@
                 var el = vEl.querySelector('[data-v-danger]'); if (el) el.classList.toggle('d-none', !d);
             }
             vEl.addEventListener('input', function (e) { if (e.target.matches('[data-t]')) danger(); });
+            // ---------------- sg91: observation sets ----------------
+            var oEl = document.getElementById('obsModal'), obsScale = 'NEWS2', reopen = false;
+            function loadObs() {
+                var w = vEl.querySelector('[data-v-obs-wrap]'), box = vEl.querySelector('[data-v-obs]');
+                w.classList.toggle('d-none', !cur.known); box.innerHTML = ''; if (!cur.known) return;
+                fetch(root + '/' + cur.id + '/Observations', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+                    box.innerHTML = h; var sc = box.querySelector('[data-obs-scale]'); obsScale = sc ? sc.getAttribute('data-obs-scale') : 'NEWS2';
+                });
+            }
+            // the set is entered in its own window: the visit's window steps aside and comes back after
+            vEl.addEventListener('click', function (e) {
+                if (!e.target.closest('[data-v-obs-new]') || !oEl || !cur) return;
+                HospObsEntry.reset(oEl, cur.who, obsScale); reopen = true;
+                bootstrap.Modal.getOrCreateInstance(vEl).hide(); bootstrap.Modal.getOrCreateInstance(oEl).show();
+            });
+            if (oEl) {
+                oEl.addEventListener('hidden.bs.modal', function () { if (reopen) { reopen = false; bootstrap.Modal.getOrCreateInstance(vEl).show(); } });
+                oEl.querySelector('[data-obs-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget, body = HospObsEntry.body(oEl);
+                    cbConfirm(W.askObs.replace('{0}', cur.who)).then(function (ok) {
+                        if (!ok) return; btn.disabled = true;
+                        post(root + '/' + cur.id + '/Observations', body).then(function (res) {
+                            btn.disabled = false;
+                            if (!res.ok) { refuse(btn, res, oEl.querySelector('.modal-content')); return; }
+                            bootstrap.Modal.getOrCreateInstance(oEl).hide();
+                            var last = vEl.querySelector('[data-v-obs-last]'); last.textContent = HospObsEntry.resultText(res, W); last.classList.remove('d-none');
+                            loadObs(); swap();
+                        });
+                    });
+                });
+            }
             vEl.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-v-triage],[data-v-bay-save],[data-v-move],[data-v-close],[data-v-identify-save]'); if (!t || !cur) return;
                 var base = root + '/' + cur.id;

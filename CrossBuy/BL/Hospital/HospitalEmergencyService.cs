@@ -49,7 +49,8 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	public sealed record HospitalErRow(HospitalErVisit Visit, string? PatientName, string? PatientNameEn, string? Mrn, string? Photo, string? Sex, DateTime? BirthDate, string? Allergies,
-		string? Bay, string? Doctor, string? DoctorEn, string? DoctorPhoto, int WaitMinutes, bool DangerZone, int? EncounterId = null, bool NoteSigned = false);
+		string? Bay, string? Doctor, string? DoctorEn, string? DoctorPhoto, int WaitMinutes, bool DangerZone, int? EncounterId = null, bool NoteSigned = false,
+		HospitalObservation? LastSet = null);   // sg91: the visit's latest observation set (its score shows on the card)
 
 	public sealed record HospitalErBayRow(HospitalErBay Bay, int? VisitId);
 
@@ -77,6 +78,15 @@ namespace CrossBuy.BL.Hospital
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 		private IQueryable<HospitalErVisit> Visits(BusinessContext ctx) => _db.Set<HospitalErVisit>().Where(v => v.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(max, s.Trim().Length)];
+		private HospitalObservationService? _obs;
+		/// sg91: the observation service on this same context, so a triage's set is saved in the triage's own SaveChanges.
+		private HospitalObservationService Obs => _obs ??= new HospitalObservationService(_db, _access);
+		/// The visit's triage vital signs as an observation set (no consciousness, no oxygen: triage does not take them).
+		public static HospitalObservationInput TriageSet(HospitalErVisit v) => new()
+		{
+			RespRate = v.RespRate, SpO2 = v.SpO2, SystolicBp = v.BpSystolic, DiastolicBp = v.BpDiastolic, HeartRate = v.HeartRate,
+			TempC = v.TemperatureC, PainScore = v.PainScore, Note = v.TriageNote is string n ? (n.Length > 300 ? n[..300] : n) : null,
+		};
 
 		private IQueryable<HospitalErBay> Bays(BusinessContext ctx) => _db.Set<HospitalErBay>().Where(b => b.CompanyId == ctx.CompanyId);
 
@@ -129,10 +139,21 @@ namespace CrossBuy.BL.Hospital
 			var emps = rows.Where(x => x.d?.EmployeeId != null).Select(x => x.d!.EmployeeId!.Value).Distinct().ToList();
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, emps, ct);
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			// sg91: each visit's latest set (none before the slice is installed)
+			var vids = rows.Select(x => x.v.ID).ToList();
+			var lastSet = new Dictionary<int, HospitalObservation>();
+			try
+			{
+				lastSet = (await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.ErVisitId != null && vids.Contains(o.ErVisitId.Value))
+					.GroupBy(o => o.ErVisitId).Select(g => g.OrderByDescending(o => o.TakenAt).ThenByDescending(o => o.ID).First()).ToListAsync(ct))
+					.ToDictionary(o => o.ErVisitId!.Value);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
 			var list = rows.Select(x => new HospitalErRow(x.v, x.p == null ? null : mask.Name(x.p.ID, x.p.Name), x.p == null ? null : mask.NameEn(x.p.ID, x.p.NameEn), x.p?.Mrn, mask.Detail(x.p?.ID, x.p?.PhotoPath), x.p?.Sex, x.p?.BirthDate, x.p?.Allergies, x.Bay,
 				x.d?.Name, x.d?.NameEn, x.d?.EmployeeId is int e ? photos.GetValueOrDefault(e) : null,
 				HospitalEmergencyRules.WaitMinutes(x.v.ArrivedAt, x.v.SeenAt, x.v.ClosedAt ?? nowUtc),
-				HospitalEmergencyRules.DangerZone(new HospitalErVitals(x.v.BpSystolic, x.v.HeartRate, x.v.RespRate, x.v.SpO2, x.v.TemperatureC)), x.EncounterId, x.Signed));
+				HospitalEmergencyRules.DangerZone(new HospitalErVitals(x.v.BpSystolic, x.v.HeartRate, x.v.RespRate, x.v.SpO2, x.v.TemperatureC)), x.EncounterId, x.Signed,
+				lastSet.GetValueOrDefault(x.v.ID)));
 			return HospitalEmergencyRules.BoardOrder(list, r => r.Visit.Esi, r => r.Visit.ArrivedAt).ToList();
 		}
 
@@ -194,6 +215,9 @@ namespace CrossBuy.BL.Hospital
 			v.TemperatureC = input.TemperatureC; v.SpO2 = input.SpO2; v.PainScore = input.PainScore; v.TriageNote = Clip(input.Note, 500);
 			v.TriagedAt = nowUtc; v.TriagedByEmployeeId = employeeId;
 			if (v.Stage == HospitalErStage.Triage) v.Stage = HospitalErStage.Waiting;   // triaged: now waiting for the doctor
+			// sg91: the triage's vital signs are also a set in the visit's series, saved with it in this one SaveChanges, so a
+			// re-triage no longer erases them. An unknown patient's set waits for his file (IdentifyAsync).
+			if (v.PatientId is int pid) await Obs.AddTriageSetAsync(ctx, v.ID, pid, TriageSet(v), employeeId, nowUtc, nowUtc, ct);
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(v.ID);
 		}
 
@@ -320,6 +344,9 @@ namespace CrossBuy.BL.Hospital
 			if (v.Stage != HospitalErStage.Closed && await Visits(ctx).AnyAsync(x => x.PatientId == patientId && x.ID != id && x.Stage != HospitalErStage.Closed, ct))
 				return HospitalResult.Fail("This patient is already in the department");
 			v.PatientId = patientId;
+			// sg91: triaged while unknown — the triage's set joins the series now, at the time it was taken
+			if (v.TriagedAt is DateTime tAt && v.Esi != null && !await _db.Set<HospitalObservation>().AnyAsync(o => o.CompanyId == ctx.CompanyId && o.ErVisitId == v.ID, ct))
+				await Obs.AddTriageSetAsync(ctx, v.ID, patientId, TriageSet(v), v.TriagedByEmployeeId, DateTime.UtcNow, tAt, ct);
 			// batch 2b: identified while a doctor already has them past the waiting room — the visit note opens now
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			try

@@ -35,6 +35,10 @@ else
         </tbody>
     </table></div>
 }
+@* sg91: an emergency visit's chart has no ward risk scales; it carries the patient's scale for the entry form *@
+@if (Model.ErVisitId != null) { <span class="d-none" data-obs-scale="@Model.Scale"></span> }
+else {
+<div data-obs-risks>
 <div class="fw-bold text-gray-800 fs-6 mb-3">@T["Risk assessments"]</div>
 @if (Model.Assessments.Count == 0) { <div class="text-center py-8"><i class="ki-outline ki-shield-search fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["None yet."]</div></div> }
 else
@@ -50,4 +54,6 @@ else
         }
         </tbody>
     </table></div>
+}
+</div>
 }

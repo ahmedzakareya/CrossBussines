@@ -616,6 +616,7 @@ namespace CrossBuy.Tests
 
 		private static readonly Dictionary<string, string> CheckedByTheService = new(StringComparer.Ordinal)
 		{
+			["ErObservations.input.AdmissionId"] = "sg91: an emergency set has no admission - the visit is the route's, and the service refuses any admission number",
 			["DecideMedRec.input.LineId"] = "a line of the routed stay's reconciliation: the service reads it within that stay",
 			["DentalBook.input.LabCaseId"] = "a lab case of the same patient: the practice service refuses another's",
 			["DentalCreateCase.input.FitAppointmentId"] = "an appointment of the same patient: the practice service refuses another's",

@@ -140,6 +140,9 @@ namespace CrossBuy.BL.Hospital
 		/// Returns the trend task, if one was raised.
 		public static async Task<HospitalNursingTask?> AfterSetAsync(CrossDbContext db, int companyId, HospitalObservation set, HospitalNursingTask? thresholdTask, DateTime nowUtc, CancellationToken ct)
 		{
+			// sg91: an emergency department set has no admission. With a null AdmissionId every lookup below would compare
+			// null with null, which EF turns into IS NULL - every emergency set of every patient. Such a set never escalates here.
+			if (set.AdmissionId is not int adm) return null;
 			var s = await SettingsRowAsync(db, companyId, ct);
 			if (s == null || (!s.TrackResponse && !s.TrendOn)) return null;
 			string scale = set.Scale ?? HospitalEwsScale.News2;
@@ -147,24 +150,24 @@ namespace CrossBuy.BL.Hospital
 			if (thresholdTask != null)
 			{
 				// one open alert per patient and scale: a repeat set while it is still unanswered keeps chasing that one
-				if (s.TrackResponse && !await db.Set<HospitalEwsAlert>().AnyAsync(a => a.CompanyId == companyId && a.AdmissionId == set.AdmissionId && a.Scale == scale && a.AnsweredAt == null, ct))
+				if (s.TrackResponse && !await db.Set<HospitalEwsAlert>().AnyAsync(a => a.CompanyId == companyId && a.AdmissionId == adm && a.Scale == scale && a.AnsweredAt == null, ct))
 					db.Add(Alert(s, set, scale, HospitalEwsAlertKind.Threshold, null, now, thresholdTask.ID, nowUtc));
 				await db.SaveChangesAsync(ct);
 				return null;
 			}
 			if (!s.TrendOn) return null;
 			var earlier = await db.Set<HospitalObservation>().AsNoTracking()
-				.Where(o => o.CompanyId == companyId && o.AdmissionId == set.AdmissionId && o.ID != set.ID && o.TakenAt >= set.TakenAt.AddHours(-s.TrendHours) && o.TakenAt < set.TakenAt)
+				.Where(o => o.CompanyId == companyId && o.AdmissionId == adm && o.ID != set.ID && o.TakenAt >= set.TakenAt.AddHours(-s.TrendHours) && o.TakenAt < set.TakenAt)
 				.Select(o => new { o.TakenAt, o.Scale, o.News2, o.MeowsYellow }).ToListAsync(ct);
 			if (HospitalEwsRules.Rise(scale, now, set.TakenAt, earlier.Select(e => (e.TakenAt, e.Scale, HospitalEwsRules.Value(e.Scale, e.News2, e.MeowsYellow))), s.TrendRise, s.TrendHours) is not var (from, to))
 				return null;
 			// no second alert while one on this scale is open: an unticked early-warning task, or an unanswered alert
-			var open = await db.Set<HospitalNursingTask>().AsNoTracking().Where(t => t.CompanyId == companyId && t.AdmissionId == set.AdmissionId && t.DoneAt == null).Select(t => t.Title).ToListAsync(ct);
+			var open = await db.Set<HospitalNursingTask>().AsNoTracking().Where(t => t.CompanyId == companyId && t.AdmissionId == adm && t.DoneAt == null).Select(t => t.Title).ToListAsync(ct);
 			if (open.Any(t => HospitalEwsRules.IsEwsTask(t, scale))) return null;
-			if (s.TrackResponse && await db.Set<HospitalEwsAlert>().AnyAsync(a => a.CompanyId == companyId && a.AdmissionId == set.AdmissionId && a.Scale == scale && a.AnsweredAt == null, ct)) return null;
+			if (s.TrackResponse && await db.Set<HospitalEwsAlert>().AnyAsync(a => a.CompanyId == companyId && a.AdmissionId == adm && a.Scale == scale && a.AnsweredAt == null, ct)) return null;
 			var task = new HospitalNursingTask
 			{
-				CompanyId = companyId, AdmissionId = set.AdmissionId, PatientId = set.PatientId, Title = HospitalEwsRules.TrendTitle(scale, from, to),
+				CompanyId = companyId, AdmissionId = adm, PatientId = set.PatientId, Title = HospitalEwsRules.TrendTitle(scale, from, to),
 				DueAt = nowUtc, CreatedAt = nowUtc, CreatedByEmployeeId = set.RecordedByEmployeeId,
 			};
 			db.Add(task);
@@ -179,7 +182,7 @@ namespace CrossBuy.BL.Hospital
 
 		private static HospitalEwsAlert Alert(HospitalEwsSettings s, HospitalObservation set, string scale, string kind, int? from, int? to, int taskId, DateTime nowUtc) => new()
 		{
-			CompanyId = set.CompanyId, AdmissionId = set.AdmissionId, PatientId = set.PatientId, ObservationId = set.ID, TaskId = taskId,
+			CompanyId = set.CompanyId, AdmissionId = set.AdmissionId!.Value, PatientId = set.PatientId, ObservationId = set.ID, TaskId = taskId,
 			Scale = scale, Kind = kind, Risk = set.News2Risk, FromScore = from, ToScore = to, RaisedAt = nowUtc,
 			ResponseDueAt = nowUtc.AddMinutes(HospitalEwsRules.Minutes(s, kind, set.News2Risk)),
 		};

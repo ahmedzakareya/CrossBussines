@@ -74,7 +74,11 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public int ID { get; set; }
 		public int CompanyId { get; set; }
-		public int AdmissionId { get; set; }
+		/// sg91: the admission the set belongs to; null for a set taken in the emergency department (ErVisitId).
+		public int? AdmissionId { get; set; }
+		/// sg91 (SQL slice hospital_er_observations.sql): the emergency visit the set belongs to. Exactly one of AdmissionId
+		/// and ErVisitId is set (CK_HospitalObservations_Owner). A reader of the admission chart filters AdmissionId explicitly.
+		public int? ErVisitId { get; set; }
 		public int PatientId { get; set; }
 		/// When the values were taken (UTC).
 		public DateTime TakenAt { get; set; }
@@ -147,6 +151,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.OxygenFlow).HasMaxLength(6);
 				e.Property(x => x.Note).HasMaxLength(300);
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.TakenAt });
+				e.HasIndex(x => new { x.CompanyId, x.ErVisitId, x.TakenAt });   // sg91: an emergency visit's sets
 			});
 			b.Entity<HospitalRiskAssessment>(e =>
 			{

@@ -64,6 +64,30 @@ namespace CrossBuy.Controllers
 			return Result(await ErSvc.TriageAsync(ctx, id, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// sg91: a set of observations taken in the department, scored as on the ward (NEWS2, PEWS or MEOWS).
+		[HttpPost("Emergency/{id:int}/Observations"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
+		public async Task<IActionResult> ErObservations(int id, [FromBody] HospitalObservationInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			var (r, news2, risk) = await ObsSvc.RecordForErAsync(ctx, id, input, ctx.EmployeeId, DateTime.UtcNow, ct);
+			var (scale, red, yellow) = ObsSvc.LastScale;
+			return r.Ok ? Json(new { ok = true, id = r.Id, news2, risk, scale, red, yellow }) : Result(r);
+		}
+
+		/// sg91: the visit's observation chart (its sets, newest first).
+		[HttpGet("Emergency/{id:int}/Observations")]
+		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
+		public async Task<IActionResult> ErObservationsChart(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound();
+			var chart = await ObsSvc.ErChartAsync(ctx, id, DateTime.UtcNow, ct);
+			return chart == null ? NotFound() : PartialView("_ObsChart", chart);
+		}
+
 		[HttpPost("Emergency/{id:int}/Bay"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
 		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
 		public async Task<IActionResult> ErBay(int id, [FromBody] HospitalErPlaceInput input, CancellationToken ct = default)

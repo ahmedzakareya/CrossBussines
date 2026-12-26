@@ -45,8 +45,9 @@ namespace CrossBuy.BL.Hospital
 		// the red badge is a claim this board is entitled to make about this patient.
 		DateTime? PainReassessAt, bool MedRecSigned, bool MedRecOverdue, bool MedRecReady = true, string Scale = HospitalEwsScale.News2);
 
+	/// sg91: ErVisitId is set for an emergency visit's chart (AdmissionId 0): its sets only, and no ward risk scales.
 	public sealed record HospitalObsChart(int AdmissionId, string Name, string NameEn, string Mrn, IReadOnlyList<HospitalObservation> Observations,
-		IReadOnlyList<HospitalRiskAssessment> Assessments, IReadOnlyDictionary<int, string> People);
+		IReadOnlyList<HospitalRiskAssessment> Assessments, IReadOnlyDictionary<int, string> People, int? ErVisitId = null, string Scale = HospitalEwsScale.News2);
 
 	public static class HospitalNews2Rules
 	{
@@ -120,6 +121,14 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// A pain of 4 or more is reassessed within the hour.
+		/// sg91: a score's badge in theme colours (no green, no amber): high solid red, medium or a single 3 light red, else light.
+		public static string Badge(string? risk) => risk switch
+		{
+			HospitalNews2Risk.High => "badge-danger",
+			HospitalNews2Risk.Medium or HospitalNews2Risk.LowSingle => "badge-light-danger",
+			_ => "badge-light",
+		};
+
 		public static DateTime? PainReassessAt(HospitalObservation? last) => last?.PainScore is >= 4 ? last.TakenAt.AddHours(1) : null;
 	}
 
@@ -212,39 +221,11 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalNews2Rules.Refusal(input) is string why) return (HospitalResult.Fail(why), null, null, false);
 			var stay = await ActivePatientAsync(ctx, input.AdmissionId, ct);
 			if (stay == null) return (HospitalResult.Fail("This admission is not active"), null, null, false);
-			// SQL-144: the scale fits the patient — MEOWS in pregnancy and 42 days after, PEWS under 16, NEWS2 otherwise
-			var birth = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == stay.Value && p.CompanyId == ctx.CompanyId).Select(p => p.BirthDate).FirstOrDefaultAsync(ct);
-			var today = HospitalNursingService.UtcToWard(nowUtc);
-			string scale = HospitalEarlyWarningRules.ScaleFor(birth, await HospitalEarlyWarningRules.ObstetricAsync(_db, ctx.CompanyId, stay.Value, nowUtc, ct), today);
-			int? total = null; string? risk = null; string title = "";
-			(int Red, int Yellow)? meows = null;
-			if (scale == HospitalEwsScale.Pews)
-			{
-				total = HospitalEarlyWarningRules.Pews(input, HospitalEarlyWarningRules.Band(birth!.Value, today));
-				if (total is int pt) { risk = HospitalEarlyWarningRules.PewsRisk(pt); title = $"PEWS|{risk}|{pt}"; }
-			}
-			else if (scale == HospitalEwsScale.Meows)
-			{
-				meows = HospitalEarlyWarningRules.Meows(input);
-				if (meows is var (mr, my)) { risk = HospitalEarlyWarningRules.MeowsRisk(mr, my); title = $"MEOWS|{risk}|{mr}-{my}"; }
-			}
-			else
-			{
-				var score = HospitalNews2Rules.Score(input);
-				if (score is var (t, three)) { total = t; risk = HospitalNews2Rules.Risk(t, three); title = EscalationTitle(t, risk); }
-			}
+			var (scale, total, risk, title, meows) = await ScoreAsync(ctx, stay.Value, input, nowUtc, ct);
 			try
 			{
-				var row = new HospitalObservation
-				{
-					CompanyId = ctx.CompanyId, AdmissionId = input.AdmissionId, PatientId = stay.Value, TakenAt = takenAt ?? nowUtc,   // H201: a monitor's set keeps the time it was measured
-					RespRate = input.RespRate, SpO2 = input.SpO2, SpO2Scale2 = input.SpO2Scale2, OnOxygen = input.OnOxygen, SystolicBp = input.SystolicBp, DiastolicBp = input.DiastolicBp,
-					HeartRate = input.HeartRate, Consciousness = string.IsNullOrEmpty(input.Consciousness) ? null : input.Consciousness, TempC = input.TempC, PainScore = input.PainScore,
-					News2 = total, News2Risk = risk, Note = Clip(input.Note, 300), RecordedByEmployeeId = employeeId, RecordedAt = nowUtc,
-					Scale = scale, CapRefillSlow = scale == HospitalEwsScale.Pews ? input.CapRefillSlow : null,
-					RespEffort = scale == HospitalEwsScale.Pews ? input.RespEffort : null, OxygenFlow = scale == HospitalEwsScale.Pews ? input.OxygenFlow : null,
-					MeowsRed = meows?.Red, MeowsYellow = meows?.Yellow,
-				};
+				var row = NewRow(ctx, stay.Value, input, scale, total, risk, meows, employeeId, nowUtc, takenAt ?? nowUtc);   // H201: a monitor's set keeps the time it was measured
+				row.AdmissionId = input.AdmissionId;
 				_db.Add(row);
 				bool escalated = false;
 				HospitalNursingTask? task = null;
@@ -266,6 +247,109 @@ namespace CrossBuy.BL.Hospital
 				return (HospitalResult.Success(row.ID), total, risk, escalated);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (HospitalResult.Fail(NoTables), null, null, false); }
+		}
+
+		/// SQL-144: the scale fits the patient — MEOWS in pregnancy and 42 days after, PEWS under 16, NEWS2 otherwise. The
+		/// one place a set is scored: the ward's sets and (sg91) the emergency department's go through it.
+		private async Task<(string Scale, int? Total, string? Risk, string Title, (int Red, int Yellow)? Meows)> ScoreAsync(BusinessContext ctx, int patientId, HospitalObservationInput input, DateTime nowUtc, CancellationToken ct)
+		{
+			var birth = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == patientId && p.CompanyId == ctx.CompanyId).Select(p => p.BirthDate).FirstOrDefaultAsync(ct);
+			var today = HospitalNursingService.UtcToWard(nowUtc);
+			string scale = HospitalEarlyWarningRules.ScaleFor(birth, await HospitalEarlyWarningRules.ObstetricAsync(_db, ctx.CompanyId, patientId, nowUtc, ct), today);
+			int? total = null; string? risk = null; string title = "";
+			(int Red, int Yellow)? meows = null;
+			if (scale == HospitalEwsScale.Pews)
+			{
+				total = HospitalEarlyWarningRules.Pews(input, HospitalEarlyWarningRules.Band(birth!.Value, today));
+				if (total is int pt) { risk = HospitalEarlyWarningRules.PewsRisk(pt); title = $"PEWS|{risk}|{pt}"; }
+			}
+			else if (scale == HospitalEwsScale.Meows)
+			{
+				meows = HospitalEarlyWarningRules.Meows(input);
+				if (meows is var (mr, my)) { risk = HospitalEarlyWarningRules.MeowsRisk(mr, my); title = $"MEOWS|{risk}|{mr}-{my}"; }
+			}
+			else
+			{
+				var score = HospitalNews2Rules.Score(input);
+				if (score is var (t, three)) { total = t; risk = HospitalNews2Rules.Risk(t, three); title = EscalationTitle(t, risk); }
+			}
+			return (scale, total, risk, title, meows);
+		}
+
+		/// The row of a set, without its owner: the caller sets AdmissionId or (sg91) ErVisitId, exactly one.
+		private static HospitalObservation NewRow(BusinessContext ctx, int patientId, HospitalObservationInput input, string scale, int? total, string? risk, (int Red, int Yellow)? meows, int? employeeId, DateTime nowUtc, DateTime takenAt) => new HospitalObservation
+		{
+			CompanyId = ctx.CompanyId, PatientId = patientId, TakenAt = takenAt,
+			RespRate = input.RespRate, SpO2 = input.SpO2, SpO2Scale2 = input.SpO2Scale2, OnOxygen = input.OnOxygen, SystolicBp = input.SystolicBp, DiastolicBp = input.DiastolicBp,
+			HeartRate = input.HeartRate, Consciousness = string.IsNullOrEmpty(input.Consciousness) ? null : input.Consciousness, TempC = input.TempC, PainScore = input.PainScore,
+			News2 = total, News2Risk = risk, Note = Clip(input.Note, 300), RecordedByEmployeeId = employeeId, RecordedAt = nowUtc,
+			Scale = scale, CapRefillSlow = scale == HospitalEwsScale.Pews ? input.CapRefillSlow : null,
+			RespEffort = scale == HospitalEwsScale.Pews ? input.RespEffort : null, OxygenFlow = scale == HospitalEwsScale.Pews ? input.OxygenFlow : null,
+			MeowsRed = meows?.Red, MeowsYellow = meows?.Yellow,
+		};
+
+		// ---------------- sg91: the emergency department ----------------
+		/// The company's emergency visits — the only way this service reaches one (the company is pinned here, as Visits(ctx)
+		/// does in HospitalEmergencyService).
+		private IQueryable<HospitalErVisit> ErVisits(BusinessContext ctx) => _db.Set<HospitalErVisit>().Where(v => v.CompanyId == ctx.CompanyId);
+
+		/// Why an emergency visit cannot take a set now (null: it can). The visit must exist in the company, be open and have
+		/// its patient identified (a set belongs to a file).
+		public static string? ErRefusal(bool found, string? stage, int? patientId) =>
+			!found ? "not_found" : stage == HospitalErStage.Closed ? "This visit is already closed" : patientId == null ? "Identify the patient first" : null;
+
+		/// A set taken in the emergency department: scored exactly as a ward set (ScoreAsync), kept against the visit. It
+		/// opens no ward task and no early-warning alert (sg32 stays the ward's): the doctor is on the board, and the card
+		/// shows the latest score.
+		public async Task<(HospitalResult Result, int? News2, string? Risk)> RecordForErAsync(BusinessContext ctx, int visitId, HospitalObservationInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Admit, null, ct)) return (HospitalResult.Fail("forbidden"), null, null);
+			if (input.AdmissionId != 0) return (HospitalResult.Fail("not_found"), null, null);   // an emergency set names no admission: the visit is the route's
+			if (HospitalNews2Rules.Refusal(input) is string why) return (HospitalResult.Fail(why), null, null);
+			var v = await ErVisits(ctx).AsNoTracking().Where(x => x.ID == visitId).Select(x => new { x.Stage, x.PatientId }).FirstOrDefaultAsync(ct);
+			if (ErRefusal(v != null, v?.Stage, v?.PatientId) is string no) return (HospitalResult.Fail(no), null, null);
+			var (scale, total, risk, _, meows) = await ScoreAsync(ctx, v!.PatientId!.Value, input, nowUtc, ct);
+			try
+			{
+				var row = NewRow(ctx, v.PatientId.Value, input, scale, total, risk, meows, employeeId, nowUtc, nowUtc);
+				row.ErVisitId = visitId;
+				_db.Add(row);
+				await _db.SaveChangesAsync(ct);
+				LastScale = (scale, meows?.Red, meows?.Yellow);
+				return (HospitalResult.Success(row.ID), total, risk);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (HospitalResult.Fail(NoTables), null, null); }
+		}
+
+		/// The triage's own set (sg91): added to the context, not saved — the triage saves it with the visit in one
+		/// SaveChanges (one transaction). Triage takes no consciousness, so NEWS2 stays unscored, as for any incomplete set.
+		public async Task AddTriageSetAsync(BusinessContext ctx, int visitId, int patientId, HospitalObservationInput input, int? employeeId, DateTime nowUtc, DateTime takenAt, CancellationToken ct = default)
+		{
+			var (scale, total, risk, _, meows) = await ScoreAsync(ctx, patientId, input, nowUtc, ct);
+			var row = NewRow(ctx, patientId, input, scale, total, risk, meows, employeeId, nowUtc, takenAt);
+			row.ErVisitId = visitId;
+			_db.Add(row);
+		}
+
+		/// An emergency visit's chart: its sets, newest first (the last 30). Null when the visit is not the company's.
+		public async Task<HospitalObsChart?> ErChartAsync(BusinessContext ctx, int visitId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var v = await (from x in ErVisits(ctx).AsNoTracking()
+						   join p in _db.HospitalPatients.AsNoTracking() on x.PatientId equals p.ID
+						   where x.ID == visitId
+						   select new { p.ID, p.Name, p.NameEn, p.Mrn, p.BirthDate }).FirstOrDefaultAsync(ct);
+			if (v == null) return null;
+			string scale = HospitalEarlyWarningRules.ScaleFor(v.BirthDate, await HospitalEarlyWarningRules.ObstetricAsync(_db, ctx.CompanyId, v.ID, nowUtc, ct), HospitalNursingService.UtcToWard(nowUtc));
+			try
+			{
+				var obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.ErVisitId != null && o.ErVisitId == visitId)
+					.OrderByDescending(o => o.TakenAt).ThenByDescending(o => o.ID).Take(30).ToListAsync(ct);
+				var eids = obs.Where(o => o.RecordedByEmployeeId != null).Select(o => o.RecordedByEmployeeId!.Value).Distinct().ToList();
+				var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
+					.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
+				return new HospitalObsChart(0, v.Name, v.NameEn, v.Mrn, obs, Array.Empty<HospitalRiskAssessment>(), people, visitId, scale);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new HospitalObsChart(0, v.Name, v.NameEn, v.Mrn, Array.Empty<HospitalObservation>(), Array.Empty<HospitalRiskAssessment>(), new Dictionary<int, string>(), visitId, scale); }
 		}
 
 		/// The task stores a code, not words ("NEWS2|High|7"), so the board shows it in the reader's language (TaskText).
@@ -314,7 +398,8 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				// the latest set and the latest of each scale per admission
-				obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && ids.Contains(o.AdmissionId))
+				// sg91: an emergency set has no admission — filtered out explicitly
+				obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId != null && ids.Contains(o.AdmissionId.Value))
 					.GroupBy(o => o.AdmissionId).Select(g => g.OrderByDescending(o => o.TakenAt).ThenByDescending(o => o.ID).First()).ToListAsync(ct);
 				risks = await _db.Set<HospitalRiskAssessment>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && ids.Contains(o.AdmissionId))
 					.GroupBy(o => new { o.AdmissionId, o.Kind }).Select(g => g.OrderByDescending(o => o.AssessedAt).ThenByDescending(o => o.ID).First()).ToListAsync(ct);
@@ -347,7 +432,7 @@ namespace CrossBuy.BL.Hospital
 			if (a == null) return null;
 			try
 			{
-				var obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId).OrderByDescending(o => o.TakenAt).Take(30).ToListAsync(ct);
+				var obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId != null && o.AdmissionId == admissionId).OrderByDescending(o => o.TakenAt).Take(30).ToListAsync(ct);   // sg91: never an emergency set
 				var ass = await _db.Set<HospitalRiskAssessment>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId).OrderByDescending(o => o.AssessedAt).Take(30).ToListAsync(ct);
 				var eids = obs.Select(o => o.RecordedByEmployeeId).Concat(ass.Select(x => x.AssessedByEmployeeId)).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
 				var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
