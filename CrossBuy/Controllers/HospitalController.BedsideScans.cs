@@ -70,14 +70,18 @@ namespace CrossBuy.Controllers
 			if (!string.IsNullOrEmpty(outcome) && !HospitalBedsideScanOutcome.All.Contains(outcome)) outcome = null;
 			var to = DateTime.UtcNow; var from = to.AddDays(-days);
 			var wards = await ActivatorUtilities.CreateInstance<HospitalNursingService>(HttpContext.RequestServices).WardsAsync(ctx, ct);
-			var rows = new List<(HospitalWardOption? Ward, HospitalScanCompliance? Meds)>();
-			rows.Add((null, await BedsideScanSvc.ComplianceAsync(ctx, null, HospitalBedsideScanKind.Medication, from, to, ct)));
-			foreach (var w in wards) rows.Add((w, await BedsideScanSvc.ComplianceAsync(ctx, w.Id, HospitalBedsideScanKind.Medication, from, to, ct)));
+			// sg107: the doses given, scanned or not - the digital-maturity screen's own reads and rules, one definition
+			var (himss, _) = await ActivatorUtilities.CreateInstance<HospitalDigitalMaturityService>(HttpContext.RequestServices)
+				.RowsAsync(ctx, HospitalNursingService.UtcToWard(from), HospitalNursingService.UtcToWard(to), ct);
+			var rows = new List<(HospitalWardOption? Ward, HospitalHimssRow? Meds)>();
+			HospitalHimssRow? Meds(int? w) => himss.FirstOrDefault(r => r.Measure == HospitalBedsideScanKind.Medication && r.WardId == w && r.Month == null);
+			rows.Add((null, Meds(null)));
+			foreach (var w in wards) rows.Add((w, Meds(w.Id)));
 			var (list, total) = await BedsideScanSvc.ListAsync(ctx, ward, kind, outcome, q, from, to, page, size, ct);
 			ViewBag.Compliance = rows; ViewBag.Wards = wards;
 			ViewBag.Ward = ward; ViewBag.Kind = kind; ViewBag.Outcome = outcome; ViewBag.Q = q; ViewBag.Days = days;
 			ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (total + size - 1) / size); ViewBag.Total = total;
-			ViewBag.Ready = rows[0].Meds != null;
+			ViewBag.Ready = true;
 			return View(list);
 		}
 	}

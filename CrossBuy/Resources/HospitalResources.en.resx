@@ -14465,4 +14465,58 @@
 <data name="No service chosen" xml:space="preserve"><value>No service chosen</value></data>
 <data name="Cardiology studies are not charged" xml:space="preserve"><value>Cardiology studies are not charged</value></data>
 <data name="This employee is already linked to practitioner {0}" xml:space="preserve"><value>This employee is already linked to practitioner {0}</value></data>
+<data name="Digital maturity (HIMSS EMRAM)" xml:space="preserve"><value>Digital maturity (HIMSS EMRAM)</value></data>
+<data name="Whole period" xml:space="preserve"><value>Whole period</value></data>
+<data name="Not on a ward" xml:space="preserve"><value>Not on a ward</value></data>
+<data name="Show" xml:space="preserve"><value>Show</value></data>
+<data name="Not measured" xml:space="preserve"><value>Not measured</value></data>
+<data name="EMRAM threshold {0}" xml:space="preserve"><value>EMRAM threshold {0}</value></data>
+<data name="Stopped by the scan" xml:space="preserve"><value>Stopped by the scan</value></data>
+<data name="Reviewed on time" xml:space="preserve"><value>Reviewed on time</value></data>
+<data name="By ward, whole period" xml:space="preserve"><value>By ward, whole period</value></data>
+<data name="Fewer than five acts: not shown, so no patient can be told from it." xml:space="preserve"><value>Fewer than five acts: not shown, so no patient can be told from it.</value></data>
+<data name="EMRAM stages 6 and 7 ask for 95% or more over the previous four months. 95% is EMRAM&#x27;s published threshold, not a hospital setting." xml:space="preserve"><value>EMRAM stages 6 and 7 ask for 95% or more over the previous four months. 95% is EMRAM's published threshold, not a hospital setting.</value></data>
+<data name="Every act counts: a dose, a transfusion or a specimen with no scan lowers the rate. Before sg107 the rate was counted over the scans only, so printed figures from before differ." xml:space="preserve"><value>Every act counts: a dose, a transfusion or a specimen with no scan lowers the rate. Before sg107 the rate was counted over the scans only, so printed figures from before differ.</value></data>
+<data name="A ward is the bed the patient lay in at the moment of the act; with no bed at that moment the act is counted under Not on a ward." xml:space="preserve"><value>A ward is the bed the patient lay in at the moment of the act; with no bed at that moment the act is counted under Not on a ward.</value></data>
+<data name="emram:Medication" xml:space="preserve"><value>Medication administration scanned</value></data>
+<data name="emram:Blood" xml:space="preserve"><value>Blood products scanned</value></data>
+<data name="emram:Specimen" xml:space="preserve"><value>Specimen collection scanned</value></data>
+<data name="emram:Baby" xml:space="preserve"><value>Mother and baby bands matched</value></data>
+<data name="emram:Cpoe" xml:space="preserve"><value>Orders entered by the prescriber (CPOE)</value></data>
+<data name="emram:CpoeMedication" xml:space="preserve"><value>Medication orders entered by the prescriber</value></data>
+<data name="emram:CpoeLab" xml:space="preserve"><value>Laboratory orders entered by the prescriber</value></data>
+<data name="emram:CpoeRad" xml:space="preserve"><value>Radiology orders entered by the prescriber</value></data>
+<data name="emram:Verification" xml:space="preserve"><value>Pharmacy verification before dispensing</value></data>
+<data name="emram:Review" xml:space="preserve"><value>Results reviewed</value></data>
+<data name="emram:HumanMilk" xml:space="preserve"><value>Human milk scanned</value></data>
+<data name="emram-short:Medication" xml:space="preserve"><value>Medication</value></data>
+<data name="emram-short:Blood" xml:space="preserve"><value>Blood</value></data>
+<data name="emram-short:Specimen" xml:space="preserve"><value>Specimens</value></data>
+<data name="emram-short:Baby" xml:space="preserve"><value>Mother and baby</value></data>
+<data name="emram-short:Cpoe" xml:space="preserve"><value>CPOE</value></data>
+<data name="emram-short:CpoeMedication" xml:space="preserve"><value>CPOE medication</value></data>
+<data name="emram-short:CpoeLab" xml:space="preserve"><value>CPOE laboratory</value></data>
+<data name="emram-short:CpoeRad" xml:space="preserve"><value>CPOE radiology</value></data>
+<data name="emram-short:Verification" xml:space="preserve"><value>Pharmacy check</value></data>
+<data name="emram-short:Review" xml:space="preserve"><value>Results reviewed</value></data>
+<data name="emram-reason:Medication" xml:space="preserve"><value>Given with a written override</value></data>
+<data name="emram-reason:Blood" xml:space="preserve"><value>Transfused with a written override</value></data>
+<data name="emram-reason:Specimen" xml:space="preserve"><value>Collected with a written override</value></data>
+<data name="emram-reason:Baby" xml:space="preserve"><value>With a written override</value></data>
+<data name="emram-reason:Cpoe" xml:space="preserve"><value>Verbal or telephone orders</value></data>
+<data name="emram-reason:CpoeMedication" xml:space="preserve"><value>Verbal or telephone orders</value></data>
+<data name="emram-missing:Medication" xml:space="preserve"><value>Given with no scan</value></data>
+<data name="emram-missing:Blood" xml:space="preserve"><value>Transfused with no scan</value></data>
+<data name="emram-missing:Specimen" xml:space="preserve"><value>Collected with no scan</value></data>
+<data name="emram-missing:Baby" xml:space="preserve"><value>With no band match</value></data>
+<data name="emram-missing:Cpoe" xml:space="preserve"><value>Entered by someone who does not prescribe</value></data>
+<data name="emram-missing:CpoeMedication" xml:space="preserve"><value>Entered by someone who does not prescribe</value></data>
+<data name="emram-missing:CpoeLab" xml:space="preserve"><value>Entered by someone who does not prescribe</value></data>
+<data name="emram-missing:CpoeRad" xml:space="preserve"><value>Entered by someone who does not prescribe</value></data>
+<data name="emram-missing:Verification" xml:space="preserve"><value>Not verified by someone else before it was given</value></data>
+<data name="emram-missing:Review" xml:space="preserve"><value>Not reviewed</value></data>
+<data name="emram-not:HumanMilk" xml:space="preserve"><value>The hospital does not track human milk, so there is no record to measure.</value></data>
+<data name="emram-note:Verification" xml:space="preserve"><value>Pharmacy deliveries only: {0} inpatient medication orders went from ward stock and have no verification recorded. The verifier is someone other than the prescriber; the profession is not recorded.</value></data>
+<data name="emram-note:Cpoe" xml:space="preserve"><value>A prescriber is a member of staff with an active practitioner record today.</value></data>
+<data name="{0} of {1} doses scanned · {2} with a written reason · {3} with no scan" xml:space="preserve"><value>{0} of {1} doses scanned · {2} with a written reason · {3} with no scan</value></data>
 </root>

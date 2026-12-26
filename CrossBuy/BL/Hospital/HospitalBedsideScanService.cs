@@ -18,12 +18,11 @@ namespace CrossBuy.BL.Hospital
 	// an Override, which counts against the ward's compliance (HIMSS EMRAM: 95 % of doses scanned).
 	// Held and missed doses need no scan: nothing is given.
 	// ==========================================================================================
-	public sealed record HospitalScanCompliance(int Matched, int Overrides, int Refused, double? Percent);
 	public sealed record HospitalBedsideScanRow(HospitalBedsideScan Scan, string Patient, string PatientEn, string Mrn, string? By);
 
 	public static class HospitalBedsideScanRules
 	{
-		public const double Target = 95;
+		public const double Target = HospitalHimssRules.Target;   // sg107: one threshold, EMRAM's
 		public const string WrongPatient = "This wristband is not this patient's: stop and check who the patient is";
 		public const string WrongMedicine = "This pack is not the ordered medicine: stop and check the order";
 		public const string Unreadable = "The pack's code could not be read";
@@ -63,9 +62,6 @@ namespace CrossBuy.BL.Hospital
 
 		public static bool Scanned(string? wristband, string? pack) => !string.IsNullOrWhiteSpace(wristband) && !string.IsNullOrWhiteSpace(pack);
 
-		/// Matched over everything given (matched + overrides), as a percent; null when nothing was given.
-		public static double? Percent(int matched, int overrides) =>
-			matched + overrides == 0 ? null : Math.Round(100.0 * matched / (matched + overrides), 1, MidpointRounding.AwayFromZero);
 	}
 
 	public static class HospitalBedsideScanCheck
@@ -194,17 +190,7 @@ namespace CrossBuy.BL.Hospital
 				   select s;
 		}
 
-		public async Task<HospitalScanCompliance?> ComplianceAsync(BusinessContext ctx, int? wardId, string kind, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
-		{
-			try
-			{
-				var counts = await InWard(ctx, wardId, fromUtc, toUtc).Where(s => s.Kind == kind).GroupBy(s => s.Outcome).Select(g => new { g.Key, N = g.Count() }).ToListAsync(ct);
-				int M(string o) => counts.FirstOrDefault(c => c.Key == o)?.N ?? 0;
-				int matched = M(HospitalBedsideScanOutcome.Matched), over = M(HospitalBedsideScanOutcome.Override);
-				return new HospitalScanCompliance(matched, over, M(HospitalBedsideScanOutcome.Refused), HospitalBedsideScanRules.Percent(matched, over));
-			}
-			catch (Microsoft.Data.SqlClient.SqlException) { return null; }
-		}
+		// sg107: a ward's scan compliance is HospitalDigitalMaturityService's, counted over the doses given (HospitalHimssRules), never over the scans
 
 		public async Task<(IReadOnlyList<HospitalBedsideScanRow> Rows, int Total)> ListAsync(BusinessContext ctx, int? wardId, string? kind, string? outcome, string? q,
 			DateTime fromUtc, DateTime toUtc, int page, int size, CancellationToken ct = default)

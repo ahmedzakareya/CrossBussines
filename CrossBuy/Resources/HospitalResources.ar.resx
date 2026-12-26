@@ -14612,4 +14612,58 @@
 <data name="No service chosen" xml:space="preserve"><value>لم تُختر خدمة</value></data>
 <data name="Cardiology studies are not charged" xml:space="preserve"><value>فحوص القلب بلا رسوم</value></data>
 <data name="This employee is already linked to practitioner {0}" xml:space="preserve"><value>هذا الموظف مرتبط بالفعل بالطبيب {0}</value></data>
+<data name="Digital maturity (HIMSS EMRAM)" xml:space="preserve"><value>الجاهزية الرقمية (HIMSS EMRAM)</value></data>
+<data name="Whole period" xml:space="preserve"><value>الفترة كلها</value></data>
+<data name="Not on a ward" xml:space="preserve"><value>خارج الأقسام</value></data>
+<data name="Show" xml:space="preserve"><value>اعرض</value></data>
+<data name="Not measured" xml:space="preserve"><value>غير مقيس</value></data>
+<data name="EMRAM threshold {0}" xml:space="preserve"><value>حد EMRAM {0}</value></data>
+<data name="Stopped by the scan" xml:space="preserve"><value>أوقفها المسح</value></data>
+<data name="Reviewed on time" xml:space="preserve"><value>رُوجعت في وقتها</value></data>
+<data name="By ward, whole period" xml:space="preserve"><value>حسب القسم، للفترة كلها</value></data>
+<data name="Fewer than five acts: not shown, so no patient can be told from it." xml:space="preserve"><value>أقل من خمسة أفعال: لا تُعرض، حتى لا يُستدل منها على مريض.</value></data>
+<data name="EMRAM stages 6 and 7 ask for 95% or more over the previous four months. 95% is EMRAM&#x27;s published threshold, not a hospital setting." xml:space="preserve"><value>تشترط المرحلتان السادسة والسابعة من EMRAM نسبة 95٪ فأكثر على مدى الأشهر الأربعة السابقة. ونسبة 95٪ هي الحد المنشور لـ EMRAM، لا إعدادٌ للمستشفى.</value></data>
+<data name="Every act counts: a dose, a transfusion or a specimen with no scan lowers the rate. Before sg107 the rate was counted over the scans only, so printed figures from before differ." xml:space="preserve"><value>كل فعل يُحسب: الجرعة أو نقل الدم أو العينة التي لم تُمسح تخفض النسبة. وكانت النسبة قبل هذا التحديث تُحسب على عمليات المسح وحدها، فتختلف عنها الأرقام المطبوعة سابقًا.</value></data>
+<data name="A ward is the bed the patient lay in at the moment of the act; with no bed at that moment the act is counted under Not on a ward." xml:space="preserve"><value>القسم هو موضع سرير المريض لحظة الفعل؛ فإن لم يكن له سرير حينها حُسب الفعل تحت «خارج الأقسام».</value></data>
+<data name="emram:Medication" xml:space="preserve"><value>مسح الأدوية عند إعطائها</value></data>
+<data name="emram:Blood" xml:space="preserve"><value>مسح وحدات الدم عند نقلها</value></data>
+<data name="emram:Specimen" xml:space="preserve"><value>مسح العينات عند سحبها</value></data>
+<data name="emram:Baby" xml:space="preserve"><value>مطابقة سوار الأم والمولود</value></data>
+<data name="emram:Cpoe" xml:space="preserve"><value>الأوامر التي أدخلها من يصفها (CPOE)</value></data>
+<data name="emram:CpoeMedication" xml:space="preserve"><value>أوامر الدواء التي أدخلها من يصفها</value></data>
+<data name="emram:CpoeLab" xml:space="preserve"><value>طلبات المختبر التي أدخلها من يصفها</value></data>
+<data name="emram:CpoeRad" xml:space="preserve"><value>طلبات الأشعة التي أدخلها من يصفها</value></data>
+<data name="emram:Verification" xml:space="preserve"><value>تحقق الصيدلية قبل الصرف</value></data>
+<data name="emram:Review" xml:space="preserve"><value>النتائج التي رُوجعت</value></data>
+<data name="emram:HumanMilk" xml:space="preserve"><value>مسح حليب الأم</value></data>
+<data name="emram-short:Medication" xml:space="preserve"><value>الأدوية</value></data>
+<data name="emram-short:Blood" xml:space="preserve"><value>الدم</value></data>
+<data name="emram-short:Specimen" xml:space="preserve"><value>العينات</value></data>
+<data name="emram-short:Baby" xml:space="preserve"><value>الأم والمولود</value></data>
+<data name="emram-short:Cpoe" xml:space="preserve"><value>CPOE</value></data>
+<data name="emram-short:CpoeMedication" xml:space="preserve"><value>CPOE دواء</value></data>
+<data name="emram-short:CpoeLab" xml:space="preserve"><value>CPOE مختبر</value></data>
+<data name="emram-short:CpoeRad" xml:space="preserve"><value>CPOE أشعة</value></data>
+<data name="emram-short:Verification" xml:space="preserve"><value>تحقق الصيدلية</value></data>
+<data name="emram-short:Review" xml:space="preserve"><value>مراجعة النتائج</value></data>
+<data name="emram-reason:Medication" xml:space="preserve"><value>أُعطيت بتجاوز مكتوب السبب</value></data>
+<data name="emram-reason:Blood" xml:space="preserve"><value>نُقلت بتجاوز مكتوب السبب</value></data>
+<data name="emram-reason:Specimen" xml:space="preserve"><value>سُحبت بتجاوز مكتوب السبب</value></data>
+<data name="emram-reason:Baby" xml:space="preserve"><value>بتجاوز مكتوب السبب</value></data>
+<data name="emram-reason:Cpoe" xml:space="preserve"><value>أوامر شفهية أو هاتفية</value></data>
+<data name="emram-reason:CpoeMedication" xml:space="preserve"><value>أوامر شفهية أو هاتفية</value></data>
+<data name="emram-missing:Medication" xml:space="preserve"><value>أُعطيت دون مسح</value></data>
+<data name="emram-missing:Blood" xml:space="preserve"><value>نُقلت دون مسح</value></data>
+<data name="emram-missing:Specimen" xml:space="preserve"><value>سُحبت دون مسح</value></data>
+<data name="emram-missing:Baby" xml:space="preserve"><value>دون مطابقة السوارين</value></data>
+<data name="emram-missing:Cpoe" xml:space="preserve"><value>أدخلها غير من يصف</value></data>
+<data name="emram-missing:CpoeMedication" xml:space="preserve"><value>أدخلها غير من يصف</value></data>
+<data name="emram-missing:CpoeLab" xml:space="preserve"><value>أدخلها غير من يصف</value></data>
+<data name="emram-missing:CpoeRad" xml:space="preserve"><value>أدخلها غير من يصف</value></data>
+<data name="emram-missing:Verification" xml:space="preserve"><value>دون تحقق من غير واصفها قبل الإعطاء</value></data>
+<data name="emram-missing:Review" xml:space="preserve"><value>لم تُراجَع</value></data>
+<data name="emram-not:HumanMilk" xml:space="preserve"><value>لا يتتبع المستشفى حليب الأم، فلا سجل يُقاس عليه.</value></data>
+<data name="emram-note:Verification" xml:space="preserve"><value>يشمل توصيلات الصيدلية فقط: {0} أمرًا دوائيًّا للمنومين صُرف من مخزون القسم ولا يُسجَّل له تحقق. والمتحقق شخصٌ غير واصف الدواء؛ ولا تُسجَّل المهنة.</value></data>
+<data name="emram-note:Cpoe" xml:space="preserve"><value>من يصف هو موظف له اليوم سجل طبيب نشط.</value></data>
+<data name="{0} of {1} doses scanned · {2} with a written reason · {3} with no scan" xml:space="preserve"><value>{0} من {1} جرعة مُسحت · {2} بسبب مكتوب · {3} دون مسح</value></data>
 </root>

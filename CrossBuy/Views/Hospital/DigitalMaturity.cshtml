@@ -1,0 +1,148 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model CrossBuy.Controllers.HospitalController.HospitalDigitalMaturityPage
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    sg107 — the digital-maturity (HIMSS EMRAM) screen, read-only. Each measure over the period for the whole hospital or
+    one ward, with its months; then every ward side by side. Every act counts: an act with no scan lowers the rate. A ward's
+    cell under five acts shows "<5" and no number. Met is the theme's primary, not met its danger, no data grey - each
+    with its icon and word, never colour alone. Printing only through Report Studio (Hospital.HimssEvidence).
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Digital maturity (HIMSS EMRAM)"].Value;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var measured = HospitalHimssRules.Measures.Where(HospitalHimssRules.IsMeasured).ToList();
+    HospitalHimssRow? Cell(string measure, int? ward, DateTime? month) => Model.Rows.FirstOrDefault(r => r.Measure == measure && r.WardId == ward && r.Month == month);
+    string Pct(HospitalHimssRow? r) => r == null || r.Suppressed ? "<5" : r.Percent is double p ? p.ToString("0.0", inv) + "%" : "—";
+    string State(HospitalHimssRow? r) => r == null || r.Suppressed || r.Percent == null ? "NoData" : r.Met ? "Met" : "NotMet";
+    string Tone(string st) => st == "Met" ? "primary" : st == "NotMet" ? "danger" : "gray-500";
+    string Icon(string st) => st == "Met" ? "ki-check-circle" : st == "NotMet" ? "ki-minus-circle" : "ki-question";
+    string WardName(int? w) => w is not int x ? T["All wards"].Value : x == HospitalHimssRules.NotOnAWard ? T["Not on a ward"].Value
+        : Model.Wards.FirstOrDefault(o => o.Id == x) is { } o ? HospitalUi.Name(o.Name, o.NameEn) : x.ToString(inv);
+    string? Drill(string m) => m switch
+    {
+        HospitalBedsideScanKind.Medication or HospitalBedsideScanKind.Blood or HospitalBedsideScanKind.Specimen or HospitalBedsideScanKind.Baby
+            => Url.Action("BedsideScans", new { kind = m, ward = Model.Ward is int w && w != HospitalHimssRules.NotOnAWard ? w : (int?)null, days = 90 }),
+        HospitalHimssRules.Verification => Url.Action("MedRouting"),
+        HospitalHimssRules.Review => Url.Action("Results"),
+        _ => null,
+    };
+    var lastDay = Model.ToExclusive.AddDays(-1);
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Digital maturity (HIMSS EMRAM)"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted">@T["Quality"]</li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T["Computed from the hospital's own records"]</li></ul>
+        </div>
+        <form method="get" action="@Url.Action("DigitalMaturity")" class="d-flex align-items-center flex-wrap gap-2" data-dm-filter>
+            <label class="text-gray-600 fw-semibold fs-7" for="dm_from">@T["From"]</label>
+            <input type="date" id="dm_from" name="from" class="form-control form-control-solid form-control-sm w-150px" dir="ltr" value="@Model.From.ToString("yyyy-MM-dd", inv)" />
+            <label class="text-gray-600 fw-semibold fs-7" for="dm_to">@T["To"]</label>
+            <input type="date" id="dm_to" name="to" class="form-control form-control-solid form-control-sm w-150px" dir="ltr" value="@lastDay.ToString("yyyy-MM-dd", inv)" />
+            <select name="ward" class="form-select form-select-solid form-select-sm w-200px" aria-label="@T["Ward"]" data-dm-ward>
+                <option value="">@T["All wards"]</option>
+                @foreach (var w in Model.Wards) {<option value="@w.Id" selected="@(Model.Ward == w.Id)">@HospitalUi.Name(w.Name, w.NameEn)</option>}
+                <option value="@HospitalHimssRules.NotOnAWard" selected="@(Model.Ward == HospitalHimssRules.NotOnAWard)">@T["Not on a ward"]</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-light-primary">@T["Show"]</button>
+            @* printing only through Report Studio - the same period, the same reads *@
+            <a data-dm-print href="@Url.Action("Viewer", "Reports", new { id = CrossBuy.BL.Reporting.HospitalReportCodes.HimssEvidence, run = true, From = Model.From.ToString("yyyy-MM-dd", inv), To = lastDay.ToString("yyyy-MM-dd", inv) })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-4"></i>@T["Print"]</a>
+        </form>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
+            <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
+            <div class="fw-semibold fs-6 text-gray-700">
+                <div>@T["EMRAM stages 6 and 7 ask for 95% or more over the previous four months. 95% is EMRAM's published threshold, not a hospital setting."]</div>
+                <div class="mt-1">@T["Every act counts: a dose, a transfusion or a specimen with no scan lowers the rate. Before sg107 the rate was counted over the scans only, so printed figures from before differ."]</div>
+            </div>
+        </div>
+
+        <h3 class="fs-5 fw-bold text-gray-800 mb-4">@WardName(Model.Ward) · <bdi dir="ltr" class="hp-num">@Model.From.ToString("yyyy-MM-dd", inv) → @lastDay.ToString("yyyy-MM-dd", inv)</bdi></h3>
+        <div class="row g-5 mb-8" data-dm-measures>
+            @foreach (var m in HospitalHimssRules.Measures)
+            {
+                var r = Cell(m, Model.Ward, null);
+                var st = State(r);
+                var drill = Drill(m);
+                <div class="col-md-6 col-xl-4"><div class="card card-flush h-100" data-dm-measure="@m">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800 fs-6">@T["emram:" + m]</span></h3>
+                        @if (r != null && r.Measured) {<div class="card-toolbar"><span class="badge badge-light-@(st == "NoData" ? "secondary" : Tone(st)) fs-7 fw-bold"><i class="ki-outline @Icon(st) fs-6 me-1 text-@Tone(st)"></i>@T["qs:" + st]</span></div>}
+                    </div>
+                    <div class="card-body pt-2">
+                        @if (r == null || !r.Measured)
+                        {
+                            <div class="fs-4 fw-bold text-gray-500 mb-2">@T["Not measured"]</div>
+                            <div class="text-gray-600 fs-7">@T["emram-not:" + m]</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-baseline gap-2 mb-1">
+                                <span class="fs-2hx fw-bold hp-num lh-1 text-@Tone(st)" dir="ltr">@Pct(r)</span>
+                                <span class="text-gray-500 fw-semibold fs-7">@T["EMRAM threshold {0}", HospitalHimssRules.Target.ToString("0", inv) + "%"]</span>
+                            </div>
+                            @if (!r.Suppressed)
+                            {
+                                <div class="text-gray-500 fw-semibold fs-7 mb-3 hp-num">@T["{0} of {1}", r.Done, r.Total]</div>
+                                <div class="d-flex flex-column gap-1 fs-7 text-gray-700 mb-3">
+                                    @if (r.WithReason > 0) {<span>@T["emram-reason:" + m]: <bdi class="hp-num fw-bold" dir="ltr">@r.WithReason</bdi></span>}
+                                    @if (r.Missing > 0) {<span>@T["emram-missing:" + m]: <bdi class="hp-num fw-bold" dir="ltr">@r.Missing</bdi></span>}
+                                    @if (r.NearMisses is int nm) {<span>@T["Stopped by the scan"]: <bdi class="hp-num fw-bold" dir="ltr">@nm</bdi></span>}
+                                    @if (r.OnTime is int ot) {<span>@T["Reviewed on time"]: <bdi class="hp-num fw-bold" dir="ltr">@ot</bdi></span>}
+                                </div>
+                            }
+                            else {<div class="text-gray-500 fs-7 mb-3">@T["Fewer than five acts: not shown, so no patient can be told from it."]</div>}
+                            @if (Model.Ward == null && m == HospitalHimssRules.Verification) {<div class="text-gray-600 fs-8 mb-3">@T["emram-note:Verification", Model.WardStockOrders]</div>}
+                            @if (Model.Ward == null && m == HospitalHimssRules.Cpoe) {<div class="text-gray-600 fs-8 mb-3">@T["emram-note:Cpoe"]</div>}
+                            <div class="d-flex gap-1 align-items-end mb-3" dir="ltr">
+                                @foreach (var mm in Model.Months)
+                                {
+                                    var c = Cell(m, Model.Ward, mm); var cs = State(c);
+                                    <div class="flex-grow-1 text-center rounded py-1 @(cs == "Met" ? "bg-light-primary" : cs == "NotMet" ? "bg-light-danger" : "bg-light")" title="@T["qs:" + cs]">
+                                        <div class="fs-9 fw-bold hp-num">@Pct(c)</div><div class="fs-9 text-muted hp-num">@($"{mm.Month:00}/{mm.Year % 100:00}")</div></div>
+                                }
+                            </div>
+                            @if (drill != null) {<a href="@drill" class="fs-7 fw-semibold">@T["Open the list"]<i class="ki-outline ki-arrow-right fs-7 ms-1"></i></a>}
+                        }
+                    </div>
+                </div></div>
+            }
+        </div>
+
+        <div class="card card-flush" data-dm-wards>
+            <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800 fs-5">@T["By ward, whole period"]</h3></div>
+            <div class="card-body pt-2"><div class="table-responsive">
+                <table class="table table-row-dashed align-middle fs-7 gy-3">
+                    <thead><tr class="text-gray-500 fw-bold text-uppercase">
+                        <th>@T["Ward"]</th>
+                        @foreach (var m in measured) {<th class="text-center">@T["emram-short:" + m]</th>}
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var w in new int?[] { null }.Concat(Model.Wards.Select(o => (int?)o.Id)).Append(HospitalHimssRules.NotOnAWard))
+                        {
+                            <tr class="@(w == null ? "fw-bold" : "")">
+                                <td>@if (w == null) {<text>@WardName(w)</text>} else {<a href="@Url.Action("DigitalMaturity", new { from = Model.From.ToString("yyyy-MM-dd", inv), to = lastDay.ToString("yyyy-MM-dd", inv), ward = w })">@WardName(w)</a>}</td>
+                                @foreach (var m in measured)
+                                {
+                                    var c = Cell(m, w, null); var cs = State(c);
+                                    <td class="text-center" title="@T["qs:" + cs]">
+                                        <span class="hp-num fw-bold text-@Tone(cs)" dir="ltr">@Pct(c)</span>
+                                        @if (c != null && !c.Suppressed && c.Total > 0) {<div class="fs-9 text-muted hp-num" dir="ltr">@c.Done/@c.Total</div>}
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-gray-500 fs-8 mt-2">@T["A ward is the bed the patient lay in at the moment of the act; with no bed at that moment the act is counted under Not on a ward."]</div>
+            </div>
+        </div>
+    </div></div>
+</div>

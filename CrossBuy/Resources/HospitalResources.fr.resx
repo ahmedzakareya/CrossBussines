@@ -14492,4 +14492,58 @@
 <data name="No service chosen" xml:space="preserve"><value>Aucun service choisi</value></data>
 <data name="Cardiology studies are not charged" xml:space="preserve"><value>Les examens cardiaques ne sont pas facturés</value></data>
 <data name="This employee is already linked to practitioner {0}" xml:space="preserve"><value>Cet employé est déjà lié au praticien {0}</value></data>
+<data name="Digital maturity (HIMSS EMRAM)" xml:space="preserve"><value>Maturité numérique (HIMSS EMRAM)</value></data>
+<data name="Whole period" xml:space="preserve"><value>Toute la période</value></data>
+<data name="Not on a ward" xml:space="preserve"><value>Hors service</value></data>
+<data name="Show" xml:space="preserve"><value>Afficher</value></data>
+<data name="Not measured" xml:space="preserve"><value>Non mesuré</value></data>
+<data name="EMRAM threshold {0}" xml:space="preserve"><value>Seuil EMRAM {0}</value></data>
+<data name="Stopped by the scan" xml:space="preserve"><value>Arrêtés par le scan</value></data>
+<data name="Reviewed on time" xml:space="preserve"><value>Revus dans les délais</value></data>
+<data name="By ward, whole period" xml:space="preserve"><value>Par service, sur toute la période</value></data>
+<data name="Fewer than five acts: not shown, so no patient can be told from it." xml:space="preserve"><value>Moins de cinq actes : non affiché, pour qu'aucun patient ne puisse être reconnu.</value></data>
+<data name="EMRAM stages 6 and 7 ask for 95% or more over the previous four months. 95% is EMRAM&#x27;s published threshold, not a hospital setting." xml:space="preserve"><value>Les stades 6 et 7 d'EMRAM exigent 95 % ou plus sur les quatre mois précédents. 95 % est le seuil publié par EMRAM, non un réglage de l'hôpital.</value></data>
+<data name="Every act counts: a dose, a transfusion or a specimen with no scan lowers the rate. Before sg107 the rate was counted over the scans only, so printed figures from before differ." xml:space="preserve"><value>Chaque acte compte : une dose, une transfusion ou un prélèvement sans scan abaisse le taux. Avant cette mise à jour, le taux ne comptait que les scans ; les chiffres imprimés auparavant diffèrent donc.</value></data>
+<data name="A ward is the bed the patient lay in at the moment of the act; with no bed at that moment the act is counted under Not on a ward." xml:space="preserve"><value>Le service est celui du lit du patient au moment de l'acte ; sans lit à ce moment, l'acte est compté sous « Hors service ».</value></data>
+<data name="emram:Medication" xml:space="preserve"><value>Administration des médicaments scannée</value></data>
+<data name="emram:Blood" xml:space="preserve"><value>Produits sanguins scannés</value></data>
+<data name="emram:Specimen" xml:space="preserve"><value>Prélèvements scannés</value></data>
+<data name="emram:Baby" xml:space="preserve"><value>Bracelets mère et bébé appariés</value></data>
+<data name="emram:Cpoe" xml:space="preserve"><value>Prescriptions saisies par le prescripteur (CPOE)</value></data>
+<data name="emram:CpoeMedication" xml:space="preserve"><value>Prescriptions médicamenteuses saisies par le prescripteur</value></data>
+<data name="emram:CpoeLab" xml:space="preserve"><value>Demandes de laboratoire saisies par le prescripteur</value></data>
+<data name="emram:CpoeRad" xml:space="preserve"><value>Demandes de radiologie saisies par le prescripteur</value></data>
+<data name="emram:Verification" xml:space="preserve"><value>Validation pharmaceutique avant dispensation</value></data>
+<data name="emram:Review" xml:space="preserve"><value>Résultats revus</value></data>
+<data name="emram:HumanMilk" xml:space="preserve"><value>Lait maternel scanné</value></data>
+<data name="emram-short:Medication" xml:space="preserve"><value>Médicaments</value></data>
+<data name="emram-short:Blood" xml:space="preserve"><value>Sang</value></data>
+<data name="emram-short:Specimen" xml:space="preserve"><value>Prélèvements</value></data>
+<data name="emram-short:Baby" xml:space="preserve"><value>Mère et bébé</value></data>
+<data name="emram-short:Cpoe" xml:space="preserve"><value>CPOE</value></data>
+<data name="emram-short:CpoeMedication" xml:space="preserve"><value>CPOE médicaments</value></data>
+<data name="emram-short:CpoeLab" xml:space="preserve"><value>CPOE laboratoire</value></data>
+<data name="emram-short:CpoeRad" xml:space="preserve"><value>CPOE radiologie</value></data>
+<data name="emram-short:Verification" xml:space="preserve"><value>Validation</value></data>
+<data name="emram-short:Review" xml:space="preserve"><value>Résultats revus</value></data>
+<data name="emram-reason:Medication" xml:space="preserve"><value>Administrées avec dérogation motivée</value></data>
+<data name="emram-reason:Blood" xml:space="preserve"><value>Transfusées avec dérogation motivée</value></data>
+<data name="emram-reason:Specimen" xml:space="preserve"><value>Prélevés avec dérogation motivée</value></data>
+<data name="emram-reason:Baby" xml:space="preserve"><value>Avec dérogation motivée</value></data>
+<data name="emram-reason:Cpoe" xml:space="preserve"><value>Prescriptions orales ou téléphoniques</value></data>
+<data name="emram-reason:CpoeMedication" xml:space="preserve"><value>Prescriptions orales ou téléphoniques</value></data>
+<data name="emram-missing:Medication" xml:space="preserve"><value>Administrées sans scan</value></data>
+<data name="emram-missing:Blood" xml:space="preserve"><value>Transfusées sans scan</value></data>
+<data name="emram-missing:Specimen" xml:space="preserve"><value>Prélevés sans scan</value></data>
+<data name="emram-missing:Baby" xml:space="preserve"><value>Sans appariement des bracelets</value></data>
+<data name="emram-missing:Cpoe" xml:space="preserve"><value>Saisies par un non-prescripteur</value></data>
+<data name="emram-missing:CpoeMedication" xml:space="preserve"><value>Saisies par un non-prescripteur</value></data>
+<data name="emram-missing:CpoeLab" xml:space="preserve"><value>Saisies par un non-prescripteur</value></data>
+<data name="emram-missing:CpoeRad" xml:space="preserve"><value>Saisies par un non-prescripteur</value></data>
+<data name="emram-missing:Verification" xml:space="preserve"><value>Non validées par un tiers avant administration</value></data>
+<data name="emram-missing:Review" xml:space="preserve"><value>Non revus</value></data>
+<data name="emram-not:HumanMilk" xml:space="preserve"><value>L'hôpital ne suit pas le lait maternel : aucun enregistrement à mesurer.</value></data>
+<data name="emram-note:Verification" xml:space="preserve"><value>Livraisons de la pharmacie uniquement : {0} prescriptions d'hospitalisés sont parties du stock du service sans validation enregistrée. Le validateur est une autre personne que le prescripteur ; la profession n'est pas enregistrée.</value></data>
+<data name="emram-note:Cpoe" xml:space="preserve"><value>Un prescripteur est un membre du personnel ayant aujourd'hui une fiche de praticien active.</value></data>
+<data name="{0} of {1} doses scanned · {2} with a written reason · {3} with no scan" xml:space="preserve"><value>{0} doses scannées sur {1} · {2} avec motif écrit · {3} sans scan</value></data>
 </root>

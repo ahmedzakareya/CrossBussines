@@ -33,9 +33,10 @@ namespace CrossBuy.Tests
 			Assert.False(HospitalBedsideScanRules.WristbandMatches("", "MRN-100008"));
 			Assert.True(HospitalBedsideScanRules.Scanned("MRN-1", Para));
 			Assert.False(HospitalBedsideScanRules.Scanned("MRN-1", " "));
-			Assert.Equal(95.0, HospitalBedsideScanRules.Percent(95, 5));
-			Assert.Equal(66.7, HospitalBedsideScanRules.Percent(2, 1));
-			Assert.Null(HospitalBedsideScanRules.Percent(0, 0));
+			// sg107: compliance is counted over every dose given (HospitalHimssRules), the overrides and the unscanned against it
+			Assert.Equal(95.0, HospitalHimssRules.Percent(95, 100));
+			Assert.Equal(66.7, HospitalHimssRules.Percent(2, 3));
+			Assert.Null(HospitalHimssRules.Percent(0, 0));
 		}
 
 		[Fact]

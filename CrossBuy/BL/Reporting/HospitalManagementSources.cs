@@ -256,37 +256,38 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    /// The HIMSS EMRAM evidence: the bedside scans and the medication orders of the period, counted by HospitalHimssRules.
+    /// The HIMSS EMRAM evidence (sg107: the digital-maturity screen's own reads - HospitalDigitalMaturityService, counted by
+    /// HospitalHimssRules - never a second query). The whole hospital month by month and for the period, then each ward for
+    /// the period; a ward's cell under five acts shows "<5" and no number. Names come from the hospital's resources (emram:).
     public sealed class HospitalHimssEvidenceSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
+        private static readonly System.Resources.ResourceManager Strings = new("CrossBuy.Resources.HospitalResources", typeof(CrossBuy.HospitalResources).Assembly);
         public override string Key => HospitalReportCodes.HimssEvidence;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
         {
-            var (from, toEx, f, t) = Period(q); int c = ctx.CompanyId;
-            var scans = (await Db.Set<HospitalBedsideScan>().AsNoTracking().Where(s => s.CompanyId == c && s.At >= f && s.At < t)
-                .Select(s => new { s.At, s.Kind, s.Outcome }).ToListAsync(ct)).Select(s => (Local(s.At)!.Value, s.Kind, s.Outcome));
-            var orders = (await Db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == c && o.CreatedAt >= f && o.CreatedAt < t)
-                .Select(o => new { o.CreatedAt, o.OrderMode }).ToListAsync(ct)).Select(o => (Local(o.CreatedAt)!.Value, o.OrderMode == null));
+            var (from, toEx, _, _) = Period(q);
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(ar ? "ar" : "en");
+            string S(string key) => Strings.GetString(key, culture) ?? key;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var (rows, data) = await new HospitalDigitalMaturityService(Db).RowsAsync(ctx, from, toEx, ct);
+            var wardName = data.Wards.ToDictionary(w => w.Id, w => ar ? w.Name : DisplayName.Or(w.NameEn, w.Name));
             int order = 0;
-            return CrossBuy.BL.Hospital.HospitalHimssRules.Build(from, toEx, scans, orders).Select(x =>
+            return rows.Where(x => x.WardId == null || x.Month == null).Select(x =>
             {
-                var r = Row(); r["Order"] = ++order; r["Measure"] = Measure(ar, x.Measure);
-                r["Month"] = x.Month is { } m ? m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) : ar ? "الفترة كلها" : "Whole period";
-                r["Done"] = x.Done; r["Exceptions"] = x.Exceptions; r["Total"] = x.Done + x.Exceptions; r["Stopped"] = x.Stopped;
-                r["RatePct"] = x.Percent is double p ? (decimal)p : null; r["TargetPct"] = (decimal)CrossBuy.BL.Hospital.HospitalHimssRules.Target;
-                r["MeetsTarget"] = x.Met ? (ar ? "نعم" : "Yes") : (ar ? "لا" : "No");
+                var r = Row(); r["Order"] = ++order; r["Measure"] = S("emram:" + x.Measure);
+                r["Ward"] = x.WardId is not int w ? S("All wards") : w == HospitalHimssRules.NotOnAWard ? S("Not on a ward") : wardName.TryGetValue(w, out var n) ? n : w.ToString(inv);
+                r["Month"] = x.Month is { } m ? m.ToString("yyyy-MM", inv) : S("Whole period");
+                bool shown = x.Measured && !x.Suppressed;
+                r["Done"] = shown ? x.Done : null; r["Exceptions"] = shown ? x.WithReason : null; r["Missing"] = shown ? x.Missing : null;
+                r["Total"] = shown ? x.Total : null; r["Stopped"] = shown ? x.NearMisses : null; r["OnTime"] = shown ? x.OnTime : null;
+                r["RatePct"] = shown && x.Percent is double p ? (decimal)p : null; r["TargetPct"] = (decimal)HospitalHimssRules.Target;
+                r["MeetsTarget"] = !shown || x.Percent == null ? "—" : S(x.Met ? "Yes" : "No");
+                r["Note"] = !x.Measured ? S("emram-not:" + x.Measure) : x.Suppressed ? "<5"
+                    : x.WardId == null && x.Month == null && x.Measure == HospitalHimssRules.Verification ? string.Format(culture, S("emram-note:Verification"), data.WardStockOrders)
+                    : x.WardId == null && x.Month == null && x.Measure == HospitalHimssRules.Cpoe ? S("emram-note:Cpoe") : null;
                 return r;
             }).ToList();
         }
-
-        private static string Measure(bool ar, string m) => m switch
-        {
-            HospitalBedsideScanKind.Medication => ar ? "مسح الأدوية عند السرير" : "Medication administration scanned",
-            HospitalBedsideScanKind.Blood => ar ? "مسح نقل الدم" : "Blood products scanned",
-            HospitalBedsideScanKind.Specimen => ar ? "مسح سحب العينات" : "Specimen collection scanned",
-            HospitalBedsideScanKind.Baby => ar ? "مطابقة سوار الأم والمولود" : "Mother and baby bands scanned",
-            _ => ar ? "الأوامر الدوائية التي أدخلها الطبيب بنفسه (CPOE)" : "Medication orders entered by the prescriber (CPOE)",
-        };
     }
 
     /// sg34: the quality screen's indicators, month by month - HospitalQualityService.MonthValuesAsync, the screen's own
