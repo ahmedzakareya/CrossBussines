@@ -8,7 +8,7 @@ namespace CrossBuy.Controllers;
 
 [SessionValidation, Route("Project/DailySiteReports")]
 public sealed class ConstructionDailySiteReportsController(IConstructionDailySiteReportService reports,
-    IBusinessContextAccessor contexts, IFileManagerService files, IWebHostEnvironment environment,
+    IBusinessContextAccessor contexts, IFileManagerService files, CrossBuy.BL.Documents.IPlatformDocumentService documents,
     ILogger<ConstructionDailySiteReportsController> logger) : Controller
 {
     [HttpGet, ProjectPerm(ProjectsActions.SiteReportRead)]
@@ -231,39 +231,41 @@ public sealed class ConstructionDailySiteReportsController(IConstructionDailySit
         var originalName = Path.GetFileName(file.FileName.Replace('\\', '/'));
         if (string.IsNullOrWhiteSpace(originalName) || originalName.Length > 400)
             return RedirectWithDsrError(projectId, "InvalidAttachment");
-        var storedName = Guid.NewGuid().ToString("N") + extension;
-        var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
-        var directory = Path.Combine(webRoot, "uploads", "library", actor.CompanyId.ToString());
-        var physicalPath = Path.Combine(directory, storedName);
-        var webPath = $"/uploads/library/{actor.CompanyId}/{storedName}";
+        // D2 (SQL-180): the bytes go to the document platform, owned by THIS report (DailySiteReportDocumentOwnerResolver):
+        // reading them needs sitereport-read on the report's project, never just a URL under wwwroot. The library item
+        // carries the document, not a path. All data is test data: older attachments keep their path as they are.
         var libraryItemId = 0;
         try
         {
-            Directory.CreateDirectory(directory);
-            await using (var stream = new FileStream(physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                await file.CopyToAsync(stream, HttpContext.RequestAborted);
-            libraryItemId = await files.AddFileAsync(actor.CompanyId, actor.EmployeeId.Value, null,
-                originalName, null, webPath, contentType, file.Length);
+            await using var content = file.OpenReadStream();
+            var upload = await documents.UploadAsync(new CrossBuy.BL.Documents.DocumentUploadRequest
+            {
+                EntityType = EntityRegistry.DailySiteReport, EntityId = reportId, FileName = originalName, ContentType = contentType,
+                Reason = "Daily site report attachment",
+            }, content, HttpContext.RequestAborted);
+            if (!upload.Ok) return RedirectWithDsrError(projectId, "AttachmentNotAvailable");
+            libraryItemId = await files.AddDocumentFileAsync(actor.CompanyId, actor.EmployeeId.Value, null,
+                originalName, upload.DocumentId, contentType, file.Length);
             var kind = contentType.StartsWith("image/", StringComparison.Ordinal) ? "Photo" : "Document";
             var result = await reports.AddAttachmentAsync(projectId, reportId, libraryItemId, kind, caption,
                 wbsNodeId, takenAt, latitude, longitude, HttpContext.RequestAborted);
             if (!result.Ok)
             {
+                // the document stays with its report (the platform deletes nothing); the library item goes
                 await files.DeleteAsync(actor.CompanyId, actor.EmployeeId.Value, new[] { libraryItemId });
-                System.IO.File.Delete(physicalPath);
                 TempData["DsrError"] = result.Code;
             }
             else TempData["DsrMessage"] = "Saved";
         }
         catch (OperationCanceledException)
         {
-            await CleanupUploadedFileAsync(actor.CompanyId, actor.EmployeeId.Value, libraryItemId, physicalPath);
+            await CleanupUploadedFileAsync(actor.CompanyId, actor.EmployeeId.Value, libraryItemId);
             throw;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Daily site report attachment upload failed for project {ProjectId}, report {ReportId}", projectId, reportId);
-            await CleanupUploadedFileAsync(actor.CompanyId, actor.EmployeeId.Value, libraryItemId, physicalPath);
+            await CleanupUploadedFileAsync(actor.CompanyId, actor.EmployeeId.Value, libraryItemId);
             TempData["DsrError"] = "AttachmentUploadFailed";
         }
         return RedirectToAction(nameof(Index), new { projectId, culture = System.Globalization.CultureInfo.CurrentCulture.Name,
@@ -286,18 +288,10 @@ public sealed class ConstructionDailySiteReportsController(IConstructionDailySit
         _ => false
     };
 
-    private async Task CleanupUploadedFileAsync(int companyId, int employeeId, int libraryItemId, string physicalPath)
+    private async Task CleanupUploadedFileAsync(int companyId, int employeeId, int libraryItemId)
     {
-        if (libraryItemId > 0)
-        {
-            try { await files.DeleteAsync(companyId, employeeId, new[] { libraryItemId }); }
-            catch (Exception cleanupError)
-            {
-                logger.LogError(cleanupError, "Failed to clean up File Manager item {LibraryItemId}; preserving its file", libraryItemId);
-                return;
-            }
-        }
-        try { if (System.IO.File.Exists(physicalPath)) System.IO.File.Delete(physicalPath); }
-        catch (Exception cleanupError) { logger.LogError(cleanupError, "Failed to remove rejected daily site report upload"); }
+        if (libraryItemId <= 0) return;
+        try { await files.DeleteAsync(companyId, employeeId, new[] { libraryItemId }); }
+        catch (Exception cleanupError) { logger.LogError(cleanupError, "Failed to clean up File Manager item {LibraryItemId}", libraryItemId); }
     }
 }

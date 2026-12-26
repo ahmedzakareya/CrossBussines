@@ -170,8 +170,14 @@ namespace CrossBuy.Controllers.Api
             var ids = (libraryIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToList();
             if (ids.Count > 0)
-                foreach (var lf in await _fm.GetFilesAsync(me.CompanyId, ids))
+            {
+                var chosen = await _fm.GetFilesAsync(me.CompanyId, ids);
+                // D2 (SQL-180): a file the document platform keeps belongs to its record (a site report's photo); mailing it
+                // would carry it past its owner's permission, so the send is refused, never sent without it.
+                if (chosen.Any(lf => lf.DocumentId != null)) return BadRequest(new { ok = false, code = "attachment_protected" });
+                foreach (var lf in chosen)
                     if (!string.IsNullOrEmpty(lf.StoredPath)) attach.Add(new MailFile(lf.StoredPath, lf.Name, lf.Size));
+            }
             var (id, status, error) = await _mail.SendAsync(me.CompanyId, me.EmployeeId!.Value, to, cc, subject, html, attach, parentId, kind);
             return Ok(new { ok = status != "Failed", id, status, error });
         }

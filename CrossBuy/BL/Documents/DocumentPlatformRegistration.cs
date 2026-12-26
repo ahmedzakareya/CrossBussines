@@ -47,6 +47,7 @@ namespace CrossBuy.BL.Documents
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedDxImportDocumentOwnerResolver>();   // SQL-164: diagnosis catalogue import files
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.JobApplicationDocumentOwnerResolver>();   // HR: applicant photo + documents (2026-11-08)
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.LeaveRequestDocumentOwnerResolver>();
+            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Construction.DailySiteReportDocumentOwnerResolver>();   // D2 (SQL-180): daily site report attachments
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Platform.Ai.PurchaseInvoiceDocumentOwnerResolver>();   // AI: the photographed supplier invoice (2026-12-10)    // HR3: medical certificates on leave requests (2026-11-08)
             services.AddScoped<IClientDocumentPublicationService, ClientDocumentPublicationService>();
 

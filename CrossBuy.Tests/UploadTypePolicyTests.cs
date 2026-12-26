@@ -176,6 +176,10 @@ namespace CrossBuy.Tests
             ["HospitalController.Contact.cs"] = "ContactSvc.UploadScanAsync",
             ["HospitalController.OrthoPhotos.cs"] = "OrthoPhotoSvc.UploadAsync",
             ["HospitalController.RadImages.cs"] = "RadImageSvc.UploadAsync",
+            ["HospitalController.Cardiology.cs"] = "EcgSvc.FileAsync(",              // ECG must parse as DICOM (NotDicom); the Holter report must start %PDF- (IsPdf)
+            ["HospitalController.ConsultExam.cs"] = "Snaps.TakeAsync(",              // remote exam still: image sniffed from its bytes, size capped
+            ["HospitalController.DiagnosisCodes.cs"] = "SnomedImportService.PreviewDxAsync(",   // a .csv by name, size capped, then parsed
+            ["HospitalController.Snomed.cs"] = "SnomedImportService.PreviewAsync(",
             ["ConstructionDailySiteReportsController.cs"] = "HasExpectedSignature(",
             ["Api/ReportStudioApiController.cs"] = "_assets.UploadAsync",          // ReportAssetService sniffs the bytes
             // parsed and never stored

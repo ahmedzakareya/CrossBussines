@@ -237,8 +237,19 @@ namespace CrossBuy.Controllers
                 var ids = libraryFileIds.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToList();
                 if (ids.Count > 0)
-                    foreach (var lf in await _fm.GetFilesAsync(me.Value.companyId, ids))
+                {
+                    var chosen = await _fm.GetFilesAsync(me.Value.companyId, ids);
+                    // D2 (SQL-180): a file the document platform keeps belongs to its record; it is never mailed past its
+                    // owner's permission, and never dropped from the message silently either.
+                    if (chosen.Any(lf => lf.DocumentId != null))
+                    {
+                        if (ajax) return Json(new { ok = false, error = Ar() ? "هذا الملف محفوظ مع سجله، ولا يُرسل بالبريد. افتحه من سجله." : "This file is kept with its record and is not sent by mail. Open it from its record." });
+                        TempData["MailError"] = "attachment_protected";
+                        return RedirectToAction("Compose", new { parentId, kind });
+                    }
+                    foreach (var lf in chosen)
                         if (!string.IsNullOrEmpty(lf.StoredPath)) attach.Add(new MailFile(lf.StoredPath, lf.Name, lf.Size));
+                }
             }
             var (_, status, error) = await _comm.SendAsync(me.Value.companyId, me.Value.empId, to, cc, subject ?? "", body ?? "", attach, parentId, kind);
             // The modal reports the SAME three states the folder landing encodes - queued is not a

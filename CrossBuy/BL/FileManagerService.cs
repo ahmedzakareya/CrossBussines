@@ -28,6 +28,8 @@ namespace CrossBuy.BL
         Task<int> MoveAsync(int companyId, int empId, IEnumerable<int> ids, int? targetFolderId);
         Task<int> DeleteAsync(int companyId, int empId, IEnumerable<int> ids);
         Task<int> AddFileAsync(int companyId, int empId, int? parentId, string name, string? nameEn, string storedPath, string? contentType, long size);
+        /// D2 (SQL-180): a file whose bytes the document platform keeps; the item carries the document, never a path.
+        Task<int> AddDocumentFileAsync(int companyId, int empId, int? parentId, string name, long documentId, string? contentType, long size);
         Task<LibraryItem?> GetFileAsync(int companyId, int id);
         Task<LibraryItem?> GetChatAttachmentAsync(int companyId, int id);
         Task<bool> DeleteChatAttachmentAsync(int companyId, int empId, int id);
@@ -205,6 +207,21 @@ namespace CrossBuy.BL
             {
                 CompanyID = companyId, ParentId = parentId, IsFolder = false,
                 Name = (name ?? "file").Trim(), NameEn = Clean(nameEn), StoredPath = storedPath, ContentType = contentType, Size = size,
+                OwnerEmpId = empId, CreatedBy = empId, CreatedAt = DateTime.Now
+            };
+            _db.LibraryItems.Add(f);
+            await _db.SaveChangesAsync();
+            return f.Id;
+        }
+
+        public async Task<int> AddDocumentFileAsync(int companyId, int empId, int? parentId, string name, long documentId, string? contentType, long size)
+        {
+            if (documentId <= 0) throw new ArgumentOutOfRangeException(nameof(documentId));
+            if (parentId.HasValue && !await FolderExistsAsync(companyId, parentId.Value)) parentId = null;
+            var f = new LibraryItem
+            {
+                CompanyID = companyId, ParentId = parentId, IsFolder = false,
+                Name = (name ?? "file").Trim(), StoredPath = null, DocumentId = documentId, ContentType = contentType, Size = size,
                 OwnerEmpId = empId, CreatedBy = empId, CreatedAt = DateTime.Now
             };
             _db.LibraryItems.Add(f);

@@ -995,14 +995,16 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
-                // Tasks hub: a construction daily site report. Event source and task link only; the route
+                // Tasks hub: a construction daily site report. Event source and task link; the route
                 // goes through /Tasks/SiteReport, which finds the report's project and opens its page.
+                // Files (D2, SQL-180): its photos and documents are platform documents owned by the report
+                // (DailySiteReportDocumentOwnerResolver: sitereport-read / sitereport-create on its project).
                 Code = DailySiteReport,
                 DisplayNameAr = "تقرير موقع يومي", DisplayNameEn = "Daily site report",
                 Module = "Projects", Icon = "ki-outline ki-notepad", Color = "primary",
                 RouteTemplate = "/Tasks/SiteReport/{id}",
                 SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
-                SupportsFiles = false, SupportsFollowers = false,
+                SupportsFiles = true, SupportsFollowers = false,
                 PermissionScope = ScopeProjects,
                 ListedInRecordPicker = false,
             },

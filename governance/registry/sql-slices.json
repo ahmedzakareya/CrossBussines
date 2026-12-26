@@ -1711,6 +1711,16 @@
       "gatesCorePath": "No: five new NULL columns on two existing tables and two trusted checks; no key, no index, no trigger, no data written.",
       "requiredByPublishedCode": "HARD from sg94c on: EF maps HospitalEncounterOrder.CancelledAt, CancelledByEmployeeId, CancelReason and BillLineId and HospitalBillingSettings.OrderCancelBy, read on every visit note read and save, every lab and radiology queue fill, every bill made at signing, every order cancel and every billing settings read and save: without the slice those fail. Needs hospital_h6_billing.sql first. TARGET: this slice goes live BEFORE (or with) the sg94c code, never after.",
       "note": "HospitalEncounterOrders + CancelledAt datetime2 NULL + CancelledByEmployeeId int NULL + CancelReason nvarchar(300) NULL + BillLineId int NULL; CK_HospitalEncounterOrders_Cancel (all three cancel columns or none). HospitalBillingSettings + OrderCancelBy nvarchar(10) NULL; CK_HospitalBillingSettings_OrderCancelBy (NULL, Doctors or Clinical). Guard THROW 53697; read-back THROW 53698."
+    },
+    {
+      "sliceId": "SQL-180",
+      "slice": "library_item_document.sql",
+      "tree": "CANONICAL",
+      "owner": "Platform / File Manager (D2, Primary 2026-12-26: a daily site report's attachment is a platform document owned by the report, readable with sitereport-read on its project; the library item carries the document instead of a path under wwwroot/uploads/library; device tab)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2, the slice run twice inside it (read-back passed both times): a document on a row that keeps its path, on a folder, and an unknown DocumentId each refused (547); a file row with a document and no path accepted. After the rollback the column, key and check did not exist and the table's checksum was unchanged.",
+      "gatesCorePath": "No: one nullable column on an existing table, one trusted foreign key, one trusted check (every existing row has DocumentId NULL, so it holds), one filtered index. No data written.",
+      "requiredByPublishedCode": "HARD from D2 on: EF maps LibraryItem.DocumentId, read by every File Manager list, download and library attach (mail, site reports): without the slice those fail. Needs library.sql and comm_documents_001.sql first. TARGET: this slice goes live BEFORE (or with) the D2 code, never after.",
+      "note": "LibraryItems + DocumentId bigint NULL; FK_LibraryItems_Document -> PlatformDocuments(Id); CK_LibraryItems_Document (DocumentId IS NULL OR (IsFolder = 0 AND StoredPath IS NULL)); IX_LibraryItems_Document filtered WHERE DocumentId IS NOT NULL. Guard THROW 53699; read-back THROW 53700."
     }
 
   ]

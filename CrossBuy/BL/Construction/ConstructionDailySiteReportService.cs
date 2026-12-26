@@ -150,7 +150,7 @@ public sealed class ConstructionDailySiteReportService(CrossDbContext db, IBusin
             .Select(x => new DsrItemLabel(x.ID, x.Name, x.NameEn)).ToListAsync(ct);
         var itemLabels = itemRows.ToDictionary(x => x.Id, x => DisplayName.Of(x.Name, x.NameEn));
         var libraryFiles = await db.LibraryItems.AsNoTracking().Where(x => x.CompanyID == actor.CompanyId &&
-                x.DeletedAt == null && !x.IsFolder && x.StoredPath != null)
+                x.DeletedAt == null && !x.IsFolder && x.StoredPath != null && x.DocumentId == null)   // D2: a report's own document is not offered to another
             .OrderBy(x => x.Name).Take(500)
             .Select(x => new { x.Id, x.Name, x.NameEn }).ToListAsync(ct);
         var libraryChoices = libraryFiles.Select(x => new DsrChoice(x.Id, DisplayName.Of(x.Name, x.NameEn))).ToList();
@@ -278,8 +278,12 @@ public sealed class ConstructionDailySiteReportService(CrossDbContext db, IBusin
         if (wbsNodeId.HasValue && !await db.Set<WbsNode>().AsNoTracking().AnyAsync(x => x.ID == wbsNodeId.Value &&
             x.CompanyID == actor.CompanyId && x.ProjectId == projectId && x.Status == "Active", ct))
             return new(false, "WbsNodeNotAvailable");
+        // D2 (SQL-180): a library file by path, or one the document platform keeps for THIS report (never another's)
         var file = await db.LibraryItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == libraryItemId &&
-            x.CompanyID == actor.CompanyId && x.DeletedAt == null && !x.IsFolder && x.StoredPath != null, ct);
+            x.CompanyID == actor.CompanyId && x.DeletedAt == null && !x.IsFolder &&
+            ((x.StoredPath != null && x.DocumentId == null) ||
+             (x.DocumentId != null && db.Set<CrossBuy.Models.Context.Documents.PlatformDocument>().Any(d => d.Id == x.DocumentId && d.CompanyID == actor.CompanyId &&
+                d.EntityType == EntityRegistry.DailySiteReport && d.EntityId == reportId))), ct);
         if (file == null) return new(false, "AttachmentNotAvailable");
         var exists = await db.Set<ConstructionDsrAttachment>().AnyAsync(x => x.CompanyID == actor.CompanyId &&
             x.ReportId == reportId && x.LibraryItemId == libraryItemId, ct);

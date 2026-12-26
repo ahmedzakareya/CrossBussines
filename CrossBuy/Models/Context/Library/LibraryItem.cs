@@ -14,6 +14,10 @@ namespace CrossBuy.Models.Context.Library
         public string? StoredPath { get; set; }     // file only: web path e.g. /uploads/library/<company>/<guid>.ext
         public string? ContentType { get; set; }    // file only
         public long Size { get; set; }              // file only, bytes
+        // D2 (SQL-180): a file whose bytes live on the document platform, owned by the record it belongs to (a daily site
+        // report's attachment). Set only with StoredPath null (CK_LibraryItems_Document); every door that serves a library
+        // item's bytes opens it through IPlatformDocumentService, so the owner's own permission decides, never the path.
+        public long? DocumentId { get; set; }
         public int OwnerEmpId { get; set; }         // uploader/creator
         public DateTime? DeletedAt { get; set; }
     }

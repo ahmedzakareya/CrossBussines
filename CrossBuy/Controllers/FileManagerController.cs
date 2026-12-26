@@ -206,7 +206,23 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
             var file = await _fm.GetFileAsync(me.Value.companyId, id);
-            if (file == null || string.IsNullOrEmpty(file.StoredPath)) return NotFound();
+            if (file == null) return NotFound();
+            // D2 (SQL-180): a file the document platform keeps is opened through it, so its OWNER's permission decides
+            // (a daily site report's photo: sitereport-read on the report's project). Refused, absent or another
+            // company's: the same bare 404. It never falls back to a path: such an item has none.
+            if (file.DocumentId is long documentId)
+            {
+                var docs = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+                var doc = await docs.OpenCurrentAsync(documentId, HttpContext.RequestAborted);
+                if (doc == null) return NotFound();
+                var docType = string.IsNullOrWhiteSpace(doc.ContentType) ? "application/octet-stream" : doc.ContentType;
+                if (preview && !CrossBuy.BL.ChatAttachments.IsSafeInlinePreview(file.Name, docType)) { await doc.Content.DisposeAsync(); return NotFound(); }
+                CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, file.Name, docType);
+                return download || !CrossBuy.BL.Platform.UploadTypePolicy.ServeInline(file.Name, docType)
+                    ? File(doc.Content, docType, file.Name, enableRangeProcessing: true)
+                    : File(doc.Content, docType, enableRangeProcessing: true);
+            }
+            if (string.IsNullOrEmpty(file.StoredPath)) return NotFound();
             // Containment BEFORE touching the filesystem: prove the stored path resolves inside the
             // document library. Traversal and rooted stored paths are refused rather than trimmed —
             // see CrossBuy.BL.FileManagerPaths. A refusal is NotFound, so no physical path is leaked.
