@@ -48,6 +48,8 @@ namespace CrossBuy.BL.Hospital
 		public int? DiastolicBp { get; set; }
 		public int? SpO2 { get; set; }
 		public int? EtCo2 { get; set; }
+		public int? RespRate { get; set; }
+		public decimal? TempC { get; set; }
 		public List<int> Items { get; set; } = new();
 		public string? Note { get; set; }
 	}
@@ -128,10 +130,12 @@ namespace CrossBuy.BL.Hospital
 					if (i.Dose is not > 0) return "Enter the dose";
 					return string.IsNullOrWhiteSpace(i.Unit) ? "Enter the unit" : null;
 				case HospitalAnaesthesiaEntryKind.Vitals:
-					if (i.HeartRate == null && i.SystolicBp == null && i.SpO2 == null && i.EtCo2 == null) return "Enter at least one reading";
+					if (i.HeartRate == null && i.SystolicBp == null && i.SpO2 == null && i.EtCo2 == null && i.RespRate == null && i.TempC == null) return "Enter at least one reading";
 					if (i.EtCo2 is < 0 or > 100) return "EtCO₂ must be 0 to 100 mmHg";
 					if ((i.SystolicBp == null) != (i.DiastolicBp == null)) return "Enter both pressures";
-					return HospitalNews2Rules.Refusal(new HospitalObservationInput { HeartRate = i.HeartRate, SystolicBp = i.SystolicBp, DiastolicBp = i.DiastolicBp, SpO2 = i.SpO2, PainScore = i.SpO2 == null && i.HeartRate == null && i.SystolicBp == null ? 0 : null });
+					// the ward's ranges (pulse, pressure, SpO2, respiration, temperature); an EtCO2-only set passes them as "something entered"
+					return HospitalNews2Rules.Refusal(new HospitalObservationInput { HeartRate = i.HeartRate, SystolicBp = i.SystolicBp, DiastolicBp = i.DiastolicBp, SpO2 = i.SpO2, RespRate = i.RespRate, TempC = i.TempC,
+						PainScore = i.SpO2 == null && i.HeartRate == null && i.SystolicBp == null && i.RespRate == null && i.TempC == null ? 0 : null });
 				default:   // Aldrete
 					if (a.PacuInAt == null) return "Record the arrival in recovery first";
 					return Aldrete(i.Items).Refusal;
@@ -225,7 +229,7 @@ namespace CrossBuy.BL.Hospital
 				case HospitalAnaesthesiaEntryKind.Event: e.Code = input.Code; break;
 				case HospitalAnaesthesiaEntryKind.Drug:
 				case HospitalAnaesthesiaEntryKind.Fluid: e.Code = Clip(input.Code, 100); e.Dose = input.Dose; e.Unit = Clip(input.Unit, 20); e.Route = Clip(input.Route, 20); break;
-				case HospitalAnaesthesiaEntryKind.Vitals: e.HeartRate = input.HeartRate; e.SystolicBp = input.SystolicBp; e.DiastolicBp = input.DiastolicBp; e.SpO2 = input.SpO2; e.EtCo2 = input.EtCo2; break;
+				case HospitalAnaesthesiaEntryKind.Vitals: e.HeartRate = input.HeartRate; e.SystolicBp = input.SystolicBp; e.DiastolicBp = input.DiastolicBp; e.SpO2 = input.SpO2; e.EtCo2 = input.EtCo2; e.RespRate = input.RespRate; e.TempC = input.TempC is decimal tc ? Math.Round(tc, 1, MidpointRounding.AwayFromZero) : null; break;
 				default: e.Code = string.Join(",", input.Items); e.Score = HospitalAnaesthesiaRules.Aldrete(input.Items).Score; break;
 			}
 			_db.Add(e);
@@ -254,7 +258,7 @@ namespace CrossBuy.BL.Hospital
 			var e = new HospitalAnaesthesiaEntry
 			{
 				CompanyId = ctx.CompanyId, AnaesthesiaId = a.ID, At = input.At.Value, Kind = HospitalAnaesthesiaEntryKind.Vitals,
-				HeartRate = v.HeartRate, SystolicBp = v.SystolicBp, DiastolicBp = v.DiastolicBp, SpO2 = v.SpO2, EtCo2 = v.EtCo2,
+				HeartRate = input.HeartRate, SystolicBp = input.SystolicBp, DiastolicBp = input.DiastolicBp, SpO2 = input.SpO2, EtCo2 = input.EtCo2, RespRate = input.RespRate, TempC = input.TempC,
 				Note = Clip("HL7 · " + v.Device, 300), DeviceVitalId = v.ID, RecordedAt = nowLocal, RecordedByEmployeeId = employeeId,
 			};
 			_db.Add(e);

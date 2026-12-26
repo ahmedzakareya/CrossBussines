@@ -83,6 +83,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? DiastolicBp { get; set; }
 		public int? SpO2 { get; set; }
 		public int? EtCo2 { get; set; }
+		public int? RespRate { get; set; }      // p125 B3: breaths a minute
+		public decimal? TempC { get; set; }     // p125 B3: °C, one decimal
 		public int? Score { get; set; }
 		public string? Note { get; set; }
 		public DateTime RecordedAt { get; set; }
@@ -116,6 +118,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Unit).HasMaxLength(20);
 				e.Property(x => x.Route).HasMaxLength(20);
 				e.Property(x => x.Note).HasMaxLength(300);
+				e.Property(x => x.TempC).HasPrecision(4, 1);
 				e.HasIndex(x => new { x.CompanyId, x.AnaesthesiaId, x.At });
 				// p125: one monitor reading, one chart entry (the key named, never by convention)
 				e.HasOne<HospitalDeviceVital>().WithMany().HasForeignKey(x => x.DeviceVitalId).OnDelete(DeleteBehavior.Restrict);

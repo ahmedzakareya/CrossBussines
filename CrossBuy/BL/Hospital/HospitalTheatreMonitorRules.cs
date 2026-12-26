@@ -91,6 +91,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			Kind = HospitalAnaesthesiaEntryKind.Vitals, At = takenLocal,
 			HeartRate = v.HeartRate, SystolicBp = v.SystolicBp, DiastolicBp = v.DiastolicBp, SpO2 = v.SpO2, EtCo2 = v.EtCo2,
+			RespRate = v.RespRate, TempC = v.TempC,   // p125 B3: all six values, so a taken reading loses none
 		};
 
 		/// The room a monitor names: PV1-3's room component, else the location it names.

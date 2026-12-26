@@ -146,15 +146,22 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void A_reading_becomes_a_chart_entry_under_the_hand_rules()
 		{
-			var v = new HospitalDeviceVital { ID = 5, HeartRate = 76, SystolicBp = 118, DiastolicBp = 71, SpO2 = 98, EtCo2 = 36 };
+			var v = new HospitalDeviceVital { ID = 5, HeartRate = 76, SystolicBp = 118, DiastolicBp = 71, SpO2 = 98, EtCo2 = 36, RespRate = 14, TempC = 36.8m };
 			var i = HospitalTheatreMonitorRules.EntryFrom(v, Start.AddMinutes(20));
+			// p125 B3: all six values reach the chart; a taken reading loses none
 			Assert.Equal((HospitalAnaesthesiaEntryKind.Vitals, Start.AddMinutes(20), 76, 118, 71, 98, 36), (i.Kind, i.At!.Value, i.HeartRate!.Value, i.SystolicBp!.Value, i.DiastolicBp!.Value, i.SpO2!.Value, i.EtCo2!.Value));
+			Assert.Equal((14, 36.8m), (i.RespRate!.Value, i.TempC!.Value));
 			Assert.Null(HospitalAnaesthesiaRules.EntryRefusal(i, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), i.At.Value, Start.AddMinutes(21)));
 			// a reading failing the rules is refused whole, with the rule: half a pressure, nothing a chart can take, a closed record
 			var half = HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { SystolicBp = 118 }, Start);
 			Assert.Equal("Enter both pressures", HospitalAnaesthesiaRules.EntryRefusal(half, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
-			var none = HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { TempC = 37m }, Start);
+			var none = HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital(), Start);
 			Assert.Equal("Enter at least one reading", HospitalAnaesthesiaRules.EntryRefusal(none, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
+			// the respiratory rate alone, or the temperature alone, is a reading the chart takes now; out of the ward's range it is refused
+			foreach (var only in new[] { new HospitalDeviceVital { RespRate = 14 }, new HospitalDeviceVital { TempC = 37m } })
+				Assert.Null(HospitalAnaesthesiaRules.EntryRefusal(HospitalTheatreMonitorRules.EntryFrom(only, Start), HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
+			Assert.Equal("Respiration must be 0 to 80 a minute", HospitalAnaesthesiaRules.EntryRefusal(HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { RespRate = 90 }, Start), HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
+			Assert.Equal("Temperature must be 30 to 45 °C", HospitalAnaesthesiaRules.EntryRefusal(HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { HeartRate = 80, TempC = 46m }, Start), HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
 			var shut = new HospitalAnaesthesia { ID = 70, AssessedAt = Rec.AssessedAt, PacuInAt = Start.AddHours(2), PacuOutAt = Start.AddHours(3) };
 			Assert.Equal("The record closed when the patient left recovery", HospitalAnaesthesiaRules.EntryRefusal(i, HospitalSurgeryStatus.Done, shut, Array.Empty<string>(), i.At.Value, Start.AddHours(4)));
 		}

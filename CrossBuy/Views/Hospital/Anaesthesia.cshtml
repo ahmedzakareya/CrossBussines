@@ -252,6 +252,8 @@
                                                                 @if (e.SystolicBp != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["BP"]</span><bdi class="hp-num" dir="ltr">@e.SystolicBp/@e.DiastolicBp</bdi></span>}
                                                                 @if (e.SpO2 != null) {<span class="badge badge-light"><span class="text-muted me-1">SpO₂</span><bdi class="hp-num" dir="ltr">@e.SpO2%</bdi></span>}
                                                                 @if (e.EtCo2 != null) {<span class="badge badge-light"><span class="text-muted me-1">EtCO₂</span><bdi class="hp-num" dir="ltr">@e.EtCo2</bdi></span>}
+                                                                @if (e.RespRate != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["RR"]</span><bdi class="hp-num" dir="ltr">@e.RespRate</bdi></span>}
+                                                                @if (e.TempC != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["Temp"]</span><bdi class="hp-num" dir="ltr">@e.TempC.Value.ToString("0.0", inv)</bdi></span>}
                                                             </span>
                                                             break;
                                                         case HospitalAnaesthesiaEntryKind.Aldrete: <text>Aldrete </text><bdi class="hp-num fw-bold" dir="ltr">@e.Score/10</bdi> <span class="text-muted hp-num" dir="ltr">(@e.Code)</span> break;
@@ -288,13 +290,15 @@
                 <div class="col-4" data-for="Drug Fluid"><label class="fs-7 fw-semibold mb-1 required">@T["Dose"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="decimal" data-e="dose" /></div>
                 <div class="col-4" data-for="Drug Fluid"><label class="fs-7 fw-semibold mb-1 required">@T["Dose unit"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="20" data-e="unit" placeholder="mg · mcg · mL" /></div>
                 <div class="col-4" data-for="Drug Fluid"><label class="fs-7 fw-semibold mb-1">@T["Route"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="20" data-e="route" placeholder="IV" /></div>
-                <div class="col-3" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["HR"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="heartRate" /></div>
-                <div class="col-3" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["BP"]</label><input class="form-control form-control-solid hp-num" dir="ltr" placeholder="120/80" data-e="bp" /></div>
-                <div class="col-3" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">SpO₂</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="spO2" /></div>
-                <div class="col-3" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">EtCO₂</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="etCo2" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["HR"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="heartRate" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["BP"]</label><input class="form-control form-control-solid hp-num" dir="ltr" placeholder="120/80" data-e="bp" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">SpO₂</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="spO2" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">EtCO₂</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="etCo2" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["RR"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="respRate" /></div>
+                <div class="col-4" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">@T["Temp"]</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="decimal" placeholder="36.8" data-e="tempC" /></div>
                 <div class="col-12"><label class="fs-7 fw-semibold mb-1">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" data-e="note" /></div>
             </div>
-            <div class="text-danger fs-7 fw-semibold d-none" mt-5" data-entry-err></div>
+            <div class="text-danger fs-7 fw-semibold d-none mt-5" data-entry-err></div>
             <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-entry-save><i class="ki-outline ki-check fs-4"></i>@T["Record"]</button></div>
         </div>
     </div></div></div>
@@ -307,6 +311,7 @@
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Theatre/" + (Model?.Case.ID ?? 0) + "/Anaesthesia/"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                lab: { hr: @Json.Serialize(T["HR"].Value), bp: @Json.Serialize(T["BP"].Value), rr: @Json.Serialize(T["RR"].Value), temp: @Json.Serialize(T["Temp"].Value) },
                 kinds: { Event: @Json.Serialize(T["ae:Event"].Value), Drug: @Json.Serialize(T["ae:Drug"].Value), Fluid: @Json.Serialize(T["ae:Fluid"].Value), Vitals: @Json.Serialize(T["ae:Vitals"].Value) },
                 pacuIn: @Json.Serialize(T["{0} arrived in recovery now?"].Value), pacuOut: @Json.Serialize(T["{0} leaves recovery now?"].Value),
                 // every confirm names the patient and what is saved; every refusal is said in red under its field (owner rules)
@@ -321,7 +326,9 @@
                 "Record when the patient last ate and drank": "lastSolidsAt", "Only an emergency may start before fasting is complete": "fastingOverride" };
             var EF = { "The time cannot be in the future": "at", "The time is before the assessment": "at", "Choose the milestone": "event", "Milestones are recorded once the operation has started": "event",
                 "This milestone is already recorded": "event", "Name the drug": "code", "Name the fluid": "code", "Enter the dose": "dose", "Enter the unit": "unit",
-                "EtCO₂ must be 0 to 100 mmHg": "etCo2", "Enter both pressures": "bp" };
+                "EtCO₂ must be 0 to 100 mmHg": "etCo2", "Enter both pressures": "bp",
+                "Pulse must be 20 to 250 a minute": "heartRate", "SpO₂ must be 50 to 100%": "spO2", "Blood pressure is out of range": "bp", "The diastolic pressure must be below the systolic": "bp",
+                "Respiration must be 0 to 80 a minute": "respRate", "Temperature must be 30 to 45 °C": "tempC" };
             function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
             function clearErrs() { document.querySelectorAll('.hp-err').forEach(function (d) { d.remove(); }); document.querySelectorAll('[data-assess-err],[data-pacu-err],[data-entry-err]').forEach(function (d) { d.classList.add('d-none'); d.textContent = ''; }); }
             function under(el, msg) { var box = el.closest('[class*="col-"]') || el.parentNode, d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2 hp-err'; d.textContent = msg; box.appendChild(d); }
@@ -379,12 +386,13 @@
                     var body = { kind: kind, at: iso(v('at')), note: v('note') };
                     if (kind === 'Event') body.code = v('event');
                     if (kind === 'Drug' || kind === 'Fluid') { body.code = v('code'); body.dose = num(v('dose')); body.unit = v('unit'); body.route = v('route'); }
-                    if (kind === 'Vitals') { body.heartRate = num(v('heartRate')); body.spO2 = num(v('spO2')); body.etCo2 = num(v('etCo2')); if (bp.length === 2) { body.systolicBp = num(bp[0]); body.diastolicBp = num(bp[1]); } }
+                    if (kind === 'Vitals') { body.heartRate = num(v('heartRate')); body.spO2 = num(v('spO2')); body.etCo2 = num(v('etCo2')); body.respRate = num(v('respRate')); body.tempC = num(v('tempC')); if (bp.length === 2) { body.systolicBp = num(bp[0]); body.diastolicBp = num(bp[1]); } }
                     // the confirm says what goes on the record: the kind, then the milestone, the drug and its dose, or the readings
                     var ev = ef('event'), parts = [W.kinds[kind]];
                     if (kind === 'Event' && ev.selectedIndex >= 0) parts.push(ev.options[ev.selectedIndex].text);
                     if (kind === 'Drug' || kind === 'Fluid') parts.push([v('code'), v('dose'), v('unit'), v('route')].filter(Boolean).join(' '));
-                    if (kind === 'Vitals') parts.push([v('heartRate') && 'HR ' + v('heartRate'), v('bp') && 'BP ' + v('bp'), v('spO2') && 'SpO₂ ' + v('spO2'), v('etCo2') && 'EtCO₂ ' + v('etCo2')].filter(Boolean).join(' · '));
+                    var lv = function (label, k) { return v(k) && label + ' \u2066' + v(k) + '\u2069'; };   // the screen's own labels, each value isolated
+                    if (kind === 'Vitals') parts.push([lv(W.lab.hr, 'heartRate'), lv(W.lab.bp, 'bp'), lv('SpO₂', 'spO2'), lv('EtCO₂', 'etCo2'), lv(W.lab.rr, 'respRate'), lv(W.lab.temp, 'tempC')].filter(Boolean).join(' · '));
                     if (v('at')) parts.push(v('at'));
                     cbConfirm(fmt(W.entry, W.who, parts.filter(Boolean).join(' — '))).then(function (ok) { if (!ok) return; t.disabled = true;
                         post('Entry', body).then(done(t, function (res) { refused(res, EF, ef, '[data-entry-err]'); })); });
