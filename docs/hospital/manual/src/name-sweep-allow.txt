@@ -1,0 +1,11 @@
+# Pictures the owner-name guard (name_sweep.py) scores above 0.8 that were checked by eye and show something else.
+# One per line: sha256, file, score, what the matched spot really shows. A changed picture has a new sha256 and is checked again.
+310563ec86e9893724bde43712ca39ef874240bcc5752034fa604b9335191e12  img/112-case3-lab-file.png  0.893  a lab test name in a table (2026-12-26, device tab)
+389ac3b08df7c105e359835610f5dc4de994ee324fda0ee5a096974fb8aa37e7  img/127-nerve-portal.png  0.819  a line of the doctor's Arabic note (2026-12-26, device tab)
+c96f707a7a8677cf85aa17dc008c484b308301e5705f9eda42069b51250d7ce6  img/163-case4-admit-form.png  0.802  a room name, room 211 (2026-12-26, device tab)
+df5977188f47a083a04ef17473fd486806ccd0aad3a0b9c73e3ee5a23566bce8  img/270-pump-window-dose-rate.png  0.807  the label of the rate the doctor ordered (2026-12-26, device tab)
+9401757fedc325839ec9086a6087c3032d5bd61001c4fb9fa28d586bd5884235  img/413-astm-query-missing-codes.png  0.815  a lab test name, red blood cells (2026-12-26, device tab)
+b2b1047b352664a89a35c2fc1b6853c4d0ddc5f4028931a892f694d620f6c315  img/420-orders-window.png  0.806  a field hint about the analyser codes (2026-12-26, device tab)
+469baedad83cdb7af1d5956aeac4d491cfec93c99e1d70ffedd0e9f408bcf201  img/433-linked-codes.png  0.815  a lab test name, white blood cells (2026-12-26, device tab)
+79190ab38fd19409d48ec9d1279779850e051492274466c1e7370f1d9dc81fb4  img/49-case2-results-inbox.png  0.886  a result line, white blood cells (2026-12-26, device tab)
+8efa06853ea74fed46b1f7b4514d75c36568a587dab28772cce1642032b8dfeb  img/90-case3-admit.png  0.802  a room name, room 211 (2026-12-26, hospital tab and device tab)

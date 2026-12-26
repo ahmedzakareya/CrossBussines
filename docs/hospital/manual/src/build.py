@@ -6,6 +6,8 @@ Writes Hospital_User_Manual_AR.html and Hospital_User_Manual_EN.html next to src
 writes each edition's published copy as the index.html of its own online artifact (2026-12-26: one artifact holds at
 most 512 files, so the English edition left the Arabic one): no doctype/html/head/body, because the artifact host
 wraps the page in its own skeleton. The language switch links the two artifacts (ONLINE).
+Before writing anything it runs the owner-name guard (name_sweep.py) over every picture either edition shows, and stops
+on a picture that may carry a protected name.
 Each edition is one HTML file. Its CSS is inline, because Paged.js reads inline styles; a linked sheet would need a
 fetch that a file:// page refuses. The fonts and Paged.js are files stored beside the book, never a CDN.
 """
@@ -77,6 +79,16 @@ def build(code, published):
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + head + '</head>\n<body>\n' + content + '</body>\n</html>\n')
 
 if __name__ == '__main__':
+    # the owner-name guard (name_sweep.py): nothing is written while a picture this book shows may carry a protected name
+    sys.path.insert(0, HERE)   # python -I leaves the script's own folder off the path
+    import re, name_sweep
+    shown = sorted({os.path.join(ROOT, p) for code in EDITIONS for p in re.findall(r'src="(img/[^"]+)"', build(code, True))})
+    try:
+        hits = name_sweep.check(shown)
+    except name_sweep.Refused as e:
+        sys.exit('not built: the name guard cannot run: ' + str(e))
+    if hits:
+        sys.exit('not built: these pictures may show a protected name (retake or blank them; a false positive checked by eye goes in name-sweep-allow.txt):' + '\n'.join([''] + [f'  {sha}  {rel}  {s:.3f}' for rel, s, sha in hits]))
     for code, e in EDITIONS.items():
         with open(os.path.join(ROOT, e['file']), 'w', encoding='utf-8') as f:
             f.write(build(code, False))
