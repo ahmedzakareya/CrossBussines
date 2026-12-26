@@ -24,9 +24,9 @@
     var homePts = HospitalVitalTrendRules.HomePoints(Model);
     var homeData = homePts.Select(p => new { t = Ms(p.LocalAt), sys = p.Systolic, dia = p.Diastolic, hr = p.Pulse, glu = p.GlucoseMgDl }).ToList();
     var homeCharts = new List<(string Key, string Title)>();
-    if (homePts.Any(p => p.Systolic != null)) homeCharts.Add(("bp", T["BP"].Value + " · " + T["hr:source"].Value));
-    if (homePts.Any(p => p.Pulse != null)) homeCharts.Add(("hr", T["Pulse"].Value + " · " + T["hr:source"].Value));
-    if (homePts.Any(p => p.GlucoseMgDl != null)) homeCharts.Add(("glu", T["Blood sugar"].Value + " (mg/dL) · " + T["hr:source"].Value));
+    if (homePts.Any(p => p.Systolic != null)) homeCharts.Add(("bp", T["BP"].Value));
+    if (homePts.Any(p => p.Pulse != null)) homeCharts.Add(("hr", T["Pulse"].Value));
+    if (homePts.Any(p => p.GlucoseMgDl != null)) homeCharts.Add(("glu", T["Blood sugar"].Value + " (mg/dL)"));
     var homeWords = new { sys = T["Systolic"].Value, dia = T["Diastolic"].Value, source = T["hr:source"].Value, none = T["None."].Value };
 }
 @if (pts.Count == 0)
@@ -143,14 +143,14 @@ else
         <script type="application/json" data-vh-data>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { points = homeData, words = homeWords }))</script>
         <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
             <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
-                <th>@T["Time"]</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Blood sugar"] (mg/dL)</th><th>@T["When against a meal?"]</th><th>@T["Source"]</th></tr></thead>
+                <th>@T["Time"]</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Blood sugar"] (mg/dL)</th><th>@T["When against a meal?"]</th></tr></thead>
             <tbody class="hp-num pp-num">
                 @foreach (var h in Model.HomeReadings)
                 {
-                    <tr><td class="text-nowrap" dir="ltr">@HospitalNursingService.UtcToWard(h.MeasuredAt).ToString("yyyy-MM-dd HH:mm", inv)</td>
+                    <tr><td class="text-nowrap"><div dir="ltr" style="text-align:start">@HospitalNursingService.UtcToWard(h.MeasuredAt).ToString("yyyy-MM-dd HH:mm", inv)</div>
+                            <span class="badge badge-light fs-9 mt-1"><i class="ki-outline ki-home-2 fs-8 me-1"></i>@T["hr:source"]</span></td>
                         <td dir="ltr">@(h.Systolic is int hs ? hs + "/" + I(h.Diastolic) : "—")</td><td>@I(h.Pulse)</td><td>@I(h.GlucoseMgDl)</td>
-                        <td class="fs-8">@if (h.MealTiming != null) {@T["meal:" + h.MealTiming]} else {<span class="text-muted">—</span>}</td>
-                        <td class="fs-8"><span class="badge badge-light"><i class="ki-outline ki-home-2 fs-7 me-1"></i>@T["hr:source"]</span></td></tr>
+                        <td class="fs-8">@if (h.MealTiming != null) {@T["meal:" + h.MealTiming]} else {<span class="text-muted">—</span>}</td></tr>
                 }
             </tbody>
         </table></div>
@@ -182,7 +182,7 @@ else
                     markers: { size: 4, shape: 'square', strokeWidth: 2, strokeColors: primary, colors: [surface], hover: { sizeOffset: 2 } },
                     legend: { show: k === 'bp', position: 'top', horizontalAlign: 'left', fontSize: '11px', labels: { colors: muted }, markers: { width: 14, height: 2, radius: 0 } },
                     grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 14, right: 14, top: 0, bottom: 0 } },
-                    xaxis: { type: 'numeric', tickAmount: 2, min: first - pad, max: last + pad, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: muted, fontSize: '10px' }, formatter: function (x) { var d = new Date(Number(x)); return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+                    xaxis: { type: 'numeric', tickAmount: 2, min: first - pad, max: last + pad, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: muted, fontSize: '10px' }, formatter: function (x) { var d = new Date(Number(x)); return last - first <= 36 * 3600000 ? two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) : two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
                     yaxis: { min: lo - gap, max: hi + gap, tickAmount: 4, labels: { style: { colors: muted, fontSize: '10px' }, formatter: function (y) { return y == null ? '' : Math.round(y); } } },
                     tooltip: { shared: true, intersect: false, custom: function (o) {
                         var x = o.w.globals.seriesX[o.seriesIndex][o.dataPointIndex];
