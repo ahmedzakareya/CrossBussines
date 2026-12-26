@@ -14,7 +14,7 @@
     var rooms = (ViewBag.Rooms as IReadOnlyList<HospitalRadRoomCard>) ?? Array.Empty<HospitalRadRoomCard>();
     var critical = (ViewBag.Critical as List<HospitalRadRow>) ?? new();
     string? status = ViewBag.Status as string;
-    bool canRad = ViewBag.CanRad == true, canReport = ViewBag.CanReport == true;
+    bool canRad = ViewBag.CanRad == true, canReport = ViewBag.CanReport == true, canCancel = ViewBag.CanCancelOrders == true;   // sg94c
     string Prio(string p) => p == HospitalLabPriority.Stat ? "<span class=\"badge badge-danger fs-7 fw-bold\">STAT</span>" : p == HospitalLabPriority.Urgent ? "<span class=\"badge badge-light-primary fs-7 fw-bold\">" + T["Urgent"].Value + "</span>" : "<span class=\"badge badge-light fs-7 fw-bold\">" + T["Routine"].Value + "</span>";
     string RoomBadge(string state) => state switch
     {
@@ -172,6 +172,7 @@
                                         <div class="symbol symbol-30px symbol-circle flex-shrink-0">@if (r.FromPhoto != null) {<img src="@r.FromPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.FromEn)" />} else {<span class="symbol-label fw-bold fs-9 hp-initials">@HospitalUi.Initials(r.FromEn)</span>}</div>
                                         <span class="fs-7 text-gray-800">@HospitalUi.Name(r.From, r.FromEn)</span></div>} else {<span class="text-muted">—</span>}</td>
                                     <td class="text-end pe-4 text-nowrap">
+                                        @if (canCancel && r.Status == HospitalRadStatus.Scheduled) { <button type="button" class="btn btn-sm btn-light-danger me-1" data-order-cancel-url="@Url.Action("RadCancel", new { id = r.Id })">@T["Cancel the order"]</button> }
                                         @if (canRad && r.Status == HospitalRadStatus.Scheduled) { <button type="button" class="btn btn-sm btn-light-primary" data-step="Arrive" data-id="@r.Id" data-confirm="@string.Format(T["Mark {0} arrived for {1}? A room of the exam's type is given."].Value, HospitalUi.Name(r.PatientName, r.PatientNameEn), HospitalUi.Name(r.Name, r.NameEn))"><i class="ki-outline ki-entrance-left fs-5"></i>@T["Arrived"]</button> }
                                         else if (r.Status == HospitalRadStatus.Signed) { <a href="@Url.Action("RadOrder", new { id = r.Id })" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["View"]" data-bs-toggle="tooltip"><i class="ki-outline ki-eye fs-3"></i></a> }
                                         else if (r.Status == HospitalRadStatus.Reporting) { <a href="@Url.Action("RadOrder", new { id = r.Id })" class="btn btn-sm @(canReport ? "btn-primary" : "btn-light")"><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Write report"]</a> }
@@ -188,6 +189,7 @@
 </div>
 
 @section Scripts {
+    <partial name="_OrderCancel" />
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -200,6 +202,7 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
             }
             // In place, never a reload: the page is rendered again and its content swapped.
+            document.addEventListener('cb:order-cancelled', function () { toast('success', W.saved); swap(); });   // sg94c: it left the worklist
             function swap() {
                 return fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                     var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content');

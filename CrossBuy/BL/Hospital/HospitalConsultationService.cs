@@ -408,7 +408,8 @@ namespace CrossBuy.BL.Hospital
 			if (ordered.Count != orderIds.Count) return HospitalResult.Fail("An order is not a service the doctor can order");
 			// sg94b: the emergency visit this note belongs to (its appointment hangs on an ER visit), the lines already sent
 			bool emergency = await _db.Set<HospitalErVisit>().AsNoTracking().AnyAsync(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == e.AppointmentId, ct);
-			var released = await _db.HospitalEncounterOrders.Where(o => o.CompanyId == ctx.CompanyId && o.EncounterId == e.ID && o.ReleasedAt != null).ToListAsync(ct);
+			// sg94c: a line cancelled after it was sent stays on the note as it was, and is neither sent nor billed again
+			var released = await _db.HospitalEncounterOrders.Where(o => o.CompanyId == ctx.CompanyId && o.EncounterId == e.ID && o.ReleasedAt != null && o.CancelledAt == null).ToListAsync(ct);
 			if (HospitalErOrderRules.Dropped(released, orderIds).FirstOrDefault() is HospitalEncounterOrder gone)
 				return HospitalResult.FailAt("order:" + gone.ServiceId, HospitalErOrderRules.AlreadySent, DisplayName.Of(gone.Name, gone.NameEn));
 			var sentIds = released.Select(o => o.ServiceId).ToHashSet();
@@ -445,6 +446,7 @@ namespace CrossBuy.BL.Hospital
 			_db.HospitalEncounterOrders.AddRange(newRows);
 			// what the bill takes at signing: every order on the note - the ones sent before, once, and the new ones
 			var orderRows = released.Concat(newRows).ToList();
+			IReadOnlyList<(HospitalEncounterOrder Order, HospitalBillLine Line)> charged = Array.Empty<(HospitalEncounterOrder, HospitalBillLine)>();
 			int order = 0;
 			foreach (var d in input.Diagnoses.Where(d => !string.IsNullOrWhiteSpace(d.Code)))
 			{
@@ -468,9 +470,11 @@ namespace CrossBuy.BL.Hospital
 				var a = await _db.HospitalAppointments.FirstOrDefaultAsync(x => x.ID == e.AppointmentId && x.CompanyId == ctx.CompanyId, ct);
 				if (a != null && a.Status == HospitalAppointmentStatus.InRoom) { a.Status = HospitalAppointmentStatus.Done; a.FinishedAt = now; a.UpdatedAt = DateTime.UtcNow; a.UpdatedByEmployeeId = employeeId; }
 				// The visit's charges - consultation fee and orders - join its bill in the same transaction.
-				if (_billing != null) await _billing.AddEncounterChargesAsync(ctx, e, orderRows, employeeId, now, ct);
+				if (_billing != null) charged = await _billing.AddEncounterChargesAsync(ctx, e, orderRows, employeeId, now, ct);
 			}
 			await _db.SaveChangesAsync(ct);
+			// sg94c: each order keeps the line it was charged on, so a cancel after signing takes back exactly that line
+			if (charged.Count > 0) { foreach (var (o, l) in charged) o.BillLineId = l.ID; await _db.SaveChangesAsync(ct); }
 			if (sign && _events != null)
 			{
 				// Tasks Hub step 4: the visit is the doctor's work - the practitioner's employee, else the signer.

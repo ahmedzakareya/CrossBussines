@@ -825,6 +825,7 @@
     <script src="~/js/hospital/hospital-device-alarms.js" asp-append-version="true"></script>
     <script src="~/js/hospital/hospital-obs-entry.js" asp-append-version="true"></script>
     <partial name="_PersonSelect" />
+    <partial name="_OrderCancel" />
     <script>
         // the sweep: a refusal shows in red under the field or button it is about, never in a toast (owner rule)
         window.nsRed = function (at, msg) {
@@ -1394,7 +1395,7 @@
                             '<span class="badge ' + (o.priorityCode === 'Stat' ? 'badge-danger' : o.priorityCode === 'Urgent' ? 'badge-light-danger' : 'badge-light') + ' fs-9">' + esc(o.priority) + '</span>' +
                             '<span class="badge badge-light-primary fs-9">' + esc(o.status) + '</span>' + (o.contrastAlert ? '<span class="badge badge-light-danger fs-9">' + esc(W.contrastFlag) + '</span>' : '') +
                             '<span class="text-muted fs-9 ms-auto hp-num" dir="ltr">' + esc(o.at) + '</span>' +
-                            (o.cancellable ? '<button type="button" class="btn btn-sm btn-light-danger py-1" data-diag-cancel="' + o.id + '" data-what="' + esc(o.accession) + '">' + esc(W.cancel) + '</button>' : '') +
+                            (o.cancellable ? '<button type="button" class="btn btn-sm btn-light-danger py-1" data-order-cancel-url="' + esc(base + 'Diagnostics/' + o.id + '/Cancel') + '">' + esc(W.cancel) + '</button>' : '') +
                             (o.cancelled && o.reason ? '<div class="w-100 text-muted fs-9" dir="auto">' + esc(o.reason) + '</div>' : '') + '</div>';
                     }).join('') : '<div class="text-muted fs-7">' + esc(W.none) + '</div>';
                 });
@@ -1403,8 +1404,11 @@
                 var q = this.value.trim().toLowerCase();
                 dEl.querySelectorAll('[data-find]').forEach(function (l) { l.classList.toggle('d-none', !!q && l.getAttribute('data-find').indexOf(q) < 0); });
             });
+            // sg94c: a stay's test or scan is cancelled through _OrderCancel (the confirm names what the bill does; who may is the
+            // company's setting; a refusal in red under the button or under the reason), then the list is read again
+            document.addEventListener('cb:order-cancelled', function (e) { if (dEl.contains(e.target)) load(); });
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-diag-order],[data-prio],[data-diag-cancel],[data-diag-place]'); if (!t) return;
+                var t = e.target.closest('[data-diag-order],[data-prio],[data-diag-place]'); if (!t) return;
                 if (t.hasAttribute('data-diag-order')) {
                     cur = { id: Number(t.getAttribute('data-diag-order')), who: t.getAttribute('data-who') }; prio = 'Routine';
                     dEl.querySelector('[data-diag-who]').textContent = cur.who; dEl.querySelector('[data-diag-find]').value = ''; dEl.querySelector('[data-diag-note]').value = '';
@@ -1413,11 +1417,6 @@
                     return;
                 }
                 if (t.hasAttribute('data-prio')) { prio = t.getAttribute('data-prio'); dEl.querySelectorAll('[data-prio]').forEach(function (b) { b.classList.toggle('btn-primary', b === t); b.classList.toggle('btn-light', b !== t); }); return; }
-                if (t.hasAttribute('data-diag-cancel')) {
-                    cbPrompt(W.why.replace('{0}', t.getAttribute('data-what')), { kind: 'danger' }).then(function (v) { if (v == null) return; t.disabled = true;
-                        post(base + 'Diagnostics/' + t.getAttribute('data-diag-cancel') + '/Cancel', { reason: v }).then(function (res) { t.disabled = false; if (!res.ok) { nsRed(t, res.error || W.failed); return; } load(); }); });
-                    return;
-                }
                 var ids = Array.prototype.map.call(dEl.querySelectorAll('[data-svc]:checked'), function (c) { return Number(c.getAttribute('data-svc')); });
                 if (!ids.length) return;
                 cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; t.disabled = true;

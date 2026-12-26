@@ -128,7 +128,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var pending = await (from o in _db.HospitalEncounterOrders.AsNoTracking()
 								 join e in _db.HospitalEncounters.AsNoTracking() on o.EncounterId equals e.ID
-								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Lab && (e.Status == HospitalEncounterStatus.Signed || o.ReleasedAt != null)   // sg94b: an ER Urgent/Stat order leaves on save
+								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Lab && (e.Status == HospitalEncounterStatus.Signed || o.ReleasedAt != null) && o.CancelledAt == null   // sg94b: an ER Urgent/Stat order leaves on save; sg94c: a cancelled one never comes back
 									   && !_db.HospitalLabOrders.Any(l => l.CompanyId == ctx.CompanyId && l.EncounterOrderId == o.ID)
 								 orderby o.ID
 								 select new { o, e.PatientId, e.SignedAt, e.SignedByEmployeeId, e.UpdatedByEmployeeId, e.ID }).ToListAsync(ct);

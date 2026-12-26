@@ -14355,4 +14355,64 @@
   <data name="Choose an ESI level from 1 to 5" xml:space="preserve">
     <value>Choisissez un niveau ESI de 1 à 5</value>
   </data>
+  <data name="Only the doctor who ordered it can cancel it" xml:space="preserve">
+    <value>Seul le médecin qui l’a prescrit peut l’annuler</value>
+  </data>
+  <data name="Only a doctor can cancel a test or a scan" xml:space="preserve">
+    <value>Seul un médecin peut annuler une analyse ou un examen d’imagerie</value>
+  </data>
+  <data name="Only a doctor or a nurse can cancel a test or a scan" xml:space="preserve">
+    <value>Seul un médecin ou un infirmier peut annuler une analyse ou un examen d’imagerie</value>
+  </data>
+  <data name="Choose who may cancel a test or a scan" xml:space="preserve">
+    <value>Choisissez qui peut annuler une analyse ou un examen d’imagerie</value>
+  </data>
+  <data name="Only a test or a scan can be cancelled here" xml:space="preserve">
+    <value>Seule une analyse ou un examen d’imagerie peut être annulé ici</value>
+  </data>
+  <data name="This line has not been sent to the department yet: take it off the note instead" xml:space="preserve">
+    <value>Cette ligne n’a pas encore été envoyée au service : retirez-la plutôt de la note</value>
+  </data>
+  <data name="The charge for {0} could not be found on the bill: correct it at billing" xml:space="preserve">
+    <value>Le montant de {0} est introuvable sur la facture : corrigez-le à la facturation</value>
+  </data>
+  <data name="The patient has already paid this bill: the cashier settles the amount first, then cancel the order" xml:space="preserve">
+    <value>Le patient a déjà réglé cette facture : la caisse régularise d’abord le montant, puis annulez la demande</value>
+  </data>
+  <data name="Cancel the order" xml:space="preserve">
+    <value>Annuler la demande</value>
+  </data>
+  <data name="the laboratory worklist" xml:space="preserve">
+    <value>la liste de travail du laboratoire</value>
+  </data>
+  <data name="the radiology worklist" xml:space="preserve">
+    <value>la liste de travail de l’imagerie</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}." xml:space="preserve">
+    <value>Annuler {0} pour {1} ? Il quitte {2}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}, and its charge of {3} leaves bill {4}." xml:space="preserve">
+    <value>Annuler {0} pour {1} ? Il quitte {2}, et son montant de {3} est retiré de la facture {4}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}; bill {4} is closed, so a credit note of {3} is issued." xml:space="preserve">
+    <value>Annuler {0} pour {1} ? Il quitte {2} ; la facture {4} est close, un avoir de {3} est donc émis.</value>
+  </data>
+  <data name="Cancelling tests and scans" xml:space="preserve">
+    <value>Annulation des analyses et examens d’imagerie</value>
+  </data>
+  <data name="Who may cancel a test or a scan" xml:space="preserve">
+    <value>Qui peut annuler une analyse ou un examen d’imagerie</value>
+  </data>
+  <data name="Only the doctor who ordered it" xml:space="preserve">
+    <value>Seul le médecin prescripteur</value>
+  </data>
+  <data name="Any doctor" xml:space="preserve">
+    <value>Tout médecin</value>
+  </data>
+  <data name="Doctors and nurses" xml:space="preserve">
+    <value>Médecins et infirmiers</value>
+  </data>
+  <data name="A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays." xml:space="preserve">
+    <value>Une analyse s’annule avant le prélèvement, un examen d’imagerie avant l’arrivée du patient, toujours avec un motif. Un montant déjà facturé est retiré d’une facture ouverte ; une facture close reçoit un avoir. Cela vaut pour les consultations comme pour les hospitalisations.</value>
+  </data>
 </root>

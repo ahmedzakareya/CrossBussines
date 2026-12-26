@@ -833,7 +833,8 @@ namespace CrossBuy.Tests
 		{
 			["HospitalAccessAuditService"] = "the access audit, for those who manage the hospital (privileged: nothing hidden)",
 			["HospitalDentalCasesService.Ceph"] = "one ortho case's cephalometric page, behind the case's tag",
-			["HospitalInpatientOrderService"] = "reads one admission's allergies for its order checks; names no one",
+			["HospitalInpatientOrderService"] = "reads one admission's allergies for its order checks; its cancel confirm (sg94c) names that one order's patient, behind the order's tag",
+			["HospitalOrderCancelService"] = "one test's or scan's cancel confirm (sg94c), behind the order's or the visit's tag ([HospitalRecord(LabOrder|RadOrder|Encounter)]): names that one patient",
 			["HospitalMohGatewayService"] = "the report sent to the ministry carries the patient, as the law requires",
 			["HospitalPatientContactService"] = "one patient's contact page, behind the file's tag",
 			["HospitalPrivacyService"] = "the privacy officer's alerts, for those who manage the hospital (privileged: nothing hidden)",

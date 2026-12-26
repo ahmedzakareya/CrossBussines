@@ -1,0 +1,40 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> OCT
+@*
+    sg94c — one way to cancel a test or a scan, wherever it is offered (a visit's note, the laboratory's and radiology's
+    worklists, a stay's orders). A button with data-order-cancel-url="<the cancel URL>":
+      1. asks the server what the cancel would do (GET): the confirm names the test, the patient and what the bill does,
+         or the refusal (not allowed by the setting, work started, ...) shows in red under the button;
+      2. asks for the reason in the house dialog (cbPrompt, textarea) and saves from inside it: a refusal stays in the
+         dialog in red under the reason;
+      3. once saved, fires "cb:order-cancelled" on the button (detail: { reason }) for the screen to redraw itself.
+*@
+<script>
+(function () {
+    if (window.cbOrderCancelReady) return; window.cbOrderCancelReady = true;
+    var W = { why: @Json.Serialize(OCT["Write why it is cancelled"].Value), failed: @Json.Serialize(OCT["The change could not be saved"].Value) };
+    function red(b, res) {
+        var root = b.closest('td, .modal-content, .card, tr') || document.getElementById('kt_app_content');
+        if (window.cbFieldError) cbFieldError.refusal(root, res, { at: b, failed: W.failed });
+    }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-order-cancel-url]'); if (!b || b.disabled) return;
+        var url = b.getAttribute('data-order-cancel-url');
+        var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
+        b.disabled = true;
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (ask) {
+                b.disabled = false;
+                if (!ask.ok) { red(b, ask); return; }
+                if (window.cbFieldError) cbFieldError.clear(b.closest('td, .modal-content, .card, tr') || document);
+                cbPrompt(ask.ask, { kind: 'danger', textarea: true, placeholder: W.why, failed: W.failed, save: function (reason) {
+                    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tokenEl ? tokenEl.value : '' }, body: JSON.stringify({ reason: reason }) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false, error: W.failed }; }); });
+                } }).then(function (reason) {
+                    if (reason == null) return;
+                    b.dispatchEvent(new CustomEvent('cb:order-cancelled', { bubbles: true, detail: { reason: reason } }));
+                });
+            }, function () { b.disabled = false; red(b, { ok: false, error: W.failed }); });
+    });
+})();
+</script>

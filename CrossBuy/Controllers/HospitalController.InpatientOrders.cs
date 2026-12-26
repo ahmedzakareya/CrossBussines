@@ -53,13 +53,14 @@ namespace CrossBuy.Controllers
 			return Json(new { ok = true, placed = outcome!.Placed, contrast = outcome.ContrastWarnings });
 		}
 
-		[HttpPost("Admissions/Diagnostics/{orderId:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		// sg94c: `read` at the door - who may cancel is the company's setting (HospitalBillingSettings.OrderCancelBy), asked by the service
+		[HttpPost("Admissions/Diagnostics/{orderId:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		[HospitalRecord(HospitalRecordKind.InpatientOrder, "orderId")]
 		public async Task<IActionResult> CancelDiagnostic(int orderId, [FromBody] HospitalInpatientCancelInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await InpatientOrderSvc.CancelAsync(ctx, orderId, input.Reason, ctx.EmployeeId, DateTime.UtcNow, ct));
+			return Result(await InpatientOrderSvc.CancelAsync(ctx, orderId, input.Reason, ctx.EmployeeId, DateTime.UtcNow, ct, HttpContext.Connection.RemoteIpAddress?.ToString()));
 		}
 	}
 }

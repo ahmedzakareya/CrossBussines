@@ -31,6 +31,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Stats = await _lab.StatsAsync(ctx, DateTime.Today.ToUniversalTime(), ct);
 			ViewBag.CanLab = await _access.CanAsync(ctx, HospitalActions.Lab, null, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.CanCancelOrders = await MayCancelOrdersAsync(ctx, ct);   // sg94c
 			ViewBag.Critical = (await _lab.WorklistAsync(ctx, null, null, ct)).Where(r => r.CriticalOpen).ToList();
 			return View(await _lab.WorklistAsync(ctx, ViewBag.Status as string, null, ct));
 		}

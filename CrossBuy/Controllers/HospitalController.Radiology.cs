@@ -29,6 +29,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Stats = await _rad.StatsAsync(ctx, DateTime.Today.ToUniversalTime(), ct);
 			ViewBag.CanRad = await _access.CanAsync(ctx, HospitalActions.Rad, null, ct);
 			ViewBag.CanReport = await _access.CanAsync(ctx, HospitalActions.RadReport, null, ct);
+			ViewBag.CanCancelOrders = await MayCancelOrdersAsync(ctx, ct);   // sg94c
 			var open = await _rad.WorklistAsync(ctx, null, null, ct);
 			ViewBag.Rooms = await _rad.RoomBoardAsync(ctx, open, ct);
 			ViewBag.Critical = open.Where(r => r.CriticalOpen).ToList();

@@ -79,24 +79,9 @@ namespace CrossBuy.BL.Hospital
 
 			// the bill line it was charged on, and whether its bill is still open
 			HospitalBillLine? bl = line.BillLineId is int blId ? await _db.HospitalBillLines.FirstOrDefaultAsync(x => x.ID == blId && x.CompanyId == ctx.CompanyId, ct) : null;
-			HospitalBill? bill = bl == null ? null : await _db.HospitalBills.AsNoTracking().FirstOrDefaultAsync(b => b.ID == bl.BillId && b.CompanyId == ctx.CompanyId, ct);
-			bool closed = bill != null && bill.Status != HospitalBillStatus.Open;
-			HospitalBillingSettings? books = null; decimal creditQty = 0;
-			if (closed)
-			{
-				var view = (await _billing.BillAsync(ctx, bill!.ID, nowUtc, ct))!;
-				if (view.Foreign) return HospitalResult.Fail("The bill was closed in a foreign currency: correct it at billing");
-				bool insured = await (from cl in _db.Set<HospitalBillCoverageLine>().AsNoTracking()
-									  join cv in _db.Set<HospitalBillCoverage>().AsNoTracking() on cl.CoverageId equals cv.ID
-									  where cv.CompanyId == ctx.CompanyId && cv.BillId == bill.ID && cl.BillLineId == bl!.ID && cl.InsurerAmount > 0
-									  select cl.ID).AnyAsync(ct);
-				if (insured) return HospitalResult.Fail("The insurer paid part of this work: correct it through the insurance claim");
-				var credited = await _db.Set<HospitalCreditNoteLine>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.BillLineId == bl!.ID).SumAsync(c => (decimal?)c.Quantity, ct) ?? 0;
-				creditQty = bl!.Quantity - credited;
-				books = await _billing.SettingsAsync(ctx, ct);
-				if (books.ReceivableAccountId == null || books.RevenueAccountId == null) return HospitalResult.Fail("Map the receivable and revenue accounts in billing settings");
-				if (bl.Taxable && books.VatAccountId == null) return HospitalResult.Fail("Map the output VAT account in billing settings");
-			}
+			// sg94c: what the bill allows, read before the transaction - the same refusals, now shared with a cancelled order
+			var (refused, rev) = await _billing.PlanLineReversalAsync(ctx, bl, nowUtc, ct);
+			if (refused != null) return refused;
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await _db.Set<HospitalDentalPlanLine>().Where(l => l.ID == lineId && l.CompanyId == ctx.CompanyId && l.Status == HospitalDentalLineStatus.Completed).ExecuteUpdateAsync(u => u
@@ -120,45 +105,15 @@ namespace CrossBuy.BL.Hospital
 			_db.Add(row);
 			await _db.SaveChangesAsync(ct);
 
-			if (bl != null && bill != null)
+			if (rev != null)
 			{
-				if (!closed)
-				{
-					// an open bill has posted nothing: its line goes
-					row.Reversed = Math.Round(bl.Quantity * bl.UnitPrice, 4);
-					_db.HospitalBillLines.Remove(bl);
-					await _db.SaveChangesAsync(ct);
-				}
-				else if (creditQty > 0)
-				{
-					// H148: the closed bill stays as posted; a credit note reverses this line's revenue and VAT
-					var (net, vat) = HospitalReturnRules.Money(creditQty, bl.UnitPrice, bl.Taxable, bl.VatRatePercent);
-					string Next(IEnumerable<string> issued) { int max = 0; foreach (var x in issued) if (x.StartsWith("CN-") && int.TryParse(x.AsSpan(3), out var v) && v > max) max = v; return "CN-" + (max + 1).ToString("000000"); }
-					var note = new HospitalCreditNote
-					{
-						CompanyId = ctx.CompanyId, BillId = bill.ID, PatientId = patientId, SourceType = HospitalCreditNoteSource.DentalCorrection, SourceId = row.ID,
-						Net = net, Vat = vat, Total = net + vat, Reason = said, At = nowUtc, ByEmployeeId = me,
-						NoteNo = Next(await _db.Set<HospitalCreditNote>().Where(x => x.CompanyId == ctx.CompanyId).Select(x => x.NoteNo).ToListAsync(ct)),
-					};
-					if (note.Total > 0)
-					{
-						_db.Add(note);
-						await _db.SaveChangesAsync(ct);
-						var revenue = bl.RevenueAccountId ?? books!.RevenueAccountId!.Value;
-						_db.Add(new HospitalCreditNoteLine { CompanyId = ctx.CompanyId, CreditNoteId = note.ID, BillLineId = bl.ID, Quantity = creditQty, UnitPrice = bl.UnitPrice, Net = net, Vat = vat, RevenueAccountId = revenue });
-						var je = new List<HospitalLedgerLine>();
-						if (net > 0) je.Add(new HospitalLedgerLine(revenue, net, 0, note.NoteNo));
-						if (vat > 0) je.Add(new HospitalLedgerLine(books!.VatAccountId!.Value, vat, 0, note.NoteNo));
-						je.Add(new HospitalLedgerLine(books!.ReceivableAccountId!.Value, 0, note.Total, note.NoteNo));
-						var (ok, err, jid) = await _ledger.PostAsync(ctx, nowUtc, "إشعار دائن " + note.NoteNo + " — تصحيح عمل أسنان على الفاتورة " + bill.BillNo,
-							"Credit note " + note.NoteNo + " — dental work taken back on bill " + bill.BillNo, "HospitalCreditNote", note.ID, je, ct);
-						if (!ok) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return HospitalResult.Fail("The ledger refused the posting: {0}", err ?? ""); }
-						note.JournalEntryId = jid; row.CreditNoteId = note.ID; row.Reversed = note.Total;
-						await _db.SaveChangesAsync(ct);
-					}
-				}
+				// an open bill's line goes; a closed bill keeps it and a credit note reverses it (sg94c: HospitalBillingService)
+				var failed = await _billing.ReverseLineInTxAsync(ctx, rev, HospitalCreditNoteSource.DentalCorrection, row.ID, patientId, said, me, nowUtc,
+					no => ("إشعار دائن " + no + " — تصحيح عمل أسنان على الفاتورة " + rev.Bill.BillNo, "Credit note " + no + " — dental work taken back on bill " + rev.Bill.BillNo),
+					(reversed, note) => { row.Reversed = reversed; if (note != null) row.CreditNoteId = note.ID; }, ct);
+				if (failed != null) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return failed; }
 				// money already taken stays with the cashier: an overpaid bill is settled there first
-				var after = (await _billing.BillAsync(ctx, bill.ID, nowUtc, ct))!;
+				var after = (await _billing.BillAsync(ctx, rev.Bill.ID, nowUtc, ct))!;
 				if (after.Totals.Due < 0) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalDentalCorrectionRules.Paid); }
 			}
 

@@ -351,13 +351,20 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void An_order_a_machine_reported_is_never_deleted()
 		{
-			// B1c: the steps keep their order (a Restrict key). The one place an imaging order is removed - cancelling an
-			// inpatient order - refuses first when a machine reported the exam, before the bill line or the order is touched.
+			// B1c: the steps keep their order (a Restrict key). The places an imaging order is removed - cancelling an
+			// inpatient order, and (sg94c) a visit's - refuse first when a machine reported the exam, before the bill line or the order is touched.
 			var removes = Directory.GetFiles(Path.Combine(Root(), "CrossBuy"), "*.cs", SearchOption.AllDirectories)
 				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
 				.Where(f => Regex.IsMatch(File.ReadAllText(f), @"HospitalRadOrders\.(Remove|RemoveRange)\(|Set<HospitalRadOrder>\(\)\.(Remove|RemoveRange)\(|HospitalRadOrders[^;]*ExecuteDelete"))
 				.Select(Path.GetFileName).OrderBy(x => x).ToList();
-			Assert.Equal(new[] { "HospitalInpatientOrderService.cs" }, removes);
+			Assert.Equal(new[] { "HospitalInpatientOrderService.cs", "HospitalOrderCancelService.cs" }, removes);
+			// sg94c: a visit's exam - the steps are looked for while reading, before any delete; the delete is guarded on the state it
+			// was read in, and a step arriving meanwhile is refused by its key (547 from the delete, never a 500)
+			var visit = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalOrderCancelService.cs"));
+			int vGuard = visit.IndexOf("Set<HospitalRadPerformedStep>().AnyAsync(x => x.CompanyId == ctx.CompanyId && x.RadOrderId == rad.ID", StringComparison.Ordinal);
+			Assert.True(vGuard > 0 && vGuard < visit.IndexOf("HospitalRadOrders.Where(x => x.ID == t.Rad.ID", StringComparison.Ordinal), "the visit's exam is deleted before the steps are checked");
+			Assert.Contains("x.Status == HospitalRadStatus.Scheduled).ExecuteDeleteAsync(ct) != 1", visit);
+			Assert.Contains("catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalInpatientOrderRules.MachineReported); }", visit);
 			var src = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalInpatientOrderService.cs"));
 			var cancel = src[src.IndexOf("public async Task<HospitalResult> CancelAsync", StringComparison.Ordinal)..];
 			int guard = cancel.IndexOf("Set<HospitalRadPerformedStep>()", StringComparison.Ordinal);

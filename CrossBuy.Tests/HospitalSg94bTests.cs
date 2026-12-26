@@ -160,7 +160,7 @@ namespace CrossBuy.Tests
 		public void The_order_lines_are_read_in_the_types_the_slices_create()
 		{
 			var model = HospitalSliceParity.Model(HospitalBillingModel.Configure);
-			HospitalSliceParity.ColumnsMatch(model, HospitalSliceParity.Slice("hospital_h6_billing.sql") + Environment.NewLine + Sql, typeof(HospitalEncounterOrder), "HospitalEncounterOrders");
+			HospitalSliceParity.ColumnsMatch(model, HospitalSliceParity.Slice("hospital_h6_billing.sql") + Environment.NewLine + Sql + Environment.NewLine + HospitalSliceParity.Slice("hospital_order_cancel.sql"), typeof(HospitalEncounterOrder), "HospitalEncounterOrders");
 			var esi = model.FindEntityType(typeof(HospitalBillingSettings))!.FindProperty(nameof(HospitalBillingSettings.ErStatFromEsi))!;
 			Assert.Equal((typeof(byte?), true), (esi.ClrType, esi.IsNullable));
 			Assert.Contains("ADD ErStatFromEsi tinyint NULL", Sql, StringComparison.Ordinal);

@@ -137,14 +137,16 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// Cancels an order nothing has happened to: the order leaves its worklist, its charge the open bill.
-		public async Task<HospitalResult> CancelAsync(BusinessContext ctx, int id, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		/// sg94c: who may cancel follows the company's setting (HospitalBillingSettings.OrderCancelBy, shared with a visit's
+		/// line), and one dbo.SecurityAuditLog row names the accession number, the MRN, what the bill did and why.
+		public async Task<HospitalResult> CancelAsync(BusinessContext ctx, int id, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default, string? ip = null)
 		{
-			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
 			if (string.IsNullOrWhiteSpace(reason)) return HospitalResult.Fail("Write why it is cancelled");
 			try
 			{
 				var rec = await _db.Set<HospitalInpatientOrder>().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct);
 				if (rec == null) return HospitalResult.Fail("not_found");
+				if (await HospitalOrderCancelService.WhoRefusalAsync(_access, _billing, ctx, employeeId != null && rec.OrderedByEmployeeId == employeeId, ct) is string who) return HospitalResult.Fail(who);
 				if (rec.Status != HospitalInpatientOrderStatus.Active) return HospitalResult.Fail("This order is already cancelled");
 				HospitalLabOrder? lo = rec.LabOrderId is int l ? await _db.HospitalLabOrders.FirstOrDefaultAsync(x => x.ID == l && x.CompanyId == ctx.CompanyId, ct) : null;
 				HospitalRadOrder? ro = rec.RadOrderId is int r ? await _db.HospitalRadOrders.FirstOrDefaultAsync(x => x.ID == r && x.CompanyId == ctx.CompanyId, ct) : null;
@@ -152,13 +154,15 @@ namespace CrossBuy.BL.Hospital
 				// p114 B1c: an imaging machine's report of the exam (SQL-165) keeps the order - refused before the bill or the order is touched
 				if (ro != null && await _db.Set<HospitalRadPerformedStep>().AnyAsync(x => x.CompanyId == ctx.CompanyId && x.RadOrderId == ro.ID, ct))
 					return HospitalResult.Fail(HospitalInpatientOrderRules.MachineReported);
+				string effect = "not on a bill";
 				if (rec.BillLineId is int bl)
 				{
 					var line = await _db.HospitalBillLines.FirstOrDefaultAsync(x => x.ID == bl && x.CompanyId == ctx.CompanyId, ct);
 					if (line != null)
 					{
-						bool open = await _db.HospitalBills.AnyAsync(b => b.ID == line.BillId && b.CompanyId == ctx.CompanyId && b.Status == HospitalBillStatus.Open, ct);
-						if (!open) return HospitalResult.Fail("The stay's bill is closed");
+						var billNo = await _db.HospitalBills.Where(b => b.ID == line.BillId && b.CompanyId == ctx.CompanyId && b.Status == HospitalBillStatus.Open).Select(b => b.BillNo).FirstOrDefaultAsync(ct);
+						if (billNo == null) return HospitalResult.Fail("The stay's bill is closed");
+						effect = billNo + " line removed (" + Math.Round(line.Quantity * line.UnitPrice, 4).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")";
 						_db.HospitalBillLines.Remove(line);
 					}
 				}
@@ -166,12 +170,34 @@ namespace CrossBuy.BL.Hospital
 				if (ro != null) _db.HospitalRadOrders.Remove(ro);
 				rec.Status = HospitalInpatientOrderStatus.Cancelled; rec.LabOrderId = null; rec.RadOrderId = null; rec.BillLineId = null;
 				rec.CancelledAt = nowUtc; rec.CancelledByEmployeeId = employeeId; rec.CancelReason = Clip(reason, 300);
+				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == rec.PatientId && p.CompanyId == ctx.CompanyId).Select(p => p.Mrn).FirstOrDefaultAsync(ct) ?? "";
+				_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, HospitalOrderCancelRules.AuditScope, employeeId, null,
+					HospitalOrderCancelRules.Changes(rec.AccessionNo, mrn, rec.Code, effect), rec.CancelReason, ip));
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(rec.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
 			// p114 B1c: a machine's step that arrived between the check and the save is refused by its key - a refusal, never a 500
 			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail("The change could not be saved"); }
+		}
+
+		/// sg94c: what cancelling a stay's order would do (the confirm names it), or the refusal it would meet. A stay's bill
+		/// is open while the stay is: its charge leaves it.
+		public async Task<(HospitalResult? Refusal, HospitalOrderCancelPreview? Preview)> PreviewCancelAsync(BusinessContext ctx, int id, int? employeeId, CancellationToken ct = default)
+		{
+			var rec = await _db.Set<HospitalInpatientOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct);
+			if (rec == null) return (HospitalResult.Fail("not_found"), null);
+			if (await HospitalOrderCancelService.WhoRefusalAsync(_access, _billing, ctx, employeeId != null && rec.OrderedByEmployeeId == employeeId, ct) is string who) return (HospitalResult.Fail(who), null);
+			if (rec.Status != HospitalInpatientOrderStatus.Active) return (HospitalResult.Fail("This order is already cancelled"), null);
+			var stage = rec.LabOrderId is int l ? await _db.HospitalLabOrders.AsNoTracking().Where(x => x.ID == l && x.CompanyId == ctx.CompanyId).Select(x => x.Status).FirstOrDefaultAsync(ct)
+				: rec.RadOrderId is int r ? await _db.HospitalRadOrders.AsNoTracking().Where(x => x.ID == r && x.CompanyId == ctx.CompanyId).Select(x => x.Status).FirstOrDefaultAsync(ct) : null;
+			if (!HospitalInpatientOrderRules.Cancellable(rec.Kind, stage)) return (HospitalResult.Fail("Work has started on this order: it can no longer be cancelled"), null);
+			var line = rec.BillLineId is int bl ? await _db.HospitalBillLines.AsNoTracking().FirstOrDefaultAsync(x => x.ID == bl && x.CompanyId == ctx.CompanyId, ct) : null;
+			var bill = line == null ? null : await _db.HospitalBills.AsNoTracking().FirstOrDefaultAsync(b => b.ID == line.BillId && b.CompanyId == ctx.CompanyId, ct);
+			if (bill != null && bill.Status != HospitalBillStatus.Open) return (HospitalResult.Fail("The stay's bill is closed"), null);
+			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.ID == rec.PatientId && x.CompanyId == ctx.CompanyId).Select(x => new { x.Name, x.NameEn }).FirstAsync(ct);
+			return (null, new HospitalOrderCancelPreview(rec.Name, rec.NameEn, p.Name, string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn, rec.Kind == HospitalInpatientOrderKind.Lab ? "lab" : "rad",
+				bill == null ? HospitalOrderCancelEffect.None : HospitalOrderCancelEffect.Line, line == null ? 0 : Math.Round(line.Quantity * line.UnitPrice, 4), bill?.BillNo));
 		}
 
 		/// This stay's tests and exams with where each stands now (from the lab's or radiology's own order).

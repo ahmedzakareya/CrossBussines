@@ -14353,4 +14353,64 @@
   <data name="Choose an ESI level from 1 to 5" xml:space="preserve">
     <value>Choose an ESI level from 1 to 5</value>
   </data>
+  <data name="Only the doctor who ordered it can cancel it" xml:space="preserve">
+    <value>Only the doctor who ordered it can cancel it</value>
+  </data>
+  <data name="Only a doctor can cancel a test or a scan" xml:space="preserve">
+    <value>Only a doctor can cancel a test or a scan</value>
+  </data>
+  <data name="Only a doctor or a nurse can cancel a test or a scan" xml:space="preserve">
+    <value>Only a doctor or a nurse can cancel a test or a scan</value>
+  </data>
+  <data name="Choose who may cancel a test or a scan" xml:space="preserve">
+    <value>Choose who may cancel a test or a scan</value>
+  </data>
+  <data name="Only a test or a scan can be cancelled here" xml:space="preserve">
+    <value>Only a test or a scan can be cancelled here</value>
+  </data>
+  <data name="This line has not been sent to the department yet: take it off the note instead" xml:space="preserve">
+    <value>This line has not been sent to the department yet: take it off the note instead</value>
+  </data>
+  <data name="The charge for {0} could not be found on the bill: correct it at billing" xml:space="preserve">
+    <value>The charge for {0} could not be found on the bill: correct it at billing</value>
+  </data>
+  <data name="The patient has already paid this bill: the cashier settles the amount first, then cancel the order" xml:space="preserve">
+    <value>The patient has already paid this bill: the cashier settles the amount first, then cancel the order</value>
+  </data>
+  <data name="Cancel the order" xml:space="preserve">
+    <value>Cancel the order</value>
+  </data>
+  <data name="the laboratory worklist" xml:space="preserve">
+    <value>the laboratory worklist</value>
+  </data>
+  <data name="the radiology worklist" xml:space="preserve">
+    <value>the radiology worklist</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}." xml:space="preserve">
+    <value>Cancel {0} for {1}? It leaves {2}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}, and its charge of {3} leaves bill {4}." xml:space="preserve">
+    <value>Cancel {0} for {1}? It leaves {2}, and its charge of {3} leaves bill {4}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}; bill {4} is closed, so a credit note of {3} is issued." xml:space="preserve">
+    <value>Cancel {0} for {1}? It leaves {2}; bill {4} is closed, so a credit note of {3} is issued.</value>
+  </data>
+  <data name="Cancelling tests and scans" xml:space="preserve">
+    <value>Cancelling tests and scans</value>
+  </data>
+  <data name="Who may cancel a test or a scan" xml:space="preserve">
+    <value>Who may cancel a test or a scan</value>
+  </data>
+  <data name="Only the doctor who ordered it" xml:space="preserve">
+    <value>Only the doctor who ordered it</value>
+  </data>
+  <data name="Any doctor" xml:space="preserve">
+    <value>Any doctor</value>
+  </data>
+  <data name="Doctors and nurses" xml:space="preserve">
+    <value>Doctors and nurses</value>
+  </data>
+  <data name="A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays." xml:space="preserve">
+    <value>A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays.</value>
+  </data>
 </root>

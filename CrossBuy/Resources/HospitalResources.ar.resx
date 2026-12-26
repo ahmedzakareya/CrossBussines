@@ -14475,4 +14475,64 @@
   <data name="Choose an ESI level from 1 to 5" xml:space="preserve">
     <value>اختر مستوى فرز ESI من 1 إلى 5</value>
   </data>
+  <data name="Only the doctor who ordered it can cancel it" xml:space="preserve">
+    <value>لا يلغيه إلا الطبيب الذي طلبه</value>
+  </data>
+  <data name="Only a doctor can cancel a test or a scan" xml:space="preserve">
+    <value>لا يلغي التحليل أو الأشعة إلا طبيب</value>
+  </data>
+  <data name="Only a doctor or a nurse can cancel a test or a scan" xml:space="preserve">
+    <value>لا يلغي التحليل أو الأشعة إلا طبيب أو ممرض</value>
+  </data>
+  <data name="Choose who may cancel a test or a scan" xml:space="preserve">
+    <value>اختر من يحق له إلغاء التحليل أو الأشعة</value>
+  </data>
+  <data name="Only a test or a scan can be cancelled here" xml:space="preserve">
+    <value>لا يُلغى هنا إلا تحليل أو أشعة</value>
+  </data>
+  <data name="This line has not been sent to the department yet: take it off the note instead" xml:space="preserve">
+    <value>لم يُرسَل هذا البند إلى القسم بعد: احذفه من الملاحظة بدلًا من ذلك</value>
+  </data>
+  <data name="The charge for {0} could not be found on the bill: correct it at billing" xml:space="preserve">
+    <value>تعذّر العثور على رسم {0} في الفاتورة: صحّحه من الفوترة</value>
+  </data>
+  <data name="The patient has already paid this bill: the cashier settles the amount first, then cancel the order" xml:space="preserve">
+    <value>سدّد المريض هذه الفاتورة: يسوّي أمين الصندوق المبلغ أولًا، ثم ألغِ الطلب</value>
+  </data>
+  <data name="Cancel the order" xml:space="preserve">
+    <value>إلغاء الطلب</value>
+  </data>
+  <data name="the laboratory worklist" xml:space="preserve">
+    <value>قائمة عمل المختبر</value>
+  </data>
+  <data name="the radiology worklist" xml:space="preserve">
+    <value>قائمة عمل الأشعة</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}." xml:space="preserve">
+    <value>هل تُلغي {0} للمريض {1}؟ سيخرج من {2}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}, and its charge of {3} leaves bill {4}." xml:space="preserve">
+    <value>هل تُلغي {0} للمريض {1}؟ سيخرج من {2}، ويُحذف رسمه البالغ {3} من الفاتورة {4}.</value>
+  </data>
+  <data name="Cancel {0} for {1}? It leaves {2}; bill {4} is closed, so a credit note of {3} is issued." xml:space="preserve">
+    <value>هل تُلغي {0} للمريض {1}؟ سيخرج من {2}؛ والفاتورة {4} مغلقة، فيصدر إشعار دائن بمبلغ {3}.</value>
+  </data>
+  <data name="Cancelling tests and scans" xml:space="preserve">
+    <value>إلغاء التحاليل والأشعة</value>
+  </data>
+  <data name="Who may cancel a test or a scan" xml:space="preserve">
+    <value>من يحق له إلغاء التحليل أو الأشعة</value>
+  </data>
+  <data name="Only the doctor who ordered it" xml:space="preserve">
+    <value>الطبيب الذي طلبه فقط</value>
+  </data>
+  <data name="Any doctor" xml:space="preserve">
+    <value>أي طبيب</value>
+  </data>
+  <data name="Doctors and nurses" xml:space="preserve">
+    <value>الأطباء والممرضون</value>
+  </data>
+  <data name="A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays." xml:space="preserve">
+    <value>يُلغى التحليل قبل سحب عينته، والأشعة قبل وصول المريض، ودائمًا مع ذكر السبب. والرسم المسجَّل في الفاتورة يُحذف من الفاتورة المفتوحة، وتُصدر للفاتورة المغلقة إشعار دائن. ويسري ذلك على الزيارات وعلى الإقامات الداخلية.</value>
+  </data>
 </root>

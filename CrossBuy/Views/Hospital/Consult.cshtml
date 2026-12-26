@@ -272,6 +272,7 @@
 @await Html.PartialAsync("_ReportPreviewModal", (object)(T["Prescription"].Value + " " + name))
 
 @section Scripts {
+    <partial name="_OrderCancel" />
     <script src="~/js/hospital/hospital-ui.js" asp-append-version="true"></script>
     <script src="~/js/hospital/hospital-journey.js" asp-append-version="true"></script>
     <script>
@@ -323,7 +324,11 @@
             var rx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Prescription.Select(r => new { drug = r.Drug, itemId = r.ItemId, instructions = r.Instructions, instructionsEn = r.InstructionsEn, quantity = r.Quantity })));
             // H10: what the pharmacy stocks — the doctor picks from it, or types a drug the hospital does not stock.
             var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn)); var other = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn) == f.Name ? f.NameEn : f.Name); return new { id = f.Id, name = shown, raw = DisplayName.Of(f.Name, f.NameEn), alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
-            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), price = o.Price, category = o.Category, priority = o.Priority, sent = o.ReleasedAt != null })));
+            // sg94c: `oid` is the line's own id and `dept` says it is with the lab or radiology (sent before signing, or the note is
+            // signed) - such a test or scan is cancelled with a reason, not taken off; a cancelled line is listed apart, never re-sent
+            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).Select(o => new { id = o.ServiceId, oid = o.ID, code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), price = o.Price, category = o.Category, priority = o.Priority, sent = o.ReleasedAt != null, dept = o.ReleasedAt != null || e.Status == HospitalEncounterStatus.Signed })));
+            var cancelledOrders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt != null).Select(o => new { code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), reason = o.CancelReason })));
+            var cancelBase = @Json.Serialize(Url.Content("~/Hospital/Consult/" + e.ID + "/Orders/"));
             // sg94b: on an emergency visit a test or a scan takes a priority; Urgent and STAT leave for the department when the note is saved
             var emergency = @Json.Serialize(ViewBag.Emergency == true), newPrio = @Json.Serialize(ViewBag.NewOrderPriority as string ?? HospitalLabPriority.Routine);
             var PRIO = { Routine: @Json.Serialize(T["Routine"].Value), Urgent: @Json.Serialize(T["Urgent"].Value), Stat: 'STAT' };
@@ -341,7 +346,8 @@
                 allergyHit: @Json.Serialize(T["Allergy: the patient is recorded as allergic to {0}"].Value),
                 needComplaint: @Json.Serialize(T["Enter the chief complaint before signing"].Value), needDx: @Json.Serialize(T["Add at least one diagnosis before signing"].Value),
                 needPrimary: @Json.Serialize(T["Mark exactly one diagnosis as primary"].Value), notStocked: @Json.Serialize(T["Not available in the hospital pharmacy"].Value), rxNoDrug: @Json.Serialize(T["A prescription line has directions but no drug: choose the drug or remove the line"].Value), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
-                noOrder: @Json.Serialize(T["Nothing ordered."].Value), sentDept: @Json.Serialize(T["Sent to the department"].Value), prio: @Json.Serialize(T["Priority"].Value), cash: @Json.Serialize(T["Cash"].Value), preauth: @Json.Serialize(T["Prior approval"].Value), remove: @Json.Serialize(T["Remove"].Value)
+                noOrder: @Json.Serialize(T["Nothing ordered."].Value), sentDept: @Json.Serialize(T["Sent to the department"].Value), prio: @Json.Serialize(T["Priority"].Value), cash: @Json.Serialize(T["Cash"].Value), preauth: @Json.Serialize(T["Prior approval"].Value), remove: @Json.Serialize(T["Remove"].Value),
+                cancelOrder: @Json.Serialize(T["Cancel the order"].Value), cancelled: @Json.Serialize(T["Cancelled"].Value)
             };
             var urls = { services: @Json.Serialize(Url.Action("SearchServices", new { orderable = true })), codes: @Json.Serialize(Url.Action("SearchDiagnosisCodes")), save: @Json.Serialize(Url.Action("SaveConsultation", new { id = e.ID })), sign: @Json.Serialize(Url.Action("SignConsultation", new { id = e.ID })), allergy: @Json.Serialize(Url.Action("ConsultAllergyCheck", new { id = e.ID })), seed: @Json.Serialize(Url.Action("SeedDiagnosisCodes")), worklist: @Json.Serialize(Url.Action("Worklist", new { doctor = e.PractitionerId })) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -470,15 +476,26 @@
                 return '<div class="mt-2 w-150px"><select class="form-select form-select-sm form-select-solid" data-no-select2 aria-label="' + esc(W.prio) + '" data-order-prio="' + i + '" data-sid="' + o.id + '"' + (canEdit ? '' : ' disabled') + '>' +
                     ['Routine', 'Urgent', 'Stat'].map(function (p) { return '<option value="' + p + '"' + ((o.priority || 'Routine') === p ? ' selected' : '') + '>' + esc(PRIO[p]) + '</option>'; }).join('') + '</select></div>';
             }
+            // sg94c: a test or scan with the department is cancelled with a reason (the confirm names what the bill does)
+            function cancelCell(o) {
+                return o.dept && o.oid && (o.category === 'Lab' || o.category === 'Radiology')
+                    ? '<button type="button" class="btn btn-sm btn-light-danger fw-bold" data-order-oid="' + o.oid + '" data-order-cancel-url="' + esc(cancelBase + o.oid + '/Cancel') + '">' + esc(W.cancelOrder) + '</button>' : '';
+            }
+            function cancelledRows() {
+                return cancelledOrders.map(function (c) {
+                    return '<tr class="opacity-75"><td class="ps-4 min-w-125px" style="white-space:normal"><span class="text-gray-600 fw-bold fs-6 d-block text-decoration-line-through">' + esc(c.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(c.code) + '</span>' +
+                        '<div class="mt-2"><span class="badge badge-light-danger fs-8 fw-bold">' + esc(W.cancelled) + '</span> <span class="text-gray-600 fs-7" dir="auto">' + esc(c.reason || '') + '</span></div></td><td></td><td></td><td></td></tr>';
+                }).join('');
+            }
             function drawOrders() {
-                if (!orders.length) { orderBody.innerHTML = empty('flask', W.noOrder, 4); return; }
+                if (!orders.length && !cancelledOrders.length) { orderBody.innerHTML = empty('flask', W.noOrder, 4); return; }
                 orderBody.innerHTML = orders.map(function (o, i) {
                     return '<tr data-order-row="' + o.id + '"><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
                         '<div><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(o.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(o.code) + '</span>' + prioCell(o, i) + '</div></div></td>' +
                         '<td class="text-end text-nowrap"><span class="text-gray-800 fw-bold fs-6 hp-num">' + fmtMoney(o.price) + '</span>&nbsp;<span class="text-gray-500 fs-8">' + esc(money.label) + '</span></td>' +
                         '<td>' + coverCell(o) + '</td>' +
-                        '<td class="pe-4 text-end">' + (canEdit && !o.sent ? trash('data-order-remove', i) : '') + '</td></tr>';
-                }).join('');
+                        '<td class="pe-4 text-end">' + (canEdit && !o.sent ? trash('data-order-remove', i) : '') + cancelCell(o) + '</td></tr>';
+                }).join('') + cancelledRows();
             }
             var op = document.querySelector('[data-order-picker]');
             if (op && $ && $.fn.select2) {
@@ -491,6 +508,13 @@
                 });
             }
             orderBody.addEventListener('click', function (ev) { var b = ev.target.closest('[data-order-remove]'); if (b) { orders.splice(+b.getAttribute('data-order-remove'), 1); drawOrders(); } });
+            // sg94c: cancelled through _OrderCancel (the confirm, the reason, the refusals in red); the line moves to the cancelled ones
+            orderBody.addEventListener('cb:order-cancelled', function (ev) {
+                var oid = ev.target.getAttribute('data-order-oid');
+                var at = orders.findIndex(function (o) { return String(o.oid) === oid; });
+                if (at >= 0) { var o = orders.splice(at, 1)[0]; cancelledOrders.push({ code: o.code, name: o.name, reason: ev.detail.reason }); }
+                drawOrders();
+            });
             orderBody.addEventListener('change', function (ev) { var s = ev.target.closest('[data-order-prio]'); if (s) orders[+s.getAttribute('data-order-prio')].priority = s.value; });
 
             // ---- BMI as the vitals are typed ---------------------------------------------------

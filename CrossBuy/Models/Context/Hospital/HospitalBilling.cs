@@ -98,6 +98,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-178 (sg94b): a new order on an emergency visit whose triage level is this or more urgent (ESI 1 is the most
 		/// urgent) starts as Stat; null = off, every order starts as Routine. The doctor can always change it.
 		public byte? ErStatFromEsi { get; set; }
+		/// SQL-179 (sg94c): who may cancel a test or a scan already with the lab or radiology (HospitalOrderCancelBy): null = only
+		/// the doctor who ordered it; Doctors = any doctor; Clinical = doctors and nurses. One rule for visits and stays.
+		public string? OrderCancelBy { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -138,6 +141,14 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-178: when an emergency visit's Urgent or Stat order left for the lab or radiology before the note was signed;
 		/// null = it leaves at signing, as every other order. A released line stays on the note and reaches the bill at signing.
 		public DateTime? ReleasedAt { get; set; }
+		/// SQL-179 (sg94c): a test or scan cancelled after it reached the lab or radiology - when, by whom and why (all three or
+		/// none). The line stays on the note, never reaches the bill, and the department's own order is gone (HospitalOrderCancelService).
+		public DateTime? CancelledAt { get; set; }
+		public int? CancelledByEmployeeId { get; set; }
+		public string? CancelReason { get; set; }
+		/// SQL-179: the bill line this order was charged on, set at signing (no key: the line goes when an open bill's charge is
+		/// taken back, and this is cleared with it). Null on a line signed before sg94c - matched by service on the visit's bill.
+		public int? BillLineId { get; set; }
 	}
 
 	public class HospitalBill
@@ -222,12 +233,13 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public static void Configure(ModelBuilder b)
 		{
-			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.Property(x => x.DentalDiscountLimitPct).HasPrecision(5, 2); e.Property(x => x.CashLimit).HasPrecision(18, 3); e.Property(x => x.PracticeMode).HasMaxLength(20).IsUnicode(false); e.Property(x => x.ToothNotation).HasMaxLength(10).IsUnicode(false); e.HasIndex(x => x.CompanyId).IsUnique(); });
+			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.Property(x => x.DentalDiscountLimitPct).HasPrecision(5, 2); e.Property(x => x.CashLimit).HasPrecision(18, 3); e.Property(x => x.PracticeMode).HasMaxLength(20).IsUnicode(false); e.Property(x => x.ToothNotation).HasMaxLength(10).IsUnicode(false); e.Property(x => x.OrderCancelBy).HasMaxLength(10); e.HasIndex(x => x.CompanyId).IsUnique(); });
 			b.Entity<HospitalService>(e => { e.Property(x => x.Price).HasPrecision(18, 4); e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique(); });
 			b.Entity<HospitalEncounterOrder>(e =>
 			{
 				e.Property(x => x.Price).HasPrecision(18, 4);
 				e.Property(x => x.Priority).HasMaxLength(10);
+				e.Property(x => x.CancelReason).HasMaxLength(300);
 				e.HasOne<HospitalEncounter>().WithMany().HasForeignKey(x => x.EncounterId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.EncounterId });
 			});

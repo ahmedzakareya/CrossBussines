@@ -19,6 +19,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string DispenseReturn = "HospitalDispenseReturn";
 		/// H184: dental work marked done by mistake, taken back (the source is the HospitalDentalCorrections row).
 		public const string DentalCorrection = "HospitalDentalCorrection";
+		/// sg94c: a visit's test or scan cancelled after its note was signed (the source is the HospitalEncounterOrders row).
+		public const string EncounterOrder = "HospitalEncounterOrder";
 	}
 
 	public class HospitalCreditNote

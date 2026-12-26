@@ -13,7 +13,7 @@
     var stats = (HospitalLabStats)ViewBag.Stats;
     var critical = (ViewBag.Critical as List<HospitalLabRow>) ?? new();
     string? status = ViewBag.Status as string;
-    bool canLab = ViewBag.CanLab == true, canManage = ViewBag.CanManage == true;
+    bool canLab = ViewBag.CanLab == true, canManage = ViewBag.CanManage == true, canCancel = ViewBag.CanCancelOrders == true;   // sg94c
     string Prio(string p) => p == HospitalLabPriority.Stat ? "<span class=\"badge badge-danger fs-7 fw-bold\">STAT</span>" : p == HospitalLabPriority.Urgent ? "<span class=\"badge badge-light-primary fs-7 fw-bold\">" + T["Urgent"].Value + "</span>" : "<span class=\"badge badge-light fs-7 fw-bold\">" + T["Routine"].Value + "</span>";
     string St(string s) => s switch { "Ordered" => "secondary", "Collected" => "info", "Received" => "info", "Resulted" => "primary", _ => "primary" };
 }
@@ -123,6 +123,7 @@
                                     <td><span class="hp-num fw-bold text-gray-800" data-fmt data-utc="@r.OrderedAt.ToString("o")">@r.OrderedAt.ToLocalTime().ToString("HH:mm")</span></td>
                                     <td><span class="badge badge-light-@St(r.Status) fs-7 fw-bold">@T["lab:" + r.Status]</span>@if (r.CriticalOpen) {<span class="badge badge-danger fs-7 fw-bold ms-1">@T["Critical"]</span>}</td>
                                     <td class="text-end pe-4 text-nowrap">
+                                        @if (canCancel && r.Status == HospitalLabStatus.Ordered) { <button type="button" class="btn btn-sm btn-light-danger me-1" data-order-cancel-url="@Url.Action("LabCancel", new { id = r.Id })">@T["Cancel the order"]</button> }
                                         @if (canLab && r.Status == HospitalLabStatus.Ordered) { <button type="button" class="btn btn-sm btn-light-primary" data-collect="@r.Id" data-what="@r.AccessionNo — @HospitalUi.Name(r.PatientName, r.PatientNameEn)"><i class="ki-outline ki-syringe fs-5"></i>@T["Collect"]</button> }
                                         else if (canLab && r.Status == HospitalLabStatus.Collected) { <button type="button" class="btn btn-sm btn-light-primary" data-step="Receive" data-id="@r.Id" data-confirm="@string.Format(T["Receive the specimen of {0} for {1} ({2}) in the lab?"].Value, r.AccessionNo, HospitalUi.Name(r.PatientName, r.PatientNameEn), HospitalUi.Name(r.Name, r.NameEn))"><i class="ki-outline ki-entrance-left fs-5"></i>@T["Receive"]</button> }
                                         else if (r.Status == HospitalLabStatus.Verified) { <a href="@Url.Action("LabOrder", new { id = r.Id })" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["View"]" data-bs-toggle="tooltip"><i class="ki-outline ki-eye fs-3"></i></a> }
@@ -141,6 +142,7 @@
 
 @section Scripts {
     <partial name="_HospitalScanPair" />
+    <partial name="_OrderCancel" />
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -190,6 +192,7 @@
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { t.disabled = false; if (!res.ok) { under(t, res.error || W.failed); return; } under(null); toast('success', W.saved); swap(); });
             });
+            document.addEventListener('cb:order-cancelled', function () { toast('success', W.saved); swap(); });   // sg94c: it left the worklist
             document.addEventListener('input', function (e) {
                 if (!e.target.matches('[data-filter]')) return;
                 var q = e.target.value.trim().toLowerCase();

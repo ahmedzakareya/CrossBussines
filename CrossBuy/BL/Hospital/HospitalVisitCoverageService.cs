@@ -104,7 +104,7 @@ namespace CrossBuy.BL.Hospital
 			var enc = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == cid && e.AppointmentId == a.ID).OrderByDescending(e => e.ID).FirstOrDefaultAsync(ct);
 			if (enc != null)
 			{
-				var ids = await _db.Set<HospitalEncounterOrder>().AsNoTracking().Where(o => o.CompanyId == cid && o.EncounterId == enc.ID).Select(o => o.ServiceId).ToListAsync(ct);
+				var ids = await _db.Set<HospitalEncounterOrder>().AsNoTracking().Where(o => o.CompanyId == cid && o.EncounterId == enc.ID && o.CancelledAt == null).Select(o => o.ServiceId).ToListAsync(ct);
 				services.AddRange(await _db.HospitalServices.AsNoTracking().Where(s => s.CompanyId == cid && ids.Contains(s.ID)).ToListAsync(ct));
 			}
 			var needs = (chosen?.py.PreauthCategories ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);

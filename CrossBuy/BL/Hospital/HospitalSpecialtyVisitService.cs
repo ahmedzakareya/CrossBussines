@@ -60,7 +60,7 @@ namespace CrossBuy.BL.Hospital
 			SpO2 = v.Encounter.SpO2, WeightKg = v.Encounter.WeightKg, HeightCm = v.Encounter.HeightCm, FollowUpDays = v.Encounter.FollowUpDays, ReferToDepartmentId = v.Encounter.ReferToDepartmentId,
 			Diagnoses = v.Diagnoses.Select(d => new HospitalDiagnosisInput { Code = d.Code, Primary = d.IsPrimary }).ToList(),
 			Prescription = v.Prescription.Select(r => new HospitalPrescriptionInput { Drug = r.Drug, ItemId = r.ItemId, Instructions = r.Instructions, InstructionsEn = r.InstructionsEn, Quantity = r.Quantity }).ToList(),
-			OrderServiceIds = (v.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => o.ServiceId).ToList(),
+			OrderServiceIds = (v.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).Select(o => o.ServiceId).ToList(),   // sg94c: a cancelled line is never ordered again by a re-save
 		};
 
 		/// Adds the chosen order-set lines to the input: a test or an exam as an order (once), a medicine as a
