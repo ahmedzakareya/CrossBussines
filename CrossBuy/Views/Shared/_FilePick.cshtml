@@ -9,6 +9,8 @@
     comes out on its own row under the button. js/file-pick.js opens the input, shows the name, clears it
     (cbFilePick.clear(input), never input.value = '' alone, or the old name stays on screen) and, when Required, stops
     the form's submit with «Choose a file first» in red under the picker.
+    data-many is a TEMPLATE: its {0} is filled by the script. Never the html localizer's indexer for such a key here: it formats
+    the string when it is written, and with no argument it throws (FormatException) after the page has started.
 *@
 @{
     var hook = System.Text.RegularExpressions.Regex.Match(Model.Hook ?? "", "^(data-[a-z]+(?:-[a-z]+)*)(?:=([a-z]+(?:-[a-z]+)*))?$");
@@ -17,7 +19,7 @@
 }
 <div class="d-flex flex-wrap align-items-center gap-3" data-file-pick data-need="@T["Choose a file first"]" @(Model.Required ? Html.Raw("data-file-pick-required") : Html.Raw(""))>
     <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-file-pick-btn><i class="ki-outline ki-folder-up fs-4"></i>@T["Choose a file"]</button>
-    <span class="text-muted fs-7 text-truncate mw-300px" dir="auto" data-file-pick-name data-none="@T["No file chosen"]" data-many="@T["{0} files chosen"]">@T["No file chosen"]</span>
+    <span class="text-muted fs-7 text-truncate mw-300px" dir="auto" data-file-pick-name data-none="@T["No file chosen"]" data-many="@T.GetString("{0} files chosen").Value">@T["No file chosen"]</span>
     <input type="file" class="d-none" accept="@Model.Accept" name="@Model.Name" @(Model.Multiple ? Html.Raw("multiple") : Html.Raw("")) @Html.Raw(hookAttr) />
 </div>
 @if (!Context.Items.ContainsKey("cb-file-pick"))

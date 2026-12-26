@@ -197,6 +197,17 @@ namespace CrossBuy.Tests
 			Assert.Contains("@T[\"Choose a file\"]", pick, StringComparison.Ordinal);
 			Assert.Contains("data-none=\"@T[\"No file chosen\"]\"", pick, StringComparison.Ordinal);
 			Assert.Contains("data-need=\"@T[\"Choose a file first\"]\"", pick, StringComparison.Ordinal);
+			// a template with {0} is taken as plain text, never through the html indexer (it formats {0} with no argument and
+			// throws while the page is written: 43224736 broke every picker screen this way)
+			Assert.Contains("data-many=\"@T.GetString(\"{0} files chosen\").Value\"", pick, StringComparison.Ordinal);
+			// and no view anywhere writes a {0} key through a localizer indexer with no argument (T, Localizer, SR, ...):
+			// it goes through GetString(...), a formatted call T["…", arg], or .Value (the plain template)
+			var unformatted = new Regex(@"@\(?[A-Za-z]+\[""[^""]*\{\d+\}[^""]*""\](?!\.Value)");
+			var views = Path.Combine(Root(), "CrossBuy", "Views");
+			Assert.Empty(Directory.EnumerateFiles(views, "*.cshtml", SearchOption.AllDirectories)
+				.SelectMany(f => File.ReadAllLines(f).Select((l, i) => (f, l, i)))
+				.Where(x => unformatted.IsMatch(x.l))
+				.Select(x => Path.GetRelativePath(views, x.f) + ":" + (x.i + 1) + " " + unformatted.Match(x.l).Value));
 			Assert.Contains("<script src=\"~/js/file-pick.js\" asp-append-version=\"true\"", pick, StringComparison.Ordinal);
 			Assert.True(pick.IndexOf("@if (!Context.Items.ContainsKey(\"cb-file-pick\"))", StringComparison.Ordinal) is var once and > 0 && once < pick.IndexOf("<script src=", StringComparison.Ordinal));   // one tag per page
 			Assert.Contains("@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> T", pick, StringComparison.Ordinal);   // not IViewLocalizer
