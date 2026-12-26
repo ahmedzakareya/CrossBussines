@@ -621,6 +621,7 @@ namespace CrossBuy.Tests
 			["ErObservations.input.AdmissionId"] = "sg91: an emergency set has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedication.input.AdmissionId"] = "sg93: an emergency order has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedicationGive.input.OrderId"] = "sg93: replaced by the route's order, which the record guard opens and the service matches to the visit",
+			["MedRoutingChartLink.input.MarEntryId"] = "sg101: a dose the nursing chart holds: the routing service refuses any entry not of the delivery's own order and patient",
 			["DecideMedRec.input.LineId"] = "a line of the routed stay's reconciliation: the service reads it within that stay",
 			["DentalBook.input.LabCaseId"] = "a lab case of the same patient: the practice service refuses another's",
 			["DentalCreateCase.input.FitAppointmentId"] = "an appointment of the same patient: the practice service refuses another's",

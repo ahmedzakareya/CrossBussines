@@ -79,6 +79,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? CancelReason { get; set; }
 		/// H131: when a dose issued but never given went back into the store it left (null when nothing returned).
 		public DateTime? ReturnedAt { get; set; }
+		/// sg101 (SQL-183): a delivery closed on a dose the nursing chart already held (its MarEntryId), not by its own
+		/// step 5: why the dose was charted directly, who closed it and when. All three or none, and only on a given delivery.
+		public string? ChartLinkReason { get; set; }
+		public int? ChartLinkedByEmployeeId { get; set; }
+		public DateTime? ChartLinkedAt { get; set; }
 	}
 
 	public static class HospitalMedRoutingModel
@@ -95,10 +100,12 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.UnitCost).HasPrecision(18, 4);
 				e.Property(x => x.Batches).HasMaxLength(400);
 				e.Property(x => x.CancelReason).HasMaxLength(300);
+				e.Property(x => x.ChartLinkReason).HasMaxLength(300);   // sg101 (SQL-183)
 				e.HasIndex(x => new { x.CompanyId, x.DeliveryNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.Stage });
 				e.HasIndex(x => x.MedOrderId);
 				e.HasIndex(x => new { x.CompanyId, x.ErVisitId });   // sg93 (SQL-176)
+				e.HasIndex(x => x.MarEntryId).IsUnique().HasFilter("[MarEntryId] IS NOT NULL").HasDatabaseName("UX_HospitalMedDeliveries_MarEntryId");   // sg101: one chart entry closes one delivery
 			});
 		}
 	}

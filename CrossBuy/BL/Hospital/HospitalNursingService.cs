@@ -389,6 +389,18 @@ namespace CrossBuy.BL.Hospital
 		/// The delivery path itself records through RecordCoreAsync, the other door (HospitalInfusionFillTests pins both).
 		public async Task<HospitalResult> RecordAsync(BusinessContext ctx, HospitalMarInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
+			// sg101: a dose whose delivery is on its way is given FROM that delivery (its step 5 charges it once): the chart
+			// refuses it and names the delivery. An emergency dose the department received keeps its own door below (sg93),
+			// and a continuous infusion its bag rule (SQL-151).
+			if (input.Status == HospitalMarStatus.Given && await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct) is { } og
+				&& !HospitalInfusionRules.IsContinuous(og))
+			{
+				var onItsWay = await _db.Set<HospitalMedDelivery>().AsNoTracking()
+					.Where(d => d.CompanyId == ctx.CompanyId && d.MedOrderId == og.ID && d.CancelledAt == null && d.Stage < HospitalMedStage.Administered)
+					.OrderBy(d => d.ID).Select(d => new { d.DeliveryNo, d.Stage }).ToListAsync(ct);
+				bool erDoor = input.DueAt == null && HospitalErMedicationRules.IsEr(og) && onItsWay.Any(d => d.Stage == HospitalMedStage.Received);
+				if (onItsWay.Count > 0 && !erDoor) return HospitalResult.Fail(HospitalMedRoutingRules.OnItsWay, onItsWay[0].DeliveryNo);
+			}
 			if (input.DueAt == null && input.Status == HospitalMarStatus.Given)
 			{
 				if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");

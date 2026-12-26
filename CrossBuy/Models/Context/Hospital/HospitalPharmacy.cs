@@ -63,6 +63,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-156: whether the ward (the nursing station's Admit right) may ask the pharmacy for an infusion's next bag.
 		/// NULL or false (the default, as before): only the pharmacy's right (Pharmacy) asks; true: the ward too.
 		public bool? WardAsksNextBag { get; set; }
+		/// SQL-183 (sg101): what a discharge does with a medicine delivery not yet given. NULL or false (the default): it
+		/// refuses and names the delivery, to be given or cancelled first; true: it cancels it, the dose back to the pharmacy store.
+		public bool? DischargeReturnsDeliveries { get; set; }
 	}
 
 	public class HospitalDispense

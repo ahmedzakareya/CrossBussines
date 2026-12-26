@@ -14441,4 +14441,17 @@
   <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
     <value>The cash rounding account is not mapped or no longer active; map it in billing settings</value>
   </data>
+  <data name="This dose is on its way from the pharmacy ({0}): give it from its delivery" xml:space="preserve"><value>This dose is on its way from the pharmacy ({0}): give it from its delivery</value></data>
+  <data name="This stay has a medicine delivery not yet given ({0}): give it or cancel it first" xml:space="preserve"><value>This stay has a medicine delivery not yet given ({0}): give it or cancel it first</value></data>
+  <data name="No dose of this order is due now: give it with its reason" xml:space="preserve"><value>No dose of this order is due now: give it with its reason</value></data>
+  <data name="Only a delivery the ward received is closed on a chart entry" xml:space="preserve"><value>Only a delivery the ward received is closed on a chart entry</value></data>
+  <data name="This chart entry is not a dose given of this order" xml:space="preserve"><value>This chart entry is not a dose given of this order</value></data>
+  <data name="This chart entry already closes another delivery" xml:space="preserve"><value>This chart entry already closes another delivery</value></data>
+  <data name="This dose was charted before the delivery reached the ward" xml:space="preserve"><value>This dose was charted before the delivery reached the ward</value></data>
+  <data name="Write why the dose was charted directly" xml:space="preserve"><value>Write why the dose was charted directly</value></data>
+  <data name="Given on the chart" xml:space="preserve"><value>Given on the chart</value></data>
+  <data name="Why the dose is given outside its hours" xml:space="preserve"><value>Why the dose is given outside its hours</value></data>
+  <data name="The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:" xml:space="preserve"><value>The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:</value></data>
+  <data name="Discharge: return a delivery not yet given" xml:space="preserve"><value>Discharge: return a delivery not yet given</value></data>
+  <data name="Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store." xml:space="preserve"><value>Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store.</value></data>
 </root>

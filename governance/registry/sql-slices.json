@@ -1741,7 +1741,18 @@
       "gatesCorePath": "No: one nullable column and one NOT NULL column with a default on two existing hospital tables, one widened check (same name, re-added WITH CHECK, trusted), one new trusted check. No key, no index, no trigger, no data written.",
       "requiredByPublishedCode": "HARD from p129 on: EF maps HospitalConsultSession.LastActivityAt and HospitalConsultSetting.IdleMinutes, read by every remote exam start, room, poll, message and end and every Fee and access rules read and save: without the slice those fail. The sweep alone answers 207 with 0. Needs hospital_consult_exam_sessions.sql (SQL-124) and hospital_external_consult.sql first. TARGET: this slice goes live BEFORE (or with) the p129 code, never after.",
       "note": "HospitalConsultSessions + LastActivityAt datetime2 NULL; CK_HospitalConsultSessions_EndReason widened to doctor, access, idle (dropped and re-added WITH CHECK, same name: SQL-124's read-back holds). HospitalConsultSettings + IdleMinutes int NOT NULL DF_HospitalConsultSettings_IdleMinutes DEFAULT 60, CK_HospitalConsultSettings_IdleMinutes BETWEEN 5 AND 1440. Guard THROW 53701; read-back THROW 53702."
+    },
+    {
+      "sliceId": "SQL-183",
+      "slice": "hospital_med_delivery_close.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg101, Primary 2026-12-26: a medicine delivery is closed through its own steps, never left behind - the nursing chart refuses a dose whose delivery is on its way and names it; a discharge refuses while a delivery of the stay is not yet given, unless the hospital chose to cancel it with its return to the pharmacy (HospitalPharmacySettings.DischargeReturnsDeliveries); a received delivery whose dose was charted directly is closed on that chart entry with a reason - no second entry, the bill line added, nothing back to stock. Proof case MR-000018, test patient 30)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word).",
+      "gatesCorePath": "No: four nullable columns on two existing hospital tables, one trusted check and one filtered unique index (one chart entry closes one delivery). No key, no trigger, no data written.",
+      "requiredByPublishedCode": "HARD from sg101 on: EF maps HospitalMedDelivery.ChartLinkReason, ChartLinkedByEmployeeId and ChartLinkedAt and HospitalPharmacySettings.DischargeReturnsDeliveries, read by every medicine delivery read (the MedRouting board, every step, the nursing chart's give, every discharge) and every pharmacy settings read and save: without the slice those fail. Needs hospital_h21_med_routing.sql and the pharmacy settings first.",
+      "note": "HospitalPharmacySettings + DischargeReturnsDeliveries bit NULL (NULL or 0 = a discharge refuses while a delivery is open; 1 = it cancels it, the dose back to the store). HospitalMedDeliveries + ChartLinkReason nvarchar(300) NULL + ChartLinkedByEmployeeId int NULL + ChartLinkedAt datetime2 NULL; CK_HospitalMedDeliveries_ChartLink (none of the three, or reason and time on a given delivery with its MarEntryId, Stage = 5); UX_HospitalMedDeliveries_MarEntryId unique on MarEntryId WHERE NOT NULL. Guard THROW 53705; read-back THROW 53706."
     }
+
 
   ]
 }

@@ -14588,4 +14588,17 @@
   <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
     <value>حساب تقريب النقد غير محدَّد أو لم يَعُد نشطًا؛ حدِّده في إعدادات الفوترة</value>
   </data>
+  <data name="This dose is on its way from the pharmacy ({0}): give it from its delivery" xml:space="preserve"><value>هذه الجرعة في طريقها من الصيدلية ({0}): أعطِها من خلال توصيلتها</value></data>
+  <data name="This stay has a medicine delivery not yet given ({0}): give it or cancel it first" xml:space="preserve"><value>لهذه الإقامة توصيلة دواء لم تُعطَ بعد ({0}): أعطِها أو ألغِها أولًا</value></data>
+  <data name="No dose of this order is due now: give it with its reason" xml:space="preserve"><value>لا جرعة مستحقة من هذا الطلب الآن: أعطِها مع سببها</value></data>
+  <data name="Only a delivery the ward received is closed on a chart entry" xml:space="preserve"><value>لا تُغلق على قيد في السجل إلا توصيلة استلمها الجناح</value></data>
+  <data name="This chart entry is not a dose given of this order" xml:space="preserve"><value>هذا القيد في السجل ليس جرعة معطاة من هذا الطلب</value></data>
+  <data name="This chart entry already closes another delivery" xml:space="preserve"><value>هذا القيد في السجل يُغلق توصيلة أخرى بالفعل</value></data>
+  <data name="This dose was charted before the delivery reached the ward" xml:space="preserve"><value>سُجّلت هذه الجرعة قبل وصول التوصيلة إلى الجناح</value></data>
+  <data name="Write why the dose was charted directly" xml:space="preserve"><value>اكتب سبب تسجيل الجرعة في السجل مباشرة</value></data>
+  <data name="Given on the chart" xml:space="preserve"><value>أُعطيت في السجل</value></data>
+  <data name="Why the dose is given outside its hours" xml:space="preserve"><value>سبب إعطاء الجرعة خارج مواعيدها</value></data>
+  <data name="The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:" xml:space="preserve"><value>أُعطيت جرعة {0} في سجل التمريض الساعة {1}. هل تُغلق هذه التوصيلة على ذلك القيد، دون جرعة ثانية ودون إرجاع شيء إلى المخزن؟ اكتب سبب تسجيل الجرعة مباشرة:</value></data>
+  <data name="Discharge: return a delivery not yet given" xml:space="preserve"><value>الخروج: إرجاع توصيلة لم تُعطَ بعد</value></data>
+  <data name="Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store." xml:space="preserve"><value>معطَّل (الافتراضي): يُرفض الخروج ما دامت للإقامة توصيلة دواء لم تُعطَ بعد، ويُذكر رقمها. مفعَّل: يُلغي الخروج التوصيلة وتعود الجرعة إلى مخزن الصيدلية.</value></data>
 </root>

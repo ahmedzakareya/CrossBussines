@@ -144,6 +144,11 @@
                                     {
                                         <button type="button" class="btn btn-sm btn-light-primary" data-step="@d.ID" data-next="@nx" data-label="@StageLabel(d, nx)" data-what="@what" data-order="@d.MedOrderId" data-controlled="@(r.Controlled ? "1" : "0")">@T["mra:" + stages[nx]]</button>
                                     }
+                                    @if (canAdmit && d.Stage == HospitalMedStage.Received && r.ChartEntry is { } ce)
+                                    {
+                                        @* sg101: the dose was given straight from the chart while this delivery was on its way: close it on that entry *@
+                                        <button type="button" class="btn btn-sm btn-light-primary ms-1" data-chart-link="@d.ID" data-entry="@ce.Id" data-what="@what" data-at="@Clock(ce.RecordedAt)">@T["Given on the chart"]</button>
+                                    }
                                     @if (canPharmacy && d.Stage < HospitalMedStage.Administered)
                                     {
                                         @* H131: a dose the store issued but nobody gave goes back to the store it left *@
@@ -220,7 +225,7 @@
             <div class="text-muted fs-7 mt-2">@T["A controlled drug is signed for by a second person."]</div></div>
         <div data-s-plain><div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5"><i class="ki-outline ki-time fs-2tx text-primary me-4"></i><div class="fs-6 fw-semibold text-gray-700 align-self-center">@T["Stamp this step with your name and the time?"]</div></div></div>
         @* SQL-135: when the hospital asks why a late dose is given late, the box opens with the refusal under it *@
-        <div class="mt-4 d-none" data-s-late-wrap><label class="form-label required">@T["Why the dose is given late"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-s-late placeholder="@T["e.g. the patient was in theatre until 20:30"]" /></div>
+        <div class="mt-4 d-none" data-s-late-wrap><label class="form-label required" data-s-late-label>@T["Why the dose is given late"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-s-late placeholder="@T["e.g. the patient was in theatre until 20:30"]" /></div>
         <div class="text-danger fs-7 fw-semibold mt-4 d-none" data-s-err></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-s-save>@T["Confirm"]</button></div>
     </div>
@@ -257,7 +262,10 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 cancel: @Json.Serialize(T["Cancel the delivery of {0}? Write why:"].Value), send: @Json.Serialize(T["Send {0}?"].Value),
                 ret: @Json.Serialize(T["The store already issued {0}: cancelling returns it to the store, batch by batch. Write why:"].Value), returned: @Json.Serialize(T["Cancelled — the dose is back in the store"].Value),
-                stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value), lateKey: 'This dose is late: write why it is given late' };
+                stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value), lateKey: 'This dose is late: write why it is given late',
+                lateLabel: @Json.Serialize(T["Why the dose is given late"].Value), noDueKey: 'No dose of this order is due now: give it with its reason',   // sg101
+                noDueLabel: @Json.Serialize(T["Why the dose is given outside its hours"].Value),
+                link: @Json.Serialize(T["The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:"].Value) };
             var root = @Json.Serialize(Url.Action("MedRouting"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // sg97: a save the nurse must still read (where a dose was charged) is a neutral line under the row it concerns, kept until the rows are refreshed
@@ -295,7 +303,13 @@
                 if (window.jQuery) jQuery(nEl.querySelector('[data-n-order]')).on('change', viaFor);
             }
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-step],[data-cancel],[data-new-delivery]'); if (!t) return;
+                var t = e.target.closest('[data-step],[data-cancel],[data-new-delivery],[data-chart-link]'); if (!t) return;
+                if (t.hasAttribute('data-chart-link')) {   // sg101: saved inside the dialog; a refusal stays there in red
+                    cbPrompt(W.link.replace('{0}', t.getAttribute('data-what')).replace('{1}', t.getAttribute('data-at')), { textarea: true, failed: W.failed,
+                        save: function (reason) { return post(root + '/' + t.getAttribute('data-chart-link') + '/ChartLink', { marEntryId: Number(t.getAttribute('data-entry')), reason: reason }); } })
+                        .then(function (reason) { if (reason == null) return; done(t)({ ok: true }); });
+                    return;
+                }
                 if (t.hasAttribute('data-new-delivery')) { viaFor(); cbFieldError.clear(nEl); bootstrap.Modal.getOrCreateInstance(nEl).show(); return; }
                 if (t.hasAttribute('data-cancel')) {
                     var back = t.getAttribute('data-returns') === '1';   // H131: the issued dose returns to the store
@@ -328,7 +342,9 @@
                     pack: sEl.querySelector('[data-s-pack]').value.trim() || null, scanOverride: sEl.querySelector('[data-s-override]').value.trim() || null,
                     lateReason: sEl.querySelector('[data-s-late]').value.trim() || null })
                     .then(function (res) { if (!res.ok) { btn.disabled = false;
-                        if (res.key === W.lateKey) { sEl.querySelector('[data-s-late-wrap]').classList.remove('d-none'); sEl.querySelector('[data-s-late]').focus(); }
+                        if (res.key === W.lateKey || res.key === W.noDueKey) {
+                            sEl.querySelector('[data-s-late-label]').textContent = res.key === W.noDueKey ? W.noDueLabel : W.lateLabel;
+                            sEl.querySelector('[data-s-late-wrap]').classList.remove('d-none'); sEl.querySelector('[data-s-late]').focus(); }
                         err(res.error || W.failed); return; } done(btn, sEl)(res); });
                 });
             });

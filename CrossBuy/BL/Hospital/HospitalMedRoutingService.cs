@@ -49,7 +49,11 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalMedDeliveryRow(HospitalMedDelivery Delivery, string Drug, string Dose, string Route, bool Controlled, bool Stocked,
 		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string? Bed, IReadOnlyList<HospitalMedStep> Steps, bool Late,
-		string? DrugEn = null);   // batch 2d: the stocked item's English name, for the English screen (the order keeps the text as written)
+		string? DrugEn = null,   // batch 2d: the stocked item's English name, for the English screen (the order keeps the text as written)
+		HospitalMedChartEntry? ChartEntry = null);   // sg101: a dose the chart already holds that this received delivery may be closed on
+
+	/// sg101: a chart entry (a dose given straight from the nursing chart) a received delivery of the same order may be closed on.
+	public sealed record HospitalMedChartEntry(int Id, DateTime RecordedAt);
 
 	public sealed record HospitalMedOrderChoice(int OrderId, string Drug, string Dose, string Route, bool Controlled, bool Stocked, string PatientName, string PatientNameEn, string Mrn, string? Photo, string? Bed,
 		string? DrugEn = null,   // the stocked item's English name, as on the board's rows (batch 2d)
@@ -99,6 +103,24 @@ namespace CrossBuy.BL.Hospital
 				.GroupBy(x => x.AdmissionId).ToDictionary(g => g.Key, g => g.First().Code);
 		}
 
+		/// sg101: for each received delivery, the first dose of its order given on the nursing chart after it arrived that no
+		/// delivery closes yet - the entry it may be closed on (ChartLinkAsync).
+		private async Task<Dictionary<int, HospitalMedChartEntry>> ChartEntriesAsync(BusinessContext ctx, IReadOnlyList<HospitalMedDelivery> rows, CancellationToken ct)
+		{
+			var received = rows.Where(r => r.Stage == HospitalMedStage.Received && r.ReceivedAt != null && r.CancelledAt == null).ToList();
+			if (received.Count == 0) return new();
+			var orders = received.Select(r => r.MedOrderId).Distinct().ToList();
+			var entries = await _db.Set<HospitalMarEntry>().AsNoTracking()
+				.Where(m => m.CompanyId == ctx.CompanyId && orders.Contains(m.OrderId) && m.Status == HospitalMarStatus.Given
+					&& !Deliveries(ctx).Any(d => d.MarEntryId == m.ID))
+				.OrderBy(m => m.RecordedAt).ThenBy(m => m.ID).Select(m => new { m.ID, m.OrderId, m.PatientId, m.RecordedAt }).ToListAsync(ct);
+			var found = new Dictionary<int, HospitalMedChartEntry>();
+			foreach (var r in received)
+				if (entries.FirstOrDefault(m => m.OrderId == r.MedOrderId && m.PatientId == r.PatientId && m.RecordedAt >= r.ReceivedAt!.Value && !found.Values.Any(f => f.Id == m.ID)) is { } e)
+					found[r.ID] = new HospitalMedChartEntry(e.ID, e.RecordedAt);
+			return found;
+		}
+
 		public async Task<HospitalMedBoard> BoardAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var dayStart = HospitalNursingService.WardToUtc(HospitalNursingService.UtcToWard(nowUtc).Date);
@@ -126,6 +148,7 @@ namespace CrossBuy.BL.Hospital
 			// the board's rows and the order choices both read a stocked item's English name on the English screen
 			var itemIds = orders.Values.Concat(choices).Where(o => o.ItemId != null).Select(o => o.ItemId!.Value).Distinct().ToList();
 			var itemEn = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID) && i.CompanyID == ctx.CompanyId).ToDictionaryAsync(i => i.ID, i => i.NameEn, ct);
+			var chart = await ChartEntriesAsync(ctx, rows, ct);
 			var list = rows.Select(r =>
 			{
 				var o = orders[r.MedOrderId]; var p = patients[r.PatientId];
@@ -133,7 +156,8 @@ namespace CrossBuy.BL.Hospital
 				var by = new int?[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId };
 				var steps = Enumerable.Range(0, 6).Select(i => new HospitalMedStep((byte)i, at[i], by[i] is int e ? people.GetValueOrDefault(e) : null, HospitalMedRoutingRules.Skips(r.Via, (byte)i))).ToList();
 				return new HospitalMedDeliveryRow(r, o.Drug, o.Dose, o.Route, o.Controlled, o.ItemId != null, r.PatientId, p.Name, p.NameEn, p.Mrn, p.PhotoPath, place(r.AdmissionId, r.ErVisitId), steps,
-					HospitalMedRoutingRules.IsLate(r.Priority, r.PrescribedAt, r.AdministeredAt, r.CancelledAt, nowUtc), o.ItemId is int it ? itemEn.GetValueOrDefault(it) : null);
+					HospitalMedRoutingRules.IsLate(r.Priority, r.PrescribedAt, r.AdministeredAt, r.CancelledAt, nowUtc), o.ItemId is int it ? itemEn.GetValueOrDefault(it) : null,
+					chart.GetValueOrDefault(r.ID));
 			}).ToList();
 			var counts = new int[6];
 			foreach (var r in rows) counts[r.Stage]++;
@@ -327,12 +351,20 @@ namespace CrossBuy.BL.Hospital
 				var today = HospitalNursingRules.DosesOn(HospitalNursingService.UtcToWard(nowUtc).Date, hours, o.StartAt, o.StoppedAt, HospitalNursingService.WardToUtc);
 				var recorded = await _db.Set<HospitalMarEntry>().AsNoTracking().Where(m => m.CompanyId == ctx.CompanyId && m.OrderId == o.ID && m.DueAt != null).Select(m => m.DueAt!.Value).ToListAsync(ct);
 				due = HospitalMedRoutingRules.DoseToAnswer(today, recorded, nowUtc);
-				if (due == null) return HospitalResult.Fail("No dose of this order is due now");
+				// sg101: no dose due now - given with its reason, as the chart gives one (H270); the reason goes on the entry
+				if (!HospitalMedRoutingRules.MayGiveNow(due, input.LateReason)) return HospitalResult.Fail(HospitalMedRoutingRules.NoDoseDue);
 			}
 			// the wristband, the pack or the reason go with the dose: the MAR's bedside rule (H205) checks the patient and the medicine
 			var mar = await new HospitalNursingService(_db, _access).RecordCoreAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride, input.LateReason), employeeId, nowUtc, ct);
 			if (!mar.Ok) return mar;
 			row.MarEntryId = mar.Id;
+			return await ChargeAsync(ctx, row, o, employeeId, nowUtc, ct);
+		}
+
+		/// The given dose's charge, once, on the stay's bill (or the emergency visit's): the one place a delivered dose is
+		/// charged - step 5 and, sg101, a delivery closed on a dose the chart already held.
+		private async Task<HospitalResult?> ChargeAsync(BusinessContext ctx, HospitalMedDelivery row, HospitalMedOrder o, int? employeeId, DateTime nowUtc, CancellationToken ct)
+		{
 			if (o.ItemId is int itemId && row.Quantity > 0)
 			{
 				HospitalBill bill;
@@ -379,6 +411,13 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalResult> CancelAsync(BusinessContext ctx, int id, string? reason, int? employeeId, string? userId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Pharmacy, ct)) return HospitalResult.Fail("forbidden");
+			return await CancelCoreAsync(ctx, id, reason, employeeId, userId, nowUtc, ct);
+		}
+
+		/// The cancel itself, with no right asked: the pharmacy's door above, and sg101's discharge where the hospital chose
+		/// to return a delivery not yet given (HospitalPharmacySettings.DischargeReturnsDeliveries) - joined to its transaction.
+		internal async Task<HospitalResult> CancelCoreAsync(BusinessContext ctx, int id, string? reason, int? employeeId, string? userId, DateTime nowUtc, CancellationToken ct = default)
+		{
 			var d = await Deliveries(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (d == null) return HospitalResult.Fail("not_found");
 			if (HospitalMedRoutingRules.CancelRefusal(d.Stage, d.CancelledAt != null) is string why) return HospitalResult.Fail(why);
@@ -396,6 +435,41 @@ namespace CrossBuy.BL.Hospital
 				if (returns && await ReturnAsync(ctx, d, userId, nowUtc, ct) is { } refused) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return refused; }
 				await tx.CommitAsync();
 				return HospitalResult.Success(id);
+			}
+			catch { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); throw; }
+		}
+
+		/// sg101: closes a received delivery on a dose the nursing chart already holds (given straight from the chart while
+		/// the delivery was on its way): the delivery is given at that entry's time by its recorder, the entry is not written
+		/// again, the dose is charged once as step 5 charges it, and nothing goes back to stock (the dose is in the patient).
+		/// The ward's right (as step 5) and a reason; who closed it and when are kept beside the reason.
+		public async Task<HospitalResult> ChartLinkAsync(BusinessContext ctx, int id, int marEntryId, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
+			var d = await Deliveries(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
+			var m = await _db.Set<HospitalMarEntry>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == marEntryId && x.CompanyId == ctx.CompanyId, ct);
+			if (d == null || m == null) return HospitalResult.Fail("not_found");
+			bool linked = await Deliveries(ctx).AnyAsync(x => x.MarEntryId == m.ID, ct);
+			if (HospitalMedRoutingRules.ChartLinkRefusal(d.Stage, d.CancelledAt != null, d.ReceivedAt, m.OrderId == d.MedOrderId && m.PatientId == d.PatientId,
+				m.Status == HospitalMarStatus.Given, linked, m.RecordedAt, reason) is string why) return HospitalResult.Fail(why);
+			var o = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstAsync(x => x.ID == d.MedOrderId && x.CompanyId == ctx.CompanyId, ct);
+			string r = reason!.Trim()[..Math.Min(300, reason.Trim().Length)];
+
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			try
+			{
+				// taken first, conditionally, as a step: only one hand closes it
+				int n = await Deliveries(ctx).Where(x => x.ID == id && x.Stage == HospitalMedStage.Received && x.CancelledAt == null && x.MarEntryId == null)
+					.ExecuteUpdateAsync(u => u.SetProperty(x => x.Stage, HospitalMedStage.Administered), ct);
+				if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(ConcurrentChange); }
+				var row = await Deliveries(ctx).FirstAsync(x => x.ID == id, ct);
+				row.AdministeredAt = m.RecordedAt; row.AdministeredByEmployeeId = m.RecordedByEmployeeId; row.MarEntryId = m.ID;
+				row.ChartLinkReason = r; row.ChartLinkedByEmployeeId = employeeId; row.ChartLinkedAt = nowUtc;
+				if (await ChargeAsync(ctx, row, o, employeeId, nowUtc, ct) is { } refused) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return refused; }
+				try { await _db.SaveChangesAsync(ct); }
+				catch (DbUpdateException) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return HospitalResult.Fail("This chart entry already closes another delivery"); }   // UX_HospitalMedDeliveries_MarEntryId
+				await tx.CommitAsync();
+				return _notice is { } said ? HospitalResult.Success(id) with { Notice = said.Key, NoticeArgs = said.Args } : HospitalResult.Success(id);
 			}
 			catch { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); throw; }
 		}

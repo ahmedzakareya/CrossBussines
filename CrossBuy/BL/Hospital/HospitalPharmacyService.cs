@@ -151,7 +151,8 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				.Select(w => new { w.ID, w.Code, w.Name, w.NameEn }).ToListAsync(ct)).Select(w => (w.ID, w.Code, w.Name, w.NameEn)).ToList();
 
 		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, int? warehouseId, int nearExpiryDays, CancellationToken ct = default, int? quarantineWarehouseId = null,
-			bool? verbalOrders = null, int? verbalSignHours = null, bool? lateReasonOn = null, int? lateReasonMinutes = null, int? bagHangHours = null, bool? infusionFillWholeBags = null, bool? wardAsksNextBag = null)
+			bool? verbalOrders = null, int? verbalSignHours = null, bool? lateReasonOn = null, int? lateReasonMinutes = null, int? bagHangHours = null, bool? infusionFillWholeBags = null, bool? wardAsksNextBag = null,
+			bool? dischargeReturnsDeliveries = null)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			if (nearExpiryDays is < 1 or > 365) return HospitalResult.Fail("Near expiry is 1 to 365 days");
@@ -171,6 +172,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			if (bagHangHours is int bh) s.BagHangHours = bh;   // SQL-150: left as it is when the form does not send it
 			if (infusionFillWholeBags is bool wb) s.InfusionFillWholeBags = wb;   // SQL-151: likewise
 			if (wardAsksNextBag is bool wn) s.WardAsksNextBag = wn;   // SQL-156: likewise
+			if (dischargeReturnsDeliveries is bool dr) s.DischargeReturnsDeliveries = dr;   // SQL-183 (sg101): likewise
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(s.ID);
 		}
 

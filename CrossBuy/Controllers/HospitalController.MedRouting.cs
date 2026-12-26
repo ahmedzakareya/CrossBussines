@@ -9,6 +9,8 @@ namespace CrossBuy.Controllers
 	public partial class HospitalController
 	{
 		public sealed class HospitalMedCancelInput { public string? Reason { get; set; } }
+		/// sg101: the chart entry a received delivery is closed on, and why the dose was charted directly.
+		public sealed class HospitalMedChartLinkInput { public int MarEntryId { get; set; } public string? Reason { get; set; } }
 
 		private HospitalMedRoutingService? _medRoutingSvc;
 		private HospitalMedRoutingService MedRoutingSvc => _medRoutingSvc ??= ActivatorUtilities.CreateInstance<HospitalMedRoutingService>(HttpContext.RequestServices);
@@ -53,6 +55,17 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await MedRoutingSvc.CancelAsync(ctx, id, input?.Reason, ctx.EmployeeId, ctx.UserId, DateTime.UtcNow, ct));   // H131: an issued dose returns to the store
+		}
+
+		/// sg101: closes a received delivery on a dose the nursing chart already holds - no second chart entry, the bill line
+		/// added, nothing back to stock. The ward's right, as the step that gives a dose (the service asks it).
+		[HttpPost("MedRouting/{id:int}/ChartLink"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.MedDelivery, "id")]
+		public async Task<IActionResult> MedRoutingChartLink(int id, [FromBody] HospitalMedChartLinkInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await MedRoutingSvc.ChartLinkAsync(ctx, id, input.MarEntryId, input.Reason, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 	}
 }

@@ -14468,4 +14468,17 @@
   <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
     <value>Le compte d'arrondi des espèces n'est pas défini ou n'est plus actif ; définissez-le dans les paramètres de facturation</value>
   </data>
+  <data name="This dose is on its way from the pharmacy ({0}): give it from its delivery" xml:space="preserve"><value>Cette dose est en route depuis la pharmacie ({0}) : donnez-la depuis sa livraison</value></data>
+  <data name="This stay has a medicine delivery not yet given ({0}): give it or cancel it first" xml:space="preserve"><value>Ce séjour a une livraison de médicament pas encore donnée ({0}) : donnez-la ou annulez-la d'abord</value></data>
+  <data name="No dose of this order is due now: give it with its reason" xml:space="preserve"><value>Aucune dose de cette prescription n'est due maintenant : donnez-la avec sa raison</value></data>
+  <data name="Only a delivery the ward received is closed on a chart entry" xml:space="preserve"><value>Seule une livraison reçue par le service se clôt sur une inscription du dossier</value></data>
+  <data name="This chart entry is not a dose given of this order" xml:space="preserve"><value>Cette inscription du dossier n'est pas une dose donnée de cette prescription</value></data>
+  <data name="This chart entry already closes another delivery" xml:space="preserve"><value>Cette inscription du dossier clôt déjà une autre livraison</value></data>
+  <data name="This dose was charted before the delivery reached the ward" xml:space="preserve"><value>Cette dose a été inscrite avant que la livraison n'arrive au service</value></data>
+  <data name="Write why the dose was charted directly" xml:space="preserve"><value>Écrivez pourquoi la dose a été inscrite directement au dossier</value></data>
+  <data name="Given on the chart" xml:space="preserve"><value>Donnée au dossier</value></data>
+  <data name="Why the dose is given outside its hours" xml:space="preserve"><value>Pourquoi la dose est donnée hors de ses heures</value></data>
+  <data name="The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:" xml:space="preserve"><value>La dose de {0} a été donnée au dossier de soins à {1}. Clore cette livraison sur cette inscription, sans seconde dose et sans retour au stock ? Écrivez pourquoi la dose a été inscrite directement :</value></data>
+  <data name="Discharge: return a delivery not yet given" xml:space="preserve"><value>Sortie : retourner une livraison pas encore donnée</value></data>
+  <data name="Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store." xml:space="preserve"><value>Désactivé (par défaut) : la sortie est refusée tant qu'une livraison de médicament du séjour n'est pas donnée, et la nomme. Activé : la sortie l'annule et la dose retourne au stock de la pharmacie.</value></data>
 </root>

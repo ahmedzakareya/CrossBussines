@@ -2,6 +2,7 @@ using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -43,9 +44,11 @@ namespace CrossBuy.BL.Hospital
 		private readonly HospitalBillingService? _billing;
 
 		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.31 (optional)
+		private readonly IServiceProvider? _services;   // sg101: the routing service, for a discharge that returns a delivery
 
-		public HospitalAdmissionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null, CrossBuy.BL.Platform.IBusinessEventService? events = null)
-		{ _db = db; _access = access; _billing = billing; _events = events; }
+		public HospitalAdmissionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null, CrossBuy.BL.Platform.IBusinessEventService? events = null,
+			IServiceProvider? services = null)
+		{ _db = db; _access = access; _billing = billing; _events = events; _services = services; }
 
 		// Tasks hub §9.31: admitting and discharging are each one person's work - one fact, in the step's own transaction.
 		private Task RecordStayAsync(int companyId, int admissionId, string eventType, DateTime at, CancellationToken ct) =>
@@ -254,7 +257,24 @@ namespace CrossBuy.BL.Hospital
 			if (!await CanAdmitAsync(ctx, ct)) return HospitalResult.Fail("forbidden");
 			var admission = await _db.HospitalAdmissions.FirstOrDefaultAsync(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active, ct);
 			if (admission == null) return HospitalResult.Fail("not_found");
+			// sg101: a medicine delivery of the stay not yet given is never left behind (MR-000018 stayed "received" for ever):
+			// the discharge refuses and names it, or - where the hospital chose so - cancels it, the dose back to the pharmacy
+			var open = await _db.Set<HospitalMedDelivery>().AsNoTracking()
+				.Where(d => d.CompanyId == ctx.CompanyId && d.AdmissionId == admission.ID && d.CancelledAt == null && d.Stage < HospitalMedStage.Administered)
+				.OrderBy(d => d.ID).Select(d => new { d.ID, d.DeliveryNo }).ToListAsync(ct);
+			bool returns = open.Count > 0 && _services != null && await _db.Set<HospitalPharmacySettings>().AsNoTracking()
+				.Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.DischargeReturnsDeliveries).FirstOrDefaultAsync(ct) == true;
+			if (open.Count > 0 && !returns) return HospitalResult.Fail(HospitalMedRoutingRules.DischargeOpenDelivery, string.Join(", ", open.Select(d => d.DeliveryNo)));
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			if (returns)
+			{
+				var routing = ActivatorUtilities.CreateInstance<HospitalMedRoutingService>(_services!);
+				foreach (var d in open)
+				{
+					var back = await routing.CancelCoreAsync(ctx, d.ID, HospitalMedRoutingRules.ReturnedAtDischarge, employeeId, ctx.UserId, now, ct);
+					if (!back.Ok) { await tx.RollbackAsync(ct); _db.ChangeTracker.Clear(); return back; }
+				}
+			}
 			var stay = await _db.HospitalBedStays.FirstOrDefaultAsync(s => s.AdmissionId == admission.ID && s.CompanyId == ctx.CompanyId && s.EndedAt == null, ct);
 			if (stay != null)
 			{

@@ -29,6 +29,39 @@ namespace CrossBuy.BL.Hospital
 		public static string? CancelRefusal(byte stage, bool cancelled) =>
 			cancelled ? "This delivery is already cancelled" : stage >= HospitalMedStage.Administered ? "The dose was given: it cannot be cancelled" : null;
 
+		/// sg101: a delivery still on its way to the patient (not given, not cancelled).
+		public static bool Open(byte stage, bool cancelled) => !cancelled && stage < HospitalMedStage.Administered;
+
+		/// sg101: the nursing chart refuses a dose of an order whose delivery is on its way: it is given from the delivery,
+		/// so it is charged once and never twice.
+		public const string OnItsWay = "This dose is on its way from the pharmacy ({0}): give it from its delivery";
+
+		/// sg101: a discharge refuses while a delivery of the stay is open (the hospital may choose to return it instead).
+		public const string DischargeOpenDelivery = "This stay has a medicine delivery not yet given ({0}): give it or cancel it first";
+
+		/// sg101: the reason a cancelled delivery carries when a discharge returned it (DischargeReturnsDeliveries).
+		public const string ReturnedAtDischarge = "Returned to the pharmacy at discharge";
+
+		/// sg101: step 5 with no dose of the order due now: like the chart (H270), the dose is given with its reason.
+		public const string NoDoseDue = "No dose of this order is due now: give it with its reason";
+
+		/// sg101: whether step 5 may give the dose now - one of the order's doses is due, or none is and a reason is written.
+		public static bool MayGiveNow(DateTime? due, string? reason) => due != null || !string.IsNullOrWhiteSpace(reason);
+
+		/// sg101: why a delivery cannot be closed on chart entry `entry`, or null. Only a delivery the ward received, on a
+		/// dose of the same order and patient that was given after it arrived, that no other delivery closes, with a reason.
+		public static string? ChartLinkRefusal(byte stage, bool cancelled, DateTime? receivedAt, bool sameOrder, bool given, bool linked, DateTime entryAt, string? reason)
+		{
+			if (cancelled) return "This delivery is already cancelled";
+			if (stage >= HospitalMedStage.Administered) return "This dose is already given";
+			if (stage != HospitalMedStage.Received || receivedAt == null) return "Only a delivery the ward received is closed on a chart entry";
+			if (!sameOrder || !given) return "This chart entry is not a dose given of this order";
+			if (linked) return "This chart entry already closes another delivery";
+			if (entryAt < receivedAt.Value) return "This dose was charted before the delivery reached the ward";
+			if (string.IsNullOrWhiteSpace(reason)) return "Write why the dose was charted directly";
+			return null;
+		}
+
 		/// H131: cancelling returns the dose to the store when the store had issued it (it left: the delivery names its store).
 		public static bool Returns(int? warehouseId) => warehouseId != null;
 
