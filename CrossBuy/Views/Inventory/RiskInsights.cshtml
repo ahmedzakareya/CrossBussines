@@ -3,6 +3,8 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model InventoryRiskVm
 @{
+    var canMove = await CrossBuy.Models.InvActionGate.CanAsync(Context, "NewMovement");   // sg105: the button shows when its action would let the user through
+    var canEditItem = await CrossBuy.Models.InvActionGate.CanAsync(Context, "EditItem");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     ViewData["Title"] = Localizer["Risk Insights"].Value;
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
@@ -262,7 +264,7 @@
                                                 <div class="d-inline-flex align-items-center gap-1">
                                                     @if (canReplenish)
                                                     {
-                                                        <a href="@Url.Action("NewMovement","Inventory")" class="btn btn-sm btn-light-primary fw-bold">@Localizer["Replenish"]</a>
+                                                        @if (canMove) { <a href="@Url.Action("NewMovement","Inventory")" class="btn btn-sm btn-light-primary fw-bold">@Localizer["Replenish"]</a> }
                                                     }
                                                     else if (canTask)
                                                     {
@@ -285,7 +287,7 @@
                                                                             data-source="InventoryItem" data-entity-id="@it.ItemId" data-finding="@it.Class">
                                                                     @Localizer["Create follow-up task"]</button></li>
                                                             }
-                                                            <li><a class="dropdown-item" href="@Url.Action("EditItem","Inventory", new { id = it.ItemId })">@SR["Item"]</a></li>
+                                                            @if (canEditItem) { <li><a class="dropdown-item" href="@Url.Action("EditItem","Inventory", new { id = it.ItemId })">@SR["Item"]</a></li> }
                                                             <li><a class="dropdown-item" href="@Url.Action("StockMovements","Inventory", new { itemId = it.ItemId })">@Localizer["All movements"]</a></li>
                                                         </ul>
                                                     </div>

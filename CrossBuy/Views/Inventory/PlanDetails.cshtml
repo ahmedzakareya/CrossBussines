@@ -3,6 +3,9 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
+    var canDemand = await CrossBuy.Models.InvActionGate.CanAsync(Context, "AddPlanDemand");   // sg105: the button shows when its action would let the user through
+    var canRemoveDemand = await CrossBuy.Models.InvActionGate.CanAsync(Context, "RemovePlanDemand");   // sg105: the button shows when its action would let the user through
+    var canGenWo = await CrossBuy.Models.InvActionGate.CanAsync(Context, "GeneratePlanWorkOrders");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutManufacturing.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var plan = ViewBag.Plan as ManufPlan;
@@ -27,6 +30,8 @@
             <div class="col-lg-5">
                 <div class="card"><div class="card-header"><div class="card-title fw-bold">@Localizer["Production demand"]</div></div>
                     <div class="card-body">
+                        @if (canDemand)
+                        {
                         <form asp-action="AddPlanDemand" method="post" class="row g-3 mb-4">@Html.AntiForgeryToken()<input type="hidden" name="planId" value="@plan?.ID" />
                             <div class="col-12"><label class="required fw-semibold fs-8 text-muted mb-1">@Localizer["Manufactured item"]</label>
                                 <select id="dm_item" name="itemId" class="form-select form-select-solid" style="width:100%" required></select></div>
@@ -34,6 +39,7 @@
                             <div class="col-5"><label class="fw-semibold fs-8 text-muted mb-1">@Localizer["Due"]</label><input type="date" name="dueDate" class="form-control form-control-solid" /></div>
                             <div class="col-12 d-flex justify-content-end"><button class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["Add"]</button></div>
                         </form>
+                        }
                         <div class="table-responsive"><table class="table table-row-dashed align-middle gy-2">
                             <thead><tr class="fw-bold fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@SR["Item"]</th><th class="text-end">@Localizer["Qty"]</th><th class="text-end">@Localizer["Due"]</th><th></th></tr></thead>
                             <tbody>
@@ -41,7 +47,7 @@
                             @foreach (var d in demands)
                             {
                                 <tr><td class="fw-semibold text-gray-800">@(demandNames.TryGetValue(d.ItemId, out var n) ? n : ("#" + d.ItemId))</td><td class="text-end">@d.Qty.ToString("N2")</td><td class="text-end text-muted fs-8">@(d.DueDate?.ToString("yyyy-MM-dd"))</td>
-                                <td class="text-end"><form asp-action="RemovePlanDemand" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.ID" /><input type="hidden" name="planId" value="@plan?.ID" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-6"></i></button></form></td></tr>
+                                <td class="text-end">@if (canRemoveDemand) { <form asp-action="RemovePlanDemand" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.ID" /><input type="hidden" name="planId" value="@plan?.ID" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-6"></i></button></form> }</td></tr>
                             }
                             </tbody>
                         </table></div>
@@ -52,7 +58,7 @@
             <div class="col-lg-7">
                 <div class="card"><div class="card-header"><div class="card-title fw-bold">@Localizer["Net requirements (MRP)"]</div>
                     <div class="card-toolbar">
-                        @if (makeShort > 0 && plan?.Status != "Generated")
+                        @if (canGenWo && makeShort > 0 && plan?.Status != "Generated")
                         {
                             <div class="d-flex align-items-center gap-2">
                                 <form asp-action="GeneratePlanWorkOrders" method="post" class="d-flex align-items-center gap-2" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Create work orders for all manufactured shortages?"]">@Html.AntiForgeryToken()<input type="hidden" name="planId" value="@plan?.ID" />

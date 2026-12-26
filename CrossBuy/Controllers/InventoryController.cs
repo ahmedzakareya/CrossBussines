@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using System.Security.Claims;
 
 namespace CrossBuy.Controllers
 {
@@ -85,6 +86,9 @@ namespace CrossBuy.Controllers
 		private readonly CrossBuy.BL.Platform.IRequestCompanyResolver _company;
 		private readonly IAiInsightsService _insights;
 		private readonly IStringLocalizer<CrossBuy.SharedResources> L;
+		/// sg105: the signed-in user who creates or changes a record - stamped as its CreatedBy / ModifiedBy (was always null).
+		private string? SignedInUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
 		public InventoryController(IItemService items, IWarehouseService warehouses, IChartOfAccountsService coa, CrossDbContext context, IWebHostEnvironment env, IStockService stock, IProcurementService proc, ISellingService sell, IInventoryAccessService access, IInventoryApprovalService approvals, IOpeningBalanceService opening, IIntegrityCheckService integrity, IPricingService pricing, IThreeWayMatchService match, ICurrencyService currency, IAccountingAccessService accAccess, IManufService manuf, IShelfLabelService labels, ICurrencyRounding rounding, CrossBuy.BL.Platform.IRequestCompanyResolver company, IAiInsightsService insights, IStringLocalizer<CrossBuy.SharedResources> localizer)
 		{
 			_items = items; _warehouses = warehouses; _coa = coa; _context = context; _env = env; _stock = stock; _proc = proc; _sell = sell; _access = access; _approvals = approvals; _opening = opening; _integrity = integrity; _pricing = pricing; _match = match; _currency = currency; _accAccess = accAccess; _manuf = manuf; _labels = labels; _rounding = rounding; L = localizer; _company = company; _insights = insights;
@@ -197,14 +201,14 @@ namespace CrossBuy.Controllers
 				.Where(c => excludeId == null || c.ID != excludeId).ToList();
 		}
 
-		[HttpGet] public async Task<IActionResult> CreateCategory()
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> CreateCategory()
 		{
 			await PopulateCategoryFormListsAsync();
 			ViewBag.IsEdit = false;
 			return View("CategoryForm", new ItemCategory { IsActive = true });
 		}
 
-		[HttpGet] public async Task<IActionResult> EditCategory(int id)
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> EditCategory(int id)
 		{
 			var cat = (await _items.GetCategoriesAsync(co)).FirstOrDefault(c => c.ID == id);
 			if (cat == null) { TempData["InvErr"] = L["Category not found"].Value; return RedirectToAction(nameof(Categories)); }
@@ -219,7 +223,7 @@ namespace CrossBuy.Controllers
 		{
 			var savedIcon = await SaveItemImageAsync(iconFile, "categories");
 			if (savedIcon != null) model.StoreIcon = savedIcon;
-			var (ok, err) = await _items.CreateCategoryAsync(co, model, null);
+			var (ok, err) = await _items.CreateCategoryAsync(co, model, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(CreateCategory)); }
 			TempData["InvMsg"] = L["Category added"].Value;
 			return RedirectToAction(nameof(Categories));
@@ -231,7 +235,7 @@ namespace CrossBuy.Controllers
 		{
 			var savedIcon = await SaveItemImageAsync(iconFile, "categories");
 			if (savedIcon != null) model.StoreIcon = savedIcon;   // else the posted hidden StoreIcon keeps the current image
-			var (ok, err) = await _items.UpdateCategoryAsync(co, id, model, null);
+			var (ok, err) = await _items.UpdateCategoryAsync(co, id, model, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(EditCategory), new { id }); }
 			TempData["InvMsg"] = L["Category updated"].Value;
 			return RedirectToAction(nameof(Categories));
@@ -286,7 +290,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// standalone "Add item" page (Metronic add-product design)
-		[HttpGet] public async Task<IActionResult> CreateItem(bool embed = false)
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> CreateItem(bool embed = false)
 		{
 			await PopulateItemFormListsAsync();
 			ViewBag.IsEdit = false;
@@ -297,7 +301,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// standalone "Edit item" page
-		[HttpGet] public async Task<IActionResult> EditItem(int id)
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> EditItem(int id)
 		{
 			var item = await _items.GetItemAsync(co, id);
 			if (item == null) { TempData["InvErr"] = L["Item not found"].Value; return RedirectToAction(nameof(Items)); }
@@ -368,7 +372,7 @@ namespace CrossBuy.Controllers
 			var saved = await SaveItemImageAsync(imageFile);
 			if (saved != null) input.ImagePath = saved;
 			input.StoreHoverImage = null;   // hover is derived from the gallery (first image), not a separate field
-			var (ok, err, item) = await _items.CreateItemAsync(co, input, null);
+			var (ok, err, item) = await _items.CreateItemAsync(co, input, SignedInUserId);
 			if (!ok)
 			{
 				TempData["InvErr"] = err;
@@ -401,7 +405,7 @@ namespace CrossBuy.Controllers
 			var saved = await SaveItemImageAsync(imageFile);
 			if (saved != null) input.ImagePath = saved;
 			input.StoreHoverImage = null;   // hover is derived from the gallery (first image), not a separate field
-			var (ok, err) = await _items.UpdateItemAsync(co, id, input, null);
+			var (ok, err) = await _items.UpdateItemAsync(co, id, input, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(EditItem), new { id }); }
 			// storefront gallery: remove the deselected images, then append any newly uploaded ones
 			if (!string.IsNullOrWhiteSpace(removeImageIds))
@@ -434,7 +438,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("manage")]
 		public async Task<IActionResult> CreateWarehouse(Warehouse model)
 		{
-			var (ok, err) = await _warehouses.CreateWarehouseAsync(co, model, null);
+			var (ok, err) = await _warehouses.CreateWarehouseAsync(co, model, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse added"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Warehouses));
 		}
@@ -456,7 +460,7 @@ namespace CrossBuy.Controllers
 			var arName = name.Trim();
 			var enName = string.IsNullOrWhiteSpace(nameEn) ? arName : nameEn.Trim();
 			var w = new Warehouse { Code = code.Trim(), Name = arName, NameEn = enName };
-			var (ok, err) = await _warehouses.CreateWarehouseAsync(scope.CompanyId, w, null);
+			var (ok, err) = await _warehouses.CreateWarehouseAsync(scope.CompanyId, w, SignedInUserId);
 			if (!ok) return Json(new { ok = false, error = err });
 			// return the SAME "Code — Name" label the server-rendered options use, so the appended option is consistent
 			var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -467,7 +471,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("manage")]
 		public async Task<IActionResult> EditWarehouse(int id, Warehouse model)
 		{
-			var (ok, err) = await _warehouses.UpdateWarehouseAsync(co, id, model, null);
+			var (ok, err) = await _warehouses.UpdateWarehouseAsync(co, id, model, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse updated"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Warehouses));
 		}
@@ -691,7 +695,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> InitializeBinStock(int warehouseId)
 		{
-			var (ok, err, n) = await _stock.InitializeBinStockFromDefaultsAsync(co, warehouseId, null);
+			var (ok, err, n) = await _stock.InitializeBinStockFromDefaultsAsync(co, warehouseId, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? string.Format(L["Distributed {0} items to their default locations"].Value, n) : err;
 			return RedirectToAction(nameof(RackBalances), new { warehouseId });
 		}
@@ -699,7 +703,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> SetBinCount(int warehouseId, int binLocationId, int itemId, decimal countedQty)
 		{
-			var (ok, err) = await _stock.SetBinCountAsync(co, warehouseId, binLocationId, itemId, countedQty, null);
+			var (ok, err) = await _stock.SetBinCountAsync(co, warehouseId, binLocationId, itemId, countedQty, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Rack count saved"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(RackBalances), new { warehouseId });
 		}
@@ -707,7 +711,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> RelocateBin(int warehouseId, int itemId, int fromBinId, int toBinId, decimal qty)
 		{
-			var (ok, err) = await _stock.RelocateBinAsync(co, warehouseId, itemId, fromBinId, toBinId, qty, null);
+			var (ok, err) = await _stock.RelocateBinAsync(co, warehouseId, itemId, fromBinId, toBinId, qty, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Quantity relocated between locations"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(RackBalances), new { warehouseId });
 		}
@@ -1243,7 +1247,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_MovementRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewMovement()
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewMovement()
 		{
 			await PopulateStockListsAsync();
 			return View();
@@ -1321,7 +1325,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_PriceListRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> PriceListEditor(int? id)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> PriceListEditor(int? id)
 		{
 			Models.Context.Inventory.PriceList model;
 			if (id.HasValue && id.Value > 0)
@@ -1394,7 +1398,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// ---------------- HM-4: bulk price change ----------------
-		[HttpGet] public async Task<IActionResult> BulkPriceChange()
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> BulkPriceChange()
 		{
 			ViewBag.PriceLists = await _context.PriceLists.AsNoTracking().Where(p => p.CompanyID == co && p.IsActive)
 				.OrderBy(p => p.Name).Select(p => new InvIdNameOption { ID = p.ID, Name = p.Name }).ToListAsync();
@@ -1481,7 +1485,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_PromotionRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> PromotionEditor(int? id)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> PromotionEditor(int? id)
 		{
 			Models.Context.Inventory.Promotion model = (id.HasValue && id.Value > 0
 				? await _pricing.GetPromotionAsync(co, id.Value) : null)
@@ -1710,7 +1714,7 @@ namespace CrossBuy.Controllers
 			return Json(new { ok = true, type = item.CompositeType, isComposite = item.IsComposite, components = rows });
 		}
 
-		[HttpGet] public async Task<IActionResult> NewAssembly()
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewAssembly()
 		{
 			ViewBag.AssemblyItems = await _context.Items.AsNoTracking()
 				.Where(i => i.CompanyID == co && i.IsActive && i.IsComposite && i.CompositeType == "Assembly")
@@ -1723,7 +1727,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("doc")]
 		public async Task<IActionResult> PostAssembly(int assemblyItemId, int warehouseId, decimal qty, DateTime? date, bool disassemble)
 		{
-			var (ok, err, _) = await _stock.AssembleAsync(co, assemblyItemId, warehouseId, qty, date ?? DateTime.UtcNow, disassemble, null);
+			var (ok, err, _) = await _stock.AssembleAsync(co, assemblyItemId, warehouseId, qty, date ?? DateTime.UtcNow, disassemble, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewAssembly)); }
 			TempData["InvMsg"] = disassemble ? L["Disassembly posted; stock and journal entry updated"].Value : L["Assembly posted; stock and journal entry updated"].Value;
 			return RedirectToAction(nameof(StockMovements));
@@ -2116,7 +2120,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_PoRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewPurchaseOrder()
+		[HttpGet] [InvPerm("purchase")] public async Task<IActionResult> NewPurchaseOrder()
 		{
 			await PopulateProcurementListsAsync();
 			return View();
@@ -2136,7 +2140,7 @@ namespace CrossBuy.Controllers
 				TempData["InvMsg"] = L["Purchase order exceeds the approval limit — sent for approval"].Value;
 				return RedirectToAction(nameof(Approvals));
 			}
-			var (ok, err, _) = await _proc.CreatePurchaseOrderAsync(co, vendorId, warehouseId, orderDate, expectedDate, notes, lines, null, projectId);
+			var (ok, err, _) = await _proc.CreatePurchaseOrderAsync(co, vendorId, warehouseId, orderDate, expectedDate, notes, lines, SignedInUserId, projectId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewPurchaseOrder)); }
 			TempData["InvMsg"] = L["Purchase order created"].Value;
 			return RedirectToAction(nameof(PurchaseOrders));
@@ -2146,7 +2150,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("purchase")]
 		public async Task<IActionResult> ConvertPoToInvoice(int id)
 		{
-			var (ok, err, invId) = await _proc.ConvertToInvoiceAsync(co, id, null);
+			var (ok, err, invId) = await _proc.ConvertToInvoiceAsync(co, id, SignedInUserId);
 			if (err == "The purchase order must be approved before invoicing") err = L[err].Value;
 			if (err == ProcurementService.PartialInvoiceConversionRefusal) err = L["Construction.PartialInvoice.FullConversionRefused"].Value;
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? string.Format(L["Purchase order converted to a purchase invoice (#{0})"].Value, invId) : err;
@@ -2184,7 +2188,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_GrRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewGoodsReceipt(int? poId)
+		[HttpGet] [InvPerm("purchase")] public async Task<IActionResult> NewGoodsReceipt(int? poId)
 		{
 			await PopulateProcurementListsAsync();
 			ViewBag.PurchaseOrders = await _proc.GetPurchaseOrdersAsync(co);
@@ -2204,7 +2208,7 @@ namespace CrossBuy.Controllers
 			var functional = await _currency.GetFunctionalCurrencyIdAsync(co, null);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _accAccess.CanAsync("currency-override"))
 			{ TempData["InvErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(NewGoodsReceipt), new { poId }); }
-			var (ok, err, _) = await _proc.CreateReceiptAsync(co, vendorId, warehouseId, poId, receiptDate, notes, lines, null, currencyId, exchangeRate);
+			var (ok, err, _) = await _proc.CreateReceiptAsync(co, vendorId, warehouseId, poId, receiptDate, notes, lines, SignedInUserId, currencyId, exchangeRate);
 			if (err == "The purchase order must be approved before receiving goods") err = L[err].Value;
 			if (err == "WarehouseExceptionContinuationUnavailable") err = L["Construction.Rebase.Error.WarehouseExceptionContinuationUnavailable"].Value;
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewGoodsReceipt), new { poId }); }
@@ -2250,7 +2254,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_SoRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewSalesOrder()
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewSalesOrder()
 		{
 			await PopulateSellingListsAsync();
 			ViewBag.Currencies = await _context.Currencies.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
@@ -2330,7 +2334,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_QuoteRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewQuotation()
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewQuotation()
 		{
 			await PopulateSellingListsAsync();
 			ViewBag.Currencies = await _context.Currencies.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
@@ -2740,7 +2744,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("doc")]
 		public async Task<IActionResult> ConvertQuoteToOrder(int id)
 		{
-			var (ok, err, soId) = await _sell.ConvertQuotationToOrderAsync(co, id, null);
+			var (ok, err, soId) = await _sell.ConvertQuotationToOrderAsync(co, id, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(QuotationDetails), new { id }); }
 			TempData["InvMsg"] = L["Quotation converted to a sales order"].Value;
 			return RedirectToAction(nameof(SalesOrderDetails), new { id = soId });
@@ -2750,7 +2754,7 @@ namespace CrossBuy.Controllers
 		[InvPerm("doc")]
 		public async Task<IActionResult> ConvertSoToInvoice(int id)
 		{
-			var (ok, err, invId) = await _sell.ConvertToInvoiceAsync(co, id, null);
+			var (ok, err, invId) = await _sell.ConvertToInvoiceAsync(co, id, SignedInUserId);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok ? string.Format(L["Sales order converted to a sales invoice (#{0})"].Value, invId) : err;
 			return RedirectToAction(nameof(SalesOrders));
 		}
@@ -2823,7 +2827,7 @@ namespace CrossBuy.Controllers
 			return PartialView("_DeliveryRows", rows);
 		}
 
-		[HttpGet] public async Task<IActionResult> NewDelivery(int? soId)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewDelivery(int? soId)
 		{
 			await PopulateSellingListsAsync();
 			if (soId != null) ViewBag.FromSO = await _sell.GetSalesOrderAsync(co, soId.Value);
@@ -2848,7 +2852,7 @@ namespace CrossBuy.Controllers
 		{
 			List<DeliveryLineInput> lines;
 			try { lines = System.Text.Json.JsonSerializer.Deserialize<List<DeliveryLineInput>>(linesJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
-			var (ok, err, _) = await _sell.CreateDeliveryAsync(co, customerId, warehouseId, soId, deliveryDate, notes, lines, null);
+			var (ok, err, _) = await _sell.CreateDeliveryAsync(co, customerId, warehouseId, soId, deliveryDate, notes, lines, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = L[err ?? ""].Value; return RedirectToAction(nameof(NewDelivery), new { soId }); }
 			TempData["InvMsg"] = L["Delivery note posted; stock deducted and cost recorded"].Value;
 			return RedirectToAction(nameof(Deliveries));
@@ -2861,7 +2865,7 @@ namespace CrossBuy.Controllers
 			return View(await _context.StockTransfers.AsNoTracking().Where(t => t.CompanyID == co).OrderByDescending(t => t.ID).ToListAsync());
 		}
 
-		[HttpGet] public async Task<IActionResult> NewTransfer(int? from, int? to)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewTransfer(int? from, int? to)
 		{
 			ViewBag.From = from; ViewBag.To = to;   // GAPS §19: the vans screen opens a load (main -> van) or an unload (van -> main)
 			// line items searched on-demand via ItemPickData (no full-catalog preload)
@@ -2885,7 +2889,7 @@ namespace CrossBuy.Controllers
 				TempData["InvMsg"] = L["Transfer exceeds the approval limit — sent for approval"].Value;
 				return RedirectToAction(nameof(Approvals));
 			}
-			var (ok, err, _) = await _stock.TransferAsync(co, fromWarehouseId, toWarehouseId, transferDate, notes, lines, null);
+			var (ok, err, _) = await _stock.TransferAsync(co, fromWarehouseId, toWarehouseId, transferDate, notes, lines, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewTransfer)); }
 			TempData["InvMsg"] = L["Inter-warehouse transfer posted"].Value;
 			return RedirectToAction(nameof(StockTransfers));
@@ -2898,7 +2902,7 @@ namespace CrossBuy.Controllers
 			return View(await _context.StockCounts.AsNoTracking().Where(t => t.CompanyID == co).OrderByDescending(t => t.ID).ToListAsync());
 		}
 
-		[HttpGet] public async Task<IActionResult> NewCount(int? warehouseId)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewCount(int? warehouseId)
 		{
 			ViewBag.Warehouses = await _warehouses.GetWarehousesAsync(co);
 			ViewBag.FilterWarehouseId = warehouseId;
@@ -2942,7 +2946,7 @@ namespace CrossBuy.Controllers
 				TempData["InvMsg"] = L["Stock count adjustment exceeds the approval limit — sent for approval"].Value;
 				return RedirectToAction(nameof(Approvals));
 			}
-			var (ok, err, _) = await _stock.PostCountAsync(co, warehouseId, countDate, notes, lines, null);
+			var (ok, err, _) = await _stock.PostCountAsync(co, warehouseId, countDate, notes, lines, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewCount), new { warehouseId }); }
 			TempData["InvMsg"] = L["Stock count posted; differences adjusted"].Value;
 			return RedirectToAction(nameof(StockCounts));
@@ -2956,7 +2960,7 @@ namespace CrossBuy.Controllers
 			return View(await _context.StockWriteOffs.AsNoTracking().Where(t => t.CompanyID == co).OrderByDescending(t => t.ID).ToListAsync());
 		}
 
-		[HttpGet] public async Task<IActionResult> NewWriteOff(int? warehouseId)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewWriteOff(int? warehouseId)
 		{
 			ViewBag.Mode = await _context.InventorySettings.AsNoTracking().Where(x => x.CompanyID == co).Select(x => x.WriteOffMode).FirstOrDefaultAsync() ?? "SeparateDocument";
 			ViewBag.Warehouses = await _warehouses.GetWarehousesAsync(co);
@@ -2990,7 +2994,7 @@ namespace CrossBuy.Controllers
 				TempData["InvMsg"] = L["Write-off exceeds the approval limit — sent for approval"].Value;
 				return RedirectToAction(nameof(Approvals));
 			}
-			var (ok, err, docNo, _, mode) = await _stock.WriteOffAsync(co, warehouseId, writeOffDate, reason, notes, lines, null);
+			var (ok, err, docNo, _, mode) = await _stock.WriteOffAsync(co, warehouseId, writeOffDate, reason, notes, lines, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewWriteOff), new { warehouseId }); }
 			TempData["InvMsg"] = mode == "AdjustmentReason" ? string.Format(L["Write-off recorded as an adjustment ({0})"].Value, docNo) : string.Format(L["Write-off document {0} posted"].Value, docNo);
 			return RedirectToAction(mode == "AdjustmentReason" ? nameof(StockCounts) : nameof(WriteOffs));
@@ -3191,7 +3195,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// ================= Go-Live opening balances =================
-		[HttpGet] public async Task<IActionResult> OpeningBalances()
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> OpeningBalances()
 		{
 			var ctl = await _opening.GetControlAsync(co);
 			ViewBag.Control = ctl;
@@ -3287,7 +3291,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// ================= Capitalize asset from stock (إذن صرف أصول) =================
-		[HttpGet] public async Task<IActionResult> CapitalizeAsset()
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> CapitalizeAsset()
 		{
 			ViewBag.Warehouses = await _warehouses.GetWarehousesAsync(co);
 			ViewBag.AssetItems = await _context.Items.AsNoTracking().Where(i => i.CompanyID == co && i.IsActive && i.ItemType == "Asset").OrderBy(i => i.ItemCode).ToListAsync();
@@ -3693,7 +3697,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// ================= Inventory settings =================
-		[HttpGet] public async Task<IActionResult> Settings()
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> Settings()
 		{
 			var s = await _context.InventorySettings.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyID == co)
 				?? new InventorySettings { CompanyID = co, InterBranchTransferMode = "CostCenterPosting" };
@@ -3763,7 +3767,7 @@ namespace CrossBuy.Controllers
 			return View(await _context.LandedCosts.AsNoTracking().Where(l => l.CompanyID == co).OrderByDescending(l => l.ID).ToListAsync());
 		}
 
-		[HttpGet] public async Task<IActionResult> NewLandedCost(int? grId)
+		[HttpGet] [InvPerm("doc")] public async Task<IActionResult> NewLandedCost(int? grId)
 		{
 			ViewBag.Receipts = await _proc.GetReceiptsAsync(co);
 			ViewBag.Accounts = await _coa.GetFlatAsync(co, postableOnly: true);
@@ -3790,14 +3794,14 @@ namespace CrossBuy.Controllers
 		{
 			List<LandedChargeInput> charges;
 			try { charges = System.Text.Json.JsonSerializer.Deserialize<List<LandedChargeInput>>(chargesJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { charges = new(); }
-			var (ok, err, _) = await _stock.PostLandedCostAsync(co, goodsReceiptId, landedDate, allocationMethod ?? "Value", charges, notes, null);
+			var (ok, err, _) = await _stock.PostLandedCostAsync(co, goodsReceiptId, landedDate, allocationMethod ?? "Value", charges, notes, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewLandedCost), new { grId = goodsReceiptId }); }
 			TempData["InvMsg"] = L["Landed cost posted; inventory value updated"].Value;
 			return RedirectToAction(nameof(LandedCosts));
 		}
 
 		// ================= Phase I8: Planning (reorder settings + suggestions) =================
-		[HttpGet] public async Task<IActionResult> ReorderSettings(int? warehouseId)
+		[HttpGet] [InvPerm("manage")] public async Task<IActionResult> ReorderSettings(int? warehouseId)
 		{
 			ViewBag.Warehouses = await _warehouses.GetWarehousesAsync(co);
 			ViewBag.FilterWarehouseId = warehouseId;
@@ -3877,7 +3881,7 @@ namespace CrossBuy.Controllers
 			try { sel = System.Text.Json.JsonSerializer.Deserialize<List<InvReportRow>>(linesJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { sel = new(); }
 			var lines = sel.Where(r => r.ItemId > 0 && r.Suggested > 0).Select(r => new PoLineInput { ItemId = r.ItemId, ItemDescription = r.ItemName, Qty = r.Suggested, UnitPrice = r.Cost, TaxRate = 0 }).ToList();
 			if (lines.Count == 0) { TempData["InvErr"] = L["Select at least one item"].Value; return RedirectToAction(nameof(Planning), new { warehouseId }); }
-			var (ok, err, po) = await _proc.CreatePurchaseOrderAsync(co, vendorId, warehouseId, DateTime.Today, null, "Generated from shortage planning", lines, null);
+			var (ok, err, po) = await _proc.CreatePurchaseOrderAsync(co, vendorId, warehouseId, DateTime.Today, null, "Generated from shortage planning", lines, SignedInUserId);
 			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(Planning), new { warehouseId }); }
 			TempData["InvMsg"] = string.Format(L["Purchase order {0} created from planning"].Value, po?.OrderNo);
 			return RedirectToAction(nameof(PurchaseOrders));
@@ -4007,7 +4011,7 @@ namespace CrossBuy.Controllers
 				bool ownsVendor = await _context.Vendors.AsNoTracking().AnyAsync(v => v.ID == bk.VendorId && v.CompanyID == co);
 				if (!ownsVendor) { skippedNoVendor++; continue; }
 				var (ok, err, po) = await _proc.CreatePurchaseOrderAsync(co, bk.VendorId, warehouseId, DateTime.Today, null,
-					"Generated from suggested purchasing (grouped by last supplier)", lines, null);
+					"Generated from suggested purchasing (grouped by last supplier)", lines, SignedInUserId);
 				if (ok && po != null) { created++; if (!string.IsNullOrEmpty(po.OrderNo)) orderNos.Add(po.OrderNo!); }
 				else if (!ok) lastErr = err;
 			}

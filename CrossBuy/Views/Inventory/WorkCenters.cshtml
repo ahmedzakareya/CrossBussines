@@ -2,6 +2,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
+    var canSaveWc = await CrossBuy.Models.InvActionGate.CanAsync(Context, "SaveWorkCenter");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutManufacturing.cshtml";
     var list = ViewBag.WorkCenters as List<ManufWorkCenter> ?? new();
 }
@@ -9,7 +10,7 @@
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Work centers"]</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted">@SR["Manufacturing"]</li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Work centers"]</li></ul></div>
-        <button class="btn btn-primary" onclick="wcEdit(0)"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New work center"]</button>
+        @if (canSaveWc) { <button class="btn btn-primary" onclick="wcEdit(0)"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New work center"]</button> }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["InvMsg"] != null) { <div class="alert alert-success">@TempData["InvMsg"]</div> }
@@ -28,7 +29,7 @@
                         <td class="text-end">@w.CostPerHour.ToString("N4")</td>
                         <td class="text-end">@w.OverheadPerHour.ToString("N4")</td>
                         <td>@if (w.IsActive) { <span class="badge badge-light-primary">@SR["Active"]</span> } else { <span class="badge badge-light-danger">@SR["Inactive"]</span> }</td>
-                        <td class="text-end"><button class="btn btn-sm btn-light" onclick='wcEdit(@w.ID, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.Code)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.Name)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.NameEn)), @w.CostPerHour, @w.OverheadPerHour, @(w.IsActive ? "true" : "false"))'>@SR["Edit"]</button></td>
+                        <td class="text-end">@if (canSaveWc) { <button class="btn btn-sm btn-light" onclick='wcEdit(@w.ID, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.Code)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.Name)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(w.NameEn)), @w.CostPerHour, @w.OverheadPerHour, @(w.IsActive ? "true" : "false"))'>@SR["Edit"]</button> }</td>
                     </tr>
                 }
                 </tbody>

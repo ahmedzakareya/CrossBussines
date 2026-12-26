@@ -13,7 +13,7 @@ namespace CrossBuy.Controllers
 	public partial class InventoryController
 	{
 		[HttpGet]
-		public async Task<IActionResult> AutoReplenish(int? warehouseId, [FromServices] IAutoReplenishService repl, CancellationToken ct = default)
+		[InvPerm("purchase")] public async Task<IActionResult> AutoReplenish(int? warehouseId, [FromServices] IAutoReplenishService repl, CancellationToken ct = default)
 		{
 			var cfg = await repl.GetConfigAsync(co, ct);
 			var wh = warehouseId ?? cfg.WarehouseId;

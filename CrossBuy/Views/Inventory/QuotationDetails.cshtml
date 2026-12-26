@@ -4,6 +4,8 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model Quotation
 @{
+    var canQuoteStatus = await CrossBuy.Models.InvActionGate.CanAsync(Context, "SetQuoteStatus");   // sg105: the button shows when its action would let the user through
+    var canConvert = await CrossBuy.Models.InvActionGate.CanAsync(Context, "ConvertQuoteToOrder");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var cust = ViewBag.Customer as Customer;
@@ -35,16 +37,16 @@
             <a href="@Url.Action("Quotations","Inventory")" class="btn btn-light btn-sm">@SR["Back"]</a>
             @if (!locked)
             {
-                @if (Model.Status == "Draft")
+                @if (canQuoteStatus && Model.Status == "Draft")
                 {
                     <form asp-action="SetQuoteStatus" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><input type="hidden" name="status" value="Sent" /><button class="btn btn-sm btn-light-primary">@Localizer["Mark sent"]</button></form>
                 }
-                @if (Model.Status == "Draft" || Model.Status == "Sent")
+                @if (canQuoteStatus && (Model.Status == "Draft" || Model.Status == "Sent"))
                 {
                     <form asp-action="SetQuoteStatus" method="post" class="d-inline" data-cb-confirm data-cb-action="approve" data-cb-text="@Localizer["Accept this quotation?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><input type="hidden" name="status" value="Accepted" /><button class="btn btn-sm btn-light-primary">@Localizer["Accept"]</button></form>
                     <form asp-action="SetQuoteStatus" method="post" class="d-inline" data-cb-confirm data-cb-action="reject" data-cb-text="@Localizer["Reject this quotation?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><input type="hidden" name="status" value="Rejected" /><button class="btn btn-sm btn-light-danger">@SR["Reject"]</button></form>
                 }
-                @if (Model.Status != "Rejected" && Model.Status != "Expired")
+                @if (canConvert && Model.Status != "Rejected" && Model.Status != "Expired")
                 {
                     <form asp-action="ConvertQuoteToOrder" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Convert this quotation to a sales order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-sm btn-primary"><i class="ki-outline ki-arrow-right fs-3"></i>@Localizer["Convert to order"]</button></form>
                 }

@@ -2,6 +2,8 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
+    var canCreatePlan = await CrossBuy.Models.InvActionGate.CanAsync(Context, "CreatePlan");   // sg105: the button shows when its action would let the user through
+    var canDeletePlan = await CrossBuy.Models.InvActionGate.CanAsync(Context, "DeletePlan");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutManufacturing.cshtml";
     var plans = ViewBag.Plans as List<ManufPlan> ?? new();
     string stCls(string s) => s == "Generated" ? "success" : "secondary";
@@ -11,7 +13,7 @@
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Production planning (MRP)"]</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted">@SR["Manufacturing"]</li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Planning"]</li></ul></div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#planModal"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New plan"]</button>
+        @if (canCreatePlan) { <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#planModal"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New plan"]</button> }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["InvMsg"] != null) { <div class="alert alert-success">@TempData["InvMsg"]</div> }
@@ -31,7 +33,7 @@
                         <td><span class="badge badge-light-@stCls(p.Status)">@stNm(p.Status)</span></td>
                         <td class="text-end">
                             <a href="@Url.Action("PlanDetails","Inventory", new { id = p.ID })" class="btn btn-sm btn-light-primary">@Localizer["Open"]</a>
-                            <form asp-action="DeletePlan" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete this plan?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@p.ID" /><button class="btn btn-sm btn-light-danger">@SR["Delete"]</button></form>
+                            @if (canDeletePlan) { <form asp-action="DeletePlan" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete this plan?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@p.ID" /><button class="btn btn-sm btn-light-danger">@SR["Delete"]</button></form> }
                         </td>
                     </tr>
                 }

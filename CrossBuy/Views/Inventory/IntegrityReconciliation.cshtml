@@ -4,6 +4,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @inject CrossBuy.BL.MoneyFormat Fmt
 @{
+    var canRunIntegrity = await CrossBuy.Models.InvActionGate.CanAsync(Context, "RunIntegrity");   // sg105: the button shows when its action would let the user through
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var checks = ViewBag.Checks as List<IntegrityCheck> ?? new();
@@ -77,9 +78,12 @@
         <div class="d-flex gap-2 align-items-center">
             <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="exportBtn">
                 <i class="ki-outline ki-exit-down fs-5"></i>@SR["Export"]</button>
+            @if (canRunIntegrity)
+            {
             <form asp-action="RunIntegrity" method="post">@Html.AntiForgeryToken()
                 <button class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
                     <i class="ki-outline ki-arrows-circle fs-5"></i>@Localizer["Run now"]</button></form>
+            }
         </div>
     </div></div>
 
