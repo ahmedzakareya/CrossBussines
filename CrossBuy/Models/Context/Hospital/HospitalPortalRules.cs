@@ -40,6 +40,14 @@ namespace CrossBuy.Models.Context.Hospital
 	}
 
 	/// p136: the unit a patient types a glucose reading in. Stored as mg/dL; 1 mmol/L = 18 mg/dL (glucose).
+	/// sg109 (SQL-191): how the sign-in code reaches a portal account (HospitalPortalSettings.SignInCodeBy).
+	public static class HospitalPortalSignInBy
+	{
+		public const string Email = "email";
+		public const string App = "app";
+		public static readonly IReadOnlyList<string> All = new[] { Email, App };
+	}
+
 	public static class HospitalGlucoseUnit
 	{
 		public const string MgDl = "mg/dL";
@@ -68,6 +76,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? PayLinkTemplate { get; set; }
 		/// SQL-127: after the password the patient types a code emailed to the account (two-step sign-in). Off = as before.
 		public bool SignInCode { get; set; }
+		/// sg109 (SQL-191): how the sign-in code reaches the account — 'email' (as before) or 'app' (an authenticator app,
+		/// for an account that has set one up; the others keep the email). HospitalPortalSignInBy.
+		public string SignInCodeBy { get; set; } = HospitalPortalSignInBy.Email;
 		/// p136: the patient enters home blood pressure and glucose readings on the portal. Off = as before.
 		public bool HomeReadings { get; set; }
 		/// p136: what a home reading may be — the plausibility limits are the hospital's policy, not code (the defaults
@@ -135,6 +146,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Payment).HasMaxLength(10);
 				e.Property(x => x.PayLinkTemplate).HasMaxLength(300);
 				e.Property(x => x.HomeGlucoseUnit).HasMaxLength(6).IsUnicode(false);   // p136
+				e.Property(x => x.SignInCodeBy).HasMaxLength(5).IsUnicode(false);   // sg109
 				e.HasIndex(x => x.CompanyId).IsUnique();
 			});
 			b.Entity<HospitalPortalClinicRule>(e =>

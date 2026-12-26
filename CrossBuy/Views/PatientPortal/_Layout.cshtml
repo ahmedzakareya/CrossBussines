@@ -80,6 +80,9 @@
                                             @if (acc?.Status == HospitalPortalAccountStatus.Verified) {<span class="badge badge-light-success fs-8 mt-1">@T["Verified"]</span>} else {<span class="badge badge-light-danger fs-8 mt-1">@T["Not verified"]</span>}</div>
                                     </div></div>
                                     <div class="separator my-2"></div>
+                                    @* sg109: setting up the authenticator app, where the hospital asks for its code *@
+                                    @if (CrossBuy.BL.Hospital.HospitalAuthenticatorRules.AppCode(ViewBag.Settings as CrossBuy.Models.Context.Hospital.HospitalPortalSettings))
+                                    {<div class="menu-item px-5"><a href="@Url.Action("Security")" class="menu-link px-5" data-pp-security>@T["Sign-in security"]</a></div>}
                                     <div class="menu-item px-5">
                                         <form method="post" action="@Url.Action("Logout")">@Html.AntiForgeryToken()<button type="submit" class="menu-link px-5 btn btn-link w-100 text-start">@T["Sign out"]</button></form>
                                     </div>

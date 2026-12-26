@@ -11976,7 +11976,7 @@
   <data name="Enter the code we emailed you" xml:space="preserve"><value>أدخل الرمز الذي أرسلناه إلى بريدك</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>أرسلنا رمزًا من ستة أرقام إلى</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>لم يصلك الرمز؟ سجّل الدخول من جديد ليصلك رمز جديد</value></data>
-  <data name="A code by email at sign-in" xml:space="preserve"><value>رمز بالبريد الإلكتروني عند الدخول</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>رمز عند الدخول</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض رمزًا من ستة أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
   <data name="Save the portal's general rules?" xml:space="preserve"><value>هل تحفظ القواعد العامة للبوابة؟</value></data>
   <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>أُرسلت رموز دخول كثيرة خلال ساعة: حاول لاحقًا، أو اتصل بالمستشفى</value></data>
@@ -12328,7 +12328,7 @@
   <data name="A measurement is outside what a Holter recording can show" xml:space="preserve"><value>أحد القياسات خارج ما يمكن أن يُظهره تسجيل الهولتر</value></data>
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>محطات تحليل الهولتر ترسل ملخصها على واجهة تخطيط القلب نفسها (رقم فحص الهولتر في OBR-2)، ومعه التقرير الكامل بصيغة PDF داخل الرسالة (حقل OBX من نوع ED بترميز Base64).</value></data>
   <data name="Your consultant portal sign-in code" xml:space="preserve"><value>رمز الدخول إلى بوابة الاستشاري</value></data>
-  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض، والاستشاري الخارجي، رمزًا من 6 أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
+  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض، والاستشاري الخارجي، رمزًا من 6 أرقام يُرسل إلى بريد الحساب، أو يعرضه تطبيق المصادقة الذي أعدّه المريض حيث اختار المستشفى التطبيق؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
   <data name="Device alarms" xml:space="preserve">
     <value>إنذارات الأجهزة</value>
   </data>
@@ -14874,4 +14874,97 @@
 <data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>العمل المفقود بين 0 و{0} دقيقة</value></data>
 <data name="Work lost (min)" xml:space="preserve"><value>العمل المفقود (د)</value></data>
 <data name="Write what was missing or why the restore failed" xml:space="preserve"><value>اكتب ما الذي نقص أو لماذا فشلت الاستعادة</value></data>
+  <data name="Add an account and scan the QR code, or type the key." xml:space="preserve">
+    <value>أضف حسابًا وامسح رمز QR، أو اكتب المفتاح.</value>
+  </data>
+  <data name="After your password, enter the 6-digit code your app shows. If you lose your phone, call the hospital: they can turn the app off, and you will get the code by email until you set it up again." xml:space="preserve">
+    <value>بعد كلمة المرور، اكتب الرمز المكوّن من 6 أرقام الذي يعرضه التطبيق. وإن فقدت هاتفك فاتصل بالمستشفى: يمكنه إيقاف التطبيق، فيصلك الرمز بالبريد الإلكتروني حتى تُعدّه من جديد.</value>
+  </data>
+  <data name="An account that has not set up an authenticator app keeps getting the code by email, so no one is locked out." xml:space="preserve">
+    <value>الحساب الذي لم يُعدّ تطبيق مصادقة يظل يتلقى الرمز بالبريد الإلكتروني، فلا يُمنع أحد من الدخول.</value>
+  </data>
+  <data name="Authenticator app" xml:space="preserve">
+    <value>تطبيق المصادقة</value>
+  </data>
+  <data name="Cannot scan? Type this key in the app:" xml:space="preserve">
+    <value>لا تستطيع المسح؟ اكتب هذا المفتاح في التطبيق:</value>
+  </data>
+  <data name="Choose how the sign-in code reaches the patient" xml:space="preserve">
+    <value>اختر كيف يصل رمز الدخول إلى المريض</value>
+  </data>
+  <data name="Enter the 6-digit code the app shows, to finish." xml:space="preserve">
+    <value>اكتب الرمز المكوّن من 6 أرقام الذي يعرضه التطبيق، لإتمام الإعداد.</value>
+  </data>
+  <data name="Enter the code from your authenticator app" xml:space="preserve">
+    <value>اكتب الرمز من تطبيق المصادقة</value>
+  </data>
+  <data name="How you prove it is you after your password" xml:space="preserve">
+    <value>كيف تثبت أنك أنت بعد كلمة المرور</value>
+  </data>
+  <data name="Lost your phone? Call the hospital: they can turn the app off, and the code will come by email." xml:space="preserve">
+    <value>فقدت هاتفك؟ اتصل بالمستشفى: يمكنه إيقاف التطبيق، فيصلك الرمز بالبريد الإلكتروني.</value>
+  </data>
+  <data name="Open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator)." xml:space="preserve">
+    <value>افتح تطبيق مصادقة على هاتفك (مثل Microsoft Authenticator أو Google Authenticator).</value>
+  </data>
+  <data name="Open the app on your phone and type the 6-digit code it shows now." xml:space="preserve">
+    <value>افتح التطبيق على هاتفك واكتب الرمز المكوّن من 6 أرقام الذي يعرضه الآن.</value>
+  </data>
+  <data name="QR code for your authenticator app" xml:space="preserve">
+    <value>رمز QR لتطبيق المصادقة</value>
+  </data>
+  <data name="Set up an authenticator app" xml:space="preserve">
+    <value>إعداد تطبيق المصادقة</value>
+  </data>
+  <data name="Sign-in security" xml:space="preserve">
+    <value>أمان الدخول</value>
+  </data>
+  <data name="The app was turned off, but the patient could not be emailed: tell them by phone" xml:space="preserve">
+    <value>أُوقف التطبيق، لكن تعذّر إبلاغ المريض بالبريد الإلكتروني: أبلغه بالهاتف</value>
+  </data>
+  <data name="The authenticator app of your patient portal was turned off" xml:space="preserve">
+    <value>أُوقف تطبيق المصادقة في بوابة المريض الخاصة بك</value>
+  </data>
+  <data name="The code from the app" xml:space="preserve">
+    <value>الرمز من التطبيق</value>
+  </data>
+  <data name="The hospital does not use an authenticator app for the sign-in code" xml:space="preserve">
+    <value>لا يستخدم المستشفى تطبيق مصادقة لرمز الدخول</value>
+  </data>
+  <data name="The hospital turned off the authenticator app of your patient portal account. Until you set it up again, your sign-in code comes by email." xml:space="preserve">
+    <value>أوقف المستشفى تطبيق المصادقة في حسابك على بوابة المريض. وحتى تُعدّه من جديد، يصلك رمز الدخول بالبريد الإلكتروني.</value>
+  </data>
+  <data name="The sign-in code comes" xml:space="preserve">
+    <value>يصل رمز الدخول</value>
+  </data>
+  <data name="Then your sign-in code comes from the app on your phone instead of your email" xml:space="preserve">
+    <value>فيأتي رمز الدخول من التطبيق على هاتفك بدل بريدك الإلكتروني</value>
+  </data>
+  <data name="This account has no authenticator app set up" xml:space="preserve">
+    <value>لا يوجد تطبيق مصادقة مُعدّ لهذا الحساب</value>
+  </data>
+  <data name="Turn off the authenticator app" xml:space="preserve">
+    <value>إيقاف تطبيق المصادقة</value>
+  </data>
+  <data name="Turn off {0}'s authenticator app? The sign-in code goes by email until they set it up again, and they are told by email." xml:space="preserve">
+    <value>هل توقف تطبيق المصادقة لـ {0}؟ يذهب رمز الدخول بالبريد الإلكتروني حتى يُعدّه من جديد، ويُبلَّغ بذلك بالبريد الإلكتروني.</value>
+  </data>
+  <data name="Turn on the app code" xml:space="preserve">
+    <value>تفعيل رمز التطبيق</value>
+  </data>
+  <data name="Turn on the app code? From your next sign-in, the code comes from this app and not by email." xml:space="preserve">
+    <value>هل تفعّل رمز التطبيق؟ من دخولك القادم يأتي الرمز من هذا التطبيق لا من البريد الإلكتروني.</value>
+  </data>
+  <data name="Your authenticator app is already set up" xml:space="preserve">
+    <value>تطبيق المصادقة مُعدّ بالفعل</value>
+  </data>
+  <data name="Your authenticator app is set up" xml:space="preserve">
+    <value>تطبيق المصادقة مُعدّ</value>
+  </data>
+  <data name="sb:app" xml:space="preserve">
+    <value>من تطبيق مصادقة يُعدّه الحساب</value>
+  </data>
+  <data name="sb:email" xml:space="preserve">
+    <value>بالبريد الإلكتروني</value>
+  </data>
 </root>

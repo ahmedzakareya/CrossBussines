@@ -467,18 +467,8 @@ namespace CrossBuy.BL.Hospital
 			var user = await _users.FindByNameAsync(userName.Trim());
 			if (user == null || !user.IsActive || !user.IsEndUser) return null;
 			if (await _users.IsLockedOutAsync(user)) return null;
-			if (!await _users.CheckPasswordAsync(user, password))
-			{
-				if (await _users.GetAccessFailedCountAsync(user) + 1 >= HospitalPortalPasswordRules.MaxFailures)
-				{
-					await _users.SetLockoutEnabledAsync(user, true);
-					await _users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(HospitalPortalPasswordRules.LockMinutes));
-					await _users.ResetAccessFailedCountAsync(user);
-				}
-				else await _users.AccessFailedAsync(user);
-				return null;
-			}
-			if (await _users.GetAccessFailedCountAsync(user) > 0) await _users.ResetAccessFailedCountAsync(user);
+			if (!await _users.CheckPasswordAsync(user, password)) { await HospitalPortalLockout.FailedAsync(_users, user); return null; }   // sg109: one lock with the app code
+			await HospitalPortalLockout.SucceededAsync(_users, user);
 			var c = await ConsultantOfAsync(user.Id, ct);
 			return c == null ? null : (user, c);
 		}

@@ -67,10 +67,32 @@ namespace CrossBuy.BL.Hospital
 			string code;
 			try { code = await makeCode(); } catch (Exception) { return (null, null, HospitalPortalCodeRules.NotSent); }
 			if (!await send(code)) return (null, null, HospitalPortalCodeRules.NotSent);
+			return (Issue(userId, sent, nowUtc), (mask ?? HospitalPortalCodeRules.Mask)(email), null);
+		}
+
+		/// sg109: after the right password, for an account that answers with its authenticator app: a ticket and nothing
+		/// sent. The same hourly cap, the same ten minutes and the same five tries as a sent code.
+		public (string? Ticket, string? Refusal) StartApp(string userId, DateTime nowUtc)
+		{
+			var sent = _cache.Get<List<DateTime>>(SentKey(userId)) ?? new List<DateTime>();
+			sent.RemoveAll(t => t <= nowUtc.AddHours(-1));
+			if (!HospitalPortalCodeRules.MaySend(sent.Count)) return (null, HospitalPortalCodeRules.TooMany);
+			return (Issue(userId, sent, nowUtc), null);
+		}
+
+		/// Whether a ticket is this flow's (it reads under this flow's protector), whatever its age.
+		public bool Owns(string? ticket)
+		{
+			if (string.IsNullOrWhiteSpace(ticket)) return false;
+			try { _p.Unprotect(ticket); return true; } catch (Exception) { return false; }
+		}
+
+		private string Issue(string userId, List<DateTime> sent, DateTime nowUtc)
+		{
 			sent.Add(nowUtc); _cache.Set(SentKey(userId), sent, TimeSpan.FromHours(1));
 			var nonce = HospitalPortalCodeRules.NewTicket();
 			_cache.Set(TriesKey(nonce), 0, TimeSpan.FromMinutes(HospitalPortalCodeRules.Minutes + 1));
-			return (HospitalConsultCodeRules.Ticket(_p, userId, nowUtc, nonce), (mask ?? HospitalPortalCodeRules.Mask)(email), null);
+			return HospitalConsultCodeRules.Ticket(_p, userId, nowUtc, nonce);
 		}
 
 		/// The second step: the user the ticket was given to when the code is right, or why not. A ticket works once.

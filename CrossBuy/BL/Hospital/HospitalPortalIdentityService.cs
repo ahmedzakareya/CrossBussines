@@ -53,18 +53,8 @@ namespace CrossBuy.BL.Hospital
 			if (user == null || !user.IsActive || !user.IsEndUser) return null;
 			// H47: five wrong passwords in a row lock the sign-in for 15 minutes (the same one refusal while locked)
 			if (await _users.IsLockedOutAsync(user)) return null;
-			if (!await _users.CheckPasswordAsync(user, password))
-			{
-				if (await _users.GetAccessFailedCountAsync(user) + 1 >= HospitalPortalPasswordRules.MaxFailures)
-				{
-					await _users.SetLockoutEnabledAsync(user, true);
-					await _users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(HospitalPortalPasswordRules.LockMinutes));
-					await _users.ResetAccessFailedCountAsync(user);
-				}
-				else await _users.AccessFailedAsync(user);
-				return null;
-			}
-			if (await _users.GetAccessFailedCountAsync(user) > 0) await _users.ResetAccessFailedCountAsync(user);
+			if (!await _users.CheckPasswordAsync(user, password)) { await HospitalPortalLockout.FailedAsync(_users, user); return null; }   // sg109: one lock with the app code
+			await HospitalPortalLockout.SucceededAsync(_users, user);
 			var acc = await AccountOfAsync(user.Id, ct);
 			if (acc == null) return null;
 			// H47: the desk's "last sign-in"

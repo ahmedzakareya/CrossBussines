@@ -1821,6 +1821,16 @@
       "gatesCorePath": "No: two new tables only (HospitalRestoreDrills, HospitalRestoreDrillSettings) and one key from the drills to PlatformDocuments. No column, key, trigger or data on any earlier table.",
       "requiredByPublishedCode": "SOFT from sg108 on: the downtime screen and the Hospital.RestoreDrills report read the two tables, and recording a drill writes them. Without the slice the screen shows no drill (overdue, in red), the report is empty, and recording says the log is not set up on this database yet; nothing fails. Cut-over: stop :7183, apply the slice, start on the sg108 build.",
       "note": "HospitalRestoreDrills: ID identity PK, CompanyId, DrilledAt and BackupTakenAt datetime2 (UTC), RestoreMinutes and DataLossMinutes int, Outcome nvarchar(10), Note nvarchar(1000) NULL, DocumentId bigint NULL (FK_HospitalRestoreDrills_Document -> PlatformDocuments.Id; NULL only between the row's save and its upload), CreatedAt, CreatedByEmployeeId NULL. CK_HospitalRestoreDrills_Outcome (Passed, Partial, Failed), _Minutes (0..10080, 0..525600), _BackupFirst (BackupTakenAt <= DrilledAt), _NoteUnlessPassed. IX on (CompanyId, DrilledAt) and on DocumentId. HospitalRestoreDrillSettings: CompanyId PK, IntervalDays int (CK 7..366), UpdatedAt, UpdatedByEmployeeId NULL; no row = 90 days. No data written. Guard THROW 53880; read-back THROW 53881."
+    },
+    {
+      "sliceId": "SQL-191",
+      "slice": "hospital_portal_authenticator.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg109, Primary 2026-12-27, the second review's item 6): the sign-in code from an authenticator app. Where the company asks for the sign-in code (SQL-127) it chooses how the code reaches the account: by email, as before, or from an authenticator app for an account that has set one up; the others keep the email.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2 with the slice run twice: the column (varchar(5) NOT NULL) and its check trusted; the existing settings row reads 'email'; 'app' accepted, 'sms' refused with 547; nothing left after the rollback.",
+      "gatesCorePath": "No: one column with a default and a check on HospitalPortalSettings. The app's key and the set-up flag are ASP.NET Identity's own (AspNetUserTokens, AspNetUsers.TwoFactorEnabled), not touched here.",
+      "requiredByPublishedCode": "SOFT from sg109 on: the portal settings save and read the column. Without the slice the settings screen cannot save (the column is missing) and the sign-in reads no app choice, so every account gets the emailed code as before; nothing else fails. Cut-over: stop :7183, apply the slice, start on the sg109 build.",
+      "note": "HospitalPortalSettings.SignInCodeBy varchar(5) NOT NULL, DF_HospitalPortalSettings_SignInCodeBy 'email', CK_HospitalPortalSettings_SignInCodeBy IN ('email','app'). No data written. Guard THROW 53890; read-back THROW 53891."
     }
 
 

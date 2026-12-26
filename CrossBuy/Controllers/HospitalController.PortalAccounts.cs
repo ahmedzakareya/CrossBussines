@@ -94,6 +94,18 @@ namespace CrossBuy.Controllers
 			return Result(await PortalAdmin.SendResetAsync(ctx, id, (t, u) => HospitalPortalMails.Reset(_t, PortalLink(t), u), DateTime.UtcNow, ct));
 		}
 
+		/// sg109: a lost phone — the account's authenticator app turned off; the code goes by email again. Audited; the patient emailed.
+		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
+		[HttpPost("PortalAccounts/{id:int}/Authenticator/Reset"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
+		public async Task<IActionResult> PortalAccountAuthenticatorReset(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await PortalAdmin.ResetAuthenticatorAsync(ctx, id, HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Platform.ISecurityAuditSink>(),
+				u => HospitalPortalMails.AuthenticatorReset(_t, u), DateTime.UtcNow, ct));
+		}
+
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Unlock"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
 		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]

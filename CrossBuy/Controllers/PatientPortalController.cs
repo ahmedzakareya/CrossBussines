@@ -102,6 +102,13 @@ namespace CrossBuy.Controllers
 		{
 			var hit = await Identity.CheckAsync(userName, password, ct);
 			if (hit == null) return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value, field = new[] { "userName", "password" } });
+			// sg109: where the hospital asks for the authenticator app and this account has set it up, the code comes from the app
+			if (await Auth.AppCodeAsync(hit.Value.Account.CompanyId, ct) && await Auth.EnrolledAsync(hit.Value.User))
+			{
+				var (appTicket, tooMany) = AppFlow.StartApp(hit.Value.User.Id, DateTime.UtcNow);
+				if (tooMany != null) return base.Json(new { success = false, message = _t[tooMany].Value });
+				return base.Json(new { success = true, then = "ppApp", ticket = appTicket, rememberMe });
+			}
 			// SQL-127: where the company asks for it, the right password sends a code instead of signing in
 			var step = await Codes.StartAsync(hit.Value.Account, code => HospitalPortalMails.SignInCode(_t, code), DateTime.UtcNow, ct, code => HospitalPortalMails.SignInCodeText(_t, code));
 			if (step is (_, _, string notSent)) return base.Json(new { success = false, message = _t[notSent].Value });
@@ -119,15 +126,37 @@ namespace CrossBuy.Controllers
 		[ValidateAntiForgeryToken]
 		[AnonymousByDesign("The second step of the patient portal sign-in, so it cannot require the credential it completes. It takes only the " +
 			"ticket the first step gave this browser (stored hashed, 10 minutes, once) and the code emailed to the account; five wrong codes end the ticket. " +
-			"It is anti-forgery protected and takes no company, patient or account id from the request.")]
+			"sg109: or the ticket protected for an account that set up its authenticator app (10 minutes, once, five tries) and the app's code, a wrong one " +
+			"counting toward the password's lock. It is anti-forgery protected and takes no company, patient or account id from the request.")]
 		public async Task<IActionResult> LoginCode(string? ticket, string? code, bool rememberMe = false, CancellationToken ct = default)
 		{
+			if (AppFlow.Owns(ticket)) return await LoginAppCodeAsync(ticket, code, rememberMe, ct);   // sg109: the app's code
 			var (acc, why) = await Codes.FinishAsync(ticket, code, DateTime.UtcNow, ct);
 			if (acc == null) return base.Json(new { success = false, message = _t[why!].Value, field = new[] { "code" } });
 			// the person must still be allowed in: an account disabled or a user stopped between the two steps is refused
 			var users = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
 			var user = acc.UserId == null ? null : await users.FindByIdAsync(acc.UserId);
 			if (user == null || !user.IsActive || !user.IsEndUser || await users.IsLockedOutAsync(user))
+				return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value });
+			return await SignInAsync(user.Id, acc, rememberMe);
+		}
+
+		// sg109: the authenticator app — the service, and the second step's ticket under the portal's own protector
+		private HospitalAuthenticatorService? _auth;
+		private HospitalAuthenticatorService Auth => _auth ??= ActivatorUtilities.CreateInstance<HospitalAuthenticatorService>(HttpContext.RequestServices);
+		private HospitalConsultCodeFlow AppFlow => new(HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()
+			.CreateProtector(HospitalAuthenticatorRules.Purpose), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>());
+
+		/// sg109: the second step with the app's code. A wrong code counts toward the password's lock; the person must
+		/// still be allowed in, and every refusal past the code itself is the same message as a wrong password.
+		private async Task<IActionResult> LoginAppCodeAsync(string? ticket, string? code, bool rememberMe, CancellationToken ct)
+		{
+			var users = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
+			var (userId, why) = await AppFlow.FinishAsync(ticket, code, async (uid, c) => await users.FindByIdAsync(uid) is { } u && await Auth.SignInCheckAsync(u, c), DateTime.UtcNow);
+			if (userId == null) return base.Json(new { success = false, message = _t[why!].Value, field = new[] { "code" } });
+			var user = await users.FindByIdAsync(userId);
+			var acc = await Identity.AccountOfAsync(userId, ct);
+			if (user == null || acc == null || !user.IsActive || !user.IsEndUser || await users.IsLockedOutAsync(user))
 				return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value });
 			return await SignInAsync(user.Id, acc, rememberMe);
 		}

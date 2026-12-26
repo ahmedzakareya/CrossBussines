@@ -19,7 +19,7 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalPortalFamilyFace(int PatientId, string Name, string NameEn, string? Photo, string Relation, string Scope = HospitalPortalProxyScope.Full, DateTime? ExpiresAt = null);
 
 	public sealed record HospitalPortalAccountRow(HospitalPortalAccount Account, string? UserName, string State, DateTime? LockedUntil, DateTime? InviteSentAt,
-		string? Mrn, string? Photo, IReadOnlyList<HospitalPortalFamilyFace> Family);
+		string? Mrn, string? Photo, IReadOnlyList<HospitalPortalFamilyFace> Family, bool AppCode = false);   // sg109: an authenticator app is set up
 
 	public static class HospitalPortalAccountState
 	{
@@ -70,7 +70,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var accs = await Accounts(ctx).AsNoTracking().OrderByDescending(a => a.ID).ToListAsync(ct);
 				var uids = accs.Where(a => a.UserId != null).Select(a => a.UserId!).ToList();
-				var users = await _db.Users.AsNoTracking().Where(u => uids.Contains(u.Id)).Select(u => new { u.Id, u.UserName, Has = u.PasswordHash != null, u.LockoutEnd }).ToDictionaryAsync(u => u.Id, ct);
+				var users = await _db.Users.AsNoTracking().Where(u => uids.Contains(u.Id)).Select(u => new { u.Id, u.UserName, Has = u.PasswordHash != null, u.LockoutEnd, u.TwoFactorEnabled }).ToDictionaryAsync(u => u.Id, ct);
 				var ids = accs.Select(a => a.ID).ToList();
 				var invites = await _db.Set<HospitalPortalReset>().AsNoTracking().Where(r => ids.Contains(r.AccountId))
 					.GroupBy(r => r.AccountId).Select(g => new { g.Key, Created = g.Max(r => r.CreatedAt), Expires = g.Max(r => r.ExpiresAt) }).ToDictionaryAsync(x => x.Key, ct);
@@ -92,7 +92,7 @@ namespace CrossBuy.BL.Hospital
 					var fam = links.Where(l => l.AccountId == a.ID && pats.ContainsKey(l.PatientId)).Select(l => { var f = pats[l.PatientId]; return new HospitalPortalFamilyFace(f.ID, mask.Name(f.ID, f.Name), f.NameEn == null ? null : mask.NameEn(f.ID, f.NameEn), mask.Detail(f.ID, f.PhotoPath), l.Relation, l.Scope, l.ExpiresAt); }).ToList();
 					var state = HospitalPortalAccountRules.State(a.Status, u != null, u?.Has == true, u?.LockoutEnd?.UtcDateTime, inv?.Expires, nowUtc);
 					return new HospitalPortalAccountRow(a, u?.UserName, state, u?.LockoutEnd?.UtcDateTime > nowUtc ? u.LockoutEnd!.Value.UtcDateTime : null,
-						u != null && !u.Has ? inv?.Created : null, p?.Mrn, mask.Detail(a.PatientId, p?.PhotoPath), fam);
+						u != null && !u.Has ? inv?.Created : null, p?.Mrn, mask.Detail(a.PatientId, p?.PhotoPath), fam, u?.TwoFactorEnabled == true);
 				}).ToList();
 				return (rows, true);
 			}
@@ -158,6 +158,31 @@ namespace CrossBuy.BL.Hospital
 			await _users.SetLockoutEndDateAsync(user, null);
 			await _users.ResetAccessFailedCountAsync(user);
 			return HospitalResult.Success(accountId);
+		}
+
+		/// sg109: a lost phone — the account's authenticator app turned off and its key replaced, so the sign-in code goes by
+		/// email again until the patient sets up the app anew. Written to SecurityAuditLog (who and when) and the patient
+		/// told by email; an email that cannot be sent does not undo the reset, and the result says so.
+		public async Task<HospitalResult> ResetAuthenticatorAsync(BusinessContext ctx, int accountId, CrossBuy.BL.Platform.ISecurityAuditSink audit,
+			Func<string, (string Subject, string Html)> mail, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, ct)) return HospitalResult.Fail("forbidden");
+			var acc = await Accounts(ctx).AsNoTracking().FirstOrDefaultAsync(a => a.ID == accountId, ct);
+			var user = acc?.UserId == null ? null : await _users.FindByIdAsync(acc.UserId);
+			if (acc == null || user == null) return HospitalResult.Fail("not_found");
+			if (!await new HospitalAuthenticatorService(_db, _users).ResetAsync(user)) return HospitalResult.Fail(HospitalAuthenticatorRules.NotSetUp);
+			audit.Write(new CrossBuy.Models.Context.Platform.SecurityAuditEntry
+			{
+				CompanyID = ctx.CompanyId, OccurredAt = nowUtc, Category = HospitalAuthenticatorRules.ResetCategory, Scope = "PatientPortal",
+				ActorEmployeeId = ctx.EmployeeId, Detail = "portal account " + acc.ID.ToString(System.Globalization.CultureInfo.InvariantCulture) + ": authenticator app turned off, the sign-in code goes by email",
+			});
+			var told = false;
+			if (HospitalPortalPasswordRules.LooksLikeEmail(acc.Email))
+			{
+				var (subject, html) = mail(user.UserName ?? "");
+				try { told = await _mail.SendAsync(acc.Email!.Trim(), subject, html, ct); } catch (Exception) { told = false; }
+			}
+			return told ? HospitalResult.Success(accountId) : HospitalResult.Success(accountId) with { Notice = HospitalAuthenticatorRules.ResetNotTold };
 		}
 
 		/// Disables (no sign-in, the history kept) or enables again (verified if it has a file, else unverified).

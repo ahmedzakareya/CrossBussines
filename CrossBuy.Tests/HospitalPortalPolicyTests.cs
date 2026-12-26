@@ -176,7 +176,8 @@ namespace CrossBuy.Tests
 		// H48 adds the settings' OfferMinutes (ALTER)
 		private static string Slice() => Slice23() + Environment.NewLine + HospitalSliceParity.Slice("hospital_h48_portal_waitlist.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h251_portal_proxy_payment.sql")   // H251 pay link
 			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_portal_signin_code.sql")   // SQL-127 sign-in code (settings' SignInCode, the codes table)
-			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_home_readings.sql");   // p136 home readings (the settings' switch, limits and unit)
+			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_home_readings.sql")   // p136 home readings (the settings' switch, limits and unit)
+			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_portal_authenticator.sql");   // sg109 how the sign-in code reaches the account
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalPortalRulesModel.Configure);
 
 		public static IEnumerable<object[]> Tables() => new[]

@@ -11791,7 +11791,7 @@
   <data name="Enter the code we emailed you" xml:space="preserve"><value>Saisissez le code envoyé par e-mail</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>Nous avons envoyé un code à 6 chiffres à</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>Pas de code ? Connectez-vous de nouveau pour en recevoir un autre</value></data>
-  <data name="A code by email at sign-in" xml:space="preserve"><value>Un code par e-mail à la connexion</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>Un code à la connexion</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient saisit un code à 6 chiffres envoyé à l'e-mail du compte ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
   <data name="Save the portal's general rules?" xml:space="preserve"><value>Enregistrer les règles générales du portail ?</value></data>
   <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>Trop de codes de connexion en une heure : réessayez plus tard, ou appelez l'hôpital</value></data>
@@ -12143,7 +12143,7 @@
   <data name="A measurement is outside what a Holter recording can show" xml:space="preserve"><value>Une mesure est hors de ce qu'un enregistrement Holter peut montrer</value></data>
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>Les stations Holter envoient leur résumé sur la même interface ECG (le numéro de l'examen Holter en OBR-2), avec le compte rendu complet en PDF dans le message (un OBX de type ED, Base64).</value></data>
   <data name="Your consultant portal sign-in code" xml:space="preserve"><value>Votre code de connexion au portail des consultants</value></data>
-  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient, et le consultant externe, saisit un code à 6 chiffres envoyé à l'adresse e-mail du compte ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
+  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient, et le consultant externe, saisit un code à 6 chiffres envoyé à l'adresse e-mail du compte, ou affiché par l'application d'authentification configurée par le patient lorsque l'hôpital a choisi l'application ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
   <data name="Device alarms" xml:space="preserve">
     <value>Alarmes des appareils</value>
   </data>
@@ -14754,4 +14754,97 @@
 <data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>Le travail perdu est entre 0 et {0} minutes</value></data>
 <data name="Work lost (min)" xml:space="preserve"><value>Travail perdu (min)</value></data>
 <data name="Write what was missing or why the restore failed" xml:space="preserve"><value>Écrivez ce qui manquait ou pourquoi la restauration a échoué</value></data>
+  <data name="Add an account and scan the QR code, or type the key." xml:space="preserve">
+    <value>Ajoutez un compte et scannez le code QR, ou saisissez la clé.</value>
+  </data>
+  <data name="After your password, enter the 6-digit code your app shows. If you lose your phone, call the hospital: they can turn the app off, and you will get the code by email until you set it up again." xml:space="preserve">
+    <value>Après votre mot de passe, saisissez le code à 6 chiffres affiché par l'application. Si vous perdez votre téléphone, appelez l'hôpital : il peut désactiver l'application, et vous recevrez le code par e-mail jusqu'à ce que vous la configuriez à nouveau.</value>
+  </data>
+  <data name="An account that has not set up an authenticator app keeps getting the code by email, so no one is locked out." xml:space="preserve">
+    <value>Un compte sans application d'authentification configurée continue de recevoir le code par e-mail : personne n'est bloqué.</value>
+  </data>
+  <data name="Authenticator app" xml:space="preserve">
+    <value>Application d'authentification</value>
+  </data>
+  <data name="Cannot scan? Type this key in the app:" xml:space="preserve">
+    <value>Impossible de scanner ? Saisissez cette clé dans l'application :</value>
+  </data>
+  <data name="Choose how the sign-in code reaches the patient" xml:space="preserve">
+    <value>Choisissez comment le code de connexion parvient au patient</value>
+  </data>
+  <data name="Enter the 6-digit code the app shows, to finish." xml:space="preserve">
+    <value>Saisissez le code à 6 chiffres affiché par l'application pour terminer.</value>
+  </data>
+  <data name="Enter the code from your authenticator app" xml:space="preserve">
+    <value>Saisissez le code de votre application d'authentification</value>
+  </data>
+  <data name="How you prove it is you after your password" xml:space="preserve">
+    <value>Comment vous prouvez que c'est vous après votre mot de passe</value>
+  </data>
+  <data name="Lost your phone? Call the hospital: they can turn the app off, and the code will come by email." xml:space="preserve">
+    <value>Téléphone perdu ? Appelez l'hôpital : il peut désactiver l'application, et le code arrivera par e-mail.</value>
+  </data>
+  <data name="Open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator)." xml:space="preserve">
+    <value>Ouvrez une application d'authentification sur votre téléphone (par exemple Microsoft Authenticator ou Google Authenticator).</value>
+  </data>
+  <data name="Open the app on your phone and type the 6-digit code it shows now." xml:space="preserve">
+    <value>Ouvrez l'application sur votre téléphone et saisissez le code à 6 chiffres qu'elle affiche maintenant.</value>
+  </data>
+  <data name="QR code for your authenticator app" xml:space="preserve">
+    <value>Code QR pour votre application d'authentification</value>
+  </data>
+  <data name="Set up an authenticator app" xml:space="preserve">
+    <value>Configurer une application d'authentification</value>
+  </data>
+  <data name="Sign-in security" xml:space="preserve">
+    <value>Sécurité de connexion</value>
+  </data>
+  <data name="The app was turned off, but the patient could not be emailed: tell them by phone" xml:space="preserve">
+    <value>L'application a été désactivée, mais le patient n'a pas pu être prévenu par e-mail : prévenez-le par téléphone</value>
+  </data>
+  <data name="The authenticator app of your patient portal was turned off" xml:space="preserve">
+    <value>L'application d'authentification de votre portail patient a été désactivée</value>
+  </data>
+  <data name="The code from the app" xml:space="preserve">
+    <value>Le code de l'application</value>
+  </data>
+  <data name="The hospital does not use an authenticator app for the sign-in code" xml:space="preserve">
+    <value>L'hôpital n'utilise pas d'application d'authentification pour le code de connexion</value>
+  </data>
+  <data name="The hospital turned off the authenticator app of your patient portal account. Until you set it up again, your sign-in code comes by email." xml:space="preserve">
+    <value>L'hôpital a désactivé l'application d'authentification de votre compte du portail patient. Jusqu'à ce que vous la configuriez à nouveau, votre code de connexion arrive par e-mail.</value>
+  </data>
+  <data name="The sign-in code comes" xml:space="preserve">
+    <value>Le code de connexion arrive</value>
+  </data>
+  <data name="Then your sign-in code comes from the app on your phone instead of your email" xml:space="preserve">
+    <value>Votre code de connexion vient alors de l'application sur votre téléphone, et non de votre e-mail</value>
+  </data>
+  <data name="This account has no authenticator app set up" xml:space="preserve">
+    <value>Ce compte n'a pas d'application d'authentification configurée</value>
+  </data>
+  <data name="Turn off the authenticator app" xml:space="preserve">
+    <value>Désactiver l'application d'authentification</value>
+  </data>
+  <data name="Turn off {0}'s authenticator app? The sign-in code goes by email until they set it up again, and they are told by email." xml:space="preserve">
+    <value>Désactiver l'application d'authentification de {0} ? Le code de connexion part par e-mail jusqu'à ce qu'elle soit configurée à nouveau, et la personne en est informée par e-mail.</value>
+  </data>
+  <data name="Turn on the app code" xml:space="preserve">
+    <value>Activer le code de l'application</value>
+  </data>
+  <data name="Turn on the app code? From your next sign-in, the code comes from this app and not by email." xml:space="preserve">
+    <value>Activer le code de l'application ? Dès votre prochaine connexion, le code vient de cette application et non plus de l'e-mail.</value>
+  </data>
+  <data name="Your authenticator app is already set up" xml:space="preserve">
+    <value>Votre application d'authentification est déjà configurée</value>
+  </data>
+  <data name="Your authenticator app is set up" xml:space="preserve">
+    <value>Votre application d'authentification est configurée</value>
+  </data>
+  <data name="sb:app" xml:space="preserve">
+    <value>Par une application d'authentification configurée par le compte</value>
+  </data>
+  <data name="sb:email" xml:space="preserve">
+    <value>Par e-mail</value>
+  </data>
 </root>

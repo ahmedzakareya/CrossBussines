@@ -11827,7 +11827,7 @@
   <data name="Enter the code we emailed you" xml:space="preserve"><value>Enter the code we emailed you</value></data>
   <data name="We sent a 6-digit code to" xml:space="preserve"><value>We sent a 6-digit code to</value></data>
   <data name="No code? Sign in again for a new one" xml:space="preserve"><value>No code? Sign in again for a new one</value></data>
-  <data name="A code by email at sign-in" xml:space="preserve"><value>A code by email at sign-in</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>A code at sign-in</value></data>
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
   <data name="Save the portal's general rules?" xml:space="preserve"><value>Save the portal's general rules?</value></data>
   <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>Too many sign-in codes in one hour: try again later, or call the hospital</value></data>
@@ -12179,7 +12179,7 @@
   <data name="A measurement is outside what a Holter recording can show" xml:space="preserve"><value>A measurement is outside what a Holter recording can show</value></data>
   <data name="Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)." xml:space="preserve"><value>Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64).</value></data>
   <data name="Your consultant portal sign-in code" xml:space="preserve"><value>Your consultant portal sign-in code</value></data>
-  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
+  <data name="After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient, and the external consultant, types a 6-digit code sent to the account's email, or shown by the authenticator app the patient set up where the hospital chose the app; an account with no email signs in with its password alone</value></data>
   <data name="Device alarms" xml:space="preserve">
     <value>Device alarms</value>
   </data>
@@ -14727,4 +14727,97 @@
 <data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>The work lost is between 0 and {0} minutes</value></data>
 <data name="Work lost (min)" xml:space="preserve"><value>Work lost (min)</value></data>
 <data name="Write what was missing or why the restore failed" xml:space="preserve"><value>Write what was missing or why the restore failed</value></data>
+  <data name="Add an account and scan the QR code, or type the key." xml:space="preserve">
+    <value>Add an account and scan the QR code, or type the key.</value>
+  </data>
+  <data name="After your password, enter the 6-digit code your app shows. If you lose your phone, call the hospital: they can turn the app off, and you will get the code by email until you set it up again." xml:space="preserve">
+    <value>After your password, enter the 6-digit code your app shows. If you lose your phone, call the hospital: they can turn the app off, and you will get the code by email until you set it up again.</value>
+  </data>
+  <data name="An account that has not set up an authenticator app keeps getting the code by email, so no one is locked out." xml:space="preserve">
+    <value>An account that has not set up an authenticator app keeps getting the code by email, so no one is locked out.</value>
+  </data>
+  <data name="Authenticator app" xml:space="preserve">
+    <value>Authenticator app</value>
+  </data>
+  <data name="Cannot scan? Type this key in the app:" xml:space="preserve">
+    <value>Cannot scan? Type this key in the app:</value>
+  </data>
+  <data name="Choose how the sign-in code reaches the patient" xml:space="preserve">
+    <value>Choose how the sign-in code reaches the patient</value>
+  </data>
+  <data name="Enter the 6-digit code the app shows, to finish." xml:space="preserve">
+    <value>Enter the 6-digit code the app shows, to finish.</value>
+  </data>
+  <data name="Enter the code from your authenticator app" xml:space="preserve">
+    <value>Enter the code from your authenticator app</value>
+  </data>
+  <data name="How you prove it is you after your password" xml:space="preserve">
+    <value>How you prove it is you after your password</value>
+  </data>
+  <data name="Lost your phone? Call the hospital: they can turn the app off, and the code will come by email." xml:space="preserve">
+    <value>Lost your phone? Call the hospital: they can turn the app off, and the code will come by email.</value>
+  </data>
+  <data name="Open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator)." xml:space="preserve">
+    <value>Open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator).</value>
+  </data>
+  <data name="Open the app on your phone and type the 6-digit code it shows now." xml:space="preserve">
+    <value>Open the app on your phone and type the 6-digit code it shows now.</value>
+  </data>
+  <data name="QR code for your authenticator app" xml:space="preserve">
+    <value>QR code for your authenticator app</value>
+  </data>
+  <data name="Set up an authenticator app" xml:space="preserve">
+    <value>Set up an authenticator app</value>
+  </data>
+  <data name="Sign-in security" xml:space="preserve">
+    <value>Sign-in security</value>
+  </data>
+  <data name="The app was turned off, but the patient could not be emailed: tell them by phone" xml:space="preserve">
+    <value>The app was turned off, but the patient could not be emailed: tell them by phone</value>
+  </data>
+  <data name="The authenticator app of your patient portal was turned off" xml:space="preserve">
+    <value>The authenticator app of your patient portal was turned off</value>
+  </data>
+  <data name="The code from the app" xml:space="preserve">
+    <value>The code from the app</value>
+  </data>
+  <data name="The hospital does not use an authenticator app for the sign-in code" xml:space="preserve">
+    <value>The hospital does not use an authenticator app for the sign-in code</value>
+  </data>
+  <data name="The hospital turned off the authenticator app of your patient portal account. Until you set it up again, your sign-in code comes by email." xml:space="preserve">
+    <value>The hospital turned off the authenticator app of your patient portal account. Until you set it up again, your sign-in code comes by email.</value>
+  </data>
+  <data name="The sign-in code comes" xml:space="preserve">
+    <value>The sign-in code comes</value>
+  </data>
+  <data name="Then your sign-in code comes from the app on your phone instead of your email" xml:space="preserve">
+    <value>Then your sign-in code comes from the app on your phone instead of your email</value>
+  </data>
+  <data name="This account has no authenticator app set up" xml:space="preserve">
+    <value>This account has no authenticator app set up</value>
+  </data>
+  <data name="Turn off the authenticator app" xml:space="preserve">
+    <value>Turn off the authenticator app</value>
+  </data>
+  <data name="Turn off {0}'s authenticator app? The sign-in code goes by email until they set it up again, and they are told by email." xml:space="preserve">
+    <value>Turn off {0}'s authenticator app? The sign-in code goes by email until they set it up again, and they are told by email.</value>
+  </data>
+  <data name="Turn on the app code" xml:space="preserve">
+    <value>Turn on the app code</value>
+  </data>
+  <data name="Turn on the app code? From your next sign-in, the code comes from this app and not by email." xml:space="preserve">
+    <value>Turn on the app code? From your next sign-in, the code comes from this app and not by email.</value>
+  </data>
+  <data name="Your authenticator app is already set up" xml:space="preserve">
+    <value>Your authenticator app is already set up</value>
+  </data>
+  <data name="Your authenticator app is set up" xml:space="preserve">
+    <value>Your authenticator app is set up</value>
+  </data>
+  <data name="sb:app" xml:space="preserve">
+    <value>From an authenticator app the account sets up</value>
+  </data>
+  <data name="sb:email" xml:space="preserve">
+    <value>By email</value>
+  </data>
 </root>

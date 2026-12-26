@@ -88,6 +88,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalPortalPolicy.SettingsRefusal(input) is string why) return HospitalResult.Fail(why);
 			if (HospitalPortalPayLink.Refusal(input.PayLinkTemplate) is string payWhy) return HospitalResult.Fail(payWhy);   // H251
 			if (HospitalHomeReadingRules.SettingsRefusal(input) is { } homeWhy) return homeWhy;   // p136: under its field
+			if (HospitalAuthenticatorRules.SettingRefusal(input) is { } byWhy) return byWhy;   // sg109: under its field
 			try
 			{
 				var row = await _db.Set<HospitalPortalSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
@@ -97,6 +98,7 @@ namespace CrossBuy.BL.Hospital
 				row.InsuranceCheck = input.InsuranceCheck; row.Payment = input.Payment; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
 				row.PayLinkTemplate = string.IsNullOrWhiteSpace(input.PayLinkTemplate) ? null : input.PayLinkTemplate.Trim();   // H251
 				row.SignInCode = input.SignInCode;   // SQL-127
+				row.SignInCodeBy = input.SignInCodeBy;   // sg109
 				// p136: home readings and their limits
 				row.HomeReadings = input.HomeReadings;
 				row.HomeSysMin = input.HomeSysMin; row.HomeSysMax = input.HomeSysMax; row.HomeDiaMin = input.HomeDiaMin; row.HomeDiaMax = input.HomeDiaMax;

@@ -62,5 +62,11 @@ namespace CrossBuy.BL.Hospital
 			(t["Your patient portal password was changed"].Value,
 			 Box + "<p>" + E(t["The password of your patient portal account was just changed, and every other device was signed out."].Value) + " " + Name(userName) + "</p>" +
 			 "<p style=\"color:#6b7280\">" + E(t["Wasn't you? Call the hospital at once."].Value) + "</p></div>");
+
+		/// sg109: the hospital turned the account's authenticator app off (a lost phone). The key is never in it.
+		public static (string Subject, string Html) AuthenticatorReset(IStringLocalizer t, string userName) =>
+			(t["The authenticator app of your patient portal was turned off"].Value,
+			 Box + "<p>" + E(t["The hospital turned off the authenticator app of your patient portal account. Until you set it up again, your sign-in code comes by email."].Value) + " " + Name(userName) + "</p>" +
+			 "<p style=\"color:#6b7280\">" + E(t["Wasn't you? Call the hospital at once."].Value) + "</p></div>");
 	}
 }
