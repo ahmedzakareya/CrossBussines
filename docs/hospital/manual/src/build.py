@@ -1,10 +1,11 @@
 """Builds the hospital user manual's two editions from src/.
 
-    python build.py [artifact_dir]
+    python build.py [ar_artifact_dir en_artifact_dir]
 
-Writes Hospital_User_Manual_AR.html and Hospital_User_Manual_EN.html next to src/. With artifact_dir, it also writes
-the published copies there (index.html for Arabic, en.html for English): no doctype/html/head/body, because the
-artifact host wraps the page in its own skeleton.
+Writes Hospital_User_Manual_AR.html and Hospital_User_Manual_EN.html next to src/. With the two artifact dirs, it also
+writes each edition's published copy as the index.html of its own online artifact (2026-12-26: one artifact holds at
+most 512 files, so the English edition left the Arabic one): no doctype/html/head/body, because the artifact host
+wraps the page in its own skeleton. The language switch links the two artifacts (ONLINE).
 Each edition is one HTML file. Its CSS is inline, because Paged.js reads inline styles; a linked sheet would need a
 fetch that a file:// page refuses. The fonts and Paged.js are files stored beside the book, never a CDN.
 """
@@ -28,9 +29,11 @@ EDITIONS = {
                vars='--body-font: "EB Garamond", "Times New Roman", serif; --body-size: 11.8pt; --body-lead: 1.42; --caption-style: italic;'),
 }
 
+# the two online editions, each its own artifact: the switch goes to the other one's link
+ONLINE = {'ar': 'https://claude.ai/artifact/URLhSZ9tuMyXx64g38DZNt', 'en': 'https://claude.ai/artifact/3Hh2UPQVzRTatkxWds3ugp'}
+
 def bar(code, published):
-    other = 'en' if code == 'ar' else 'ar'
-    link = lambda c: EDITIONS[c]['page' if published else 'file']
+    link = lambda c: ('' if c == code else ONLINE[c]) if published else EDITIONS[c]['file']
     # the language switch is added after Paged.js has laid out the pages, so it never becomes part of a page
     return ("<script>window.PagedConfig = { auto: true, after: function () {"
             " var b = document.createElement('div'); b.className = 'book-bar';"
@@ -55,7 +58,13 @@ def sized(body):
 
 def build(code, published):
     e = EDITIONS[code]
-    head = f'<title>{e["title"]}</title>\n' + style(code) + bar(code, published) + '<script src="lib/paged.polyfill.js"></script>\n'
+    # the online page's description for search (claude.ai): what the book is, never a person in it
+    search = ('The hospital system\'s user manual in English: a paged book, chapter by chapter, with screenshots of each screen, '
+              'from registering a patient to theatre, laboratory analysers and bedside devices. Read like a printed handbook; '
+              'a switch at the top opens the Arabic edition.') if code == 'en' else \
+             ('دليل مستخدم نظام المستشفى بالعربية: كتاب مقسَّم صفحات وفصولًا، بصور كل شاشة، من تسجيل المريض إلى العمليات '
+              'ومحللات المختبر وأجهزة السرير. يُقرأ كدليل مطبوع، وفي أعلاه مفتاح يفتح النسخة الإنجليزية.')
+    head = f'<title>{e["title"]}</title>\n' + (f'<meta name="claude:search" content="{search}">\n' if published else '') + style(code) + bar(code, published) + '<script src="lib/paged.polyfill.js"></script>\n'
     body = sized(read(e['body']))
     # Paged.js loses the overflow of a right-to-left ROOT (the text past a page's end never reaches the next page), so the
     # frame stays left-to-right and only the book's content is right-to-left; the Arabic spreads are reversed in screen.css
@@ -71,26 +80,19 @@ if __name__ == '__main__':
     for code, e in EDITIONS.items():
         with open(os.path.join(ROOT, e['file']), 'w', encoding='utf-8') as f:
             f.write(build(code, False))
-    if len(sys.argv) > 1:
-        out = sys.argv[1]
-        os.makedirs(out, exist_ok=True)
-        for code, e in EDITIONS.items():
-            with open(os.path.join(out, e['page']), 'w', encoding='utf-8') as f:
-                if e['page'] == 'index.html':
-                    f.write(build(code, True))
-                else:
-                    # a second page of the artifact is served as it is (no host skeleton): a whole document, with the
-                    # published names in its language switch
-                    # the artifact holds at most 512 files: an English picture identical to the Arabic one is served from img/,
-                    # and its img/en/ copy is not uploaded (the names are printed so the publisher leaves them out)
-                    page = build(code, False).replace(EDITIONS['ar']['file'], 'index.html').replace(EDITIONS['en']['file'], 'en.html')
-                    same = []
-                    for n in sorted(os.listdir(os.path.join(ROOT, 'img', 'en'))):
-                        a, b = os.path.join(ROOT, 'img', n), os.path.join(ROOT, 'img', 'en', n)
-                        if os.path.isfile(a) and f'src="img/en/{n}"' in page and open(a, 'rb').read() == open(b, 'rb').read():
-                            page = page.replace(f'src="img/en/{n}"', f'src="img/{n}"'); same.append(n)
-                    f.write(page)
-                    with open(os.path.join(out, 'shared-images.txt'), 'w', encoding='utf-8') as s:
-                        s.write(''.join(f'img/en/{n}\n' for n in same))
-                    print(f'{len(same)} English pictures are served from img/ (listed in shared-images.txt; do not upload img/en/ for them)')
+    if len(sys.argv) > 2:
+        # each edition its own artifact: its index.html, and the list of the files it serves (fonts, Paged.js and its own
+        # pictures only), so the publisher uploads exactly those and removes the rest
+        import re
+        for code, out in (('ar', sys.argv[1]), ('en', sys.argv[2])):
+            os.makedirs(out, exist_ok=True)
+            page = build(code, True)
+            with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8') as f:
+                f.write(page)
+            pics = sorted(set(re.findall(r'src="(img/[^"]+)"', page)))
+            assert all(p.startswith('img/en/') == (code == 'en') for p in pics), code + ': a picture of the other edition'
+            libs = ['lib/paged.polyfill.js'] + sorted('fonts/' + n for n in os.listdir(os.path.join(ROOT, 'fonts')) if n.endswith('.woff2'))
+            with open(os.path.join(out, 'files.txt'), 'w', encoding='utf-8') as f:
+                f.write(''.join(p + '\n' for p in ['index.html'] + libs + pics))
+            print(f'{code}: {1 + len(libs) + len(pics)} files ({len(pics)} pictures)')
     print('built')
