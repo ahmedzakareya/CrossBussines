@@ -217,3 +217,8 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 .hp-dcm-tile { position: relative; display: block; height: 150px; background: #000; border-radius: .475rem; overflow: hidden; cursor: zoom-in; border: 0; padding: 0; width: 100%; }
 .hp-dcm-tile canvas, .hp-dcm-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hp-dcm-tile .badge { position: absolute; bottom: 8px; left: 8px; }
+
+/* sg88: a picker of chips (radio .btn-check + .btn) shows which one is chosen. The theme's `.btn { outline: none !important }`
+   strips an outline, so the mark is a ring: the page background, then the brand colour, at !important weight (theme colours
+   only, so it holds in the dark theme). The chip keeps its own colour. Give the pickers' container the class hp-pick. */
+.hp-pick .btn-check:checked + .btn, .hp-pick .btn-check:checked + .btn:hover { box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--cb-brand, var(--bs-primary)) !important; }

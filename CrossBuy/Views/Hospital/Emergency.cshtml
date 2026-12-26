@@ -46,7 +46,7 @@
     .er-esi-4 { border-inline-start-color: #7C93C3; } .er-esi-5 { border-inline-start-color: #8A94A6; }
     .er-badge-1 { background: #B91C3B; color: #fff; } .er-badge-2 { background: #E8496B; color: #fff; } .er-badge-3 { background: var(--cb-blue-50, #E7F0FF); color: #145DBF; }
     .er-badge-4 { background: #EDF1F9; color: #3A5795; } .er-badge-5 { background: #EEF0F4; color: #4B5468; } .er-badge-0 { background: #EEF0F4; color: #4B5468; }
-    .er-esi-pick .btn-check:checked + .btn { outline: 2px solid var(--cb-brand, #3A5795); outline-offset: 2px; }
+    /* sg88: the chosen chip is ringed by the shared .hp-pick (hospital.css); an outline never showed here */
     /* batch 2a: the theme's .btn-check:checked + .btn paints the chosen chip white; the ESI colour stays, with the outline */
     .er-esi-pick .btn-check:checked + .btn.er-badge-0, .er-esi-pick .btn-check + .btn.er-badge-0:hover { background: #EEF0F4; color: #4B5468; }
     .er-esi-pick .btn-check:checked + .btn.er-badge-1, .er-esi-pick .btn-check + .btn.er-badge-1:hover { background: #B91C3B; color: #fff; }
@@ -195,7 +195,7 @@
                 <div class="col-md-7"><label class="form-label required">@T["Complaint"]</label><input class="form-control form-control-solid" data-a-complaint maxlength="300" /></div>
             </div>
             <label class="form-label">@T["Triage at the door"] <span class="text-muted fs-8">@T["ESI 1 is triaged on sight; any other level is triaged with vital signs"]</span></label>
-            <div class="d-flex gap-2 er-esi-pick">
+            <div class="d-flex gap-2 er-esi-pick hp-pick">
                 <label class="flex-fill"><input type="radio" class="btn-check" name="a-esi" value="" checked /><span class="btn btn-sm w-100 er-badge-0 fw-bold">@T["Later"]</span></label>
                 <label class="flex-fill"><input type="radio" class="btn-check" name="a-esi" value="1" /><span class="btn btn-sm w-100 er-badge-1 fw-bold">ESI 1</span></label>
             </div>
@@ -213,7 +213,7 @@
         @if (canAdmit)
         {
             <h5 class="fw-bold text-gray-900 mb-3">@T["Triage"]</h5>
-            <div class="d-flex gap-2 er-esi-pick mb-4">
+            <div class="d-flex gap-2 er-esi-pick hp-pick mb-4">
                 @for (int n = 1; n <= 5; n++) { <label class="flex-fill"><input type="radio" class="btn-check" name="v-esi" value="@n" /><span class="btn btn-sm w-100 er-badge-@n fw-bold">ESI @n</span></label> }
             </div>
             <div class="row g-3 mb-3">
