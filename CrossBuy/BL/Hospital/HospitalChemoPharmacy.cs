@@ -114,7 +114,7 @@ namespace CrossBuy.BL.Hospital
 			int n = 0;
 			foreach (var no in nos) if (int.TryParse(no.AsSpan(3), out var v) && v > n) n = v;
 			// the doctor who gave the cycle is the prescriber the pharmacist sees and asks
-			int? doctor = employeeId is int me ? await db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == me && p.IsActive).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
+			int? doctor = employeeId is int me ? await db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
 			var rx = new HospitalDispense
 			{
 				CompanyId = ctx.CompanyId, RxNo = "RX-" + (n + 1).ToString("000000"), PatientId = patientId, Source = HospitalDispenseSource.Oncology,

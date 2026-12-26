@@ -29,7 +29,7 @@ namespace CrossBuy.Controllers
 
 		/// The practitioner the signed-in employee is, if any: who a chart mark is recorded by.
 		private async Task<int?> MyPractitionerAsync(BusinessContext ctx, CancellationToken ct) => ctx.EmployeeId is int e
-			? await _db.HospitalPractitioners.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && d.EmployeeId == e).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct)
+			? await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, e).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct)
 			: null;
 
 		/// The chart of one patient; with no patient, the picker that opens one.

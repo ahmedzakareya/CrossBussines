@@ -312,7 +312,7 @@ namespace CrossBuy.BL.Hospital
 			if (verbal)
 			{
 				var (allowed, _) = await VerbalPolicyAsync(ctx, ct);
-				bool doctor = input.PrescriberEmployeeId is int pe && await _db.HospitalPractitioners.AnyAsync(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.EmployeeId == pe, ct);
+				bool doctor = input.PrescriberEmployeeId is int pe && await _db.HospitalPractitioners.OfEmployee(ctx.CompanyId, pe, activeOnly: true).AnyAsync(ct);
 				if (HospitalVerbalOrderRules.Refusal(allowed, input.Mode, input.PrescriberEmployeeId, doctor, employeeId, input.ReadBack) is string vr) return HospitalResult.Fail(vr);
 			}
 			int? admissionId = null; int patientId;

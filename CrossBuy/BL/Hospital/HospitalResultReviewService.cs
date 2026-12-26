@@ -197,7 +197,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await MayActAsync(ctx, r.Value.Owner, employeeId, ct)) return HospitalResult.Fail("Only the result's owner or the clinical lead hands it over");
 			if (string.IsNullOrWhiteSpace(input.Reason)) return HospitalResult.Fail("Say why it is handed over");
 			if (input.ToEmployeeId == r.Value.Owner) return HospitalResult.Fail("It is already theirs");
-			if (!await _db.HospitalPractitioners.AnyAsync(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == input.ToEmployeeId && p.IsActive, ct)) return HospitalResult.Fail("Choose a doctor of this hospital");
+			if (!await _db.HospitalPractitioners.OfEmployee(ctx.CompanyId, input.ToEmployeeId, activeOnly: true).AnyAsync(ct)) return HospitalResult.Fail("Choose a doctor of this hospital");
 			var row = await Reviews(ctx).FirstOrDefaultAsync(x => x.Kind == input.Kind && x.OrderId == orderId, ct);
 			if (row?.ReviewedAt != null) return HospitalResult.Fail("This result is already reviewed");
 			if (row == null) _db.Add(row = new HospitalResultReview { CompanyId = ctx.CompanyId, PatientId = r.Value.PatientId, Kind = input.Kind, OrderId = orderId });

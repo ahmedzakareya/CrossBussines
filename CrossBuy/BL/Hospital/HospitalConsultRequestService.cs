@@ -90,7 +90,7 @@ namespace CrossBuy.BL.Hospital
 		private async Task<List<(int PractitionerId, int? DepartmentId)>> MineAsync(BusinessContext ctx, CancellationToken ct)
 		{
 			if (ctx.EmployeeId is not int me) return new();
-			return (await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == me)
+			return (await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me)
 				.Select(p => new { p.ID, p.DepartmentId }).ToListAsync(ct)).Select(p => (p.ID, p.DepartmentId)).ToList();
 		}
 

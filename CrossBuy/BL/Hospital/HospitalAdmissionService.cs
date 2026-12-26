@@ -230,8 +230,8 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(int Id, string Name)?> AttendingAsync(BusinessContext ctx, int? attendingEmployeeId, CancellationToken ct = default)
 		{
 			if (attendingEmployeeId is not int e) return null;
-			var p = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == e)
-				.OrderByDescending(x => x.IsActive).Select(x => new { x.ID, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
+			var p = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, e)
+				.Select(x => new { x.ID, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
 			return p == null ? null : (p.ID, DisplayName.Of(p.Name, p.NameEn));
 		}
 

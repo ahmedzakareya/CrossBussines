@@ -39,6 +39,21 @@ namespace CrossBuy.Models.Context.Hospital
 		public static bool IsKnown(string? s) => s != null && All.Contains(s, StringComparer.Ordinal);
 	}
 
+	/// sg104: the one practitioner row of an employee. The unique index (SQL-187) allows one per employee in a company;
+	/// the order is still fixed - an active row first, then the oldest - so no screen, signature or report depends on
+	/// the query plan. Every lookup from an employee to a practitioner goes through here; no employee means no row.
+	public static class HospitalPractitionerRules
+	{
+		public const string Linked = "This employee is already linked to practitioner {0}";
+	}
+
+	public static class HospitalPractitionerOf
+	{
+		public static IQueryable<HospitalPractitioner> OfEmployee(this IQueryable<HospitalPractitioner> q, int companyId, int? employeeId, bool activeOnly = false)
+			=> employeeId is not int e ? q.Where(p => false)
+				: q.Where(p => p.CompanyId == companyId && p.EmployeeId == e && (!activeOnly || p.IsActive)).OrderByDescending(p => p.IsActive).ThenBy(p => p.ID);
+	}
+
 	public static class HospitalVisitTypes
 	{
 		public const string New = "New";
@@ -151,7 +166,12 @@ namespace CrossBuy.Models.Context.Hospital
 			CrossBuy.BL.Hospital.HospitalMohGatewayModel.Configure(b);   // H225: what was sent to the Ministry of Health
 			HospitalNotifiableModel.Configure(b);   // H209: notifiable diseases and the cases reported to the Ministry
 			b.Entity<HospitalDepartment>(e => e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique());
-			b.Entity<HospitalPractitioner>(e => e.HasIndex(x => new { x.CompanyId, x.DepartmentId }));
+			b.Entity<HospitalPractitioner>(e =>
+			{
+				e.HasIndex(x => new { x.CompanyId, x.DepartmentId });
+				// sg104 (SQL-187): one practitioner row per employee - two rows made "me" a guess between them
+				e.HasIndex(x => new { x.CompanyId, x.EmployeeId }).IsUnique().HasFilter("[EmployeeId] IS NOT NULL").HasDatabaseName("UX_HospitalPractitioners_Employee");
+			});
 			b.Entity<HospitalAppointment>(e =>
 			{
 				e.HasIndex(x => new { x.CompanyId, x.PractitionerId, x.AppointmentDate, x.StartMinute }).IsUnique()

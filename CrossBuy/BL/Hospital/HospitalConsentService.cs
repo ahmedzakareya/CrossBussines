@@ -278,7 +278,7 @@ namespace CrossBuy.BL.Hospital
 			if (input.DentalPhaseId is int dph && !await (from ph in _db.Set<HospitalDentalPlanPhase>() join pl in _db.Set<HospitalDentalPlan>() on ph.PlanId equals pl.ID
 					where ph.ID == dph && ph.CompanyId == ctx.CompanyId && pl.PatientId == patientId select ph.ID).AnyAsync(ct)) return HospitalResult.Fail("not_found");
 
-			var doctor = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == me && x.IsActive).Select(x => new { x.ID, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
+			var doctor = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(x => new { x.ID, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
 			var meName = await _db.Employee.AsNoTracking().Where(e => e.ID == me).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct);
 			bool en = input.Language == "en";
 			string doctorName = en ? (doctor?.NameEn ?? meName?.FullNameEn ?? meName?.FullName ?? "") : (doctor?.Name ?? meName?.FullName ?? "");

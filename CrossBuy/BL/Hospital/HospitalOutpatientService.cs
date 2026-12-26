@@ -139,6 +139,12 @@ namespace CrossBuy.BL.Hospital
 				r.ClinicRoomId is int c && rooms.TryGetValue(c, out var n) ? n : null)).ToList();
 		}
 
+		/// sg104: the name of another practitioner row this employee already is, or null.
+		private async Task<string?> LinkedElsewhereAsync(BusinessContext ctx, int? employeeId, int? selfId, CancellationToken ct) =>
+			employeeId is not int e ? null
+				: (await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, e).Where(p => selfId == null || p.ID != selfId)
+					.Select(p => new { p.Name, p.NameEn }).FirstOrDefaultAsync(ct)) is { } o ? DisplayName.Of(o.Name, o.NameEn) : null;
+
 		public async Task<HospitalResult> SavePractitionerAsync(BusinessContext ctx, HospitalPractitionerInput input, int? employeeId, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
@@ -160,6 +166,8 @@ namespace CrossBuy.BL.Hospital
 				return HospitalResult.Fail("not_found");
 			if (input.ConsultationServiceId is int fee && !await _db.HospitalServices.AnyAsync(s => s.ID == fee && s.CompanyId == ctx.CompanyId && s.Category == HospitalServiceCategories.Consultation, ct))
 				return HospitalResult.Fail("Choose a consultation service");
+			// sg104: one practitioner row per employee (active or not) - a second row made "me" a guess between the two
+			if (await LinkedElsewhereAsync(ctx, input.EmployeeId, input.Id, ct) is string other) return HospitalResult.Fail(HospitalPractitionerRules.Linked, other);
 
 			HospitalPractitioner? row;
 			if (input.Id is int id)
@@ -181,7 +189,13 @@ namespace CrossBuy.BL.Hospital
 			row.WorkDays = input.WorkDays.Count == 0 ? null : string.Join(",", input.WorkDays.Distinct().OrderBy(d => d));
 			row.SessionStartMinute = input.SessionStartMinute; row.SessionEndMinute = input.SessionEndMinute; row.SlotMinutes = input.SlotMinutes;
 			row.ClinicRoomId = input.ClinicRoomId; row.ConsultationServiceId = input.ConsultationServiceId;
-			await _db.SaveChangesAsync(ct);
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException) when (input.EmployeeId is not null)
+			{   // two saves at once: the unique index (SQL-187) took one, this one is refused like the check above;
+				// any other failure is thrown on as it came
+				if (await LinkedElsewhereAsync(ctx, input.EmployeeId, input.Id, ct) is not string raced) throw;
+				_db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalPractitionerRules.Linked, raced);
+			}
 			return HospitalResult.Success(row.ID);
 		}
 

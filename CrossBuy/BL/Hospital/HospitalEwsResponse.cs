@@ -243,7 +243,7 @@ namespace CrossBuy.BL.Hospital
 				if (a == null) return HospitalResult.Fail("not_found");
 				if (a.AnsweredAt != null) return HospitalResult.Fail(HospitalEwsRules.AlreadyAnswered);
 				if (kind == HospitalEwsAnswerKind.DoctorReview
-					&& !(employeeId is int e && await _db.HospitalPractitioners.AsNoTracking().AnyAsync(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == e && p.IsActive, ct)))
+					&& !(employeeId is int e && await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, e, activeOnly: true).AnyAsync(ct)))
 					return HospitalResult.Fail(HospitalEwsRules.DoctorsOnly);
 				// the nurse's answer is the task done, both in one transaction; a doctor's review leaves the task to the nurse
 				// (so does a task someone already ticked before tracking was on: then only the answer is recorded)
@@ -469,7 +469,7 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<int?> OnCallAsync(CrossDbContext db, int companyId, int? attendingEmployeeId, DateTime wardTime, CancellationToken ct)
 		{
 			int? dept = attendingEmployeeId is int att
-				? await db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == companyId && x.EmployeeId == att && x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct)
+				? await db.HospitalPractitioners.AsNoTracking().OfEmployee(companyId, att).Where(x => x.DepartmentId != null).Select(x => x.DepartmentId).FirstOrDefaultAsync(ct)
 				: null;
 			dept ??= await FallbackDepartmentAsync(db, companyId, ct);
 			if (dept is not int d) return null;

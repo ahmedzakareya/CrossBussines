@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Reporting
 			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(p => p.ID == c.PatientId && p.CompanyId == ctx.CompanyId, ct);
 			if (patient == null) return builder.Build(totalRowCount: 0);
 			bool ar = AccountingSourceHelpers.Arabic(query);
-			var requester = c.RequestedByEmployeeId is int rq ? await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == rq).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
+			var requester = c.RequestedByEmployeeId is int rq ? await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, rq).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
 			var signer = c.ReportedByEmployeeId is int sg ? await _db.Employee.AsNoTracking().Where(e => e.ID == sg && e.EmpCompanyID == ctx.CompanyId).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct) : null;
 			var amends = await _db.Set<HospitalPathAmendment>().AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.CaseId == c.ID).OrderBy(a => a.At).ToListAsync(ct);
 

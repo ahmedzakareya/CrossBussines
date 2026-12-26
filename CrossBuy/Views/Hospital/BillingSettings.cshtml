@@ -175,14 +175,14 @@
                 @* SQL-185 (sg103): the service each cardiology study is charged as when it is reported, or none charged *@
                 <div class="card card-flush mb-5" data-cardio-charge>
                     <div class="card-header pt-5">
-                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cardiology studies"]</span>
-                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Reporting a study adds this service to the visit's bill, once. A kind with no service refuses the report, unless the studies are not charged."]</span></h3>
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cardiology studies"]</span></h3>
                         <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-heart fs-2 text-primary"></i></span></div></div>
                     </div>
-                    <div class="card-body pt-2"><div class="row g-6">
+                    <div class="card-body pt-2"><div class="row g-5">
+                        <div class="col-12 text-gray-600 fw-semibold fs-7">@T["Reporting a study adds this service to the visit's bill, once. A kind with no service refuses the report, unless the studies are not charged."]</div>
                         @foreach (var (key, label, cur) in new (string, string, int?)[] { ("cardioEcgServiceId", T["ECG"].Value, Model.CardioEcgServiceId), ("cardioEchoServiceId", T["Echocardiogram"].Value, Model.CardioEchoServiceId), ("cardioHolterServiceId", T["Holter"].Value, Model.CardioHolterServiceId) })
                         {
-                            <div class="col-md-4 fv-row"><label class="fs-6 fw-semibold mb-2">@label</label>
+                            <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@label</label>
                                 <select class="form-select form-select-solid" name="@key"><option value="">@T["No service chosen"]</option>
                                     @foreach (var s in services) { <option value="@s.ID" selected="@(s.ID == cur)">@s.Code · @HospitalUi.Name(s.Name, s.NameEn)</option> }
                                 </select></div>

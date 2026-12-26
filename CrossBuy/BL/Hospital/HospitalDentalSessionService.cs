@@ -78,7 +78,7 @@ namespace CrossBuy.BL.Hospital
 			var ids = input.LineIds.Distinct().ToList();
 			var found = (await UnrecordedAsync(ctx, patientId, ct)).Count(l => ids.Contains(l.LineId));
 			if (HospitalDentalSessionRules.Refusal(input, found) is string why) return HospitalResult.Fail(why);
-			var doctor = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == me && p.IsActive).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+			var doctor = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
 			await using var tx = _db.Database.IsRelational() ? await ScopedTx.BeginOrJoinAsync(_db) : null;
 			var nos = await _db.Set<HospitalDentalSession>().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.SessionNo).ToListAsync(ct);
 			var row = new HospitalDentalSession

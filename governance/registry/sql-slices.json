@@ -1781,6 +1781,16 @@
       "gatesCorePath": "No: two new tables with no foreign key, and six nullable columns on the hospital call tables. One CHECK (Hub in 'chat','calls') on a new, empty table. No trigger, no data written.",
       "requiredByPublishedCode": "HARD from p134 on: EF maps PresenceInstance, PresenceConnection and the six call columns; every chat and calls hub connection writes a row, and every call read and write selects the columns: without the slice those fail. Needs hospital_h176_calls.sql and hospital_h176_group_calls.sql first. TARGET: this slice goes live BEFORE (or with) the p134 code, never after.",
       "note": "PresenceInstances (InstanceId PK, Machine, StartedAt, LastBeatAt, StoppedAt); PresenceConnections (ConnectionId PK, CompanyId, EmployeeId, Hub CK, IsApp, InstanceId, ConnectedAt, LastSeenAt; IX_PresenceConnections_Person (CompanyId, EmployeeId) INCLUDE (Hub, IsApp, LastSeenAt); IX_PresenceConnections_Instance (InstanceId)); HospitalCalls + CallerConnectionId, CalleeConnectionId nvarchar(100), CallerAwayAt, CalleeAwayAt datetime2; HospitalCallParticipants + ConnectionId nvarchar(100), AwayAt datetime2. Load: one UPDATE of the lease and ONE set-based UPDATE of a process's connections per 20 s beat; one snapshot query per company per beat; single-row writes on connect and disconnect. Guard THROW 53861; read-back THROW 53862, 53863."
+    },
+    {
+      "sliceId": "SQL-187",
+      "slice": "hospital_practitioner_employee.sql",
+      "tree": "CANONICAL",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2 with the slice run twice inside it.",
+      "gatesCorePath": "Yes, narrowly: saving a practitioner linked to an employee who already has a practitioner row fails at the index (the screen refuses it first, under the employee field). No column, no key, no trigger, no data written.",
+      "requiredByPublishedCode": "SOFT: EF declares UX_HospitalPractitioners_Employee and the screen refuses a second link without it; without the slice only the screen's check holds the rule. If an employee already has two rows the slice refuses (53709) and names them: a person unlinks the extra row on the practitioner screen first.",
+      "owner": "Hospital (sg104, Primary 2026-12-26): one practitioner row per employee. Found on case eight: linking a second practitioner row to the signed-in employee was accepted silently, and every employee-to-practitioner lookup (signers, report requesters, EWS department) took whichever row SQL returned first. The screen refuses the second link in red under the employee field; every lookup goes through one ordered helper (HospitalPractitionerOf.OfEmployee); this index holds the rule for any writer.",
+      "note": "HospitalPractitioners: UX_HospitalPractitioners_Employee (CompanyId, EmployeeId) UNIQUE WHERE EmployeeId IS NOT NULL - a visiting doctor with no employee is not limited. Guard THROW 53709 (also names any employee with two rows); read-back THROW 53710."
     }
 
 

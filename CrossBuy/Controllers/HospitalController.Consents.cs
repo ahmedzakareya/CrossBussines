@@ -108,7 +108,7 @@ namespace CrossBuy.Controllers
 			}
 			ViewBag.Age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow);
 			// the clinician who explains is the signed-in employee: their practitioner name when they have one (the text's {doctor})
-			var doc = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == ctx.EmployeeId && x.IsActive).Select(x => new { x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
+			var doc = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, ctx.EmployeeId, activeOnly: true).Select(x => new { x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
 			var me = await _db.Employee.AsNoTracking().Where(e => e.ID == ctx.EmployeeId).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct);
 			ViewBag.Doctor = doc?.Name ?? me?.FullName ?? "";
 			ViewBag.DoctorEn = doc?.NameEn ?? me?.FullNameEn ?? me?.FullName ?? "";

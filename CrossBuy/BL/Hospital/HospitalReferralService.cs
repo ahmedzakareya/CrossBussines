@@ -103,7 +103,7 @@ namespace CrossBuy.BL.Hospital
 
 		/// The signed-in employee's practitioner (the referring doctor), if they are one.
 		private async Task<HospitalPractitioner?> MeAsync(BusinessContext ctx, CancellationToken ct) =>
-			ctx.EmployeeId is int e ? await _db.HospitalPractitioners.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == e, ct) : null;
+			ctx.EmployeeId is int e ? await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, e).FirstOrDefaultAsync(ct) : null;
 
 		public async Task<HospitalResult> CreateAsync(BusinessContext ctx, HospitalReferralInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{

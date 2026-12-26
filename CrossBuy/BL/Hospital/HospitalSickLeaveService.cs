@@ -118,7 +118,7 @@ namespace CrossBuy.BL.Hospital
 				.OrderByDescending(e => e.StartedAt).Select(e => new { e.ID, e.StartedAt }).FirstOrDefaultAsync(ct);
 			if (HospitalSickLeaveRules.SeenRefusal(visit?.StartedAt, input.FromDate!.Value, nowUtc) is string unseen) return HospitalResult.Fail(unseen);
 			input.EncounterId = visit!.ID;
-			var doctor = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == me && p.IsActive).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+			var doctor = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
 			try
 			{
 				for (int attempt = 0; attempt < 3; attempt++)

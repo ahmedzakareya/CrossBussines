@@ -91,7 +91,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalDeathRules.CertifyRefusal(input, p.DeceasedAt, nowWard) is string why) return HospitalResult.Fail(why, HospitalDeathRules.MaxDaysLate.ToString());
 			var diedUtc = HospitalNursingService.WardToUtc(input.DiedAt!.Value);
 			var admission = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == p.ID && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
-			var doctor = await _db.HospitalPractitioners.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.EmployeeId == me && x.IsActive).Select(x => (int?)x.ID).FirstOrDefaultAsync(ct);
+			var doctor = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(x => (int?)x.ID).FirstOrDefaultAsync(ct);
 			int certId;
 			try
 			{

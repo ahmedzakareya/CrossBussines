@@ -93,7 +93,7 @@ namespace CrossBuy.BL.Hospital
 				return HospitalResult.Fail(why, HospitalBirthRules.MaxDaysLate.ToString());
 			var bornUtc = HospitalNursingService.WardToUtc(input.BornAt!.Value);
 			var admission = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == mother.ID && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
-			var attendant = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.EmployeeId == me && p.IsActive).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+			var attendant = await _db.HospitalPractitioners.AsNoTracking().OfEmployee(ctx.CompanyId, me, activeOnly: true).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
 			try
 			{
 				await using var tx = await ScopedTx.BeginOrJoinAsync(_db);

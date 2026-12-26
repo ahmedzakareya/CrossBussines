@@ -18,7 +18,7 @@ namespace CrossBuy.BL.Reporting
 	{
 		/// The practitioner record of an employee (the header's doctor block reads practitioners).
 		public static async Task<int?> PractitionerOfAsync(CrossDbContext db, int companyId, int? employeeId, CancellationToken ct) =>
-			employeeId is int e ? await db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == companyId && p.EmployeeId == e).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
+			employeeId is int e ? await db.HospitalPractitioners.AsNoTracking().OfEmployee(companyId, e).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct) : null;
 	}
 
 	public sealed class HospitalEndoReportSource : IReportDataSource

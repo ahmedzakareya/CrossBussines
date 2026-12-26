@@ -14491,4 +14491,5 @@
 <data name="Echocardiogram" xml:space="preserve"><value>Échocardiographie</value></data>
 <data name="No service chosen" xml:space="preserve"><value>Aucun service choisi</value></data>
 <data name="Cardiology studies are not charged" xml:space="preserve"><value>Les examens cardiaques ne sont pas facturés</value></data>
+<data name="This employee is already linked to practitioner {0}" xml:space="preserve"><value>Cet employé est déjà lié au praticien {0}</value></data>
 </root>

@@ -145,7 +145,8 @@
             var FIELD = { 'Enter the Arabic name': 'name', 'Enter the English name': 'nameEn', 'Choose a clinic room': 'clinicRoomId',
                 'Choose a consultation service': 'consultationServiceId', 'A slot is 5 to 120 minutes': 'slotMinutes',
                 'The session must end after it starts and hold at least one slot': 'sessionEnd', 'Unknown privilege': 'privileges', 'Unknown weekday': 'workDays',
-                'Unknown engagement': 'engagement', 'Unknown payment channel': 'payChannel' };
+                'Unknown engagement': 'engagement', 'Unknown payment channel': 'payChannel',
+                'This employee is already linked to practitioner {0}': 'employeeId' };   // sg104
             function errFor(key) {
                 var n = FIELD[key], el = n && form.querySelector('[name="' + n + '"]');
                 if (!el) return form.querySelector('[data-doc-err]');
