@@ -14454,4 +14454,12 @@
   <data name="The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:" xml:space="preserve"><value>The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:</value></data>
   <data name="Discharge: return a delivery not yet given" xml:space="preserve"><value>Discharge: return a delivery not yet given</value></data>
   <data name="Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store." xml:space="preserve"><value>Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store.</value></data>
+<data name="No service is set for this kind of study ({0}): choose it in billing settings, or mark cardiology studies as not charged" xml:space="preserve"><value>No service is set for this kind of study ({0}): choose it in billing settings, or mark cardiology studies as not charged</value></data>
+<data name="The visit's bill {0} is already closed: the study is charged on bill {1}" xml:space="preserve"><value>The visit's bill {0} is already closed: the study is charged on bill {1}</value></data>
+<data name="Choose active services of this hospital for the cardiology studies" xml:space="preserve"><value>Choose active services of this hospital for the cardiology studies</value></data>
+<data name="Cardiology studies" xml:space="preserve"><value>Cardiology studies</value></data>
+<data name="Reporting a study adds this service to the visit's bill, once. A kind with no service refuses the report, unless the studies are not charged." xml:space="preserve"><value>Reporting a study adds this service to the visit's bill, once. A kind with no service refuses the report, unless the studies are not charged.</value></data>
+<data name="Echocardiogram" xml:space="preserve"><value>Echocardiogram</value></data>
+<data name="No service chosen" xml:space="preserve"><value>No service chosen</value></data>
+<data name="Cardiology studies are not charged" xml:space="preserve"><value>Cardiology studies are not charged</value></data>
 </root>

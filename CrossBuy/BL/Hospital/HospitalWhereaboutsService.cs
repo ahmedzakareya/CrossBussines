@@ -44,6 +44,15 @@ namespace CrossBuy.BL.Hospital
 
 		/// The fewest characters a search needs: a desk search must name someone, never list the hospital.
 		public const int MinQuery = 2;
+
+		/// sg102: a place's kind word ("Ward", «جناح») goes before its name only when the name does not already start with it -
+		/// a ward named "Ward 1 - Medical (male)" read "Ward Ward 1 - ..." on the patient file.
+		public static string Labelled(string word, string? name)
+		{
+			var n = (name ?? "").Trim();
+			if (n.Length == 0) return word;
+			return n.Equals(word, StringComparison.OrdinalIgnoreCase) || n.StartsWith(word + " ", StringComparison.OrdinalIgnoreCase) ? n : word + " " + n;
+		}
 	}
 
 	public sealed class HospitalWhereaboutsService
@@ -122,8 +131,8 @@ namespace CrossBuy.BL.Hospital
 				{
 					var r = rooms.GetValueOrDefault(x.RoomId);
 					Add(x.PatientId, new HospitalWhere(HospitalWhereKind.Ward,
-						(r?.Ward is { } w ? "جناح " + w + " · " : "") + "غرفة " + Iso(r?.Number ?? "?") + " · سرير " + Iso(x.Code),
-						(r?.Ward is { } w2 ? "Ward " + En(w2, r.WardEn) + " · " : "") + "Room " + (r?.Number ?? "?") + " · Bed " + x.Code,
+						(r?.Ward is { } w ? HospitalWhereRules.Labelled("جناح", w) + " · " : "") + "غرفة " + Iso(r?.Number ?? "?") + " · سرير " + Iso(x.Code),
+						(r?.Ward is { } w2 ? HospitalWhereRules.Labelled("Ward", En(w2, r.WardEn)) + " · " : "") + "Room " + (r?.Number ?? "?") + " · Bed " + x.Code,
 						r == null ? null : r.Floor, r == null ? null : En(r.Floor, r.FloorEn), false, r?.FloorId, x.StartedAt));
 				}
 

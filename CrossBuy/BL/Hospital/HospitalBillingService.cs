@@ -57,6 +57,10 @@ namespace CrossBuy.BL.Hospital
 		public string? OrderCancelBy { get; set; }   // SQL-179 (sg94c)
 		public bool RoundCash { get; set; }   // sg99
 		public int? CashRoundingAccountId { get; set; }   // sg99
+		public int? CardioEcgServiceId { get; set; }   // SQL-185 (sg103)
+		public int? CardioEchoServiceId { get; set; }
+		public int? CardioHolterServiceId { get; set; }
+		public bool CardioStudiesFree { get; set; }
 	}
 
 	/// sg94c: one bill line about to be taken back, read before the caller's transaction (PlanLineReversalAsync): its bill,
@@ -142,6 +146,10 @@ namespace CrossBuy.BL.Hospital
 				if (input.CashRoundingAccountId == input.CashOverShortAccountId) return HospitalResult.Fail("Cash rounding has its own account, not the cash over/short account");
 				if (await FacilityCashStepAsync(ctx, ct) == null) return HospitalResult.Fail("The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting");
 			}
+			// SQL-185 (sg103): a cardiology study's service is an active service of this company
+			var cardio = new[] { input.CardioEcgServiceId, input.CardioEchoServiceId, input.CardioHolterServiceId }.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
+			if (cardio.Count > 0 && await _db.HospitalServices.AsNoTracking().CountAsync(s => s.CompanyId == ctx.CompanyId && s.IsActive && cardio.Contains(s.ID), ct) != cardio.Count)
+				return HospitalResult.Fail("Choose active services of this hospital for the cardiology studies");
 			var ids = new[] { input.CashAccountId, input.BankAccountId, input.ReceivableAccountId, input.RevenueAccountId, input.VatAccountId, input.CashOverShortAccountId, input.FxDifferenceAccountId, input.PatientDepositAccountId, input.DentalLabExpenseAccountId, input.CashRoundingAccountId }
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var found = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable && ids.Contains(a.ID)).Select(a => a.ID).ToListAsync(ct);
@@ -151,7 +159,8 @@ namespace CrossBuy.BL.Hospital
 			if (row == null) { row = new HospitalBillingSettings { CompanyId = ctx.CompanyId }; _db.HospitalBillingSettings.Add(row); }
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
-			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.OrderCancelBy = input.OrderCancelBy; row.RoundCash = input.RoundCash; row.CashRoundingAccountId = input.CashRoundingAccountId; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.OrderCancelBy = input.OrderCancelBy; row.RoundCash = input.RoundCash; row.CashRoundingAccountId = input.CashRoundingAccountId;
+			row.CardioEcgServiceId = input.CardioEcgServiceId; row.CardioEchoServiceId = input.CardioEchoServiceId; row.CardioHolterServiceId = input.CardioHolterServiceId; row.CardioStudiesFree = input.CardioStudiesFree;   // SQL-185 row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}

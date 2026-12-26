@@ -105,6 +105,12 @@ namespace CrossBuy.Models.Context.Hospital
 		/// the difference posts to CashRoundingAccountId (off: cash is taken exact, as before). Card and transfer stay exact.
 		public bool RoundCash { get; set; }
 		public int? CashRoundingAccountId { get; set; }
+		/// SQL-185 (sg103): the service each kind of cardiology study is charged as when it is reported; CardioStudiesFree =
+		/// the hospital does not charge them (otherwise a kind with no service refuses the report).
+		public int? CardioEcgServiceId { get; set; }
+		public int? CardioEchoServiceId { get; set; }
+		public int? CardioHolterServiceId { get; set; }
+		public bool CardioStudiesFree { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

@@ -64,6 +64,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? SveBeats { get; set; }
 		public int? LongestPauseMs { get; set; }
 		public int? AfBurdenPct { get; set; }
+		/// SQL-185 (sg103): the visit the study was requested on, and the bill line its report added (once).
+		public int? EncounterId { get; set; }
+		public int? BillLineId { get; set; }
 	}
 
 	public static class HospitalCardiologyModel
@@ -89,6 +92,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.StudyNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.Status });
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
+				e.HasIndex(x => x.BillLineId).IsUnique().HasFilter("[BillLineId] IS NOT NULL").HasDatabaseName("UX_HospitalCardioStudies_BillLineId");   // SQL-185
 			});
 		}
 	}

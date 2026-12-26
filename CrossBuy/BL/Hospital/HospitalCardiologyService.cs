@@ -117,11 +117,38 @@ namespace CrossBuy.BL.Hospital
 		}
 	}
 
+	/// sg103 (SQL-185): a cardiology study is charged once, when it is reported, as the service the hospital maps to its kind.
+	public static class HospitalCardioCharge
+	{
+		public const string NoService = "No service is set for this kind of study ({0}): choose it in billing settings, or mark cardiology studies as not charged";
+		public const string ChargedElsewhere = "The visit's bill {0} is already closed: the study is charged on bill {1}";
+
+		public static int? ServiceFor(string kind, HospitalBillingSettings? s) => kind switch
+		{
+			HospitalCardioKind.Ecg => s?.CardioEcgServiceId,
+			HospitalCardioKind.Echo => s?.CardioEchoServiceId,
+			HospitalCardioKind.Holter => s?.CardioHolterServiceId,
+			_ => null,
+		};
+
+		/// Not charged when the hospital chose so, or when the study already carries its line; otherwise its kind needs a service.
+		public static bool Charges(HospitalCardioStudy study, HospitalBillingSettings? s) => study.BillLineId == null && s?.CardioStudiesFree != true;
+
+		public static string? Refusal(HospitalCardioStudy study, HospitalBillingSettings? s) =>
+			Charges(study, s) && ServiceFor(study.Kind, s) == null ? NoService : null;
+
+		/// The visit a study is requested on: the patient's latest visit begun in the last 24 hours, or none (a ward study).
+		public static int? VisitFor(IEnumerable<(int Id, DateTime StartedAt)> visits, DateTime nowUtc) =>
+			visits.Where(v => v.StartedAt <= nowUtc && v.StartedAt > nowUtc.AddHours(-24)).OrderByDescending(v => v.StartedAt).ThenByDescending(v => v.Id)
+				.Select(v => (int?)v.Id).FirstOrDefault();
+	}
+
 	public sealed class HospitalCardiologyService
 	{
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
-		public HospitalCardiologyService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly HospitalBillingService? _billing;   // sg103: the study's charge
+		public HospitalCardiologyService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null) { _db = db; _access = access; _billing = billing; }
 
 		private IQueryable<HospitalCardioStudy> Studies(BusinessContext ctx) => _db.Set<HospitalCardioStudy>().Where(x => x.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length <= n ? s.Trim() : s.Trim()[..n];
@@ -133,7 +160,9 @@ namespace CrossBuy.BL.Hospital
 			if (!await _db.HospitalPatients.AnyAsync(p => p.ID == input.PatientId && p.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
 			var nos = await Studies(ctx).Where(s => s.StudyNo.StartsWith("CARD-")).Select(s => s.StudyNo).ToListAsync(ct);
 			int n = 0; foreach (var no in nos) if (int.TryParse(no.AsSpan(5), out var v) && v > n) n = v;
-			var s = new HospitalCardioStudy { CompanyId = ctx.CompanyId, StudyNo = "CARD-" + (n + 1).ToString("000000"), PatientId = input.PatientId, Kind = input.Kind!, Indication = Clip(input.Indication, 500)!, Status = HospitalCardioStatus.Requested, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId };
+			var visits = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == ctx.CompanyId && e.PatientId == input.PatientId && e.StartedAt > nowUtc.AddHours(-24))
+				.Select(e => new { e.ID, e.StartedAt }).ToListAsync(ct);
+			var s = new HospitalCardioStudy { CompanyId = ctx.CompanyId, EncounterId = HospitalCardioCharge.VisitFor(visits.Select(v => (v.ID, v.StartedAt)), nowUtc), StudyNo = "CARD-" + (n + 1).ToString("000000"), PatientId = input.PatientId, Kind = input.Kind!, Indication = Clip(input.Indication, 500)!, Status = HospitalCardioStatus.Requested, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId };
 			_db.Add(s);
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(s.ID);
@@ -145,6 +174,8 @@ namespace CrossBuy.BL.Hospital
 			var s = await Studies(ctx).FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (s == null) return HospitalResult.Fail("not_found");
 			if (HospitalCardioRules.ReportRefusal(s, input) is string why) return HospitalResult.Fail(why);
+			var billing = await _db.HospitalBillingSettings.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId, ct);
+			if (HospitalCardioCharge.Refusal(s, billing) is string noService) return HospitalResult.Fail(noService, s.Kind);
 			if (s.Kind == HospitalCardioKind.Ecg)
 			{
 				s.HeartRate = input.HeartRate; s.Rhythm = Clip(input.Rhythm, 100); s.PrMs = input.PrMs; s.QrsMs = input.QrsMs; s.QtMs = input.QtMs; s.Axis = input.Axis;
@@ -162,9 +193,34 @@ namespace CrossBuy.BL.Hospital
 			var crit = s.Kind == HospitalCardioKind.Holter ? HospitalHolterRules.Critical(s.LongestPauseMs, s.HrMin) : HospitalCardioRules.Critical(s.Kind, s.HeartRate, s.QtcMs, s.EfPercent);
 			s.Critical = crit.Length > 0; s.CriticalWhy = crit.Length > 0 ? crit : null;
 			s.Interpretation = Clip(input.Interpretation, 2000); s.Status = HospitalCardioStatus.Reported; s.ReportedAt = nowUtc; s.ReportedByEmployeeId = employeeId;
-			try { await _db.SaveChangesAsync(ct); }
-			catch (DbUpdateConcurrencyException) { return HospitalResult.Fail("Someone else reported this study: open it again"); }
-			return HospitalResult.Success(s.ID);
+			if (!HospitalCardioCharge.Charges(s, billing) || _billing == null)
+			{
+				try { await _db.SaveChangesAsync(ct); }
+				catch (DbUpdateConcurrencyException) { return HospitalResult.Fail("Someone else reported this study: open it again"); }
+				return HospitalResult.Success(s.ID);
+			}
+			// sg103: the report and its charge are one save. The visit's bill while it is open; a closed visit bill is never
+			// reopened - the patient's own open bill (or the stay's) takes the line, and the screen says so.
+			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			try
+			{
+				HospitalBill? bill = null; string? closedNo = null;
+				if (s.EncounterId is int eid && await _db.Set<HospitalEncounter>().FirstOrDefaultAsync(e => e.ID == eid && e.CompanyId == ctx.CompanyId, ct) is { } visit)
+				{
+					bill = await _billing.EncounterBillAsync(ctx, visit, employeeId, nowUtc, ct);
+					if (bill == null) closedNo = await _db.HospitalBills.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && b.EncounterId == eid).Select(b => b.BillNo).FirstOrDefaultAsync(ct);
+				}
+				bill ??= await _billing.BillForWardChargeAsync(ctx, s.PatientId, employeeId, nowUtc, ct);
+				var line = await _billing.AddServiceChargeAsync(ctx, bill, HospitalCardioCharge.ServiceFor(s.Kind, billing)!.Value, employeeId, nowUtc, ct);
+				if (line == null) { await tx.RollbackAsync(ct); _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalCardioCharge.NoService, s.Kind); }
+				await _db.SaveChangesAsync(ct);
+				s.BillLineId = line.ID;
+				await _db.SaveChangesAsync(ct);
+				await tx.CommitAsync(ct);
+				return closedNo == null ? HospitalResult.Success(s.ID)
+					: HospitalResult.Success(s.ID) with { Notice = HospitalCardioCharge.ChargedElsewhere, NoticeArgs = new object[] { closedNo, bill.BillNo } };
+			}
+			catch (DbUpdateConcurrencyException) { await tx.RollbackAsync(ct); _db.ChangeTracker.Clear(); return HospitalResult.Fail("Someone else reported this study: open it again"); }
 		}
 
 		/// H221: an ECG machine's ORU^R01 filed on the requested ECG study it names (as the device reading; the cardiologist

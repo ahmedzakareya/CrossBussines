@@ -1761,6 +1761,16 @@
       "gatesCorePath": "No: one nullable column and one filtered nonclustered index on the existing chat messages table. No key, no check, no trigger, no data written.",
       "requiredByPublishedCode": "HARD from p133 on: EF maps ChatMessage.SearchText, read and written by every chat message send, edit, delete, forward, transcript and search, and by the retention sweep: without the slice those fail. Needs chat_p3.sql first. TARGET: this slice goes live BEFORE (or with) the p133 code, never after.",
       "note": "ChatMessages + SearchText nvarchar(max) NULL; IX_ChatMessages_Search (ConversationId, ID) INCLUDE (SenderEmployeeId, CreatedAt, AttachmentType, SearchText) WHERE SearchText IS NOT NULL. Existing rows are filled by the application from the same normaliser when a member of their conversation first searches (500 a batch), never by T-SQL: a second copy of the folding rules could drift. Guard THROW 53831; read-back THROW 53832."
+    },
+    {
+      "sliceId": "SQL-185",
+      "slice": "hospital_cardio_charge.sql",
+      "tree": "CANONICAL",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2 with the slice run twice inside it.",
+      "gatesCorePath": "No: four nullable/defaulted columns on the billing settings, two nullable columns and one filtered unique index on the cardiology studies. No key, no trigger, no data written.",
+      "requiredByPublishedCode": "HARD from sg103 on: EF maps HospitalBillingSettings.CardioEcgServiceId/CardioEchoServiceId/CardioHolterServiceId/CardioStudiesFree (read by every billing settings load and by every bill) and HospitalCardioStudy.EncounterId/BillLineId (read by every cardiology screen): without the slice those fail. TARGET: this slice goes live BEFORE (or with) the sg103 code, never after.",
+      "owner": "Hospital (sg103, Primary 2026-12-26): a cardiology study is charged once when it is reported, through the existing charge path; the study keeps the visit it was requested on and the bill line its report added; the service each kind is charged as is a billing setting, or the hospital marks cardiology studies as not charged; a kind with no service refuses the report; a closed visit bill is never reopened - the patient's own open bill takes the line and the screen says so; no backward charge.",
+      "note": "HospitalBillingSettings + CardioEcgServiceId, CardioEchoServiceId, CardioHolterServiceId int NULL, CardioStudiesFree bit NOT NULL DEFAULT 0 (DF_HospitalBillingSettings_CardioStudiesFree); HospitalCardioStudies + EncounterId int NULL, BillLineId int NULL; UX_HospitalCardioStudies_BillLineId unique WHERE BillLineId IS NOT NULL - a bill line pays for one study. Guard THROW 53707; read-back THROW 53708."
     }
 
 

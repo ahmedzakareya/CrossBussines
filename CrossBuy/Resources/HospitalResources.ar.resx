@@ -14601,4 +14601,12 @@
   <data name="The dose of {0} was given on the nursing chart at {1}. Close this delivery on that entry, with no second dose and nothing back to the store? Write why the dose was charted directly:" xml:space="preserve"><value>أُعطيت جرعة {0} في سجل التمريض الساعة {1}. هل تُغلق هذه التوصيلة على ذلك القيد، دون جرعة ثانية ودون إرجاع شيء إلى المخزن؟ اكتب سبب تسجيل الجرعة مباشرة:</value></data>
   <data name="Discharge: return a delivery not yet given" xml:space="preserve"><value>الخروج: إرجاع توصيلة لم تُعطَ بعد</value></data>
   <data name="Off (the default): a discharge is refused while a medicine delivery of the stay is not yet given, and names it. On: the discharge cancels it and the dose goes back to the pharmacy store." xml:space="preserve"><value>معطَّل (الافتراضي): يُرفض الخروج ما دامت للإقامة توصيلة دواء لم تُعطَ بعد، ويُذكر رقمها. مفعَّل: يُلغي الخروج التوصيلة وتعود الجرعة إلى مخزن الصيدلية.</value></data>
+<data name="No service is set for this kind of study ({0}): choose it in billing settings, or mark cardiology studies as not charged" xml:space="preserve"><value>لم تُحدَّد خدمة لهذا النوع من الفحوص ({0}): اخترها في إعدادات الفوترة، أو اجعل فحوص القلب بلا رسوم</value></data>
+<data name="The visit's bill {0} is already closed: the study is charged on bill {1}" xml:space="preserve"><value>فاتورة الزيارة {0} مُغلقة: أُضيف الفحص إلى الفاتورة {1}</value></data>
+<data name="Choose active services of this hospital for the cardiology studies" xml:space="preserve"><value>اختر خدمات فعّالة من خدمات هذا المستشفى لفحوص القلب</value></data>
+<data name="Cardiology studies" xml:space="preserve"><value>فحوص القلب</value></data>
+<data name="Reporting a study adds this service to the visit's bill, once. A kind with no service refuses the report, unless the studies are not charged." xml:space="preserve"><value>يُضيف تقرير الفحص هذه الخدمة إلى فاتورة الزيارة مرة واحدة. والنوع الذي لا خدمة له يُرفض تقريره، إلا إذا كانت فحوص القلب بلا رسوم.</value></data>
+<data name="Echocardiogram" xml:space="preserve"><value>تخطيط صدى القلب</value></data>
+<data name="No service chosen" xml:space="preserve"><value>لم تُختر خدمة</value></data>
+<data name="Cardiology studies are not charged" xml:space="preserve"><value>فحوص القلب بلا رسوم</value></data>
 </root>

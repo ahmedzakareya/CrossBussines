@@ -224,7 +224,11 @@
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(t, m) { return function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 400); }; }
+            function done(t, m) { return function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; }
+                if (res.notice) {   // sg103: the study was charged on another bill than the visit's - said in the window, read before it closes
+                    var nb = m.querySelector('[data-cr-notice]'); if (!nb) { nb = document.createElement('div'); nb.setAttribute('data-cr-notice', ''); nb.className = 'notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-4 fs-7 fw-semibold text-gray-800'; t.closest('.modal-content').querySelector('.modal-body').appendChild(nb); }
+                    nb.textContent = res.notice; t.disabled = true; m.addEventListener('hidden.bs.modal', function () { location.reload(); }, { once: true }); return; }
+                bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 400); }; }
             if (window.jQuery) jQuery(mn.querySelector('[data-cd=patient]')).select2({ width: '100%', dropdownParent: jQuery(mn), placeholder: mn.querySelector('[data-cd=patient]').getAttribute('data-placeholder'),
                 ajax: { url: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")), delay: 250, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: (d.results || d || []).map(function (x) { return { id: x.id, text: x.text || x.name }; }) }; } } });
             function num(v) { return v === '' ? null : Number(v); }
