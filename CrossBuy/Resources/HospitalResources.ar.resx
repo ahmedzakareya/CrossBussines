@@ -14338,4 +14338,46 @@
   <data name="Rename" xml:space="preserve"><value>إعادة التسمية</value></data>
   <data name="The interface's new name (its code does not change):" xml:space="preserve"><value>الاسم الجديد للواجهة (لا يتغير رمزها):</value></data>
   <data name="Rename {0} to {1}?" xml:space="preserve"><value>تغيير اسم ⁨{0}⁩ إلى ⁨{1}⁩؟</value></data>
+  <data name="The analyser did not answer the order (no ORL)" xml:space="preserve">
+    <value>لم يُجب المحلل عن الطلب (لا ⁨ORL⁩)</value>
+  </data>
+  <data name="The analyser did not take the answer (no ACK)" xml:space="preserve">
+    <value>لم يتسلّم المحلل الجواب (لا ⁨ACK⁩)</value>
+  </data>
+  <data name="The analyser took the order" xml:space="preserve">
+    <value>تسلّم المحلل الطلب</value>
+  </data>
+  <data name="Specimens asked: {0}" xml:space="preserve">
+    <value>عدد العينات المسؤول عنها: ⁨{0}⁩</value>
+  </data>
+  <data name="Sent without the analyser asking" xml:space="preserve">
+    <value>أُرسل دون أن يسأل المحلل</value>
+  </data>
+  <data name="{0}: sent {1}" xml:space="preserve">
+    <value>⁨{0}⁩: أُرسل ⁨{1}⁩</value>
+  </data>
+  <data name="Asked for no specimen" xml:space="preserve">
+    <value>لم يسأل عن أي عينة</value>
+  </data>
+  <data name="Only a query for a specimen's orders (QBP^Q11) is answered here" xml:space="preserve">
+    <value>لا يُجاب هنا إلا عن سؤال طلبات العينة (⁨QBP^Q11⁩)</value>
+  </data>
+  <data name="The query has no QPD segment" xml:space="preserve">
+    <value>ليس في السؤال مقطع ⁨QPD⁩</value>
+  </data>
+  <data name="Only the Work Order Step query (WOS) is answered here" xml:space="preserve">
+    <value>لا يُجاب هنا إلا عن سؤال خطوة العمل (⁨WOS⁩)</value>
+  </data>
+  <data name="The query has no tag (QPD-2)" xml:space="preserve">
+    <value>ليس للسؤال وسم (⁨QPD-2⁩)</value>
+  </data>
+  <data name="The query names no specimen (QPD-3)" xml:space="preserve">
+    <value>لا يذكر السؤال أي عينة (⁨QPD-3⁩)</value>
+  </data>
+  <data name="This is not an ASTM message (no header record)" xml:space="preserve">
+    <value>ليست هذه رسالة ⁨ASTM⁩ (لا سجل ترويسة)</value>
+  </data>
+  <data name="The message asks for nothing (no Q record)" xml:space="preserve">
+    <value>الرسالة لا تسأل عن شيء (لا سجل ⁨Q⁩)</value>
+  </data>
 </root>

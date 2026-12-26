@@ -250,8 +250,48 @@ namespace CrossBuy.BL.Hospital
 		/// The log line of the analyser's answer: the tests refused and why (codes and reasons only; at most 500).
 		public static string OrlLine(HospitalOrl a)
 		{
-			var s = a.Refused.Count == 0 ? "The analyser took the order" : "Refused by the analyser: " + string.Join("; ", a.Refused.Select(r => r.Code + " (" + r.Why + ")"));
+			var s = a.Refused.Count == 0 ? Took : RefusedHead + string.Join("; ", a.Refused.Select(r => r.Code + " (" + r.Why + ")"));
 			return s.Length <= 500 ? s : s[..497] + "...";
+		}
+		public const string Took = "The analyser took the order", RefusedHead = "Refused by the analyser: ";
+		public const string AskedHead = "Specimens asked: {0}", UnaskedHead = "Sent without the analyser asking", SentTo = "{0}: sent {1}", AskedNone = "Asked for no specimen";
+
+		// ==========================================================================================
+		// p124b3a — the interface log keeps its lines in English, as written (the log is history: never rewritten). A
+		// screen says them in its reader's language: an order's answer (taken, refused, no ORL, no ACK; led by the
+		// specimen when a query sent it), a query's or an unasked order's line, each specimen's outcome through the
+		// same «aq:» words the specimen trail uses. Codes, specimens and the analyser's own words stay as they are, each
+		// isolated (FSI) so a Latin code keeps its order in an Arabic sentence. Any other line: HospitalDeviceVitalRules.Said.
+		// ==========================================================================================
+		public static IEnumerable<string> SayLog(string? detail, Func<string, string> t)
+		{
+			if (string.IsNullOrEmpty(detail)) return Array.Empty<string>();
+			static string I(string s) => "\u2068" + s + "\u2069";
+			string d = detail; string? spec = null;
+			var lead = System.Text.RegularExpressions.Regex.Match(d, @"^([^;:\s]+): (?=The analyser |Refused by the analyser: )");
+			if (lead.Success) { spec = lead.Groups[1].Value; d = d[lead.Length..]; }
+			string? one = d is NoOrl or HospitalAstmQuery.LostText or Took ? t(d)
+				: d.StartsWith(RefusedHead, StringComparison.Ordinal) ? t(RefusedHead[..^2]) + ": " + I(d[RefusedHead.Length..]) : null;
+			if (one != null) return new[] { spec == null ? one : I(spec) + ": " + one };
+			if (d == AskedNone) return new[] { t(AskedNone) };
+			var head = System.Text.RegularExpressions.Regex.Match(d, @"^(?:Asked (\d+)|Sent unasked): ");
+			if (!head.Success) return HospitalDeviceVitalRules.Said(detail, t);
+			string h = head.Groups[1].Success ? string.Format(t(AskedHead), I(head.Groups[1].Value)) : t(UnaskedHead);
+			const string nm = "; not mapped: ";
+			var parts = new List<string>();
+			foreach (var seg in System.Text.RegularExpressions.Regex.Split(d[head.Length..], @"; (?=[^;:\s]+: (?:sent |no information \())"))
+			{
+				int c = seg.IndexOf(": ", StringComparison.Ordinal);
+				string sp = c > 0 ? seg[..c] : "", rest = c > 0 ? seg[(c + 2)..] : seg;
+				int k = rest.IndexOf(nm, StringComparison.Ordinal);
+				string miss = k < 0 ? "" : "; " + t("No code on the analyser") + ": " + I(rest[(k + nm.Length)..].TrimEnd(')'));
+				if (k >= 0) rest = rest[..k] + (rest.EndsWith(")", StringComparison.Ordinal) ? ")" : "");
+				if (c > 0 && rest.StartsWith("sent ", StringComparison.Ordinal)) parts.Add(string.Format(t(SentTo), I(sp), I(rest[5..])) + miss);
+				else if (c > 0 && rest.StartsWith("no information (", StringComparison.Ordinal) && rest.EndsWith(")", StringComparison.Ordinal))
+					parts.Add(I(sp) + ": " + t("aq:" + rest["no information (".Length..^1]) + miss);
+				else parts.Add(I(seg));   // a line cut at 500 characters: its last piece as written
+			}
+			return new[] { h + ": " + string.Join("; ", parts) };
 		}
 
 		// ==========================================================================================

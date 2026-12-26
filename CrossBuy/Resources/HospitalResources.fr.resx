@@ -14215,4 +14215,46 @@
   <data name="setask:hundred" xml:space="preserve">
     <value>Placer {0} lignes de cet ensemble pour {1} ?</value>
   </data>
+  <data name="The analyser did not answer the order (no ORL)" xml:space="preserve">
+    <value>L'analyseur n'a pas répondu à la demande (pas d'ORL)</value>
+  </data>
+  <data name="The analyser did not take the answer (no ACK)" xml:space="preserve">
+    <value>L'analyseur n'a pas pris la réponse (pas d'ACK)</value>
+  </data>
+  <data name="The analyser took the order" xml:space="preserve">
+    <value>L'analyseur a pris la demande</value>
+  </data>
+  <data name="Specimens asked: {0}" xml:space="preserve">
+    <value>Échantillons demandés : {0}</value>
+  </data>
+  <data name="Sent without the analyser asking" xml:space="preserve">
+    <value>Envoyé sans que l'analyseur le demande</value>
+  </data>
+  <data name="{0}: sent {1}" xml:space="preserve">
+    <value>{0} : envoyé {1}</value>
+  </data>
+  <data name="Asked for no specimen" xml:space="preserve">
+    <value>Aucun échantillon demandé</value>
+  </data>
+  <data name="Only a query for a specimen's orders (QBP^Q11) is answered here" xml:space="preserve">
+    <value>Seule une question sur les demandes d'un échantillon (QBP^Q11) reçoit une réponse ici</value>
+  </data>
+  <data name="The query has no QPD segment" xml:space="preserve">
+    <value>La question n'a pas de segment QPD</value>
+  </data>
+  <data name="Only the Work Order Step query (WOS) is answered here" xml:space="preserve">
+    <value>Seule la question Work Order Step (WOS) reçoit une réponse ici</value>
+  </data>
+  <data name="The query has no tag (QPD-2)" xml:space="preserve">
+    <value>La question n'a pas d'étiquette (QPD-2)</value>
+  </data>
+  <data name="The query names no specimen (QPD-3)" xml:space="preserve">
+    <value>La question ne nomme aucun échantillon (QPD-3)</value>
+  </data>
+  <data name="This is not an ASTM message (no header record)" xml:space="preserve">
+    <value>Ce n'est pas un message ASTM (pas d'enregistrement d'en-tête)</value>
+  </data>
+  <data name="The message asks for nothing (no Q record)" xml:space="preserve">
+    <value>Le message ne demande rien (pas d'enregistrement Q)</value>
+  </data>
 </root>
