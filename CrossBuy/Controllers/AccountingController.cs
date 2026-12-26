@@ -264,6 +264,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.AccountTypes = await _coa.GetAccountTypesAsync();
 			ViewBag.AllAccounts = await _coa.GetFlatAsync(co);
+			ViewBag.CanManage = await _access.CanAsync("manage");   // sg100: CreateAccount / EditAccount are AccPerm("manage")
 			var tree = await _coa.GetTreeAsync(co);
 			return View(tree);
 		}

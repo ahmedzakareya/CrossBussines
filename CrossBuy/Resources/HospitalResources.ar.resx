@@ -14565,7 +14565,7 @@
     <value>تقريب النقد</value>
   </data>
   <data name="Cash due, rounded to the coin {0}: {1}" xml:space="preserve">
-    <value>المستحق نقدًا، مقرَّبًا إلى العملة {0}: {1}</value>
+    <value>المستحق نقدًا، مقرَّبًا إلى أصغر عملة معدنية {0}: {1}</value>
   </data>
   <data name="What is due is less than half the smallest coin; take it by card or transfer" xml:space="preserve">
     <value>المستحق أقل من نصف أصغر عملة معدنية؛ فخذه بالبطاقة أو بالتحويل</value>

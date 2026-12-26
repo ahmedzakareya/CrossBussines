@@ -892,7 +892,8 @@ namespace CrossBuy.BL.Hospital
 			}
 			if (step is decimal coin)
 			{
-				var (r, key, args) = CashRounding.ForCash(v.Totals.Due, amount, coin);
+				int dec = _pricing == null ? 3 : (await _pricing.FacilityCurrencyAsync(ctx, ct)).Decimals;   // sg100: 1.280, not 1.28
+				var (r, key, args) = CashRounding.ForCash(v.Totals.Due, amount, coin, dec);
 				if (key != null) return HospitalResult.Fail(key, args!);
 				rounding = r;
 			}

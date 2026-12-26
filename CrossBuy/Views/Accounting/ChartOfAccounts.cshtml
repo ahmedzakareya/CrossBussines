@@ -8,6 +8,8 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var accountTypes = ViewBag.AccountTypes as List<AccountType> ?? new();
     var allAccounts = ViewBag.AllAccounts as List<AccountNode> ?? new();
+    // sg100: New account and Edit post to AccPerm("manage") actions; without that right they are not offered at all
+    bool canManage = ViewBag.CanManage is true;
 }
 
 @functions {
@@ -185,7 +187,10 @@
                     <li class="breadcrumb-item text-muted">@Localizer["Chart of Accounts"]</li>
                 </ul>
             </div>
+            @if (canManage)
+            {
             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewAcc"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New account"]</button>
+            }
         </div>
     </div>
 
@@ -225,7 +230,10 @@
                                 <span class="text-muted fs-8" id="coaPath"></span>
                             </div>
                             <div class="card-toolbar">
+                                @if (canManage)
+                                {
                                 <button type="button" class="btn btn-sm btn-light-primary" id="coaEdit"><i class="ki-outline ki-pencil fs-5"></i>@SR["Edit"]</button>
+                                }
                             </div>
                         </div>
                         <div class="card-body pt-0">
@@ -256,6 +264,8 @@
     </div>
 </div>
 
+@if (canManage)
+{
 <!-- New account modal -->
 <div class="modal fade" id="mNewAcc" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="CreateAccount" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Create this account?"]">@Html.AntiForgeryToken()
@@ -297,6 +307,7 @@
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
     </form>
 </div></div></div>
+}
 
 
 @section Scripts {
@@ -398,7 +409,8 @@
             });
 
             // ---- the edit modal, filled from the SELECTED node -----------------------------------
-            document.getElementById('coaEdit').addEventListener('click', function () {
+            var coaEdit = document.getElementById('coaEdit');   // sg100: absent without the manage right
+            if (coaEdit) coaEdit.addEventListener('click', function () {
                 if (!selected) return;
                 var g = function (a) { return selected.getAttribute(a) || ''; };
                 document.getElementById('e_id').value = g('data-id');

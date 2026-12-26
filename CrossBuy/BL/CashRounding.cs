@@ -47,14 +47,16 @@ namespace CrossBuy.BL
 		/// What a cash payment of <paramref name="amount"/> against <paramref name="due"/> settles, with step <paramref name="step"/>:
 		/// the rounding (due - amount) when the amount is the due rounded to the coin, else 0 for an amount that is a whole
 		/// number of coins, else a refusal. Rounding is positive when the patient pays less than due (rounded down), negative
-		/// when more (rounded up).
-		public static (decimal Rounding, string? Key, object[]? Args) ForCash(decimal due, decimal amount, decimal step)
+		/// when more (rounded up). Amounts in a refusal are written in the currency's <paramref name="decimals"/> (1.280, as the
+		/// bill screen shows it, never 1.28); the coin keeps its own form (0.005, 0.25).
+		public static (decimal Rounding, string? Key, object[]? Args) ForCash(decimal due, decimal amount, decimal step, int decimals = 3)
 		{
+			string Amt(decimal v) => v.ToString("F" + Math.Clamp(decimals, 0, 6), System.Globalization.CultureInfo.InvariantCulture);
 			decimal toCoin = ToCoin(due, step);
-			if (toCoin <= 0m) return (0m, "What is due ({0}) is less than half the smallest coin; take it by card or transfer", new object[] { Fmt(due) });
+			if (toCoin <= 0m) return (0m, "What is due ({0}) is less than half the smallest coin; take it by card or transfer", new object[] { Amt(due) });
 			if (amount == toCoin) return (due - amount, null, null);
-			if (!OnStep(amount, step)) return (0m, "Cash is taken in whole coins of {0}; to settle the bill take {1}", new object[] { Fmt(step), Fmt(toCoin) });
-			if (amount > due) return (0m, "The amount is more than the patient owes ({0})", new object[] { Fmt(due) });
+			if (!OnStep(amount, step)) return (0m, "Cash is taken in whole coins of {0}; to settle the bill take {1}", new object[] { Fmt(step), Amt(toCoin) });
+			if (amount > due) return (0m, "The amount is more than the patient owes ({0})", new object[] { Amt(due) });
 			return (0m, null, null);
 		}
 

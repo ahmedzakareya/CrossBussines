@@ -105,7 +105,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("if (method == HospitalPaymentMethods.Cash && !v.Foreign)", c, StringComparison.Ordinal);
 			Assert.Contains("var cr = await CashRoundingAsync(ctx, ct);", c, StringComparison.Ordinal);
 			Assert.Contains("if (cr.Refusal != null) return cr.Refusal;", c, StringComparison.Ordinal);
-			Assert.Contains("CashRounding.ForCash(v.Totals.Due, amount, coin)", c, StringComparison.Ordinal);
+			Assert.Contains("CashRounding.ForCash(v.Totals.Due, amount, coin, dec)", c, StringComparison.Ordinal);   // sg100: in the currency's decimals
 			Assert.Contains("else if (amount > v.Totals.Due) return HospitalResult.Fail(\"The amount is more than the patient owes ({0})\"", c, StringComparison.Ordinal);   // card and transfer: exact, as before
 			Assert.Contains("receivable = amountIn + rounding;", c, StringComparison.Ordinal);
 			Assert.Contains("Rounding = rounding == 0m ? null : rounding,", c, StringComparison.Ordinal);
