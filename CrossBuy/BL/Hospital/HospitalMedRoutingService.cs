@@ -240,6 +240,7 @@ namespace CrossBuy.BL.Hospital
 		/// Does the next step of a delivery.
 		public async Task<HospitalResult> StepAsync(BusinessContext ctx, int id, HospitalMedStepInput input, int? employeeId, string? userId, DateTime nowUtc, CancellationToken ct = default)
 		{
+			_notice = null;
 			var d = await Deliveries(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (d == null) return HospitalResult.Fail("not_found");
 			byte next = input.Stage;
@@ -280,7 +281,7 @@ namespace CrossBuy.BL.Hospital
 				}
 				await _db.SaveChangesAsync(ct);
 				await tx.CommitAsync();
-				return HospitalResult.Success(id);
+				return _notice is { } said ? HospitalResult.Success(id) with { Notice = said.Key, NoticeArgs = said.Args } : HospitalResult.Success(id);
 			}
 			catch
 			{
@@ -288,6 +289,9 @@ namespace CrossBuy.BL.Hospital
 				throw;
 			}
 		}
+
+		/// sg97: what the nurse must read after the save (a dose charged to the patient's own bill because the visit's is closed).
+		private (string Key, object[] Args)? _notice;
 
 		/// The stock leaves the pharmacy store through the inventory's one writer, nearest expiry first.
 		private async Task<HospitalResult?> IssueAsync(BusinessContext ctx, HospitalMedDelivery row, int itemId, string? userId, DateTime nowUtc, CancellationToken ct)
@@ -332,11 +336,21 @@ namespace CrossBuy.BL.Hospital
 			if (o.ItemId is int itemId && row.Quantity > 0)
 			{
 				HospitalBill bill;
+				string? closedVisit = null;
 				if (row.ErVisitId is int visit)
 				{
-					// sg93: the visit's bill - the H10 rule for a dispense (the note's open bill, else the patient's own open one)
+					// sg97: the visit's bill from the one opener the signature uses (keyed to the note, or the stay's), so a dose given
+					// before the note is signed is never left on a second bill
 					if (await new HospitalErMedicationService(_db, _access).EncounterIdAsync(ctx, visit, ct) is not int note) return HospitalResult.Fail(HospitalErMedicationRules.NoNote);
-					bill = await _billing.BillForDispenseAsync(ctx, row.PatientId, note, employeeId, nowUtc, ct);
+					var noteRow = await _db.HospitalEncounters.FirstAsync(x => x.ID == note && x.CompanyId == ctx.CompanyId, ct);
+					if (await _billing.EncounterBillAsync(ctx, noteRow, employeeId, nowUtc, ct) is { } visitBill) bill = visitBill;
+					else
+					{
+						// the visit's bill is already closed: H10's patient's own open bill, said aloud - the line names the visit
+						// and the nurse is told where the charge went
+						bill = await _billing.BillForDispenseAsync(ctx, row.PatientId, null, employeeId, nowUtc, ct);
+						closedVisit = await _db.Set<HospitalErVisit>().AsNoTracking().Where(v => v.ID == visit && v.CompanyId == ctx.CompanyId).Select(v => v.VisitNo).FirstOrDefaultAsync(ct);
+					}
 				}
 				else
 				{
@@ -347,6 +361,12 @@ namespace CrossBuy.BL.Hospital
 				if (bill.Status != HospitalBillStatus.Open) return HospitalResult.Fail("The stay's bill is closed");
 				var it = await _db.Items.AsNoTracking().FirstAsync(i => i.ID == itemId && i.CompanyID == ctx.CompanyId, ct);
 				var charge = await _billing.AddItemChargeAsync(ctx, bill, it.ID, it.ItemCode, it.Name, it.NameEn ?? it.Name, row.Quantity, employeeId, nowUtc, ct);
+				if (closedVisit != null)
+				{
+					charge.Description = HospitalMedRoutingRules.NamingVisit(charge.Description, closedVisit);
+					charge.DescriptionEn = HospitalMedRoutingRules.NamingVisit(charge.DescriptionEn, closedVisit);
+					_notice = (HospitalMedRoutingRules.ClosedVisitNotice, new object[] { bill.BillNo, closedVisit });
+				}
 				await _db.SaveChangesAsync(ct);
 				row.BillLineId = charge.ID;
 			}

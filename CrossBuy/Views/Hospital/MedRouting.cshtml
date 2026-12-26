@@ -111,7 +111,7 @@
                             var drug = HospitalUi.Name(r.Drug, r.DrugEn);   // batch 2d: the English screen reads the item's English name
                             bool showDose = CrossBuy.BL.Hospital.HospitalUi.DrugDose(drug, r.Dose, k => T[k].Value) != HospitalUi.LatinDigits(drug);   // sg86: not when the name already holds it
                             var what = HospitalUi.LatinDigits(!showDose ? drug : string.Format(T["{0} · dose {1}"].Value, drug, CrossBuy.BL.Hospital.HospitalUi.DoseText(r.Dose, k => T[k].Value)));
-                            <tr>
+                            <tr data-row="@d.ID">
                                 <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num">@d.DeliveryNo</span></td>
                                 <td><div class="d-flex align-items-center gap-3">
                                     <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (r.PatientPhoto != null) {<img src="@r.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientNameEn)</span>}</div>
@@ -260,6 +260,9 @@
                 stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value), lateKey: 'This dose is late: write why it is given late' };
             var root = @Json.Serialize(Url.Action("MedRouting"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            // sg97: a save the nurse must still read (where a dose was charged) is a neutral line under the row it concerns, kept until the rows are refreshed
+            function noteUnder(tr, m) { if (!tr || !m) return; var n = document.createElement('tr'), td = document.createElement('td'); n.setAttribute('data-row-notice', '');
+                td.colSpan = tr.cells.length; td.className = 'ps-4 pt-0 text-info fs-7 fw-semibold'; td.textContent = m; n.appendChild(td); tr.after(n); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
@@ -276,7 +279,7 @@
                 });
             }
             // a refusal shows in red under its field in the dialog, or under the button that asked - never as a toast
-            function done(btn, modal, fields) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { cbFieldError.refusal(modal || (btn && (btn.closest('tr,.card') || btn.parentElement)) || document.body, res, { at: btn, failed: W.failed, fields: fields, find: function (r, n) { return r.querySelector('[data-' + n + ']'); } }); return; } if (modal) cbFieldError.clear(modal); toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal, fields) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { cbFieldError.refusal(modal || (btn && (btn.closest('tr,.card') || btn.parentElement)) || document.body, res, { at: btn, failed: W.failed, fields: fields, find: function (r, n) { return r.querySelector('[data-' + n + ']'); } }); return; } if (modal) cbFieldError.clear(modal); if (!res.notice) toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap().then(function () { if (res.notice) noteUnder(document.querySelector('tr[data-row="' + res.id + '"]'), res.notice); }); }; }
             tips();
 
             var sEl = document.getElementById('stepModal'), step = null;

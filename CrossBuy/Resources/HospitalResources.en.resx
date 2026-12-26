@@ -2252,6 +2252,7 @@
   <data name="Medication orders" xml:space="preserve"><value>Medication orders</value></data>
   <data name="Medication routing" xml:space="preserve"><value>Medication routing</value></data>
   <data name="No dose of this order is due now" xml:space="preserve"><value>No dose of this order is due now</value></data>
+  <data name="The visit's bill is already closed, so this dose was charged to the patient's own open bill {0}; the line names the visit {1}" xml:space="preserve"><value>The visit's bill is already closed, so this dose was charged to the patient's own open bill {0}; the line names the visit {1}</value></data>
   <data name="No medication is on its way." xml:space="preserve"><value>No medication is on its way.</value></data>
   <data name="Pneumatic tube on dose rounds" xml:space="preserve"><value>Pneumatic tube on dose rounds</value></data>
   <data name="Porter + two signatures on receipt and administration" xml:space="preserve"><value>Porter + two signatures on receipt and administration</value></data>

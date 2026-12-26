@@ -55,7 +55,7 @@ namespace CrossBuy.Controllers
 				patient = new
 				{
 					id = p.ID, mrn = p.Mrn, name = DisplayName.Of(p.Name, p.NameEn), nameEn = p.NameEn, sex = p.Sex, photo = p.PhotoPath,
-					age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow), allergies = p.Allergies,
+					age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow), allergies = HospitalAllergyText.Display(p.Allergies),   // sg98: the reader's language; Arabic as written
 					admitted = current == null ? null : new { admissionId = current.Value.Admission.ID, room = current.Value.RoomNumber, bed = current.Value.BedCode },
 				},
 				currency = currency == null ? null : new { label = currency.Label(ar), decimals = currency.Decimals },

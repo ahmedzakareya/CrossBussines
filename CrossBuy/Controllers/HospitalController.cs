@@ -56,7 +56,7 @@ namespace CrossBuy.Controllers
 		private Task<BusinessContext?> ContextAsync(CancellationToken ct) => _contexts.TryGetCurrentAsync(ct);
 
 		private IActionResult Result(HospitalResult r) => r.Ok
-			? Json(new { ok = true, id = r.Id })
+			? Json(new { ok = true, id = r.Id, notice = r.Notice == null ? null : _t[r.Notice, r.NoticeArgs ?? Array.Empty<object>()].Value })   // sg97: a success the nurse must read
 			: r.Error == "forbidden" ? StatusCode(StatusCodes.Status403Forbidden, new { ok = false, error = _sr["You do not have permission to perform this action"].Value })
 			: r.Error == "not_found" ? NotFound(new { ok = false, code = "not_found" })
 			: Json(new { ok = false, error = _t[r.Error!, r.Args ?? Array.Empty<object>()].Value, key = r.Error, field = r.Field });   // service refusals translate from the module's own resx; H271: the untranslated key lets a form put the message under the field it is about

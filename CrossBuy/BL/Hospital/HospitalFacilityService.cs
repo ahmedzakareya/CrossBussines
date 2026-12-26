@@ -31,6 +31,10 @@ namespace CrossBuy.BL.Hospital
 		/// A refusal about one field of the form: the screen shows it in red under that field (cbFieldError.refusal reads
 		/// "field" from the answer). The field is the form's own name for it (name, data-f …), not a translated word.
 		public static HospitalResult FailAt(string field, string error, params object[] args) => new(false, error, null, args, field);
+		/// sg97: a success the person should still read (a resource KEY, like Error, filled by NoticeArgs): the screen shows
+		/// it as a neutral notice after the save. Null for an ordinary success.
+		public string? Notice { get; init; }
+		public object[]? NoticeArgs { get; init; }
 	}
 
 	public sealed class HospitalRoomTypeInput

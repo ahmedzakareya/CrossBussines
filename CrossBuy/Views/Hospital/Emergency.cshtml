@@ -359,6 +359,9 @@
             var stageText = @Json.Serialize(HospitalErStage.Board.ToDictionary(s => s, s => T["er:" + s].Value));
             var root = @Json.Serialize(Url.Action("Emergency")), patients = @Json.Serialize(Url.Action("SearchPatients"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            // sg97: a save the nurse must still read (where a dose was charged) is a neutral line under the row it concerns, kept until the rows are refreshed
+            function noteUnder(tr, m) { if (!tr || !m) return; var n = document.createElement('tr'), td = document.createElement('td'); n.setAttribute('data-row-notice', '');
+                td.colSpan = tr.cells.length; td.className = 'ps-4 pt-0 text-info fs-7 fw-semibold'; td.textContent = m; n.appendChild(td); tr.after(n); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
@@ -470,8 +473,8 @@
             var MF = { 'Enter the drug': '[data-m-drug]', "Choose a medicine of the pharmacy's list": '[data-m-drug]', 'Enter the dose': '[data-m-dose]', 'Choose the route': '[data-m-route]' };
             function loadMed() {
                 var w = vEl.querySelector('[data-v-med-wrap]'), box = vEl.querySelector('[data-v-med]');
-                w.classList.toggle('d-none', !cur.known); box.innerHTML = ''; if (!cur.known) return;
-                fetch(root + '/' + cur.id + '/Medication', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) { box.innerHTML = h; });
+                w.classList.toggle('d-none', !cur.known); box.innerHTML = ''; if (!cur.known) return Promise.resolve();
+                return fetch(root + '/' + cur.id + '/Medication', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) { box.innerHTML = h; });
             }
             function mUnder(sel, msg) { var at = mEl.querySelector(sel), host = at.closest('[class*="col-"]') || at.parentNode, d = document.createElement('div');
                 d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-m-err', ''); d.textContent = msg; host.appendChild(d); return true; }
@@ -525,11 +528,12 @@
                 secondKeys: @Json.Serialize(new[] { CrossBuy.BL.Hospital.HospitalBedsideScanRules.WrongMedicine, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Unreadable, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Expired, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Recalled }) };
             vEl.addEventListener('click', function (e) {
                 var g = e.target.closest('[data-m-give]'); if (!g || !cur || !window.hpScanPair) return;
-                var orderId = g.getAttribute('data-m-give'), visit = cur.id;
+                var orderId = g.getAttribute('data-m-give'), visit = cur.id, given = null;
                 bootstrap.Modal.getOrCreateInstance(vEl).hide();
                 hpScanPair(Object.assign({}, SP, { title: SP.title + ' — ' + g.getAttribute('data-what') + ' — ' + cur.who,
-                    send: function (r) { return post(root + '/' + visit + '/Medication/' + orderId + '/Give', { status: 'Given', wristband: r.first, pack: r.second, scanOverride: r.override }); } }))
-                    .then(function (r) { bootstrap.Modal.getOrCreateInstance(vEl).show(); loadMed(); if (r) toast('success', W.saved); });
+                    send: function (r) { return post(root + '/' + visit + '/Medication/' + orderId + '/Give', { status: 'Given', wristband: r.first, pack: r.second, scanOverride: r.override }).then(function (res) { given = res; return res; }); } }))
+                    .then(function (r) { bootstrap.Modal.getOrCreateInstance(vEl).show(); if (r && !(given && given.notice)) toast('success', W.saved);
+                        loadMed().then(function () { if (r && given && given.notice) noteUnder(vEl.querySelector('[data-v-med] tr[data-m-row="' + orderId + '"]'), given.notice); }); });
             });
             vEl.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-v-triage],[data-v-bay-save],[data-v-move],[data-v-close],[data-v-identify-save]'); if (!t || !cur) return;

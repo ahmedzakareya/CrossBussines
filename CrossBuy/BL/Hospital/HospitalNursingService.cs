@@ -410,7 +410,7 @@ namespace CrossBuy.BL.Hospital
 						}, employeeId, null, nowUtc, ct);
 						if (!given.Ok) return given;
 						var entry = await _db.Set<HospitalMedDelivery>().AsNoTracking().Where(d => d.ID == sid).Select(d => d.MarEntryId).FirstOrDefaultAsync(ct);
-						return HospitalResult.Success(entry ?? sid);
+						return given with { Id = entry ?? sid };   // sg97: the routing's notice (where the charge went) travels with it
 					}
 				}
 				if (o != null && HospitalInfusionRules.IsContinuous(o))

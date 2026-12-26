@@ -105,7 +105,8 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("Bill", Body(Nursing, "internal async Task<HospitalResult> RecordCoreAsync("), StringComparison.Ordinal);
 			// the routing step charges the visit's bill through the doctor's note, else refuses in words
 			Assert.Contains("EncounterIdAsync(ctx, visit, ct) is not int note) return HospitalResult.Fail(HospitalErMedicationRules.NoNote);", Routing, StringComparison.Ordinal);
-			Assert.Contains("bill = await _billing.BillForDispenseAsync(ctx, row.PatientId, note, employeeId, nowUtc, ct);", Routing, StringComparison.Ordinal);
+			// sg97: through the one opener the signature uses (HospitalSg97ErBillTests pins its fallback when the visit's bill is closed)
+			Assert.Contains("if (await _billing.EncounterBillAsync(ctx, noteRow, employeeId, nowUtc, ct) is { } visitBill) bill = visitBill;", Routing, StringComparison.Ordinal);
 			Assert.Contains("!HospitalErMedicationRules.IsEr(o)", Routing, StringComparison.Ordinal);   // no due-time schedule for a dose given now
 			Assert.Contains("ErVisitId = o.ErVisitId", Routing, StringComparison.Ordinal);               // the delivery carries its owner
 			Assert.DoesNotContain("\"طوارئ\"", Routing, StringComparison.Ordinal);                       // the place is named through Resources

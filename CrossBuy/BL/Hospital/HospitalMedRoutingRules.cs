@@ -7,6 +7,20 @@ namespace CrossBuy.BL.Hospital
 	// ==========================================================================================
 	public static class HospitalMedRoutingRules
 	{
+		/// sg97: an emergency dose given after the visit's bill was closed goes on the patient's own open bill (H10); the nurse
+		/// reads where it went, and the line names the visit it was given in.
+		public const string ClosedVisitNotice = "The visit's bill is already closed, so this dose was charged to the patient's own open bill {0}; the line names the visit {1}";
+
+		/// sg97: a bill line's description that names the visit it came from ("Paracetamol 500 mg · ER-000017"), within the
+		/// column's 300 characters; the visit number is never cut.
+		public static string NamingVisit(string description, string visitNo)
+		{
+			var tail = " · " + visitNo;
+			var head = description ?? "";
+			if (head.Length + tail.Length > 300) head = head[..Math.Max(0, 300 - tail.Length)];
+			return head + tail;
+		}
+
 		/// SQL-156: who may ask the pharmacy for an infusion's next bag - the pharmacy's right always; the ward's (Admit)
 		/// only where the pharmacy settings allow it (NULL or false = not, as before).
 		public static bool MayAskNextBag(bool pharmacy, bool admit, bool? wardAsks) => pharmacy || (admit && wardAsks == true);

@@ -261,27 +261,13 @@ namespace CrossBuy.BL.Hospital
 		public async Task<IReadOnlyList<(HospitalEncounterOrder Order, HospitalBillLine Line)>> AddEncounterChargesAsync(BusinessContext ctx, HospitalEncounter e, IReadOnlyList<HospitalEncounterOrder> orders, int? employeeId, DateTime now, CancellationToken ct = default)
 		{
 			var charged = new List<(HospitalEncounterOrder, HospitalBillLine)>();
-			if (await _db.HospitalBills.AnyAsync(b => b.CompanyId == ctx.CompanyId && b.EncounterId == e.ID, ct)) return charged;
+			// sg97: the visit's one bill, from the one opener; a closed bill keyed to the visit means it was billed and closed
+			var bill = await EncounterBillAsync(ctx, e, employeeId, now, ct);
+			if (bill == null) return charged;
 			var settings = await SettingsAsync(ctx, ct);
-			// batch 2b: an emergency visit note (its appointment hangs on an ER visit) bills the Emergency consultation, and a
-			// patient already admitted from the department is charged on the stay's bill, not on a second one
-			bool er = await _db.Set<HospitalErVisit>().AnyAsync(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == e.AppointmentId, ct);
-			HospitalBill? bill = null;
-			if (er && await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == e.PatientId && a.Status == HospitalAdmissionStatus.Active)
-					.Select(a => (int?)a.ID).FirstOrDefaultAsync(ct) is int stayId
-				&& (await EnsureAdmissionBillAsync(ctx, stayId, employeeId, now, ct)).Id is int stayBill)
-				bill = await _db.HospitalBills.FirstOrDefaultAsync(b => b.ID == stayBill && b.CompanyId == ctx.CompanyId && b.Status == HospitalBillStatus.Open, ct);
-			if (bill == null)
-			{
-				bill = new HospitalBill
-				{
-					CompanyId = ctx.CompanyId, BillNo = await NextNumberAsync(_db.HospitalBills.Where(b => b.CompanyId == ctx.CompanyId).Select(b => b.BillNo), "BILL-", ct),
-					PatientId = e.PatientId, EncounterId = e.ID, Status = HospitalBillStatus.Open, OpenedAt = now, CreatedByEmployeeId = employeeId,
-				};
-				await PriceBillAsync(ctx, bill, now, ct);
-				_db.HospitalBills.Add(bill);
-				await _db.SaveChangesAsync(ct);   // the bill needs its id for the lines; the caller's transaction still owns the commit
-			}
+			bool er = await IsErNoteAsync(ctx, e, ct);
+			// sg97: idempotent by line - a dose given before signing may have opened the bill already; what is on it is not charged twice
+			bool hasFee = bill.EncounterId == e.ID && await _db.HospitalBillLines.AnyAsync(l => l.CompanyId == ctx.CompanyId && l.BillId == bill.ID && l.Source == HospitalBillLineSources.Consultation, ct);
 
 			var doc = await _db.HospitalPractitioners.AsNoTracking().FirstOrDefaultAsync(p => p.ID == e.PractitionerId && p.CompanyId == ctx.CompanyId, ct);
 			HospitalService? fee = null;
@@ -295,17 +281,54 @@ namespace CrossBuy.BL.Hospital
 				fee = await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.ID == sid && s.CompanyId == ctx.CompanyId, ct);
 			if (!er) fee ??= await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.IsActive && s.Category == HospitalServiceCategories.Consultation && s.DepartmentId == doc!.DepartmentId, ct);
 			fee ??= await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.IsActive && s.Code == "CONS-GEN", ct);
-			if (fee != null) _db.HospitalBillLines.Add(Line(bill.ID, fee, 1, settings, HospitalBillLineSources.Consultation, employeeId, now, await QuoteAsync(ctx, bill, fee, null, ct)));
+			if (fee != null && !hasFee) _db.HospitalBillLines.Add(Line(bill.ID, fee, 1, settings, HospitalBillLineSources.Consultation, employeeId, now, await QuoteAsync(ctx, bill, fee, null, ct)));
 			var ids = orders.Select(o => o.ServiceId).ToList();
 			var services = await _db.HospitalServices.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId && ids.Contains(s.ID)).ToDictionaryAsync(s => s.ID, ct);
 			foreach (var o in orders)
-				if (services.TryGetValue(o.ServiceId, out var s))
+				if (o.BillLineId == null && services.TryGetValue(o.ServiceId, out var s))
 				{
 					var line = Line(bill.ID, s, 1, settings, HospitalBillLineSources.Order, employeeId, now, await QuoteAsync(ctx, bill, s, o.Price, ct));
 					_db.HospitalBillLines.Add(line);
 					charged.Add((o, line));
 				}
 			return charged;
+		}
+
+		/// sg97: an emergency visit note - its appointment hangs on an ER visit.
+		private Task<bool> IsErNoteAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct)
+			=> _db.Set<HospitalErVisit>().AnyAsync(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == e.AppointmentId, ct);
+
+		/// sg97: THE opener of a visit's bill, for the signature and for a dose given on the visit alike, so a dose given before
+		/// the note is signed lands on the bill the signature then uses, never on a second one.
+		///   (a) the bill keyed to the visit: returned while open; closed answers null - nothing reopens it;
+		///   (b) an emergency note whose patient has an active stay: the stay's bill (batch 2b - the stay continues the visit's bill);
+		///   (c) otherwise a new bill keyed to the visit (one per visit: UX_HospitalBills_Encounter).
+		/// Saves the new bill (it needs its id for lines); the caller's transaction owns the commit.
+		public async Task<HospitalBill?> EncounterBillAsync(BusinessContext ctx, HospitalEncounter e, int? employeeId, DateTime now, CancellationToken ct = default)
+		{
+			var keyed = await _db.HospitalBills.FirstOrDefaultAsync(b => b.CompanyId == ctx.CompanyId && b.EncounterId == e.ID, ct);
+			if (keyed != null) return keyed.Status == HospitalBillStatus.Open ? keyed : null;
+			if (await IsErNoteAsync(ctx, e, ct)
+				&& await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == e.PatientId && a.Status == HospitalAdmissionStatus.Active)
+					.Select(a => (int?)a.ID).FirstOrDefaultAsync(ct) is int stayId
+				&& (await EnsureAdmissionBillAsync(ctx, stayId, employeeId, now, ct)).Id is int stayBill
+				&& await _db.HospitalBills.FirstOrDefaultAsync(b => b.ID == stayBill && b.CompanyId == ctx.CompanyId && b.Status == HospitalBillStatus.Open, ct) is { } stay)
+				return stay;
+			var bill = new HospitalBill
+			{
+				CompanyId = ctx.CompanyId, BillNo = await NextNumberAsync(_db.HospitalBills.Where(b => b.CompanyId == ctx.CompanyId).Select(b => b.BillNo), "BILL-", ct),
+				PatientId = e.PatientId, EncounterId = e.ID, Status = HospitalBillStatus.Open, OpenedAt = now, CreatedByEmployeeId = employeeId,
+			};
+			await PriceBillAsync(ctx, bill, now, ct);
+			_db.HospitalBills.Add(bill);
+			try { await _db.SaveChangesAsync(ct); return bill; }
+			catch (DbUpdateException)
+			{
+				// another request opened the visit's bill at the same moment (the unique key): use that one
+				_db.Entry(bill).State = EntityState.Detached;
+				var other = await _db.HospitalBills.FirstOrDefaultAsync(b => b.CompanyId == ctx.CompanyId && b.EncounterId == e.ID, ct);
+				return other?.Status == HospitalBillStatus.Open ? other : null;
+			}
 		}
 
 		private HospitalBillLine Line(int billId, HospitalService s, decimal qty, HospitalBillingSettings settings, string source, int? employeeId, DateTime now, HospitalPriceQuote quote) => new()
