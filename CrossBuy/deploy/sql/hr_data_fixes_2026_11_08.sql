@@ -11,6 +11,11 @@
 --    and the rule packs' "nationals only" insurance lines could never apply to them. Both added.
 --    (NationalityName holds the ENGLISH nationality and NationalityNameEn the ARABIC one — the table's columns are
 --    swapped, and the new rows follow the existing convention so every reader stays consistent.)
+--    SUPERSEDED by countries_nationality_order.sql (sg106): it swaps every row, these two included, into the documented
+--    order (NationalityName Arabic, NationalityNameEn English) and adds two checks that refuse the old order. This
+--    script stays as it ran; on a database where both rows already exist it inserts nothing. Run AFTER sg106 on a
+--    database missing either row, its INSERT is refused by CK_CountriesLookup_NationalityAr: by design, never weaken
+--    the check; add the row in the documented order instead.
 --
 -- Idempotent: each step checks the state it changes.
 -- ==========================================================================================

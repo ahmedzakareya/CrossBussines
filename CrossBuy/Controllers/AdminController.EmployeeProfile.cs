@@ -41,8 +41,8 @@ namespace CrossBuy.Controllers
 					TitleAr = x.JobTitle.TitleAr, TitleEn = x.JobTitle.Title,
 					BranchAr = x.Branch.NameAr, BranchEn = x.Branch.Name,
 					CompanyAr = x.Company.ComoanyNameAr, CompanyEn = x.Company.CompanyName,
-					// CountriesLookup's nationality columns are SWAPPED: NationalityName holds English, NationalityNameEn Arabic.
-					NatAr = x.Country.NationalityNameEn, NatEn = x.Country.NationalityName
+					// sg106: NationalityName is the Arabic nationality, NationalityNameEn the English one (checked in the table).
+					NatAr = x.Country.NationalityName, NatEn = x.Country.NationalityNameEn
 				})
 				.FirstOrDefaultAsync(ct);
 			if (e == null) return NotFound();

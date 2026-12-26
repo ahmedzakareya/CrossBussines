@@ -1791,6 +1791,16 @@
       "requiredByPublishedCode": "SOFT: EF declares UX_HospitalPractitioners_Employee and the screen refuses a second link without it; without the slice only the screen's check holds the rule. If an employee already has two rows the slice refuses (53709) and names them: a person unlinks the extra row on the practitioner screen first.",
       "owner": "Hospital (sg104, Primary 2026-12-26): one practitioner row per employee. Found on case eight: linking a second practitioner row to the signed-in employee was accepted silently, and every employee-to-practitioner lookup (signers, report requesters, EWS department) took whichever row SQL returned first. The screen refuses the second link in red under the employee field; every lookup goes through one ordered helper (HospitalPractitionerOf.OfEmployee); this index holds the rule for any writer.",
       "note": "HospitalPractitioners: UX_HospitalPractitioners_Employee (CompanyId, EmployeeId) UNIQUE WHERE EmployeeId IS NOT NULL - a visiting doctor with no employee is not limited. Guard THROW 53709 (also names any employee with two rows); read-back THROW 53710."
+    },
+    {
+      "sliceId": "SQL-188",
+      "slice": "countries_nationality_order.sql",
+      "tree": "CANONICAL",
+      "owner": "Reference data (sg106, Primary 2026-12-26, gaps file section 29): every country's nationality in the column its name says - NationalityName Arabic, NationalityNameEn English. The table held them crossed on every row but Kuwait (whose English read \"Kuwaity\"), so the employee profile read them crossed and the patient screen guessed by script; both now read the columns straight, in the same landing.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2 with the slice run twice (84 of 84 rows in order, both checks trusted, a crossed or an all-Arabic insert refused with 547); a row with neither value Arabic refused with 53711 naming it; the table's checksum unchanged after each rollback.",
+      "gatesCorePath": "No: values in the two nationality columns of CountriesLookup (matched by content, never by ID) and two check constraints on it. No key, no trigger, no column, no other table.",
+      "requiredByPublishedCode": "SOFT from sg106 on: the employee profile and the patient screen read NationalityName as Arabic and NationalityNameEn as English. Without the slice they do not fail, they show each nationality in the other language. Cut-over: stop :7183, apply the slice, start on the sg106 build (TARGET the same: slice with the code, never long before or after).",
+      "note": "CountriesLookup: both nationality values trimmed; swapped where NationalityName has no Arabic character and NationalityNameEn an Arabic letter; Kuwait's \"Kuwaity\" -> \"Kuwaiti\" (by country name and old value). CK_CountriesLookup_NationalityAr (NationalityName = '' or has a letter U+0621..U+064A), CK_CountriesLookup_NationalityEn (NationalityNameEn has no U+0600..U+06FF), both compared BIN2. Supersedes the order hr_data_fixes_2026_11_08.sql inserted. Guard THROW 53711; read-back THROW 53712."
     }
 
 

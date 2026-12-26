@@ -21,22 +21,16 @@ namespace CrossBuy.Controllers
 	// ==========================================================================================
 	public partial class HospitalController
 	{
-		/// One country list for the form and the file. The table's nationality columns cannot be trusted
-		/// by name: most rows hold the English word in NationalityName and the Arabic one in
-		/// NationalityNameEn, but some (Kuwait) the other way round. So the Arabic label is whichever
-		/// column is written in Arabic script, and the English one whichever is not.
+		/// One country list for the form and the file: the nationality in the reader's language, or the country's
+		/// name where none is recorded. NationalityName is the Arabic nationality and NationalityNameEn the English
+		/// one (sg106 put every row in that order, and two checks on the table keep it).
 		private async Task<List<(int Id, string Label)>> CountriesAsync(CancellationToken ct)
 		{
 			bool ar = DisplayName.IsArabic;
 			var rows = await _db.CountriesLookup.AsNoTracking()
 				.Select(c => new { c.ID, c.CountryName, c.CountryNameAr, c.NationalityName, c.NationalityNameEn }).ToListAsync(ct);
-			static bool Arabic(string? s) => !string.IsNullOrWhiteSpace(s) && s.Trim()[0] is >= '؀' and <= 'ۿ';
-			return rows.Select(c =>
-			{
-				string? arabic = Arabic(c.NationalityNameEn) ? c.NationalityNameEn : Arabic(c.NationalityName) ? c.NationalityName : null;
-				string? english = !Arabic(c.NationalityName) ? c.NationalityName : !Arabic(c.NationalityNameEn) ? c.NationalityNameEn : null;
-				return (c.ID, ar ? DisplayName.Or(arabic, c.CountryNameAr) : DisplayName.Or(english, c.CountryName));
-			}).OrderBy(c => c.Item2).ToList();
+			return rows.Select(c => (c.ID, ar ? DisplayName.Or(c.NationalityName, c.CountryNameAr) : DisplayName.Or(c.NationalityNameEn, c.CountryName)))
+				.OrderBy(c => c.Item2).ToList();
 		}
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
