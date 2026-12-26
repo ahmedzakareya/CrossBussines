@@ -121,6 +121,11 @@ namespace CrossBuy.BL.Platform
             // exactly the one that must not be possible.
             if (path.Contains("..", StringComparison.Ordinal)) return PrivateFilePolicy.RequireAuthenticated;
 
+            // §28b (2026-12-26): a conversation's files are read only through their doors (Chat/Attachment, the app's
+            // /api/chat/file, the transcriber), which check the conversation's membership first. Served statically, the
+            // company-folder rule let any employee open a private conversation's photo by URL (proved live: 200).
+            if (IsChatLibraryPath(path)) return PrivateFilePolicy.NeverServedStatically;
+
             foreach (var (prefix, policy) in Rules)
             {
                 if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
@@ -129,6 +134,19 @@ namespace CrossBuy.BL.Platform
                 if (path.Length == prefix.Length || path[prefix.Length] == '/') return policy;
             }
             return PrivateFilePolicy.Public;
+        }
+
+        /// /uploads/library/{company}/chat/... and /uploads/library/{company}/chat-groups/... in any case, with any run of
+        /// slashes: segments are compared, not prefixes, so "//", "Chat" or "chat-groups" cannot slip past. A folder that
+        /// merely starts with "chat" ("chatter") is not matched.
+        public static bool IsChatLibraryPath(string? path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 4
+                && parts[0].Equals("uploads", StringComparison.OrdinalIgnoreCase)
+                && parts[1].Equals("library", StringComparison.OrdinalIgnoreCase)
+                && (parts[3].Equals("chat", StringComparison.OrdinalIgnoreCase) || parts[3].Equals("chat-groups", StringComparison.OrdinalIgnoreCase));
         }
 
         // Exposed for the test that asserts the table itself is well-formed.

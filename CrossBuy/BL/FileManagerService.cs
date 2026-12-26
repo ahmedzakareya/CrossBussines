@@ -54,9 +54,25 @@ namespace CrossBuy.BL
         {
             var slashPrefix = ChatPrefix(companyId);
             var backslashPrefix = slashPrefix.Replace('/', '\\');
-            return query.Where(i => i.IsFolder || i.StoredPath == null ||
-                (!i.StoredPath.StartsWith(slashPrefix) && !i.StoredPath.StartsWith(backslashPrefix)));
+            // §28b: a chat file kept on the document platform has no StoredPath; its document says it is a conversation's
+            var chatDocs = ChatDocumentIds(companyId);
+            return query.Where(i => i.IsFolder
+                || (i.StoredPath == null && (i.DocumentId == null || !chatDocs.Contains(i.DocumentId.Value)))
+                || (i.StoredPath != null && !i.StoredPath.StartsWith(slashPrefix) && !i.StoredPath.StartsWith(backslashPrefix)));
         }
+
+        // §28/§28b (2026-12-26): the document families that are a conversation's own files. Never listed company-wide.
+        private static readonly string[] ChatDocumentTypes =
+            { CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, CrossBuy.BL.Platform.EntityRegistry.ChatGroupPicture };
+
+        private IQueryable<long> ChatDocumentIds(int companyId) =>
+            _db.Set<CrossBuy.Models.Context.Documents.PlatformDocument>().AsNoTracking()
+                .Where(d => d.CompanyID == companyId && ChatDocumentTypes.Contains(d.EntityType)).Select(d => d.Id);
+
+        /// A chat file, kept either way: the old library path, or a conversation's document.
+        private async Task<bool> IsChatItemAsync(int companyId, LibraryItem item)
+            => FileManagerPaths.IsPrivateChatLibraryPath(companyId, item.StoredPath)
+               || (item.StoredPath == null && item.DocumentId is long d && await ChatDocumentIds(companyId).AnyAsync(x => x == d));
 
         public async Task<LibListDto> ListAsync(int companyId, int? folderId, string? q)
         {
@@ -130,8 +146,12 @@ namespace CrossBuy.BL
                 .Where(i => fileIds.Contains(i.Id) && i.CompanyID == companyId && !i.IsFolder && i.DeletedAt == null)
                 .ToListAsync();
             var term = (q ?? "").Trim();
+            var docIds = rows.Where(r => r.StoredPath == null && r.DocumentId != null).Select(r => r.DocumentId!.Value).ToList();
+            var chatDocIds = docIds.Count == 0 ? new HashSet<long>()
+                : (await ChatDocumentIds(companyId).Where(d => docIds.Contains(d)).ToListAsync()).ToHashSet();
             var visible = rows
-                .Where(r => FileManagerPaths.IsPrivateChatLibraryPath(companyId, r.StoredPath))
+                .Where(r => FileManagerPaths.IsPrivateChatLibraryPath(companyId, r.StoredPath)
+                    || (r.StoredPath == null && r.DocumentId is long d && chatDocIds.Contains(d)))
                 .Where(r => term.Length == 0 || r.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))
                 .ToList();
             if (visible.Count == 0) return new List<LibItemDto>();
@@ -307,14 +327,14 @@ namespace CrossBuy.BL
         {
             var item = await _db.LibraryItems.AsNoTracking()
                 .FirstOrDefaultAsync(i => i.Id == id && i.CompanyID == companyId && !i.IsFolder && i.DeletedAt == null);
-            return item != null && FileManagerPaths.IsPrivateChatLibraryPath(companyId, item.StoredPath) ? item : null;
+            return item != null && await IsChatItemAsync(companyId, item) ? item : null;
         }
 
         public async Task<bool> DeleteChatAttachmentAsync(int companyId, int empId, int id)
         {
             var item = await _db.LibraryItems.FirstOrDefaultAsync(i => i.Id == id && i.CompanyID == companyId &&
                 !i.IsFolder && i.DeletedAt == null);
-            if (item == null || !FileManagerPaths.IsPrivateChatLibraryPath(companyId, item.StoredPath)) return false;
+            if (item == null || !await IsChatItemAsync(companyId, item)) return false;
             var now = DateTime.Now;
             item.DeletedAt = now;
             item.updatedBy = empId;

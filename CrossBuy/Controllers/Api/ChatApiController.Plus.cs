@@ -172,9 +172,9 @@ namespace CrossBuy.Controllers.Api
 		}
 
 		// ---------------- a video message recorded in the app (the web's SendVideo, behind the app's token) ----------------
-		// The same rules: webm or mp4 declared as video, at most 75 MB, kept in the company's File Manager. Its first
-		// picture (the camera frame the app takes when recording starts) is kept beside it as <video>.jpg — a phone gives
-		// it as PNG; it is stored under the same name either way, and a browser or the app reads the image by its bytes.
+		// The same rules: webm or mp4 declared as video, at most 75 MB, kept as the web's are (§28b): documents of the
+		// conversation on the document platform, members only, listed in the File Manager. Its first picture (the camera
+		// frame the app takes when recording starts; a phone gives it as PNG) is a second document named by posterId.
 		[HttpPost("video")]
 		[RequestSizeLimit(80 * 1024 * 1024)]
 		public async Task<IActionResult> SendVideo([FromForm] int c, IFormFile? file, IFormFile? poster, CancellationToken ct)
@@ -185,18 +185,28 @@ namespace CrossBuy.Controllers.Api
 			if (ext is not (".webm" or ".mp4") || !(file.ContentType ?? "").StartsWith("video/", StringComparison.OrdinalIgnoreCase) || file.Length > 75 * 1024 * 1024)
 				return BadRequest(new { ok = false, code = "video" });
 			int co = me.CompanyId, emp = me.EmployeeId!.Value;
-			var dir = Path.Combine(_env.WebRootPath, "uploads", "library", co.ToString(), "chat");
-			System.IO.Directory.CreateDirectory(dir);
-			var stored = Guid.NewGuid().ToString("N") + ext;
-			await using (var s = System.IO.File.Create(Path.Combine(dir, stored))) await file.CopyToAsync(s, ct);
+			var name = "video-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ext;
+			var documents = _sp.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+			var files = _sp.GetRequiredService<IFileManagerService>();
+			ChatFileStore.Kept? video, still = null;
+			await using (var content = file.OpenReadStream())
+				video = await ChatFileStore.KeepAsync(documents, files, co, emp, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c,
+					content, name, file.ContentType ?? "video/webm", file.Length, "Chat video message (app)", ct);
+			if (video == null) return NotFound(Missing);
 			var pt = (poster?.ContentType ?? "").ToLowerInvariant();
 			if (poster != null && poster.Length > 0 && poster.Length <= 1024 * 1024 && (pt.StartsWith("image/jpeg") || pt.StartsWith("image/png")))
-				await using (var ps = System.IO.File.Create(Path.Combine(dir, stored + ".jpg"))) await poster.CopyToAsync(ps, ct);
-			var path = "/uploads/library/" + co + "/chat/" + stored;
-			var name = "video-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ext;
-			if (_sp.GetService<IFileManagerService>() is IFileManagerService files) { try { await files.AddFileAsync(co, emp, null, name, null, path, file.ContentType, file.Length); } catch { } }
+				await using (var ps = poster.OpenReadStream())
+					still = await ChatFileStore.KeepAsync(documents, files, co, emp, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c,
+						ps, Path.GetFileNameWithoutExtension(name) + (pt.StartsWith("image/png") ? "-poster.png" : "-poster.jpg"), pt.StartsWith("image/png") ? "image/png" : "image/jpeg",
+						poster.Length, "Chat video message poster (app)", ct);
+			var path = "/Chat/Attachment?messageId={messageId}&fileId=" + video.LibraryItemId + (still != null ? "&posterId=" + still.LibraryItemId : "");
 			var m = await Plus.PostAsync(co, c, emp, new ChatPlusService.PostInput { AttachmentPath = path, AttachmentName = name, AttachmentType = "video" });
-			if (m == null) { System.IO.File.Delete(Path.Combine(dir, stored)); System.IO.File.Delete(Path.Combine(dir, stored + ".jpg")); return BadRequest(new { ok = false }); }
+			if (m == null)
+			{
+				await files.DeleteChatAttachmentAsync(co, emp, video.LibraryItemId);
+				if (still != null) await files.DeleteChatAttachmentAsync(co, emp, still.LibraryItemId);
+				return BadRequest(new { ok = false });
+			}
 			return Ok(await Plus.DtoAsync(m, emp));
 		}
 

@@ -289,10 +289,37 @@ namespace CrossBuy.BL.Communication
 			foreach (var c in toConvs.Distinct().Take(20))
 			{
 				if (!string.IsNullOrWhiteSpace(note)) await PostAsync(companyId, c, meId, new PostInput { Body = note });
-				var copy = await PostAsync(companyId, c, meId, new PostInput { Body = src.Body, ForwardedFromId = src.ID, AttachmentPath = src.AttachmentPath, AttachmentName = src.AttachmentName, AttachmentType = src.AttachmentType });
+				var path = await ForwardedPathAsync(companyId, meId, src.AttachmentPath, c);
+				var copy = await PostAsync(companyId, c, meId, new PostInput { Body = src.Body, ForwardedFromId = src.ID, AttachmentPath = path, AttachmentName = src.AttachmentName, AttachmentType = src.AttachmentType });
 				if (copy != null) n++;
 			}
 			return n;
+		}
+
+		/// §28b (2026-12-26): a file kept on the document platform belongs to ITS conversation, so a forward cannot just copy
+		/// the link: the other conversation's members would be refused. The forwarder (a member of the source, sending to the
+		/// target) keeps a copy for the target conversation; the platform checks both. An old file (by path) keeps its link.
+		private async Task<string?> ForwardedPathAsync(int companyId, int meId, string? path, int toConv)
+		{
+			if (path == null || _services == null || ChatFileStore.FileIdOf(path) is not int fileId) return path;
+			if (_services.GetService(typeof(CrossBuy.BL.Documents.IPlatformDocumentService)) is not CrossBuy.BL.Documents.IPlatformDocumentService documents
+				|| _services.GetService(typeof(IFileManagerService)) is not IFileManagerService files) return path;
+			async Task<int?> CopyAsync(int itemId)
+			{
+				var item = await _db.Set<CrossBuy.Models.Context.Library.LibraryItem>().AsNoTracking()
+					.Where(i => i.Id == itemId && i.CompanyID == companyId).Select(i => new { i.Name, i.ContentType, i.Size }).FirstOrDefaultAsync();
+				var doc = item == null ? null : await ChatFileStore.OpenDocumentAsync(_db, documents, companyId, itemId);
+				if (doc == null) return null;
+				await using var content = doc.Content;
+				var kept = await ChatFileStore.KeepAsync(documents, files, companyId, meId, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, toConv,
+					content, item!.Name, item.ContentType ?? doc.ContentType, item.Size, "Chat message forwarded");
+				return kept?.LibraryItemId;
+			}
+			if (await ChatFileStore.DocumentOfAsync(_db, companyId, fileId) == null) return path;   // kept the old way
+			var newFile = await CopyAsync(fileId);
+			if (newFile == null) return null;   // refused or lost: the forward carries the text only
+			var newPoster = ChatFileStore.FileIdOf(path, "posterId") is int posterId ? await CopyAsync(posterId) : null;
+			return "/Chat/Attachment?messageId={messageId}&fileId=" + newFile + (newPoster != null ? "&posterId=" + newPoster : "");
 		}
 
 		// ------------------------------------------------------------------------------------------

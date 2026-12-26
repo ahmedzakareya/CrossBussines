@@ -592,23 +592,31 @@
 	function isAudio(m) { return m.attachmentType === 'audio'; }
 	// an attachment served by the chat's own action takes a flag (?…&preview=true); a stored file path is used as it is
 	function attUrl(path, flag) { return path.indexOf('?') >= 0 ? path + '&' + flag : path; }
+	// §28b (2026-12-26): a conversation's files are read only through its door (the chat folders are no longer served
+	// statically). A message kept before that with a plain /uploads/ path goes through the same door, marked legacy.
+	function attSrc(m) { var p = String(m.attachmentPath || ''); return p.indexOf('/uploads/') === 0 ? '/Chat/Attachment?messageId=' + m.id + '&legacy=true' : p; }
+	function posterSrc(m) {
+		var p = String(m.attachmentPath || '');
+		if (p.indexOf('/uploads/') === 0) return attSrc(m) + '&poster=true';
+		return /[?&]posterId=\d+/.test(p) ? p + '&poster=true' : '';
+	}
 	function fileHtml(m) {
 		if (!m.attachmentPath) return '';
-		if (isImg(m)) return '<img class="cm-img" src="' + esc(m.attachmentPath) + '" alt="" data-zoom="1" />';
+		if (isImg(m)) return '<img class="cm-img" src="' + esc(attSrc(m)) + '" alt="" data-zoom="1" />';
 		// a video message: plays in place (owner 2026-11-19)
 		// a shared document of the conversation (owner 2026-11-22): a card that opens the editor (comm-plus.js)
 		if (m.attachmentType === 'doc') return '<button type="button" class="cm-file cm-doc-card border-0 text-start" data-doc="' + esc(String(m.attachmentPath).replace(/^doc:/, '')) + '"><span class="fi">' + ico('file-text', 20) + '</span>' +
 			'<div class="fm"><div class="fn" dir="auto">' + esc(m.attachmentName || '') + '</div><div class="fs">' + esc(t('Shared document · everyone here can edit')) + '</div></div>' + ico('square-pen', 16) + '</button>';
-		if (m.attachmentType === 'video') return '<video class="cm-vid" controls preload="metadata" playsinline poster="' + esc(m.attachmentPath) + '.jpg" src="' + esc(m.attachmentPath) + '"></video>'   // the poster: its first picture, kept beside it;
+		if (m.attachmentType === 'video') { var ps = posterSrc(m); return '<video class="cm-vid" controls preload="metadata" playsinline' + (ps ? ' poster="' + esc(ps) + '"' : '') + ' src="' + esc(attSrc(m)) + '"></video>'; }   // the poster: its first picture, kept beside it;
 		if (isAudio(m)) {
 			var seed = m.id || 1, bars = '';
 			for (var i = 0; i < 20; i++) { seed = (seed * 9301 + 49297) % 233280; bars += '<i style="height:' + (5 + Math.round(seed / 233280 * 15)) + 'px"></i>'; }
-			return '<div class="cm-voice" data-voice="' + esc(attUrl(m.attachmentPath, 'preview=true')) + '"><button type="button" class="pl" data-vplay title="' + esc(t('Play')) + '">' + ico('play', 14) + '</button>' +
+			return '<div class="cm-voice" data-voice="' + esc(attUrl(attSrc(m), 'preview=true')) + '"><button type="button" class="pl" data-vplay title="' + esc(t('Play')) + '">' + ico('play', 14) + '</button>' +
 				'<span class="wave">' + bars + '</span><span class="num fs-8" data-vlen>0:00</span></div>';
 		}
 		var name = m.attachmentName || 'file';
 		var ext = (name.split('.').pop() || '').toUpperCase();
-		return '<a class="cm-file" href="' + esc(attUrl(m.attachmentPath, 'download=true')) + '" target="_blank" rel="noopener"><span class="fi ' + (/\.pdf$/i.test(name) ? 'pdf' : '') + '">' + ico(fileIcon(name), 20) + '</span>' +
+		return '<a class="cm-file" href="' + esc(attUrl(attSrc(m), 'download=true')) + '" target="_blank" rel="noopener"><span class="fi ' + (/\.pdf$/i.test(name) ? 'pdf' : '') + '">' + ico(fileIcon(name), 20) + '</span>' +
 			'<div class="fm"><div class="fn">' + esc(name) + '</div><div class="fs num">' + esc(ext) + '</div></div>' + ico('download', 16) + '</a>';
 	}
 	function reactsHtml(m) {

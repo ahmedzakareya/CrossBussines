@@ -99,8 +99,10 @@ namespace CrossBuy.Tests
 			foreach (var f in new[] { Src("Controllers", "Api", "MailApiController.cs"), Src("Controllers", "CommController.cs") })
 				Assert.True(f.IndexOf("chosen.Any(lf => lf.DocumentId != null)", StringComparison.Ordinal) is var refuse and > 0
 					&& refuse < f.IndexOf("foreach (var lf in chosen)", StringComparison.Ordinal));
-			// Chat: only a private chat path is served, and a document-backed item has none.
-			Assert.Contains("if (item == null || string.IsNullOrWhiteSpace(item.StoredPath) ||", Src("Controllers", "ChatController.cs"), StringComparison.Ordinal);
+			// Chat (§28b): a chat file is a conversation's document now; Attachment opens the document BEFORE it looks at a path.
+			var att = Method(Src("Controllers", "ChatController.cs"), "public async Task<IActionResult> Attachment(");
+			int chatDoc = att.IndexOf("if (item.DocumentId is long)", StringComparison.Ordinal);
+			Assert.True(chatDoc > 0 && chatDoc < att.IndexOf("string.IsNullOrWhiteSpace(item.StoredPath)", StringComparison.Ordinal));
 			Assert.Contains("if (string.IsNullOrEmpty(rel) || !rel.StartsWith(\"/uploads/\", StringComparison.Ordinal)", Src("BL", "Communication", "ChatTranscriber.cs"), StringComparison.Ordinal);
 			// A NEW reader of StoredPath must come through here: the files that read it today, each checked above or not a
 			// LibraryItem (Report Studio's archive and assets have their own StoredPath).

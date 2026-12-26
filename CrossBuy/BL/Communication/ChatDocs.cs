@@ -18,7 +18,7 @@ namespace CrossBuy.BL.Communication
 	//   * Every save is a version (who, when, the whole text, whether it was merged): the history, the base a later
 	//     concurrent save merges against, and what "restore" puts back — as a NEW version, never by rewriting history.
 	//   * A save tells the conversation ("doc" on the conversation's hub group), so an open editor follows along.
-	//   * The document is kept as a file in the company's File Manager too (/uploads/library/{co}/chat/docs/{id}.md),
+	//   * The document is kept in the File Manager too, as a document of the conversation (§28b; it was /uploads/library/{co}/chat/docs/{id}.md),
 	//     rewritten on every save — one file, not a copy per version.
 	//   * The authority is the conversation's: whoever may read it reads the document; whoever may send in it edits.
 	//     The controller asks that; this service checks the document belongs to the company and the conversation.
@@ -172,24 +172,40 @@ namespace CrossBuy.BL.Communication
 			return await SaveAsync(companyId, convId, meId, docId, d.Version, v.Title, v.Content);
 		}
 
-		// ---------------- the File Manager's copy: one .md file, rewritten on every save ----------------
+		// ---------------- the File Manager's copy: one .md document, replaced on every save ----------------
+		// §28b (2026-12-26): the copy is a document of the conversation on the document platform (members only), listed in
+		// the File Manager; it used to be a file under wwwroot that any employee of the company could open by URL. FilePath
+		// keeps the File Manager door (/FileManager/Download/{item}); each save replaces the document's content. A document
+		// copied the old way gets its platform copy on its next save.
+		private const string Door = "/FileManager/Download/";
 		private async Task WriteFileAsync(ChatDoc d, int meId, bool register)
 		{
 			try
 			{
-				var dir = Path.Combine(_env.WebRootPath, "uploads", "library", d.CompanyId.ToString(), "chat", "docs");
-				Directory.CreateDirectory(dir);
+				if (_services.GetService(typeof(CrossBuy.BL.Documents.IPlatformDocumentService)) is not CrossBuy.BL.Documents.IPlatformDocumentService documents
+					|| _services.GetService(typeof(IFileManagerService)) is not IFileManagerService files) return;
 				var bytes = new UTF8Encoding(false).GetBytes(d.Content.Replace("\n", "\r\n"));
-				await File.WriteAllBytesAsync(Path.Combine(dir, d.ID + ".md"), bytes);
-				if (register)
+				var name = SafeName(d.Title) + ".md";
+				long? documentId = !register && d.FilePath != null && d.FilePath.StartsWith(Door, StringComparison.Ordinal)
+					&& int.TryParse(d.FilePath[Door.Length..], out var item) ? await ChatFileStore.DocumentOfAsync(_db, d.CompanyId, item) : null;
+				using var content = new MemoryStream(bytes);
+				if (documentId is long id)
 				{
-					var path = "/uploads/library/" + d.CompanyId + "/chat/docs/" + d.ID + ".md";
-					d.FilePath = path;
-					if (_services.GetService(typeof(IFileManagerService)) is IFileManagerService files)
-						await files.AddFileAsync(d.CompanyId, meId, null, SafeName(d.Title) + ".md", null, path, "text/markdown", bytes.Length);
+					await documents.ReplaceAsync(id, content, name, "text/markdown", "Chat shared document saved");
+					return;
+				}
+				var kept = await ChatFileStore.KeepAsync(documents, files, d.CompanyId, meId, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile,
+					d.ConversationId, content, name, "text/markdown", bytes.Length, "Chat shared document");
+				if (kept == null) return;
+				d.FilePath = Door + kept.LibraryItemId;
+				if (!register)
+				{
+					// the save that called this has already been stored: store the new link on its own
+					var row = await _db.Set<ChatDoc>().FirstOrDefaultAsync(x => x.ID == d.ID);
+					if (row != null) { row.FilePath = d.FilePath; await _db.SaveChangesAsync(); }
 				}
 			}
-			catch { /* the document lives in the database; the file is its copy for the File Manager */ }
+			catch { /* the document lives in the database; the File Manager copy follows it on the next save */ }
 		}
 		private static string SafeName(string t)
 		{

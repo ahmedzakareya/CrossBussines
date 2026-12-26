@@ -98,6 +98,9 @@ namespace CrossBuy.BL.Platform
         public const string HospitalDispense = "HospitalDispense";
         public const string PosShift = "PosShift";
         public const string DailySiteReport = "DailySiteReport";
+        // §28/§28b: chat files on the document platform, owned by their conversation (ChatDocumentOwnerResolvers)
+        public const string ChatMessageFile = "ChatMessageFile";
+        public const string ChatGroupPicture = "ChatGroupPicture";
         public const string BankReconciliation = "BankReconciliation";   // a bank statement reconciliation (Accounting)
         public const string FixedAsset = "FixedAsset";               // a fixed asset (Accounting)   // construction: the site engineer's daily report
         public const string HospitalReferral = "HospitalReferral";
@@ -1010,6 +1013,32 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
+                // §28b (2026-12-26): a file sent in a conversation (attachment, video and its poster, voice note, a shared
+                // document's copy). Entity id = the conversation. Members only (ChatMessageFileOwnerResolver: read / send).
+                Code = ChatMessageFile,
+                DisplayNameAr = "ملف محادثة", DisplayNameEn = "Conversation file",
+                Module = "Communication", Icon = "ki-outline ki-message-text-2", Color = "primary",
+                RouteTemplate = "/Chat?c={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeCommunication,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // §28 (2026-12-26): a group's picture. Entity id = the conversation. Seen by members, and by the company
+                // when the group is public (ChatGroupPictureOwnerResolver: group-picture-view / manage-group).
+                Code = ChatGroupPicture,
+                DisplayNameAr = "صورة مجموعة", DisplayNameEn = "Group picture",
+                Module = "Communication", Icon = "ki-outline ki-people", Color = "primary",
+                RouteTemplate = "/Chat?c={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeCommunication,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
                 // Tasks hub: a cashier shift. Event source (PosShift.Closed) and task link only; the shift's
                 // own screen is the Z report.
                 Code = PosShift,
@@ -1871,6 +1900,13 @@ namespace CrossBuy.BL.Platform
                                     where p.ID == entityId && y.CompanyID == companyId
                                     select new { p.StartDate, p.EndDate }).FirstOrDefaultAsync(cancellationToken)) is { } fp
                         ? fp.StartDate.ToString("yyyy-MM-dd") + " – " + fp.EndDate.ToString("yyyy-MM-dd") : null;
+                    break;
+                case ChatMessageFile:
+                case ChatGroupPicture:
+                    // the conversation, in this company; a direct conversation has no title, so its number names it
+                    label = await _db.Conversations.AsNoTracking()
+                        .Where(c => c.ID == entityId && c.CompanyID == companyId)
+                        .Select(c => c.Title ?? ("#" + c.ID)).FirstOrDefaultAsync(cancellationToken);
                     break;
                 case DailySiteReport:
                     label = await _db.Set<CrossBuy.Models.Context.Construction.ConstructionDailySiteReport>().AsNoTracking()

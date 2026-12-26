@@ -147,34 +147,25 @@ namespace CrossBuy.Controllers
                 if (!await _chat.CanSendToAsync(c))
                     return new ObjectResult(new { ok = false, code = "not_found" }) { StatusCode = StatusCodes.Status404NotFound };
 
-                // F8-B — CONSERVATIVE ALLOW-LIST, EXTENSION *AND* DECLARED TYPE.
-                // The old code accepted any extension and only used it to choose an icon. Files land under
-                // Chat files are stored under the company's File Manager library, in its isolated "chat"
-                // subfolder. The static-file gate denies that subfolder entirely; message links are served
-                // only by Attachment after the conversation membership check below. Active content is also
-                // refused so a member cannot execute an uploaded script in the application's origin.
+                // F8-B — CONSERVATIVE ALLOW-LIST, EXTENSION *AND* DECLARED TYPE. Active content is refused so a member
+                // cannot run an uploaded script in the application's origin.
+                // §28b (2026-12-26): the bytes go to the document platform, owned by this conversation (members only),
+                // never under wwwroot: the old library folder was readable by any employee of the company by URL. The
+                // message link is served only by Attachment, after the membership check, and the platform asks again.
                 var ext = Path.GetExtension(file.FileName ?? string.Empty).ToLowerInvariant();
                 if (!ChatAttachments.IsAcceptedType(ext, file.ContentType)) return BadRequest(new { ok = false, code = "attachment_type" });
 
-                var dir = Path.Combine(_env.WebRootPath, "uploads", "library", me.Value.companyId.ToString(), "chat");
-                if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
-                // The stored name stays a GUID plus the validated extension — the client filename is never
-                // used to build a path, only kept as a display string.
-                var stored = Guid.NewGuid().ToString("N") + ext;
-                physicalPath = Path.Combine(dir, stored);
-                using (var s = System.IO.File.Create(physicalPath)) await file.CopyToAsync(s);
-                var storedPath = "/uploads/library/" + me.Value.companyId + "/chat/" + stored;
+                // The client filename is only a display string, never part of a path.
                 name = Path.GetFileName(file.FileName);
-                try
-                {
-                    libraryItemId = await _files.AddFileAsync(me.Value.companyId, me.Value.empId, null,
-                        name, null, storedPath, file.ContentType, file.Length);
-                }
-                catch
-                {
-                    System.IO.File.Delete(physicalPath);
-                    throw;
-                }
+                var documents = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+                CrossBuy.BL.Communication.ChatFileStore.Kept? kept;
+                await using (var content = file.OpenReadStream())
+                    kept = await CrossBuy.BL.Communication.ChatFileStore.KeepAsync(documents, _files, me.Value.companyId, me.Value.empId,
+                        CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c, content, name ?? "file" + ext,
+                        file.ContentType ?? "application/octet-stream", file.Length, "Chat message attachment", HttpContext.RequestAborted);
+                if (kept == null)
+                    return new ObjectResult(new { ok = false, code = "not_found" }) { StatusCode = StatusCodes.Status404NotFound };
+                libraryItemId = kept.LibraryItemId;
                 path = $"/Chat/Attachment?messageId={{messageId}}&fileId={libraryItemId.Value}";
                 type = ChatAttachments.IsImage(ext) ? "image" : ChatAttachments.IsAudio(ext) ? "audio" : "file";
             }
@@ -213,36 +204,77 @@ namespace CrossBuy.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Attachment(int messageId, int fileId, bool preview = false, bool download = false)
+        public async Task<IActionResult> Attachment(int messageId, int fileId, int posterId = 0, bool poster = false,
+            bool preview = false, bool download = false, bool legacy = false)
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
-            if (messageId <= 0 || fileId <= 0) return NotFound();
-            var expectedPath = $"/Chat/Attachment?messageId={messageId}&fileId={fileId}";
+            if (messageId <= 0) return NotFound();
             var message = await _db.ChatMessages.AsNoTracking()
-                .Where(m => m.ID == messageId && m.DeletedAt == null && m.AttachmentPath == expectedPath)
-                .Select(m => new { m.ConversationId }).FirstOrDefaultAsync();
-            if (message == null || !await _chat.CanReadAsync(message.ConversationId)) return NotFound();
+                .Where(m => m.ID == messageId && m.DeletedAt == null)
+                .Select(m => new { m.ConversationId, m.AttachmentPath, m.AttachmentType }).FirstOrDefaultAsync();
+            // Membership of THIS message's conversation, before anything about the file is looked at.
+            if (message?.AttachmentPath == null || !await _chat.CanReadAsync(message.ConversationId)) return NotFound();
+            bool inline = message.AttachmentType == "video" || poster;
 
-            var item = await _files.GetChatAttachmentAsync(me.Value.companyId, fileId);
-            if (item == null || string.IsNullOrWhiteSpace(item.StoredPath) ||
+            // §28b: a message kept before the change with a static path (a video message, an app upload). The chat
+            // folders are no longer served statically, so its door is this one: read on the server, after the check above.
+            if (legacy)
+            {
+                if (!message.AttachmentPath.StartsWith("/uploads/", StringComparison.Ordinal)) return NotFound();
+                var full = await CrossBuy.BL.Communication.ChatAttachmentFiles.ResolveAsync(_db, _env, me.Value.companyId, message.AttachmentPath, HttpContext.RequestAborted);
+                if (full == null) return NotFound();
+                if (poster) { if (message.AttachmentType != "video" || !System.IO.File.Exists(full + ".jpg")) return NotFound(); full += ".jpg"; }
+                var legacyType = CrossBuy.BL.Communication.ChatAttachmentFiles.ContentTypeOf(full, message.AttachmentType);
+                return Serve(null, full, Path.GetFileName(full), legacyType, preview, download, inline);
+            }
+
+            // The link must be exactly the one this message carries: a member of one conversation cannot pair its message
+            // with another conversation's file.
+            var expectedPath = $"/Chat/Attachment?messageId={messageId}&fileId={fileId}" + (posterId > 0 ? $"&posterId={posterId}" : "");
+            if (fileId <= 0 || message.AttachmentPath != expectedPath) return NotFound();
+            int target = poster ? posterId : fileId;
+            if (target <= 0) return NotFound();
+
+            var item = await _files.GetChatAttachmentAsync(me.Value.companyId, target);
+            if (item == null) return NotFound();
+            var contentType = item.ContentType ?? "application/octet-stream";
+
+            // §28b: a file kept on the document platform; the platform asks the conversation's rule again
+            if (item.DocumentId is long)
+            {
+                var documents = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+                var doc = await CrossBuy.BL.Communication.ChatFileStore.OpenDocumentAsync(_db, documents, me.Value.companyId, target, HttpContext.RequestAborted);
+                if (doc == null) return NotFound();
+                return Serve(doc.Content, null, item.Name, contentType, preview, download, inline);
+            }
+
+            if (string.IsNullOrWhiteSpace(item.StoredPath) ||
                 !FileManagerPaths.TryResolveLibraryFile(_env.WebRootPath, item.StoredPath, out var physicalPath) ||
                 !System.IO.File.Exists(physicalPath)) return NotFound();
+            return Serve(null, physicalPath, item.Name, contentType, preview, download, inline);
+        }
 
-            var contentType = item.ContentType ?? "application/octet-stream";
-            // Every file door behaves the same (§4 item 5 follow-up): never sniffed, and anything not safe to render
-            // in place is an attachment under the sandbox CSP. Images still draw in <img>; headers do not change that.
-            CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, item.Name, contentType);
-            if (preview && ChatAttachments.IsSafeInlinePreview(item.Name, contentType))
+        /// One serving rule for every chat file, whichever way it is kept (§4 item 5 follow-up): never sniffed, and anything
+        /// not safe to render in place is an attachment under the sandbox CSP. Images, a video and its poster still draw in
+        /// place; headers do not change that.
+        private IActionResult Serve(Stream? stream, string? physicalPath, string name, string contentType, bool preview, bool download, bool inline)
+        {
+            CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, name, contentType);
+            string? downloadName;
+            if (preview && ChatAttachments.IsSafeInlinePreview(name, contentType))
             {
                 Response.Headers["X-Content-Type-Options"] = "nosniff";
                 Response.Headers["Cache-Control"] = "private, no-store";
-                return PhysicalFile(physicalPath, contentType, enableRangeProcessing: true);
+                downloadName = null;
             }
-            if (download)
-                return PhysicalFile(physicalPath, contentType, item.Name, enableRangeProcessing: true);
-            if (ChatAttachments.IsImage(Path.GetExtension(item.Name)))
-                return PhysicalFile(physicalPath, contentType, enableRangeProcessing: true);
-            return PhysicalFile(physicalPath, contentType, item.Name, enableRangeProcessing: true);
+            else if (download) downloadName = name;
+            else if (inline || ChatAttachments.IsImage(Path.GetExtension(name))) downloadName = null;
+            else downloadName = name;
+            if (stream != null)
+                return downloadName == null ? File(stream, contentType, enableRangeProcessing: true)
+                    : File(stream, contentType, downloadName, enableRangeProcessing: true);
+            return downloadName == null ? PhysicalFile(physicalPath!, contentType, enableRangeProcessing: true)
+                : PhysicalFile(physicalPath!, contentType, downloadName, enableRangeProcessing: true);
         }
 
         [HttpPost]

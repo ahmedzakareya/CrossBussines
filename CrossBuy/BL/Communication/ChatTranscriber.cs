@@ -31,9 +31,11 @@ namespace CrossBuy.BL.Communication
 		private readonly IConfiguration _config;
 		private readonly IWebHostEnvironment _env;
 		private readonly ILogger<ChatTranscriber> _log;
+		private readonly CrossBuy.BL.Documents.IPlatformDocumentService _documents;   // §28b: voice notes kept as documents
 
-		public ChatTranscriber(CrossDbContext db, IAiService ai, IAiEgressPolicy egress, IAiProviderAuthority providers, IConfiguration config, IWebHostEnvironment env, ILogger<ChatTranscriber> log)
-		{ _db = db; _ai = ai; _egress = egress; _providers = providers; _config = config; _env = env; _log = log; }
+		public ChatTranscriber(CrossDbContext db, IAiService ai, IAiEgressPolicy egress, IAiProviderAuthority providers, IConfiguration config, IWebHostEnvironment env, ILogger<ChatTranscriber> log,
+			CrossBuy.BL.Documents.IPlatformDocumentService documents)
+		{ _db = db; _ai = ai; _egress = egress; _providers = providers; _config = config; _env = env; _log = log; _documents = documents; }
 
 		public sealed record Result(bool Ok, string Status, string? Text, string? Language, string? Code);
 
@@ -52,9 +54,18 @@ namespace CrossBuy.BL.Communication
 			bool mine = await _db.Conversations.AsNoTracking().AnyAsync(c => c.ID == m.ConversationId && c.CompanyID == companyId, ct);
 			if (!mine) return new(false, "none", null, null, "not_found");
 
-			var full = await ChatAttachmentFiles.ResolveAsync(_db, _env, companyId, m.AttachmentPath, ct);
-			if (full == null) return new(false, "none", null, null, "file_missing");
-			var bytes = await File.ReadAllBytesAsync(full, ct);
+			// §28b: a voice note kept on the document platform is opened through it (the platform asks the conversation's
+			// rule again); one kept before the change is read by its path on the server
+			byte[] bytes;
+			var kept = ChatFileStore.FileIdOf(m.AttachmentPath) is int fid
+				? await ChatFileStore.OpenDocumentAsync(_db, _documents, companyId, fid, ct) : null;
+			if (kept != null) bytes = await ChatFileStore.ReadAllAsync(kept.Content, ct);
+			else
+			{
+				var full = await ChatAttachmentFiles.ResolveAsync(_db, _env, companyId, m.AttachmentPath, ct);
+				if (full == null) return new(false, "none", null, null, "file_missing");
+				bytes = await File.ReadAllBytesAsync(full, ct);
+			}
 			if (bytes.Length > MaxAudioBytes) return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "too_long", RequestedByEmployeeId = meId }, ct));
 
 			// The egress approval and the call are LocalSpeech's, shared with the clinic scribe and the page assistant.
@@ -124,6 +135,19 @@ namespace CrossBuy.BL.Communication
 			var root = Path.GetFullPath(env.WebRootPath);
 			var full = Path.GetFullPath(Path.Combine(env.WebRootPath, rel.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
 			return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
+		}
+
+		/// The type a chat file kept by path is served as (a video message's .webm is video, a voice note's is audio).
+		public static string ContentTypeOf(string path, string? attachmentType)
+		{
+			var ext = Path.GetExtension(path).ToLowerInvariant();
+			if (attachmentType == "video" && ext is ".webm" or ".mp4") return ext == ".mp4" ? "video/mp4" : "video/webm";
+			return ext switch
+			{
+				".png" => "image/png", ".jpg" or ".jpeg" or ".jfif" => "image/jpeg", ".gif" => "image/gif", ".webp" => "image/webp",
+				".avif" => "image/avif", ".webm" => "audio/webm", ".ogg" => "audio/ogg", ".m4a" => "audio/mp4", ".mp3" => "audio/mpeg",
+				".wav" => "audio/wav", ".pdf" => "application/pdf", _ => "application/octet-stream",
+			};
 		}
 	}
 }

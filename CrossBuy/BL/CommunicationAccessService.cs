@@ -41,9 +41,13 @@ namespace CrossBuy.BL
         public const string ManageGroup = "manage-group";
         public const string AnnouncementSend = "announcement-send";
         public const string OutboxManage = "outbox-manage";
+        // §28 (2026-12-26): seeing a group's PICTURE. A member sees it; so does any employee of the company when the group
+        // is public, because the public-groups list shows it to people who have not joined. Only the picture: a message
+        // file stays `read` (members only), and no other conversation content follows this rule.
+        public const string GroupPictureView = "group-picture-view";
 
         public static readonly IReadOnlyCollection<string> All = new[]
-        { Read, Send, CreateGroup, ManageGroup, AnnouncementSend, OutboxManage };
+        { Read, Send, CreateGroup, ManageGroup, AnnouncementSend, OutboxManage, GroupPictureView };
     }
 
     public static class CommunicationRoles
@@ -113,7 +117,7 @@ namespace CrossBuy.BL
             {
                 var conv = await _db.Conversations.AsNoTracking()
                     .Where(c => c.ID == conversationId)
-                    .Select(c => new { c.CompanyID, c.Kind, c.CreatedByEmployeeId })
+                    .Select(c => new { c.CompanyID, c.Kind, c.CreatedByEmployeeId, c.IsPublic })
                     .FirstOrDefaultAsync(cancellationToken);
 
                 // Absent and other-company answer identically.
@@ -137,6 +141,8 @@ namespace CrossBuy.BL
                     // Managing a group needs Owner, or the module's administrative right. A plain member
                     // cannot rename the group or change its membership.
                     CommunicationActions.ManageGroup => isOwner || commAdmin,
+                    // the company check above already ran: a public group's picture is the company's, never another's
+                    CommunicationActions.GroupPictureView => isMember || conv.IsPublic,
                     CommunicationActions.CreateGroup => false,   // not a per-conversation action
                     _ => false,
                 };

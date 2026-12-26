@@ -88,16 +88,20 @@ namespace CrossBuy.Controllers.Api
 			if (file.Length > 50 * 1024 * 1024) return BadRequest(new { ok = false, code = "too_large" });
 			var ext = Path.GetExtension(file.FileName ?? string.Empty).ToLowerInvariant();
 			if (!ChatAttachments.IsAcceptedType(ext, file.ContentType)) return BadRequest(new { ok = false, code = "attachment_type" });
-			var dir = Path.Combine(_env.WebRootPath, "uploads", "library", me.CompanyId.ToString(), "chat");
-			System.IO.Directory.CreateDirectory(dir);
-			var stored = Guid.NewGuid().ToString("N") + ext;
-			using (var s = System.IO.File.Create(Path.Combine(dir, stored))) await file.CopyToAsync(s, ct);
-			var path = "/uploads/library/" + me.CompanyId + "/chat/" + stored;
-			var files = _sp.GetService(typeof(IFileManagerService)) as IFileManagerService;
-			if (files != null) { try { await files.AddFileAsync(me.CompanyId, emp, null, Path.GetFileName(file.FileName ?? stored), null, path, file.ContentType, file.Length); } catch { } }
+			// §28b (2026-12-26): the same keeping as the web chat: a document of the conversation (members only), never a file
+			// under wwwroot; the message carries the Attachment door, and the app reads it through /api/chat/file.
+			var name = Path.GetFileName(file.FileName ?? "file" + ext);
+			var documents = _sp.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+			var files = _sp.GetRequiredService<IFileManagerService>();
+			ChatFileStore.Kept? kept;
+			await using (var content = file.OpenReadStream())
+				kept = await ChatFileStore.KeepAsync(documents, files, me.CompanyId, emp, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c,
+					content, name, file.ContentType ?? "application/octet-stream", file.Length, "Chat message attachment (app)", ct);
+			if (kept == null) return NotFound(Missing);
+			var path = "/Chat/Attachment?messageId={messageId}&fileId=" + kept.LibraryItemId;
 			var type = ChatAttachments.IsImage(ext) ? "image" : ChatAttachments.IsAudio(ext) ? "audio" : "file";
-			var sent = await _chat.SendAsync(me.CompanyId, emp, c, body, path, Path.GetFileName(file.FileName ?? stored), type, replyToId > 0 ? replyToId : null, null);
-			if (sent == null) { System.IO.File.Delete(Path.Combine(dir, stored)); return BadRequest(new { ok = false }); }
+			var sent = await _chat.SendAsync(me.CompanyId, emp, c, body, path, name, type, replyToId > 0 ? replyToId : null, null);
+			if (sent == null) { await files.DeleteChatAttachmentAsync(me.CompanyId, emp, kept.LibraryItemId); return BadRequest(new { ok = false }); }
 			return Ok(sent);
 		}
 
@@ -108,6 +112,22 @@ namespace CrossBuy.Controllers.Api
 			var me = await MeAsync(ct); if (me == null) return NotFound();
 			var m = await _db.ChatMessages.AsNoTracking().Where(x => x.ID == messageId && x.DeletedAt == null).Select(x => new { x.ConversationId, x.AttachmentPath, x.AttachmentName, x.AttachmentType }).FirstOrDefaultAsync(ct);
 			if (m == null || m.AttachmentPath == null || !await _comm.CanAsync(me, CommunicationActions.Read, In(m.ConversationId), ct)) return NotFound();
+			// §28b: a file kept on the document platform (…fileId=N, and posterId=M for a video's first picture); the
+			// platform asks the conversation's rule again on open
+			if (ChatFileStore.FileIdOf(m.AttachmentPath, poster ? "posterId" : "fileId") is int keptId)
+			{
+				var docs = _sp.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+				var doc = await ChatFileStore.OpenDocumentAsync(_db, docs, me.CompanyId, keptId, ct);
+				if (doc != null)
+				{
+					Response.Headers.CacheControl = "private, max-age=3600";
+					CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, doc.FileName, doc.ContentType);
+					return File(doc.Content, doc.ContentType, enableRangeProcessing: true);
+				}
+				if (await ChatFileStore.DocumentOfAsync(_db, me.CompanyId, keptId, ct) != null) return NotFound();   // a document, refused
+				if (poster) return NotFound();
+			}
+			else if (poster && m.AttachmentPath.StartsWith("/Chat/", StringComparison.Ordinal)) return NotFound();
 			var full = await ChatAttachmentFiles.ResolveAsync(_db, _env, me.CompanyId, m.AttachmentPath, ct);
 			if (full == null) return NotFound();
 			var ext = Path.GetExtension(full).ToLowerInvariant();

@@ -64,7 +64,7 @@ namespace CrossBuy.Controllers
 
 		// ---------------- a video message (owner 2026-11-19: Zoom Clips / Teams video clips) ----------------
 		// Recorded in the browser (camera and microphone, at most three minutes), heard and seen before it is sent, then
-		// kept like every attachment: in the company's File Manager, served only to the company (PrivateFileGate).
+		// kept like every attachment: on the document platform, owned by the conversation, served only to its members.
 		[HttpPost, ValidateAntiForgeryToken]
 		[RequestSizeLimit(80 * 1024 * 1024)]
 		public async Task<IActionResult> SendVideo(int c, IFormFile? file, IFormFile? poster, int? replyToId)
@@ -75,21 +75,31 @@ namespace CrossBuy.Controllers
 			var ext = Path.GetExtension(file.FileName ?? "").ToLowerInvariant();
 			if (ext is not (".webm" or ".mp4") || !(file.ContentType ?? "").StartsWith("video/", StringComparison.OrdinalIgnoreCase) || file.Length > 75 * 1024 * 1024)
 				return BadRequest(new { ok = false, code = "video" });
-			var dir = Path.Combine(_env.WebRootPath, "uploads", "library", me.Value.companyId.ToString(), "chat");
-			System.IO.Directory.CreateDirectory(dir);
-			var stored = Guid.NewGuid().ToString("N") + ext;
-			using (var s = System.IO.File.Create(Path.Combine(dir, stored))) await file.CopyToAsync(s);
-			// its first picture, taken by the browser from the recording (a recorded WebM cannot be seeked before it has
-			// loaded, so a player shows black until it plays): kept beside the video as <video>.jpg — a preview derived
-			// from the video, served by the same gate, not a second attachment
-			if (poster != null && poster.Length > 0 && poster.Length <= 600 * 1024 && (poster.ContentType ?? "").StartsWith("image/jpeg", StringComparison.OrdinalIgnoreCase))
-				using (var ps = System.IO.File.Create(Path.Combine(dir, stored + ".jpg"))) await poster.CopyToAsync(ps);
-			var path = "/uploads/library/" + me.Value.companyId + "/chat/" + stored;
+			// §28b (2026-12-26): kept on the document platform, owned by the conversation (members only), never under
+			// wwwroot. Its first picture, taken by the browser from the recording (a recorded WebM cannot be seeked before it
+			// has loaded, so a player shows black until it plays), is a second document of the same conversation; the
+			// message link names both, and Attachment serves either after the membership check.
 			var name = "video-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ext;   // the name people read: local time
-			var files = HttpContext.RequestServices.GetService(typeof(IFileManagerService)) as IFileManagerService;
-			if (files != null) { try { await files.AddFileAsync(me.Value.companyId, me.Value.empId, null, name, null, path, file.ContentType, file.Length); } catch { } }
+			var documents = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+			var files = HttpContext.RequestServices.GetRequiredService<IFileManagerService>();
+			ChatFileStore.Kept? video, still = null;
+			await using (var content = file.OpenReadStream())
+				video = await ChatFileStore.KeepAsync(documents, files, me.Value.companyId, me.Value.empId, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c,
+					content, name, file.ContentType ?? "video/webm", file.Length, "Chat video message", HttpContext.RequestAborted);
+			if (video == null) return NotFound(new { ok = false });
+			if (poster != null && poster.Length > 0 && poster.Length <= 600 * 1024 && (poster.ContentType ?? "").StartsWith("image/jpeg", StringComparison.OrdinalIgnoreCase))
+				await using (var ps = poster.OpenReadStream())
+					still = await ChatFileStore.KeepAsync(documents, files, me.Value.companyId, me.Value.empId, CrossBuy.BL.Platform.EntityRegistry.ChatMessageFile, c,
+						ps, Path.GetFileNameWithoutExtension(name) + "-poster.jpg", "image/jpeg", poster.Length, "Chat video message poster", HttpContext.RequestAborted);
+			var path = "/Chat/Attachment?messageId={messageId}&fileId=" + video.LibraryItemId + (still != null ? "&posterId=" + still.LibraryItemId : "");
 			var m = await Plus.PostAsync(me.Value.companyId, c, me.Value.empId, new ChatPlusService.PostInput { AttachmentPath = path, AttachmentName = name, AttachmentType = "video" });
-			if (m == null) { System.IO.File.Delete(Path.Combine(dir, stored)); System.IO.File.Delete(Path.Combine(dir, stored + ".jpg")); return BadRequest(new { ok = false }); }
+			if (m == null)
+			{
+				// the documents stay with their conversation (the platform deletes nothing); the File Manager rows go
+				await files.DeleteChatAttachmentAsync(me.Value.companyId, me.Value.empId, video.LibraryItemId);
+				if (still != null) await files.DeleteChatAttachmentAsync(me.Value.companyId, me.Value.empId, still.LibraryItemId);
+				return BadRequest(new { ok = false });
+			}
 			return Json(await Plus.DtoAsync(m, me.Value.empId));
 		}
 
@@ -402,15 +412,41 @@ namespace CrossBuy.Controllers
 			{
 				var ext = Path.GetExtension(picture.FileName ?? "").ToLowerInvariant();
 				if (!ChatAttachments.IsImage(ext) || !ChatAttachments.IsAcceptedType(ext, picture.ContentType) || picture.Length > 5 * 1024 * 1024) return BadRequest(new { ok = false, code = "picture" });
-				var dir = Path.Combine(_env.WebRootPath, "uploads", "library", me.Value.companyId.ToString(), "chat-groups");
-				System.IO.Directory.CreateDirectory(dir);
-				var stored = Guid.NewGuid().ToString("N") + ext;
-				using (var s = System.IO.File.Create(Path.Combine(dir, stored))) await picture.CopyToAsync(s);
-				avatar = "/uploads/library/" + me.Value.companyId + "/chat-groups/" + stored;
-				var files = HttpContext.RequestServices.GetService(typeof(IFileManagerService)) as IFileManagerService;
-				if (files != null) await files.AddFileAsync(me.Value.companyId, me.Value.empId, null, Path.GetFileName(picture.FileName), null, avatar, picture.ContentType, picture.Length);
+				// §28 (2026-12-26): kept on the document platform as the group's picture, never under wwwroot, where any
+				// signed-in employee could open it by URL. Seen through GroupPicture: members, and the company when the
+				// group is public (group-picture-view). ?v= changes with each picture, so a browser never shows the old one.
+				var documents = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+				var files = HttpContext.RequestServices.GetRequiredService<IFileManagerService>();
+				ChatFileStore.Kept? kept;
+				await using (var content = picture.OpenReadStream())
+					kept = await ChatFileStore.KeepAsync(documents, files, me.Value.companyId, me.Value.empId, CrossBuy.BL.Platform.EntityRegistry.ChatGroupPicture, c,
+						content, Path.GetFileName(picture.FileName ?? "picture" + ext), picture.ContentType ?? "image/jpeg", picture.Length, "Chat group picture", HttpContext.RequestAborted);
+				if (kept == null) return NotFound(new { ok = false });
+				avatar = "/Chat/GroupPicture/" + c + "?v=" + kept.DocumentId;
 			}
 			return Json(new { ok = await Plus.UpdateGroupAsync(me.Value.companyId, me.Value.empId, c, title, description, avatar, isPublic), avatar });
+		}
+
+		/// §28: a group's picture. Members see it; so does anyone in the company when the group is public (the public-groups
+		/// list shows it). The rule is the module's (group-picture-view), asked here and again by the platform on open. A
+		/// refusal, another company's group, no picture and a missing group all answer the same bare 404.
+		/// The mobile app loads a group's AvatarPath as it is, with its token and no cookie (crossbuy_mobile mediaUrl +
+		/// authHeaders), so this door takes either, as /api/chat does; the app needs no change.
+		[HttpGet("/Chat/GroupPicture/{c:int}")]
+		[Microsoft.AspNetCore.Authorization.Authorize(AuthenticationSchemes = "Identity.Application," + Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)]
+		public async Task<IActionResult> GroupPicture(int c, long? v)
+		{
+			var me = await MeAsync(); var ctx = await CtxAsync();
+			if (me == null || ctx == null || c <= 0 || !await Comm.CanAsync(ctx, CommunicationActions.GroupPictureView, In(c), HttpContext.RequestAborted)) return NotFound();
+			var avatar = await _db.Conversations.AsNoTracking().Where(x => x.ID == c && x.CompanyID == me.Value.companyId).Select(x => x.AvatarPath).FirstOrDefaultAsync();
+			var doc = avatar == null ? null : System.Text.RegularExpressions.Regex.Match(avatar, @"^/Chat/GroupPicture/" + c + @"\?v=(\d+)$");
+			if (doc == null || !doc.Success || !long.TryParse(doc.Groups[1].Value, out var documentId)) return NotFound();
+			var documents = HttpContext.RequestServices.GetRequiredService<CrossBuy.BL.Documents.IPlatformDocumentService>();
+			var content = await documents.OpenCurrentAsync(documentId, HttpContext.RequestAborted);
+			if (content == null || !ChatAttachments.IsImage(Path.GetExtension(content.FileName).ToLowerInvariant())) { content?.Content.Dispose(); return NotFound(); }
+			CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, content.FileName, content.ContentType);
+			Response.Headers["Cache-Control"] = "private, max-age=3600";
+			return File(content.Content, content.ContentType);
 		}
 
 		// ---------------- search, catch-up ----------------
