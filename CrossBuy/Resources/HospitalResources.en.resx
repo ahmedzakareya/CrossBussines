@@ -8953,6 +8953,14 @@
   <data name="{0} readings waiting" xml:space="preserve"><value>{0} readings waiting</value></data>
   <data name="{0}: in {1}" xml:space="preserve"><value>{0}: in {1}</value></data>
   <data name="{0}: {1} is out of range" xml:space="preserve"><value>{0}: {1} is out of range</value></data>
+  <data name="Two operations are in progress in theatre {0}: the monitor cannot be told apart" xml:space="preserve"><value>Two operations are in progress in theatre {0}: the monitor cannot be told apart</value></data>
+  <data name="The patient in theatre {0} is not {1}: the monitor may have moved" xml:space="preserve"><value>The patient in theatre {0} is not {1}: the monitor may have moved</value></data>
+  <data name="The patient {1} has two operations in progress" xml:space="preserve"><value>The patient {1} has two operations in progress</value></data>
+  <data name="Operation {2} has no anaesthesia record yet" xml:space="preserve"><value>Operation {2} has no anaesthesia record yet</value></data>
+  <data name="The reading was taken before operation {2} started" xml:space="preserve"><value>The reading was taken before operation {2} started</value></data>
+  <data name="The reading was taken after the patient left recovery" xml:space="preserve"><value>The reading was taken after the patient left recovery</value></data>
+  <data name="This reading waits on the operation's anaesthesia record" xml:space="preserve"><value>This reading waits on the operation's anaesthesia record</value></data>
+  <data name="EtCO2" xml:space="preserve"><value>EtCO2</value></data>
   <data name="A fasting time cannot be in the future" xml:space="preserve"><value>A fasting time cannot be in the future</value></data>
   <data name="ASA class" xml:space="preserve"><value>ASA class</value></data>
   <data name="Aldrete {0}: 9 or more is needed to leave recovery" xml:space="preserve"><value>Aldrete {0}: 9 or more is needed to leave recovery</value></data>

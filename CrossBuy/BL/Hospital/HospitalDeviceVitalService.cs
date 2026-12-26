@@ -21,7 +21,8 @@ namespace CrossBuy.BL.Hospital
 	//   · every message is kept as it came, once: the same device and control id again is a duplicate.
 	// ==========================================================================================
 	public sealed record HospitalVitalSet(string Device, string MessageId, string? BedCode, string? Mrn, DateTime? TakenAt,
-		int? HeartRate, int? SpO2, int? RespRate, int? SystolicBp, int? DiastolicBp, decimal? TempC, IReadOnlyList<string> Left);
+		int? HeartRate, int? SpO2, int? RespRate, int? SystolicBp, int? DiastolicBp, decimal? TempC, IReadOnlyList<string> Left,
+		int? EtCo2 = null, string? RoomCode = null);   // p125: end-tidal CO2; PV1-3's room component (a theatre)
 	public sealed record HospitalDeviceVitalRow(HospitalDeviceVital Vital, string? Patient, string? PatientEn, string? PatientMrn, string? Bed, string? DecidedBy);
 
 	public sealed class HospitalVitalAcceptInput
@@ -51,7 +52,10 @@ namespace CrossBuy.BL.Hospital
 			["8480-6"] = "SBP", ["MDC_PRESS_BLD_NONINV_SYS"] = "SBP", ["150021"] = "SBP",
 			["8462-4"] = "DBP", ["MDC_PRESS_BLD_NONINV_DIA"] = "DBP", ["150022"] = "DBP",
 			["8310-5"] = "TEMP", ["8331-1"] = "TEMP", ["MDC_TEMP"] = "TEMP", ["MDC_TEMP_BODY"] = "TEMP", ["150344"] = "TEMP", ["150364"] = "TEMP",
+			["19889-5"] = "ETCO2", ["MDC_AWAY_CO2_ET"] = "ETCO2", ["151708"] = "ETCO2",   // p125: end-tidal CO2 (a pressure)
 		};
+		/// p125: end-tidal CO2 a body can show (mmHg); outside it, an artefact (the line disconnected, a probe in the air).
+		public const int EtCo2Max = 100;
 
 		/// The parameter an OBX names (by its identifier, else its text), or null.
 		public static string? Parameter(string code, string text) =>
@@ -61,6 +65,8 @@ namespace CrossBuy.BL.Hospital
 		public static bool PerMinute(string? u) => U(u) is "" or "/min" or "1/min" or "min-1" or "bpm" or "{beats}/min" or "{beat}/min" or "{breaths}/min" or "{breath}/min" or "{rpm}" or "/mn";
 		public static bool Percent(string? u) => U(u) is "" or "%" or "{percent}";
 		public static bool MmHg(string? u) => U(u) is "" or "mm[hg]" or "mmhg";
+		/// p125: a capnograph may report kilopascals.
+		public static bool KPa(string? u) => U(u) is "kpa";
 		/// °C as is; °F converted; null = a unit we do not read.
 		public static decimal? Celsius(decimal v, string? u) => U(u) switch
 		{
@@ -93,8 +99,9 @@ namespace CrossBuy.BL.Hospital
 			if (p == null) return (null, null, HospitalObxProblem.NotRecognised);
 			if (o.Status is "X" or "D" or "W") return (p, null, HospitalObxProblem.NotFinal);
 			if (!decimal.TryParse(o.Value.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var val)) return (p, null, HospitalObxProblem.NotRecognised);
-			bool unitOk = p switch { "HR" or "PR" or "RR" => PerMinute(o.Units), "SPO2" => Percent(o.Units), "SBP" or "DBP" => MmHg(o.Units), _ => true };
+			bool unitOk = p switch { "HR" or "PR" or "RR" => PerMinute(o.Units), "SPO2" => Percent(o.Units), "SBP" or "DBP" => MmHg(o.Units), "ETCO2" => MmHg(o.Units) || KPa(o.Units), _ => true };
 			if (p == "TEMP") { if (Celsius(val, o.Units) is decimal c) val = c; else unitOk = false; }
+			if (p == "ETCO2" && KPa(o.Units)) val = Math.Round(val * 7.50062m, 1, MidpointRounding.AwayFromZero);   // p125: kPa to mmHg
 			return unitOk ? (p, val, null) : (p, null, HospitalObxProblem.UnitDiffers);
 		}
 
@@ -162,7 +169,7 @@ namespace CrossBuy.BL.Hospital
 			string device = Comp(Msh(3), 1), control = Msh(10).Trim();
 			if (device.Length == 0) return (null, "The message names no sending device (MSH-3)");
 			if (control.Length == 0) return (null, "The message has no control id (MSH-10)");
-			string? mrn = null, bed = null; DateTime? when = null, obrWhen = null;
+			string? mrn = null, bed = null, room = null; DateTime? when = null, obrWhen = null;
 			var v = new Dictionary<string, decimal>(); var left = new List<string>();
 			foreach (var s in segs.Skip(1))
 			{
@@ -171,7 +178,7 @@ namespace CrossBuy.BL.Hospital
 				switch (f[0])
 				{
 					case "PID": mrn ??= Comp(Fld(3), 1) is { Length: > 0 } x ? x : null; break;
-					case "PV1": { var b = Comp(Fld(3), 3); bed ??= b.Length > 0 ? b : Comp(Fld(3), 1) is { Length: > 0 } y ? y : null; break; }
+					case "PV1": { var b = Comp(Fld(3), 3); bed ??= b.Length > 0 ? b : Comp(Fld(3), 1) is { Length: > 0 } y ? y : null; room ??= Comp(Fld(3), 2) is { Length: > 0 } z ? z : null; break; }
 					case "OBR": obrWhen ??= Time(Comp(Fld(7), 1)); break;
 					case "OBX":
 					{
@@ -189,7 +196,8 @@ namespace CrossBuy.BL.Hospital
 			if (!v.ContainsKey("HR") && v.TryGetValue("PR", out var pr)) v["HR"] = pr;
 			int? I(string k) => v.TryGetValue(k, out var x) ? (int)Math.Round(x, MidpointRounding.AwayFromZero) : null;
 			decimal? T() => v.TryGetValue("TEMP", out var x) ? Math.Round(x, 1, MidpointRounding.AwayFromZero) : null;
-			int? hr = I("HR"), spo2 = I("SPO2"), rr = I("RR"), sbp = I("SBP"), dbp = I("DBP"); decimal? temp = T();
+			int? hr = I("HR"), spo2 = I("SPO2"), rr = I("RR"), sbp = I("SBP"), dbp = I("DBP"), etco2 = I("ETCO2"); decimal? temp = T();
+			if (etco2 is int e && (e < 0 || e > EtCo2Max)) { left.Add(Pack(LeftRange, Name("ETCO2"), e)); etco2 = null; }
 			// a value no body can show is an artefact: left out, named (the same ranges as a set typed at the bedside)
 			bool Bad(HospitalObservationInput i) => HospitalNews2Rules.Refusal(i) != null;
 			if (hr is int h && Bad(new() { HeartRate = h })) { left.Add(Pack(LeftRange, Name("HR"), h)); hr = null; }
@@ -201,11 +209,11 @@ namespace CrossBuy.BL.Hospital
 				if (sbp == null || dbp == null || Bad(new() { SystolicBp = sbp, DiastolicBp = dbp }))
 				{ left.Add(Pack(LeftRange, Name("BP"), (sbp?.ToString() ?? "?") + "/" + (dbp?.ToString() ?? "?"))); sbp = dbp = null; }
 			}
-			if (hr == null && spo2 == null && rr == null && sbp == null && temp == null) return (null, left.Count > 0 ? "No vital sign in the message could be read" : "The message holds no vital signs");
-			return (new HospitalVitalSet(device, control, bed, mrn, when ?? obrWhen ?? Time(Msh(7)), hr, spo2, rr, sbp, dbp, temp, left), null);
+			if (hr == null && spo2 == null && rr == null && sbp == null && temp == null && etco2 == null) return (null, left.Count > 0 ? "No vital sign in the message could be read" : "The message holds no vital signs");
+			return (new HospitalVitalSet(device, control, bed, mrn, when ?? obrWhen ?? Time(Msh(7)), hr, spo2, rr, sbp, dbp, temp, left, etco2, room), null);
 		}
 
-		public static string Name(string p) => p switch { "HR" or "PR" => "HR", "SPO2" => "SpO2", "RR" => "RR", "SBP" or "DBP" or "BP" => "BP", _ => "Temp" };
+		public static string Name(string p) => p switch { "HR" or "PR" => "HR", "SPO2" => "SpO2", "RR" => "RR", "SBP" or "DBP" or "BP" => "BP", "ETCO2" => "EtCO2", _ => "Temp" };
 
 		/// Whom a set belongs to: (bed's admission, file number's admission) must agree when both are named.
 		public static string? WhoRefusal(string? bed, string? mrn, int? bedAdmission, bool bedKnown, int? mrnAdmission, bool mrnKnown)
@@ -238,6 +246,8 @@ namespace CrossBuy.BL.Hospital
 
 		private IQueryable<HospitalDeviceVital> Vitals(BusinessContext ctx) => _db.Set<HospitalDeviceVital>().Where(x => x.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int n) => string.IsNullOrEmpty(s) ? null : s.Length <= n ? s : s[..n];
+		/// p125: a theatre monitor's reading is decided on the operation's anaesthesia record only.
+		public const string TheatreOnly = "This reading waits on the operation's anaesthesia record";
 
 		/// One monitor message: kept as it came; placed on a patient and left waiting for a nurse, or refused with why.
 		public async Task<HospitalResult> ReceiveAsync(BusinessContext ctx, string? raw, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
@@ -250,10 +260,16 @@ namespace CrossBuy.BL.Hospital
 			if (set != null)
 			{
 				row.Device = Clip(set.Device, 60)!; row.MessageId = Clip(set.MessageId, 60)!; row.BedCode = Clip(set.BedCode, 30); row.Mrn = Clip(set.Mrn, 30); row.TakenAt = set.TakenAt;
-				row.HeartRate = set.HeartRate; row.SpO2 = set.SpO2; row.RespRate = set.RespRate; row.SystolicBp = set.SystolicBp; row.DiastolicBp = set.DiastolicBp; row.TempC = set.TempC;
+				row.HeartRate = set.HeartRate; row.SpO2 = set.SpO2; row.RespRate = set.RespRate; row.SystolicBp = set.SystolicBp; row.DiastolicBp = set.DiastolicBp; row.TempC = set.TempC; row.EtCo2 = set.EtCo2;
 				if (await Vitals(ctx).AnyAsync(x => x.Device == row.Device && x.MessageId == row.MessageId && x.Status != HospitalDeviceVitalStatus.Duplicate, ct))
 					why = "duplicate";
 				else if (set.TakenAt is DateTime t && t > nowUtc.AddMinutes(5)) why = "The reading is dated in the future";
+				else if (await TheatreAsync(ctx, set, ct) is { } th && (th.Case != null || th.Refusal != null))
+				{
+					// p125: a theatre's monitor: the operation's anaesthesia record, before any bed is asked
+					if (th.Refusal != null) why = HospitalDeviceVitalRules.Pack(th.Refusal, HospitalTheatreMonitorRules.Room(set.RoomCode, set.BedCode) ?? "", set.Mrn ?? "", th.Case?.CaseNo ?? "");
+					else { row.AdmissionId = th.Case!.AdmissionId; row.PatientId = th.Case.PatientId; row.AnaesthesiaId = th.Case.AnaesthesiaId; }
+				}
 				else
 				{
 					var (adm, pat, who) = await PlaceAsync(ctx, set.BedCode, set.Mrn, ct);
@@ -267,6 +283,25 @@ namespace CrossBuy.BL.Hospital
 			_db.Add(row);
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
+		}
+
+		/// p125: the operation a monitor's reading belongs to, read for this company only (rooms, operations, patients and
+		/// anaesthesia records each checked against it), decided by HospitalTheatreMonitorRules.Match.
+		public async Task<(HospitalMonitorCase? Case, string? Refusal)> TheatreAsync(BusinessContext ctx, HospitalVitalSet set, CancellationToken ct = default)
+		{
+			int co = ctx.CompanyId;
+			string? room = HospitalTheatreMonitorRules.Room(set.RoomCode, set.BedCode), mrn = string.IsNullOrWhiteSpace(set.Mrn) ? null : set.Mrn.Trim();
+			if (room == null && mrn == null) return (null, null);
+			var cases = await (from s in _db.Set<HospitalSurgery>().AsNoTracking()
+							   join r in _db.HospitalRooms.AsNoTracking() on s.RoomId equals r.ID
+							   join p in _db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
+							   from a in _db.Set<HospitalAnaesthesia>().AsNoTracking().Where(x => x.CompanyId == co && x.SurgeryId == s.ID).DefaultIfEmpty()
+							   where s.CompanyId == co && r.CompanyId == co && p.CompanyId == co
+								 && (room != null ? r.Number == room && r.Kind == HospitalRoomKinds.Theatre && s.Status == HospitalSurgeryStatus.InProgress
+									: p.Mrn == mrn && (s.Status == HospitalSurgeryStatus.InProgress || (s.Status == HospitalSurgeryStatus.Done && a != null && a.PacuInAt != null && a.PacuOutAt == null)))
+							   select new HospitalMonitorCase(s.ID, s.CompanyId, s.PatientId, s.AdmissionId, p.Mrn, r.Number, r.Kind, s.Status, s.StartedAt, s.CaseNo,
+								   a == null ? null : (int?)a.ID, a == null ? null : a.PacuInAt, a == null ? null : a.PacuOutAt)).Take(10).ToListAsync(ct);
+			return HospitalTheatreMonitorRules.Match(co, room, mrn, set.TakenAt is DateTime t ? HospitalNursingService.UtcToWard(t) : null, cases);
 		}
 
 		/// Whom a device's reading belongs to: the patient in the bed it names and/or with the file number it names (both
@@ -304,6 +339,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Admit, null, ct)) return (HospitalResult.Fail("forbidden"), null, null, false);
 			var v = await Vitals(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (v == null || v.AdmissionId == null) return (HospitalResult.Fail("not_found"), null, null, false);
+			if (v.AnaesthesiaId != null) return (HospitalResult.Fail(TheatreOnly), null, null, false);   // p125: the anaesthetist's, not the ward's
 			if (HospitalDeviceVitalRules.AcceptRefusal(v, input ?? new(), nowUtc) is string why) return (HospitalResult.Fail(why), null, null, false);
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			// only the first decision lands
@@ -329,7 +365,8 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Admit, null, ct)) return HospitalResult.Fail("forbidden");
 			if (string.IsNullOrWhiteSpace(reason)) return HospitalResult.Fail("Write why the reading is not charted");
 			string why = Clip(reason.Trim(), 500)!;
-			int n = await Vitals(ctx).Where(x => x.ID == id && x.Status == HospitalDeviceVitalStatus.Pending).ExecuteUpdateAsync(u => u
+			if (await Vitals(ctx).AnyAsync(x => x.ID == id && x.AnaesthesiaId != null, ct)) return HospitalResult.Fail(TheatreOnly);   // p125
+			int n = await Vitals(ctx).Where(x => x.ID == id && x.Status == HospitalDeviceVitalStatus.Pending && x.AnaesthesiaId == null).ExecuteUpdateAsync(u => u
 				.SetProperty(x => x.Status, HospitalDeviceVitalStatus.Discarded).SetProperty(x => x.Detail, why)
 				.SetProperty(x => x.DecidedAt, nowUtc).SetProperty(x => x.DecidedByEmployeeId, employeeId), ct);
 			return n == 1 ? HospitalResult.Success(id) : await Vitals(ctx).AnyAsync(x => x.ID == id, ct) ? HospitalResult.Fail("This reading was already decided") : HospitalResult.Fail("not_found");
@@ -357,7 +394,7 @@ namespace CrossBuy.BL.Hospital
 						|| (x.p != null && (hidden.Contains(x.p.ID) ? x.p.Mrn == t : x.p.Name.Contains(t) || x.p.NameEn.Contains(t) || x.p.Mrn.Contains(t))));
 				}
 				int total = await query.CountAsync(ct);
-				int waiting = await Vitals(ctx).CountAsync(x => x.Status == HospitalDeviceVitalStatus.Pending, ct);
+				int waiting = await Vitals(ctx).CountAsync(x => x.Status == HospitalDeviceVitalStatus.Pending && x.AnaesthesiaId == null, ct);   // p125: the theatre's wait on the anaesthetist
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.v.Status == HospitalDeviceVitalStatus.Pending).ThenByDescending(x => x.v.ReceivedAt).ThenByDescending(x => x.v.ID)
 					.Skip((page - 1) * size).Take(size).ToListAsync(ct);

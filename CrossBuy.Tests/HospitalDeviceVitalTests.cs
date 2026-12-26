@@ -98,7 +98,7 @@ namespace CrossBuy.Tests
 		public void The_table_matches_its_slice()
 		{
 			var model = HospitalSliceParity.Model(HospitalDeviceVitalModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_h201_device_vitals.sql");
+			var s = HospitalSliceParity.Slice("hospital_h201_device_vitals.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_anaesthesia_monitor.sql");   // p125: EtCo2, AnaesthesiaId
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalDeviceVital), "HospitalDeviceVitals");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalDeviceVital), "HospitalDeviceVitals");
 			foreach (var st in HospitalDeviceVitalStatus.All) Assert.Contains("'" + st + "'", s);

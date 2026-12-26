@@ -36,6 +36,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? SystolicBp { get; set; }
 		public int? DiastolicBp { get; set; }
 		public decimal? TempC { get; set; }
+		/// p125 (SQL-175): end-tidal CO2 (mmHg), from a theatre monitor or a capnograph.
+		public int? EtCo2 { get; set; }
+		/// p125 (SQL-175): the anaesthesia record a theatre monitor's reading waits on. Decided there, by the anaesthetist,
+		/// never on the ward.
+		public int? AnaesthesiaId { get; set; }
 		public string Status { get; set; } = HospitalDeviceVitalStatus.Pending;
 		public string? Detail { get; set; }
 		public string Raw { get; set; } = "";
@@ -63,6 +68,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Detail).HasMaxLength(500);
 				e.HasIndex(x => new { x.CompanyId, x.Device, x.MessageId });
 				e.HasIndex(x => new { x.CompanyId, x.Status, x.ReceivedAt });
+				// p125: the theatre's readings, found by their anaesthesia record (the key named, never by convention)
+				e.HasOne<HospitalAnaesthesia>().WithMany().HasForeignKey(x => x.AnaesthesiaId).OnDelete(DeleteBehavior.Restrict);
+				e.HasIndex(x => new { x.CompanyId, x.AnaesthesiaId, x.Status }).HasFilter("[AnaesthesiaId] IS NOT NULL");
 			});
 		}
 	}

@@ -9034,6 +9034,14 @@
   <data name="{0} readings waiting" xml:space="preserve"><value>{0} قراءة بانتظار المراجعة</value></data>
   <data name="{0}: in {1}" xml:space="preserve"><value>{0}: بوحدة {1}</value></data>
   <data name="{0}: {1} is out of range" xml:space="preserve"><value>{0}: القيمة {1} خارج النطاق</value></data>
+  <data name="Two operations are in progress in theatre {0}: the monitor cannot be told apart" xml:space="preserve"><value>عمليتان جاريتان في غرفة العمليات ⁨{0}⁩: لا يمكن تمييز الجهاز</value></data>
+  <data name="The patient in theatre {0} is not {1}: the monitor may have moved" xml:space="preserve"><value>المريض في غرفة العمليات ⁨{0}⁩ ليس ⁨{1}⁩: ربما نُقل الجهاز</value></data>
+  <data name="The patient {1} has two operations in progress" xml:space="preserve"><value>للمريض ⁨{1}⁩ عمليتان جاريتان</value></data>
+  <data name="Operation {2} has no anaesthesia record yet" xml:space="preserve"><value>لا يوجد سجل تخدير للعملية ⁨{2}⁩ بعد</value></data>
+  <data name="The reading was taken before operation {2} started" xml:space="preserve"><value>أُخذت القراءة قبل بدء العملية ⁨{2}⁩</value></data>
+  <data name="The reading was taken after the patient left recovery" xml:space="preserve"><value>أُخذت القراءة بعد خروج المريض من الإفاقة</value></data>
+  <data name="This reading waits on the operation's anaesthesia record" xml:space="preserve"><value>هذه القراءة بانتظار سجل التخدير للعملية</value></data>
+  <data name="EtCO2" xml:space="preserve"><value>EtCO2</value></data>
   <data name="A call is waiting" xml:space="preserve"><value>مكالمة في الانتظار</value></data>
   <data name="End and answer" xml:space="preserve"><value>إنهاء والرد</value></data>
   <data name="More" xml:space="preserve"><value>المزيد</value></data>

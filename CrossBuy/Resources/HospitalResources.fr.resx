@@ -8953,6 +8953,14 @@
   <data name="{0} readings waiting" xml:space="preserve"><value>{0} mesures en attente</value></data>
   <data name="{0}: in {1}" xml:space="preserve"><value>{0} : en {1}</value></data>
   <data name="{0}: {1} is out of range" xml:space="preserve"><value>{0} : {1} hors limites</value></data>
+  <data name="Two operations are in progress in theatre {0}: the monitor cannot be told apart" xml:space="preserve"><value>Deux opérations sont en cours en salle {0} : le moniteur ne peut être attribué</value></data>
+  <data name="The patient in theatre {0} is not {1}: the monitor may have moved" xml:space="preserve"><value>Le patient en salle {0} n'est pas {1} : le moniteur a peut-être été déplacé</value></data>
+  <data name="The patient {1} has two operations in progress" xml:space="preserve"><value>Le patient {1} a deux opérations en cours</value></data>
+  <data name="Operation {2} has no anaesthesia record yet" xml:space="preserve"><value>L'opération {2} n'a pas encore de dossier d'anesthésie</value></data>
+  <data name="The reading was taken before operation {2} started" xml:space="preserve"><value>La mesure a été prise avant le début de l'opération {2}</value></data>
+  <data name="The reading was taken after the patient left recovery" xml:space="preserve"><value>La mesure a été prise après la sortie de salle de réveil</value></data>
+  <data name="This reading waits on the operation's anaesthesia record" xml:space="preserve"><value>Cette mesure attend le dossier d'anesthésie de l'opération</value></data>
+  <data name="EtCO2" xml:space="preserve"><value>EtCO2</value></data>
   <data name="A fasting time cannot be in the future" xml:space="preserve"><value>Une heure de jeûne ne peut être dans le futur</value></data>
   <data name="ASA class" xml:space="preserve"><value>Classe ASA</value></data>
   <data name="Aldrete {0}: 9 or more is needed to leave recovery" xml:space="preserve"><value>Aldrete {0} : 9 ou plus est requis pour sortir</value></data>

@@ -87,6 +87,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Note { get; set; }
 		public DateTime RecordedAt { get; set; }
 		public int? RecordedByEmployeeId { get; set; }
+		/// p125 (SQL-175): a Vitals entry the anaesthetist accepted from the theatre monitor: that reading, once only.
+		public int? DeviceVitalId { get; set; }
 	}
 
 	public static class HospitalAnaesthesiaModel
@@ -115,6 +117,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Route).HasMaxLength(20);
 				e.Property(x => x.Note).HasMaxLength(300);
 				e.HasIndex(x => new { x.CompanyId, x.AnaesthesiaId, x.At });
+				// p125: one monitor reading, one chart entry (the key named, never by convention)
+				e.HasOne<HospitalDeviceVital>().WithMany().HasForeignKey(x => x.DeviceVitalId).OnDelete(DeleteBehavior.Restrict);
+				e.HasIndex(x => new { x.CompanyId, x.DeviceVitalId }).IsUnique().HasFilter("[DeviceVitalId] IS NOT NULL");
 			});
 		}
 	}

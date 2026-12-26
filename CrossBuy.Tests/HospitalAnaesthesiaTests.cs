@@ -91,7 +91,7 @@ namespace CrossBuy.Tests
 		public void The_tables_match_their_slice()
 		{
 			var model = HospitalSliceParity.Model(HospitalAnaesthesiaModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_h202_anaesthesia.sql");
+			var s = HospitalSliceParity.Slice("hospital_h202_anaesthesia.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_anaesthesia_monitor.sql");   // p125: DeviceVitalId
 			foreach (var (t, n) in new[] { (typeof(HospitalAnaesthesia), "HospitalAnaesthesias"), (typeof(HospitalAnaesthesiaEntry), "HospitalAnaesthesiaEntries") })
 			{
 				HospitalSliceParity.NamesItsTable(model, s, t, n);
