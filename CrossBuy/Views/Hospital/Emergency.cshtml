@@ -322,7 +322,7 @@
             <div class="col-12"><label class="form-label required">@T["Drug"]</label>
                 <select class="form-select form-select-solid" data-m-drug data-placeholder="@T["Drug name and strength"]"><option value=""></option>
                     @foreach (var f in ((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()))
-                    { var shown = CrossBuy.BL.DisplayName.Of(f.Name, f.NameEn); var other = shown == f.Name ? f.NameEn : f.Name;
+                    { var shown = HospitalUi.Name(f.Name, f.NameEn); var other = shown == HospitalUi.LatinDigits(f.Name) ? f.NameEn : f.Name;
                       <option value="i:@f.Id" data-alt="@(other == shown ? "" : other)" data-code="@f.Code">@shown · @f.Code</option> }
                 </select></div>
             <div class="col-md-6"><label class="form-label required">@T["Dose"]</label><input class="form-control form-control-solid hp-num" maxlength="60" data-m-dose placeholder="1 g" /></div>
