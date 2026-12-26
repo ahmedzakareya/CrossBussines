@@ -649,7 +649,7 @@
   <h3>The admission</h3>
   <p>In the <b>Accommodate a patient</b> window the patient is searched by name, file number or ID. Once chosen, their card shows their age, sex and allergy, together with the <b>Suitable rooms with a free bed</b> and their rates. The system leaves out on its own any shared room with a patient of the other sex, and any ward kept for the other sex. Here it offered room 102 in <b>Ward 1 - Medical (male)</b>, and the two intensive-care rooms. Under the plan are the chosen bed, its daily rate, its ward and a <b>Diagnosis</b> field. The diagnosis here is a provisional one and optional; it was left empty, as the doctor records the diagnosis on the ward. <b>Confirm accommodation</b> was then pressed, and the admission was saved.</p>
   <figure><img src="img/en/90-case3-admit.png" alt=""><figcaption><span class="fn">Figure 91.</span>The accommodate window: the patient and their allergy, the suitable rooms, the bed on the room plan, its rate and ward. (The Arabic screen.)</figcaption></figure>
-  <p>With the admission, the bed became "Occupied", showing the patient's photo and name, and the system opened the stay's bill, <span class="ltr">BILL-000100</span>. Whatever is ordered for the patient during the stay is charged to this bill, and so are the days of the stay at the bed's rate.</p>
+  <p>With the admission, the bed became "Occupied", showing the patient's photo and name, and the stay had its bill, <span class="ltr">BILL-000100</span>. A patient admitted from the emergency department whose ER bill is still open gets no new bill: the ER bill becomes the stay's bill, keeping its number and its lines, such as the General consultation. A new stay bill is opened only when the patient has no open ER bill. (This case was taken before the ER bill joined the stay, so its bill has a new number and no consultation line.) Whatever is ordered for the patient during the stay is charged to this bill, and so are the days of the stay at the bed's rate.</p>
   <figure><img src="img/en/91-case3-plan.png" alt=""><figcaption><span class="fn">Figure 92.</span>The first-floor plan after the admission: the patient in bed 102-A of the men's internal medicine ward.</figcaption></figure>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Cleaning job</dt><dd><span class="ltr">SJ-000009</span> · bed <span class="ltr">102-A</span> · done</dd>
@@ -764,7 +764,7 @@
   <figure><img src="img/en/102-case3-route-table.png" alt=""><figcaption><span class="fn">Figure 126.</span>The journeys table: the ceftriaxone journey MR-000010 after dispatch, with "Receive" as the next step. (The Arabic screen.)</figcaption></figure>
   <h3>Receiving on the ward</h3>
   <p>The nurse then pressed <b>Receive</b> and confirmed, custody of the medicine passed from the pharmacy to nursing, and the next step became <b>Give</b>. The give window asks to <b>Scan the patient's wristband</b>, and the dose is recorded on the medication administration record. A scheduled dose cannot be given more than an hour before its time, and the ceftriaxone dose is due at eight in the morning. Giving the dose is the subject of a later chapter.</p>
-  <p>A second order was written the same night: paracetamol 1 g by mouth <b>as needed</b>, for a fever above 38, no more than 4 g a day. It was sent as Routine by porter, and was verified, prepared from batch PARA-2709 and dispatched, up to its receipt on the ward.</p>
+  <p>A second order was then written: paracetamol 1 g by mouth <b>as needed</b>, for a fever above 38, no more than 4 g a day. It was sent as Routine by porter, and was verified, prepared from batch PARA-2709 and dispatched, up to its receipt on the ward.</p>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>First journey</dt><dd>MR-000010 · ceftriaxone 1 g IV · Urgent · pneumatic tube · one unit · batch CEFT-2706</dd>
     <dt>Second journey</dt><dd>paracetamol 1 g by mouth as needed · Routine · porter · batch PARA-2709</dd>
@@ -775,7 +775,7 @@
 <section class="chapter" id="ch29">
   <div class="opener" data-running="Chapter 28 · Giving at the bedside"><div class="num">CHAPTER TWENTY-EIGHT</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case three: the dose at the bedside and the stay bill</h2>
     <div class="path">The way: <b>Pharmacy › Medication routing</b> to give, then <b>Finance &amp; insurance › Billing &amp; cashier</b> for the stay bill</div></div>
-  <p class="open"><span class="w">After</span> midnight the patient's temperature rose, and the paracetamol written for them "as needed", already on the ward, was given. Giving is the sixth and last stage of the medicine's journey, and in it the bedside check makes sure that the medicine is the one ordered and the patient is the order's own.</p>
+  <p class="open"><span class="w">During</span> the stay the patient's temperature rose, and the paracetamol written for them "as needed", already on the ward, was given. Giving is the sixth and last stage of the medicine's journey, and in it the bedside check makes sure that the medicine is the one ordered and the patient is the order's own.</p>
   <h3>The bedside scan</h3>
   <p>The journey's row has a <b>Give</b> button. It opens the window "Administered" with the <b>Bedside scan</b> in two steps: the <b>Wristband</b> first, then the <b>Medicine pack</b>. Each is scanned with the barcode reader, or typed followed by Enter, and the system writes under the box what it read. Under the wristband appeared the patient's name, their medical record number and "this order's patient"; under the pack, the medicine's name and "the ordered medicine". A wristband of another patient, or a pack of another medicine, shows in red, and the dose is not recorded.</p>
   <figure><img src="img/en/103-case3-give-scan.png" alt=""><figcaption><span class="fn">Figure 127.</span>Giving at the bedside: the wristband, then the pack, each with what the system read under it.</figcaption></figure>
@@ -783,7 +783,7 @@
   <figure><img src="img/en/104-case3-give-row.png" alt=""><figcaption><span class="fn">Figure 128.</span>The paracetamol journey after the dose: all six stages done.</figcaption></figure>
   <h3>The medicine on the stay bill</h3>
   <p>A dose given is added as a line on the stay bill at the patient's price. The stay bill BILL-000100 now has two <b>Bill lines</b>: the paracetamol from the pharmacy, one unit at 0.750 KWD; and the <b>Accommodation</b> in room 102, marked "Running — counted until discharge", meaning that the days of the stay are counted at discharge. Under the lines are the gross, the insurer's share, the patient's share, the VAT and the <b>Patient balance due</b>. The bill stays open until the patient leaves.</p>
-  <figure><img src="img/en/105-case3-bill-lines.png" alt=""><figcaption><span class="fn">Figure 129.</span>The stay bill's lines: the medicine given, and the accommodation running until discharge.</figcaption></figure>
+  <figure><img src="img/en/105-case3-bill-lines.png" alt=""><figcaption><span class="fn">Figure 129.</span>The stay bill's lines: the medicine given, and the accommodation running until discharge. (The bill as it was when this case was taken, before the ER bill joined the stay, so it has no consultation line.)</figcaption></figure>
   <p>The ceftriaxone dose is scheduled for eight in the morning, and a scheduled dose cannot be given more than an hour before its time, so its journey stays at "Received" until the morning.</p>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Wristband</dt><dd>MRN-100030</dd>
@@ -823,7 +823,7 @@
     <li>the C-reactive protein, 5.000 KWD;</li>
     <li>the running accommodation.</li>
   </ul>
-  <figure><img src="img/en/109-case3-bill-four.png" alt=""><figcaption><span class="fn">Figure 133.</span>The stay bill after the round: the medicine, the two tests and the running accommodation.</figcaption></figure>
+  <figure><img src="img/en/109-case3-bill-four.png" alt=""><figcaption><span class="fn">Figure 133.</span>The stay bill after the round: the medicine, the two tests and the running accommodation. (The bill as it was when this case was taken, before the ER bill joined the stay, so it has no consultation line.)</figcaption></figure>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Problems</dt><dd>E11.9 chronic · I10 chronic · sepsis acute (no code)</dd>
     <dt>Care plan</dt><dd>falls prevention · Morse 45 · review 2026-12-20</dd>
