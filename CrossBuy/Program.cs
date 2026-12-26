@@ -902,6 +902,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.IModuleAccessService>(sp => sp.G
 // will go. AskService resolves the company itself and re-checks every handler's module authority
 // against IModuleAccessService, so a handler cannot answer by merely existing.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskHandler, CrossBuy.BL.Platform.Ai.AskItemStockHandler>();
+// p135: chat search from the assistant, only through ChatService.SearchAsync under the asker's own scope
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskHandler, CrossBuy.BL.Platform.Ai.AskChatSearchHandler>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskHandler, CrossBuy.BL.Platform.Ai.AskCashBalanceHandler>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskHandler, CrossBuy.BL.Platform.Ai.AskOpenReceivablesHandler>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskHandler, CrossBuy.BL.Platform.Ai.AskItemMovementsHandler>();
