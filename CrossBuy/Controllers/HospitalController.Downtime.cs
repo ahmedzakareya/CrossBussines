@@ -48,7 +48,47 @@ namespace CrossBuy.Controllers
 			ViewBag.Schedules = await DowntimeSchedules.StateAsync(c, shown.Select(w => w.Id), ct);
 			ViewBag.WorkerOn = HttpContext.RequestServices.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?.GetValue<bool>("Reporting:ScheduleWorker:Enabled") == true;
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			// sg108: the restore-drill log - the last drill against the company's interval, and the latest drills
+			ViewBag.DrillState = await RestoreDrills.StateAsync(c, DateTime.UtcNow, ct);
+			ViewBag.Drills = (await RestoreDrills.ListAsync(c, 1, 10, ct)).Rows;
 			return View(shown);
+		}
+
+		private HospitalRestoreDrillService RestoreDrills => ActivatorUtilities.CreateInstance<HospitalRestoreDrillService>(HttpContext.RequestServices);
+
+		/// sg108: a restore drill with its evidence, written once. The evidence goes to the File Manager on the drill.
+		[HttpPost("Wards/Downtime/Drills"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage), RequestSizeLimit(11 * 1024 * 1024)]
+		[NotAPatientRecord("a backup restore drill")]
+		public async Task<IActionResult> RestoreDrillRecord([FromForm] HospitalRestoreDrillInput input, IFormFile? file, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			await using var content = file?.OpenReadStream();
+			return Result(await RestoreDrills.RecordAsync(ctx, input, file?.FileName, file?.ContentType, content, file?.Length ?? 0, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		public sealed class HospitalRestoreDrillIntervalInput { public int? IntervalDays { get; set; } }
+
+		/// sg108: the days allowed between drills (a setting); past them the downtime screen says so in red.
+		[HttpPost("Wards/Downtime/Drills/Interval"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("the company's restore-drill interval")]
+		public async Task<IActionResult> RestoreDrillInterval([FromBody] HospitalRestoreDrillIntervalInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await RestoreDrills.SaveIntervalAsync(ctx, input.IntervalDays, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// sg108: a drill's evidence, read back through the document platform (its own download authorization).
+		[HttpGet("Wards/Downtime/Drills/{id:int}/Evidence"), HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a backup restore drill")]
+		public async Task<IActionResult> RestoreDrillEvidence(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || await RestoreDrills.EvidenceAsync(ctx.CompanyId, id, ct) is not { } doc) return NotFound();
+			CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, doc.FileName, doc.ContentType);
+			Response.Headers["Cache-Control"] = "private, no-store";
+			return File(doc.Content, doc.ContentType, CrossBuy.BL.Platform.UploadTypePolicy.ServeInline(doc.FileName, doc.ContentType) ? null : doc.FileName);
 		}
 
 		public sealed class HospitalDowntimeSendInput { public string? Emails { get; set; } public List<string>? Times { get; set; } }

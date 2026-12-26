@@ -290,6 +290,29 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
+    /// sg108: the restore drills of the period, newest first - HospitalRestoreDrillService.InWindowAsync, the screen's own
+    /// read, never a second query. The outcome's label comes from the hospital's resources.
+    public sealed class HospitalRestoreDrillsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
+    {
+        private static readonly System.Resources.ResourceManager Strings = new("CrossBuy.Resources.HospitalResources", typeof(CrossBuy.HospitalResources).Assembly);
+        public override string Key => HospitalReportCodes.RestoreDrills;
+        protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
+        {
+            var (from, toEx, _, _) = Period(q);
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(ar ? "ar" : "en");
+            string S(string key) => Strings.GetString(key, culture) ?? key;
+            int order = 0;
+            return (await new HospitalRestoreDrillService(Db).InWindowAsync(ctx.CompanyId, from, toEx, ct)).Select(x =>
+            {
+                var r = Row(); r["Order"] = ++order; r["DrilledAt"] = x.DrilledAt; r["BackupTakenAt"] = x.BackupTakenAt;
+                r["RestoreMinutes"] = x.RestoreMinutes; r["DataLossMinutes"] = x.DataLossMinutes;
+                r["Outcome"] = S(HospitalRestoreDrillRules.Label(x.Outcome)); r["Note"] = x.Note;
+                r["RecordedBy"] = ar ? x.By : DisplayName.Or(x.ByEn, x.By); r["Evidence"] = S(x.HasEvidence ? "Yes" : "No");
+                return r;
+            }).ToList();
+        }
+    }
+
     /// sg34: the quality screen's indicators, month by month - HospitalQualityService.MonthValuesAsync, the screen's own
     /// computation, never a second query. Names and units come from the hospital's resources (qi:, qu:, qs:).
     public sealed class HospitalQualityIndicatorsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)

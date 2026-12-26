@@ -453,6 +453,7 @@ namespace CrossBuy.Tests
 			["HeartRate"] = F2,
 			["HolterHours"] = F8,
 			["BagHangHours"] = F8,
+			["DataLossMinutes"] = F8,   // sg108: the work a restore drill's backup would have lost
 			["HomeDiaMax"] = F2,   // p136: a home-reading limit (portal settings)
 			["HomeDiaMin"] = F2,   // p136: a home-reading limit (portal settings)
 			["HomeGlucoseMax"] = F2,   // p136: a home-reading limit (portal settings)
@@ -487,6 +488,7 @@ namespace CrossBuy.Tests
 			["MaxCycles"] = F2,
 			["MaxDays"] = F8,
 			["IdleMinutes"] = F8,   // SQL-182: the remote exam's idle limit
+			["IntervalDays"] = F8,      // sg108: the days allowed between restore drills
 			["MaxVideoHeight"] = F2,
 			["Meals"] = F2,
 			["MinAge"] = F2,
@@ -553,6 +555,7 @@ namespace CrossBuy.Tests
 			["ReferToDepartmentId"] = F9,
 			["RegimenId"] = F1,
 			["RespRate"] = F2,
+			["RestoreMinutes"] = F8,    // sg108: how long a restore drill took
 			["RevenueAccountId"] = F10,
 			["RingSeconds"] = F8,
 			["RoomId"] = F4,

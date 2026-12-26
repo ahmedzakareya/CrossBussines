@@ -14714,4 +14714,44 @@
   <data name="meal:random" xml:space="preserve">
     <value>À tout moment</value>
   </data>
+<data name="A drill is due every (days)" xml:space="preserve"><value>Un exercice est dû tous les (jours)</value></data>
+<data name="A screenshot of the restored copy or the restore log (picture, PDF or text, up to 10 MB). It is kept in the File Manager and cannot be replaced." xml:space="preserve"><value>Une capture de la copie restaurée ou le journal de restauration (image, PDF ou texte, jusqu'à 10 Mo). Il est conservé dans le gestionnaire de fichiers et ne peut pas être remplacé.</value></data>
+<data name="Attach the drill's evidence: a screenshot or the restore log" xml:space="preserve"><value>Joignez la preuve de l'exercice : une capture ou le journal de restauration</value></data>
+<data name="Backup taken at" xml:space="preserve"><value>Sauvegarde prise le</value></data>
+<data name="Choose how the drill ended" xml:space="preserve"><value>Choisissez l'issue de l'exercice</value></data>
+<data name="Drilled at" xml:space="preserve"><value>Exercice le</value></data>
+<data name="Enter how many minutes of work the backup would have lost" xml:space="preserve"><value>Saisissez combien de minutes de travail la sauvegarde aurait perdues</value></data>
+<data name="Enter how many minutes the restore took" xml:space="preserve"><value>Saisissez combien de minutes la restauration a pris</value></data>
+<data name="Enter the time of the backup that was restored" xml:space="preserve"><value>Saisissez l'heure de la sauvegarde restaurée</value></data>
+<data name="Enter when the restore was tested" xml:space="preserve"><value>Saisissez quand la restauration a été testée</value></data>
+<data name="Evidence" xml:space="preserve"><value>Preuve</value></data>
+<data name="Filed" xml:space="preserve"><value>Classée</value></data>
+<data name="No drill yet." xml:space="preserve"><value>Aucun exercice pour l'instant.</value></data>
+<data name="No restore drill recorded yet: the downtime plan is not proven until a backup has been restored." xml:space="preserve"><value>Aucun exercice de restauration enregistré : le plan d'arrêt n'est prouvé qu'une fois une sauvegarde restaurée.</value></data>
+<data name="Not restored" xml:space="preserve"><value>Non restaurée</value></data>
+<data name="Open the evidence" xml:space="preserve"><value>Ouvrir la preuve</value></data>
+<data name="Record a drill" xml:space="preserve"><value>Enregistrer un exercice</value></data>
+<data name="Record this restore drill? It is kept as written, with its evidence, and cannot be edited or deleted." xml:space="preserve"><value>Enregistrer cet exercice de restauration ? Il est conservé tel qu'écrit, avec sa preuve, et ne peut être ni modifié ni supprimé.</value></data>
+<data name="Required when the restore was partial or failed: what was missing, or why." xml:space="preserve"><value>Obligatoire si la restauration est partielle ou échouée : ce qui manquait, ou pourquoi.</value></data>
+<data name="Restore (min)" xml:space="preserve"><value>Restauration (min)</value></data>
+<data name="Restore drills" xml:space="preserve"><value>Exercices de restauration</value></data>
+<data name="Restored and read back" xml:space="preserve"><value>Restaurée et relue</value></data>
+<data name="Restored with gaps" xml:space="preserve"><value>Restaurée avec des manques</value></data>
+<data name="Save the drill" xml:space="preserve"><value>Enregistrer l'exercice</value></data>
+<data name="Save the interval" xml:space="preserve"><value>Enregistrer l'intervalle</value></data>
+<data name="Set a restore drill due every {0} days?" xml:space="preserve"><value>Fixer un exercice de restauration tous les {0} jours ?</value></data>
+<data name="The backup must be taken before the drill" xml:space="preserve"><value>La sauvegarde doit précéder l'exercice</value></data>
+<data name="The drill cannot be in the future" xml:space="preserve"><value>L'exercice ne peut pas être dans le futur</value></data>
+<data name="The evidence is at most 10 MB" xml:space="preserve"><value>La preuve fait au plus 10 Mo</value></data>
+<data name="The evidence must be a picture, a PDF or a text file" xml:space="preserve"><value>La preuve doit être une image, un PDF ou un fichier texte</value></data>
+<data name="The interval is between {0} and {1} days" xml:space="preserve"><value>L'intervalle est entre {0} et {1} jours</value></data>
+<data name="The last drill was {0} days ago · one is due every {1} days" xml:space="preserve"><value>Le dernier exercice date de {0} jours · un est dû tous les {1} jours</value></data>
+<data name="The last drill was {0} days ago, more than the {1} days allowed" xml:space="preserve"><value>Le dernier exercice date de {0} jours, plus que les {1} jours permis</value></data>
+<data name="The note is at most {0} characters" xml:space="preserve"><value>La note fait au plus {0} caractères</value></data>
+<data name="The restore takes between 0 and {0} minutes" xml:space="preserve"><value>La restauration dure entre 0 et {0} minutes</value></data>
+<data name="The restore-drill log is not set up on this database yet" xml:space="preserve"><value>Le journal des exercices de restauration n'est pas encore installé sur cette base</value></data>
+<data name="The time of the backup that was restored, from its file or the backup log." xml:space="preserve"><value>L'heure de la sauvegarde restaurée, d'après son fichier ou le journal des sauvegardes.</value></data>
+<data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>Le travail perdu est entre 0 et {0} minutes</value></data>
+<data name="Work lost (min)" xml:space="preserve"><value>Travail perdu (min)</value></data>
+<data name="Write what was missing or why the restore failed" xml:space="preserve"><value>Écrivez ce qui manquait ou pourquoi la restauration a échoué</value></data>
 </root>

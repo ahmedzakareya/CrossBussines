@@ -14687,4 +14687,44 @@
   <data name="meal:random" xml:space="preserve">
     <value>At any time</value>
   </data>
+<data name="A drill is due every (days)" xml:space="preserve"><value>A drill is due every (days)</value></data>
+<data name="A screenshot of the restored copy or the restore log (picture, PDF or text, up to 10 MB). It is kept in the File Manager and cannot be replaced." xml:space="preserve"><value>A screenshot of the restored copy or the restore log (picture, PDF or text, up to 10 MB). It is kept in the File Manager and cannot be replaced.</value></data>
+<data name="Attach the drill's evidence: a screenshot or the restore log" xml:space="preserve"><value>Attach the drill's evidence: a screenshot or the restore log</value></data>
+<data name="Backup taken at" xml:space="preserve"><value>Backup taken at</value></data>
+<data name="Choose how the drill ended" xml:space="preserve"><value>Choose how the drill ended</value></data>
+<data name="Drilled at" xml:space="preserve"><value>Drilled at</value></data>
+<data name="Enter how many minutes of work the backup would have lost" xml:space="preserve"><value>Enter how many minutes of work the backup would have lost</value></data>
+<data name="Enter how many minutes the restore took" xml:space="preserve"><value>Enter how many minutes the restore took</value></data>
+<data name="Enter the time of the backup that was restored" xml:space="preserve"><value>Enter the time of the backup that was restored</value></data>
+<data name="Enter when the restore was tested" xml:space="preserve"><value>Enter when the restore was tested</value></data>
+<data name="Evidence" xml:space="preserve"><value>Evidence</value></data>
+<data name="Filed" xml:space="preserve"><value>Filed</value></data>
+<data name="No drill yet." xml:space="preserve"><value>No drill yet.</value></data>
+<data name="No restore drill recorded yet: the downtime plan is not proven until a backup has been restored." xml:space="preserve"><value>No restore drill recorded yet: the downtime plan is not proven until a backup has been restored.</value></data>
+<data name="Not restored" xml:space="preserve"><value>Not restored</value></data>
+<data name="Open the evidence" xml:space="preserve"><value>Open the evidence</value></data>
+<data name="Record a drill" xml:space="preserve"><value>Record a drill</value></data>
+<data name="Record this restore drill? It is kept as written, with its evidence, and cannot be edited or deleted." xml:space="preserve"><value>Record this restore drill? It is kept as written, with its evidence, and cannot be edited or deleted.</value></data>
+<data name="Required when the restore was partial or failed: what was missing, or why." xml:space="preserve"><value>Required when the restore was partial or failed: what was missing, or why.</value></data>
+<data name="Restore (min)" xml:space="preserve"><value>Restore (min)</value></data>
+<data name="Restore drills" xml:space="preserve"><value>Restore drills</value></data>
+<data name="Restored and read back" xml:space="preserve"><value>Restored and read back</value></data>
+<data name="Restored with gaps" xml:space="preserve"><value>Restored with gaps</value></data>
+<data name="Save the drill" xml:space="preserve"><value>Save the drill</value></data>
+<data name="Save the interval" xml:space="preserve"><value>Save the interval</value></data>
+<data name="Set a restore drill due every {0} days?" xml:space="preserve"><value>Set a restore drill due every {0} days?</value></data>
+<data name="The backup must be taken before the drill" xml:space="preserve"><value>The backup must be taken before the drill</value></data>
+<data name="The drill cannot be in the future" xml:space="preserve"><value>The drill cannot be in the future</value></data>
+<data name="The evidence is at most 10 MB" xml:space="preserve"><value>The evidence is at most 10 MB</value></data>
+<data name="The evidence must be a picture, a PDF or a text file" xml:space="preserve"><value>The evidence must be a picture, a PDF or a text file</value></data>
+<data name="The interval is between {0} and {1} days" xml:space="preserve"><value>The interval is between {0} and {1} days</value></data>
+<data name="The last drill was {0} days ago · one is due every {1} days" xml:space="preserve"><value>The last drill was {0} days ago · one is due every {1} days</value></data>
+<data name="The last drill was {0} days ago, more than the {1} days allowed" xml:space="preserve"><value>The last drill was {0} days ago, more than the {1} days allowed</value></data>
+<data name="The note is at most {0} characters" xml:space="preserve"><value>The note is at most {0} characters</value></data>
+<data name="The restore takes between 0 and {0} minutes" xml:space="preserve"><value>The restore takes between 0 and {0} minutes</value></data>
+<data name="The restore-drill log is not set up on this database yet" xml:space="preserve"><value>The restore-drill log is not set up on this database yet</value></data>
+<data name="The time of the backup that was restored, from its file or the backup log." xml:space="preserve"><value>The time of the backup that was restored, from its file or the backup log.</value></data>
+<data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>The work lost is between 0 and {0} minutes</value></data>
+<data name="Work lost (min)" xml:space="preserve"><value>Work lost (min)</value></data>
+<data name="Write what was missing or why the restore failed" xml:space="preserve"><value>Write what was missing or why the restore failed</value></data>
 </root>

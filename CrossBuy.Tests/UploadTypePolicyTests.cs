@@ -180,6 +180,7 @@ namespace CrossBuy.Tests
             ["HospitalController.ConsultExam.cs"] = "Snaps.TakeAsync(",              // remote exam still: image sniffed from its bytes, size capped
             ["HospitalController.DiagnosisCodes.cs"] = "SnomedImportService.PreviewDxAsync(",   // a .csv by name, size capped, then parsed
             ["HospitalController.Snomed.cs"] = "SnomedImportService.PreviewAsync(",
+            ["HospitalController.Downtime.cs"] = "RestoreDrills.RecordAsync(",   // sg108: a restore drill's evidence, by extension and declared type (IsAcceptedType), 10 MB cap
             ["ConstructionDailySiteReportsController.cs"] = "HasExpectedSignature(",
             ["Api/ReportStudioApiController.cs"] = "_assets.UploadAsync",          // ReportAssetService sniffs the bytes
             // parsed and never stored

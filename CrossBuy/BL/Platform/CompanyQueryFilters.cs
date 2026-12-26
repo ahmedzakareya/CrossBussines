@@ -132,6 +132,9 @@ namespace CrossBuy.BL.Platform
             nameof(CrmTicketMessage),
             // p136 (2026-12-26): a patient's home readings, entered on the patient portal
             nameof(CrossBuy.Models.Context.Hospital.HospitalHomeReading),
+            // sg108 (2026-12-27): the backup restore drills and the company's drill interval (one row per company)
+            nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrill),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -415,11 +418,18 @@ namespace CrossBuy.BL.Platform
             builder.Entity<Tag>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany || e.CompanyID == db.CompanyScope.FilterCompanyId);
             builder.Entity<TagAssignment>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany || e.CompanyID == db.CompanyScope.FilterCompanyId);
 
-            // ---- Hospital (1) ---------------------------------------------------------------------------
+            // ---- Hospital (3) ---------------------------------------------------------------------------
             // p136: home readings. Both portals pin the company scope (ForExternalPortal) and the doctor's screens run
             // in the employee's scope, so every read here already names one company; the services ALSO compare
             // CompanyId explicitly (layered guard).
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalHomeReading>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+
+            // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's
+            // scope) and in the Hospital.RestoreDrills report; the service and the document owner ALSO compare CompanyId.
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrill>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
         }
     }

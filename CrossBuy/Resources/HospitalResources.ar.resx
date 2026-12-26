@@ -14834,4 +14834,44 @@
   <data name="meal:random" xml:space="preserve">
     <value>في أي وقت</value>
   </data>
+<data name="A drill is due every (days)" xml:space="preserve"><value>تُجرى تجربة كل (أيام)</value></data>
+<data name="A screenshot of the restored copy or the restore log (picture, PDF or text, up to 10 MB). It is kept in the File Manager and cannot be replaced." xml:space="preserve"><value>لقطة شاشة للنسخة المستعادة أو سجل الاستعادة (صورة أو PDF أو نص، حتى 10 ميغابايت). يُحفظ في مدير الملفات ولا يُستبدل.</value></data>
+<data name="Attach the drill's evidence: a screenshot or the restore log" xml:space="preserve"><value>أرفق دليل التجربة: لقطة شاشة أو سجل الاستعادة</value></data>
+<data name="Backup taken at" xml:space="preserve"><value>وقت النسخة</value></data>
+<data name="Choose how the drill ended" xml:space="preserve"><value>اختر كيف انتهت التجربة</value></data>
+<data name="Drilled at" xml:space="preserve"><value>وقت التجربة</value></data>
+<data name="Enter how many minutes of work the backup would have lost" xml:space="preserve"><value>أدخل عدد دقائق العمل التي كانت النسخة ستفقدها</value></data>
+<data name="Enter how many minutes the restore took" xml:space="preserve"><value>أدخل عدد الدقائق التي استغرقتها الاستعادة</value></data>
+<data name="Enter the time of the backup that was restored" xml:space="preserve"><value>أدخل وقت النسخة التي استُعيدت</value></data>
+<data name="Enter when the restore was tested" xml:space="preserve"><value>أدخل وقت تجربة الاستعادة</value></data>
+<data name="Evidence" xml:space="preserve"><value>الدليل</value></data>
+<data name="Filed" xml:space="preserve"><value>محفوظ</value></data>
+<data name="No drill yet." xml:space="preserve"><value>لا توجد تجربة بعد.</value></data>
+<data name="No restore drill recorded yet: the downtime plan is not proven until a backup has been restored." xml:space="preserve"><value>لم تُسجَّل أي تجربة استعادة بعد: لا تثبت خطة التوقف حتى تُستعاد نسخة احتياطية فعلًا.</value></data>
+<data name="Not restored" xml:space="preserve"><value>لم تُستعد</value></data>
+<data name="Open the evidence" xml:space="preserve"><value>افتح الدليل</value></data>
+<data name="Record a drill" xml:space="preserve"><value>سجّل تجربة</value></data>
+<data name="Record this restore drill? It is kept as written, with its evidence, and cannot be edited or deleted." xml:space="preserve"><value>هل تسجّل تجربة الاستعادة هذه؟ تُحفظ كما كُتبت مع دليلها، ولا تُعدَّل ولا تُحذف.</value></data>
+<data name="Required when the restore was partial or failed: what was missing, or why." xml:space="preserve"><value>مطلوبة إذا كانت الاستعادة ناقصة أو فشلت: ما الذي نقص، أو لماذا.</value></data>
+<data name="Restore (min)" xml:space="preserve"><value>الاستعادة (د)</value></data>
+<data name="Restore drills" xml:space="preserve"><value>تجارب الاستعادة</value></data>
+<data name="Restored and read back" xml:space="preserve"><value>استُعيدت وقُرئت</value></data>
+<data name="Restored with gaps" xml:space="preserve"><value>استُعيدت ناقصة</value></data>
+<data name="Save the drill" xml:space="preserve"><value>احفظ التجربة</value></data>
+<data name="Save the interval" xml:space="preserve"><value>احفظ المدة</value></data>
+<data name="Set a restore drill due every {0} days?" xml:space="preserve"><value>هل تجعل تجربة الاستعادة كل {0} يومًا؟</value></data>
+<data name="The backup must be taken before the drill" xml:space="preserve"><value>يجب أن تكون النسخة قبل التجربة</value></data>
+<data name="The drill cannot be in the future" xml:space="preserve"><value>لا تكون التجربة في المستقبل</value></data>
+<data name="The evidence is at most 10 MB" xml:space="preserve"><value>الدليل 10 ميغابايت على الأكثر</value></data>
+<data name="The evidence must be a picture, a PDF or a text file" xml:space="preserve"><value>يجب أن يكون الدليل صورة أو ملف PDF أو ملفًا نصيًّا</value></data>
+<data name="The interval is between {0} and {1} days" xml:space="preserve"><value>المدة بين {0} و{1} يومًا</value></data>
+<data name="The last drill was {0} days ago · one is due every {1} days" xml:space="preserve"><value>آخر تجربة قبل {0} يومًا · تُجرى تجربة كل {1} يومًا</value></data>
+<data name="The last drill was {0} days ago, more than the {1} days allowed" xml:space="preserve"><value>آخر تجربة قبل {0} يومًا، أكثر من {1} يومًا المسموح بها</value></data>
+<data name="The note is at most {0} characters" xml:space="preserve"><value>الملاحظة {0} حرفًا على الأكثر</value></data>
+<data name="The restore takes between 0 and {0} minutes" xml:space="preserve"><value>تستغرق الاستعادة بين 0 و{0} دقيقة</value></data>
+<data name="The restore-drill log is not set up on this database yet" xml:space="preserve"><value>سجل تجارب الاستعادة غير مُعدّ في قاعدة البيانات هذه بعد</value></data>
+<data name="The time of the backup that was restored, from its file or the backup log." xml:space="preserve"><value>وقت النسخة التي استُعيدت، من ملفها أو من سجل النسخ الاحتياطي.</value></data>
+<data name="The work lost is between 0 and {0} minutes" xml:space="preserve"><value>العمل المفقود بين 0 و{0} دقيقة</value></data>
+<data name="Work lost (min)" xml:space="preserve"><value>العمل المفقود (د)</value></data>
+<data name="Write what was missing or why the restore failed" xml:space="preserve"><value>اكتب ما الذي نقص أو لماذا فشلت الاستعادة</value></data>
 </root>

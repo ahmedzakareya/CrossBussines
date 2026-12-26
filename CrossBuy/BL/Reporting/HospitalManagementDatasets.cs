@@ -33,6 +33,7 @@ namespace CrossBuy.BL.Reporting
         public const string PayerPerformance = "Hospital.PayerPerformance";
         public const string HimssEvidence = "Hospital.HimssEvidence";   // the HIMSS EMRAM evidence (scans and CPOE over four months)
         public const string QualityIndicators = "Hospital.QualityIndicators";   // sg34: the quality and accreditation indicators, month by month
+        public const string RestoreDrills = "Hospital.RestoreDrills";   // sg108: the backup restore drills, with their evidence
     }
 
     public static class HospitalReportGroups
@@ -81,6 +82,17 @@ namespace CrossBuy.BL.Reporting
             HelpTextAr = "التاريخ الذي تُحسب عنده الأعمار.", HelpTextEn = "The date the ages are counted to.",
         };
         private static ReportParameterDescriptor[] Period() => new[] { From(), To(), AccountingDatasets.CompanyParam() };
+
+        /// sg108: a restore-drill log is read over a year, the span an auditor asks about.
+        private static ReportParameterDescriptor[] LastYear() => new[]
+        {
+            new ReportParameterDescriptor
+            {
+                Key = "From", TitleAr = "من تاريخ", TitleEn = "From", Type = ReportFieldType.Date, Required = true, DefaultValue = "today-365",
+                HelpTextAr = "بداية الفترة (شاملة).", HelpTextEn = "Start of the period (inclusive).",
+            },
+            To(), AccountingDatasets.CompanyParam(),
+        };
 
         /// EMRAM reads the previous four months: the HIMSS report opens on them.
         private static ReportParameterDescriptor[] FourMonths() => new[]
@@ -161,6 +173,19 @@ namespace CrossBuy.BL.Reporting
                     F("MeetsTarget", "يحقق الحد", "Meets the threshold", width: 20),
                     F("Note", "ملاحظة", "Note", width: 60),
                 }, FourMonths()), "Order"),
+            new HospitalManagementReport(HospitalReportGroups.Operational, D(HospitalReportCodes.RestoreDrills, C,
+                "تجارب استعادة النسخة الاحتياطية", "Backup restore drills",
+                "كل تجربة لاستعادة نسخة احتياطية في الفترة، من شاشة نسخ التوقف (التمريض ← نسخ التوقف): وقت التجربة، ووقت النسخة التي استُعيدت، ودقائق الاستعادة، ودقائق العمل التي كانت ستُفقد، والنتيجة والملاحظة ومن سجّلها، وهل أُرفق دليلها في مدير الملفات. تطلبها المرحلة السادسة من HIMSS EMRAM مع ملخص التوقف.",
+                "Every backup restore drill in the period, from the downtime copies screen (Nursing → Downtime copies): when it was done, the time of the backup that was restored, the minutes the restore took, the minutes of work that would have been lost, the outcome and note, who recorded it, and whether its evidence is filed in the File Manager. HIMSS EMRAM stage 6 asks for it beside the downtime summary.",
+                new[]
+                {
+                    F("Order", "الترتيب", "Order", ReportFieldType.Integer, 12, visible: false),
+                    F("DrilledAt", "وقت التجربة", "Drilled at", ReportFieldType.DateTime, 30), F("BackupTakenAt", "وقت النسخة", "Backup taken at", ReportFieldType.DateTime, 30),
+                    F("RestoreMinutes", "دقائق الاستعادة", "Restore (min)", ReportFieldType.Integer, 18),
+                    F("DataLossMinutes", "دقائق العمل المفقود", "Work lost (min)", ReportFieldType.Integer, 18),
+                    F("Outcome", "النتيجة", "Outcome", width: 30), F("Note", "الملاحظة", "Note", width: 60),
+                    F("RecordedBy", "سجّلها", "Recorded by", width: 30), F("Evidence", "الدليل", "Evidence", width: 16),
+                }, LastYear()), "Order"),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.QualityIndicators, C,
                 "مؤشرات الجودة والاعتماد", "Quality and accreditation indicators",
                 "لكل شهر في الفترة صف لكل مؤشر من شاشة مؤشرات الجودة (المستشفى ← مؤشرات الجودة) بالحساب نفسه: القيمة والبسط والمقام والمستهدف وهل تحقق. منها مؤشرات الاعتماد: الاستجابة للإنذار المبكر في وقتها، ومن الباب إلى الطبيب في الطوارئ (الوسيط)، والمغادرة قبل الكشف، والتقييد، وفحوص التقييد في وقتها، وإصابات الضغط المكتسبة في المستشفى. أشهر الفترة حتى اثني عشر شهراً.",

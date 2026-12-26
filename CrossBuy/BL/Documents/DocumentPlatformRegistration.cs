@@ -45,6 +45,7 @@ namespace CrossBuy.BL.Documents
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalCallDocumentOwnerResolver>();   // H176: call recordings
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedImportDocumentOwnerResolver>();   // SQL-162: SNOMED CT map import files
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalSnomedDxImportDocumentOwnerResolver>();   // SQL-164: diagnosis catalogue import files
+            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalRestoreDrillDocumentOwnerResolver>();   // sg108 (SQL-190): a restore drill's evidence
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.JobApplicationDocumentOwnerResolver>();   // HR: applicant photo + documents (2026-11-08)
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.LeaveRequestDocumentOwnerResolver>();
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Construction.DailySiteReportDocumentOwnerResolver>();   // D2 (SQL-180): daily site report attachments

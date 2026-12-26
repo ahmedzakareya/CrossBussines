@@ -15,6 +15,9 @@
     var sched = (ViewBag.Schedules as Dictionary<int, HospitalDowntimeSchedules>) ?? new();
     bool workerOn = ViewBag.WorkerOn == true, canManage = ViewBag.CanManage == true;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var drill = ViewBag.DrillState as HospitalRestoreDrillState;   // sg108
+    var drills = (ViewBag.Drills as List<HospitalRestoreDrillRow>) ?? new();
+    var nowLocal = HospitalNursingService.UtcToWard(DateTime.UtcNow);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 
@@ -96,6 +99,88 @@
                 }
             </div>
         </div>
+
+        @* sg108: the restore-drill log. A downtime plan is proven only when a backup has been restored; each drill is written
+           once with its evidence on the File Manager, and the line under the title turns red once the interval has passed. *@
+        <div class="card card-flush mb-5" data-rd-card>
+            <div class="card-header pt-5">
+                <h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-800">@T["Restore drills"]</span>
+                    @if (drill == null || drill.DaysSince is not int days)
+                    {<span class="text-danger mt-1 fw-semibold fs-7" data-rd-state>@T["No restore drill recorded yet: the downtime plan is not proven until a backup has been restored."]</span>}
+                    else
+                    {<span class="@(drill.Overdue ? "text-danger" : "text-gray-500") mt-1 fw-semibold fs-7" data-rd-state>@T[drill.Overdue ? "The last drill was {0} days ago, more than the {1} days allowed" : "The last drill was {0} days ago · one is due every {1} days", days, drill.IntervalDays]</span>}
+                </h3>
+                <div class="card-toolbar gap-2">
+                    <a class="btn btn-sm btn-light-primary" data-rd-print href="@Url.Action("Viewer", "Reports", new { id = CrossBuy.BL.Reporting.HospitalReportCodes.RestoreDrills, run = true })"><i class="ki-outline ki-printer fs-4"></i>@T["Print"]</a>
+                    @if (canManage) {<button type="button" class="btn btn-sm btn-primary" data-rd-open><i class="ki-outline ki-plus fs-4"></i>@T["Record a drill"]</button>}
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                @if (canManage)
+                {
+                    <form class="d-none border border-dashed rounded p-6 mb-6" data-rd-form autocomplete="off">
+                        <div class="row g-5">
+                            <div class="col-md-4"><label class="fs-7 fw-semibold mb-2 required" for="rd_drilled">@T["Drilled at"]</label>
+                                <input type="datetime-local" id="rd_drilled" name="drilledAt" class="form-control form-control-solid" dir="ltr" value="@nowLocal.ToString("yyyy-MM-ddTHH:mm", inv)" /></div>
+                            <div class="col-md-4"><label class="fs-7 fw-semibold mb-2 required" for="rd_backup">@T["Backup taken at"]</label>
+                                <input type="datetime-local" id="rd_backup" name="backupTakenAt" class="form-control form-control-solid" dir="ltr" />
+                                <div class="form-text">@T["The time of the backup that was restored, from its file or the backup log."]</div></div>
+                            <div class="col-md-2"><label class="fs-7 fw-semibold mb-2 required" for="rd_min">@T["Restore (min)"]</label>
+                                <input type="number" id="rd_min" name="restoreMinutes" min="0" max="@HospitalRestoreDrillRules.MaxRestoreMinutes" step="1" class="form-control form-control-solid" dir="ltr" /></div>
+                            <div class="col-md-2"><label class="fs-7 fw-semibold mb-2 required" for="rd_loss">@T["Work lost (min)"]</label>
+                                <input type="number" id="rd_loss" name="dataLossMinutes" min="0" max="@HospitalRestoreDrillRules.MaxDataLossMinutes" step="1" class="form-control form-control-solid" dir="ltr" /></div>
+                            <div class="col-md-4"><label class="fs-7 fw-semibold mb-2 required" for="rd_outcome">@T["Outcome"]</label>
+                                <select id="rd_outcome" name="outcome" class="form-select form-select-solid">
+                                    <option value="">@T["Choose how the drill ended"]</option>
+                                    @foreach (var o in CrossBuy.Models.Context.Hospital.HospitalRestoreDrillOutcome.All) {<option value="@o">@T[HospitalRestoreDrillRules.Label(o)]</option>}
+                                </select></div>
+                            <div class="col-md-8"><label class="fs-7 fw-semibold mb-2" for="rd_note">@T["Note"]</label>
+                                <textarea id="rd_note" name="note" rows="2" maxlength="@HospitalRestoreDrillRules.NoteMax" class="form-control form-control-solid"></textarea>
+                                <div class="form-text">@T["Required when the restore was partial or failed: what was missing, or why."]</div></div>
+                            <div class="col-md-8"><label class="fs-7 fw-semibold mb-2 required" for="rd_file">@T["Evidence"]</label>
+                                <input type="file" id="rd_file" name="file" class="form-control form-control-solid" accept=".png,.jpg,.jpeg,.pdf,.txt,.log" />
+                                <div class="form-text">@T["A screenshot of the restored copy or the restore log (picture, PDF or text, up to 10 MB). It is kept in the File Manager and cannot be replaced."]</div></div>
+                            <div class="col-md-4 d-flex align-items-end justify-content-end gap-2">
+                                <button type="button" class="btn btn-light" data-rd-cancel>@T["Cancel"]</button>
+                                <button type="button" class="btn btn-primary" data-rd-save>@T["Save the drill"]</button></div>
+                        </div>
+                        <div class="separator separator-dashed my-6"></div>
+                        <div class="d-flex align-items-end gap-3 flex-wrap">
+                            <div><label class="fs-7 fw-semibold mb-2" for="rd_interval">@T["A drill is due every (days)"]</label>
+                                <input type="number" id="rd_interval" name="intervalDays" min="@HospitalRestoreDrillRules.MinIntervalDays" max="@HospitalRestoreDrillRules.MaxIntervalDays" step="1" class="form-control form-control-solid w-150px" dir="ltr" value="@(drill?.IntervalDays ?? HospitalRestoreDrillRules.DefaultIntervalDays)" /></div>
+                            <button type="button" class="btn btn-sm btn-light-primary" data-rd-interval>@T["Save the interval"]</button>
+                        </div>
+                        <div class="fs-7 fw-semibold text-primary mt-4 d-none" data-rd-done></div>
+                    </form>
+                }
+                @if (drills.Count == 0)
+                {
+                    <div class="text-center py-8"><i class="ki-outline ki-arrows-circle fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No drill yet."]</div></div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0">
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Drilled at"]</th><th>@T["Backup taken at"]</th><th>@T["Restore (min)"]</th><th>@T["Work lost (min)"]</th><th>@T["Outcome"]</th><th>@T["Note"]</th><th>@T["Recorded by"]</th><th class="text-end pe-4 rounded-end">@T["Evidence"]</th></tr></thead>
+                        <tbody>
+                            @foreach (var d in drills)
+                            {
+                                <tr>
+                                    <td class="ps-4 hp-num" dir="ltr">@d.DrilledAt.ToString("yyyy-MM-dd HH:mm", inv)</td>
+                                    <td class="hp-num" dir="ltr">@d.BackupTakenAt.ToString("yyyy-MM-dd HH:mm", inv)</td>
+                                    <td class="hp-num">@d.RestoreMinutes</td>
+                                    <td class="hp-num">@d.DataLossMinutes</td>
+                                    <td><span class="badge @(d.Outcome == CrossBuy.Models.Context.Hospital.HospitalRestoreDrillOutcome.Passed ? "badge-light-primary" : "badge-light-danger")">@T[HospitalRestoreDrillRules.Label(d.Outcome)]</span></td>
+                                    <td class="fs-7 text-gray-700">@(d.Note ?? "—")</td>
+                                    <td class="fs-7">@HospitalUi.Name(d.By, d.ByEn)</td>
+                                    <td class="text-end pe-4">@if (canManage && d.HasEvidence) {<a class="btn btn-sm btn-icon btn-light-primary" target="_blank" rel="noopener" title="@T["Open the evidence"]" aria-label="@T["Open the evidence"]" href="@Url.Content("~/Hospital/Wards/Downtime/Drills/" + d.Id + "/Evidence")"><i class="ki-outline ki-document fs-4"></i></a>} else {<span class="text-muted">@(d.HasEvidence ? T["Filed"].Value : "—")</span>}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
     </div></div>
 </div>
 @Html.AntiForgeryToken()
@@ -118,7 +203,9 @@
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sent: @Json.Serialize(T["The copy was sent"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sent: @Json.Serialize(T["The copy was sent"].Value),
+                      drillAsk: @Json.Serialize(T["Record this restore drill? It is kept as written, with its evidence, and cannot be edited or deleted."].Value),
+                      intervalAsk: @Json.Serialize(T["Set a restore drill due every {0} days?"].Value) };
             var root = @Json.Serialize(Url.Content("~/Hospital/Wards/Downtime/"));
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             document.addEventListener('click', function (e) {
@@ -133,6 +220,35 @@
                 post(root + ward + '/Schedule', { emails: m.querySelector('[data-dt=emails]').value, times: times })
                     .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
             });
+
+            // sg108: the restore-drill form - a themed confirm, then the drill with its evidence (multipart); a refusal in red
+            // under its field, a success said inline in the form, never a toast
+            var rf = document.querySelector('[data-rd-form]');
+            if (rf) {
+                var done = rf.querySelector('[data-rd-done]');
+                function said(msg) { done.textContent = msg; done.classList.remove('d-none'); }
+                document.querySelector('[data-rd-open]').addEventListener('click', function () { rf.classList.remove('d-none'); rf.querySelector('[name=drilledAt]').focus(); });
+                rf.querySelector('[data-rd-cancel]').addEventListener('click', function () { rf.classList.add('d-none'); });
+                rf.querySelector('[data-rd-save]').addEventListener('click', function () {
+                    var b = this;
+                    cbConfirm(W.drillAsk).then(function (ok) {
+                        if (!ok) return;
+                        b.disabled = true; done.classList.add('d-none');
+                        fetch(root + 'Drills', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: new FormData(rf) })
+                            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                            .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res, rf); return; } said(W.saved); setTimeout(function () { location.reload(); }, 700); });
+                    });
+                });
+                rf.querySelector('[data-rd-interval]').addEventListener('click', function () {
+                    var b = this, days = rf.querySelector('[name=intervalDays]').value;
+                    cbConfirm(W.intervalAsk.replace('{0}', days)).then(function (ok) {
+                        if (!ok) return;
+                        b.disabled = true; done.classList.add('d-none');
+                        post(root + 'Drills/Interval', { intervalDays: days === '' ? null : parseInt(days, 10) })
+                            .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res, rf); return; } said(W.saved); setTimeout(function () { location.reload(); }, 700); });
+                    });
+                });
+            }
         })();
     </script>
 }

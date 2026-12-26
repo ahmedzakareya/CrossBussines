@@ -131,6 +131,7 @@ namespace CrossBuy.Tests
             "CrmSequenceEvent", "CrmSequenceStep", "CrmStageRequirement", "CrmTerritory", "CrmTerritoryMember",
             "CrmTicketMessage", "CrmWebSubmission",
             "HospitalHomeReading",   // p136: a patient's home readings, filtered in CompanyQueryFilters.Apply
+            "HospitalRestoreDrill", "HospitalRestoreDrillSettings",   // sg108: restore drills and the drill interval, the same
         };
 
         [Fact]

@@ -361,6 +361,8 @@ namespace CrossBuy.Tests
                 EntityRegistry.HospitalOrthoCase,
                 // 2026-12-25, SNOMED CT imports (sg50a, sg53): the CSV files of the allergy map and of the diagnosis codes, files only.
                 EntityRegistry.HospitalSnomedImport, EntityRegistry.HospitalSnomedDxImport,
+                // 2026-12-27, sg108: a backup restore drill, files only (its evidence).
+                EntityRegistry.HospitalRestoreDrill,
             };
 
             Assert.All(preCrm, c => Assert.Contains(c, codes));

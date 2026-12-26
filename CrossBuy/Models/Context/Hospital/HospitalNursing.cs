@@ -206,6 +206,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalAcuityModel.Configure(b);   // H246: acuity classification and ward staffing
 			HospitalBedsideScanModel.Configure(b);   // H205: every bedside scan, the ones that stopped a step included
 			HospitalRestraintModel.Configure(b);   // H213: restraint and seclusion, with their checks
+			HospitalRestoreDrillModel.Configure(b);   // sg108: the restore-drill log and its interval
 			b.Entity<HospitalMedOrder>(e =>
 			{
 				e.ToTable("HospitalMedOrders");   // no DbSet: without this EF would look for dbo.HospitalMedOrder

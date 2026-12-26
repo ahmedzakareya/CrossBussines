@@ -84,6 +84,7 @@ namespace CrossBuy.BL.Platform
         public const string HospitalCall = "HospitalCall";         // H176: an internal call, files only (its recordings)
         public const string HospitalSnomedImport = "HospitalSnomedImport";   // SQL-162: a SNOMED CT map import, files only (its CSV)
         public const string HospitalSnomedDxImport = "HospitalSnomedDxImport";   // SQL-164: a diagnosis catalogue SNOMED CT import, files only (its CSV)
+        public const string HospitalRestoreDrill = "HospitalRestoreDrill";   // sg108 (SQL-190): a backup restore drill, files only (its evidence)
         // Hospital record conversations (owner 2026-11-24): every record the care team works on carries one
         public const string HospitalEncounter = "HospitalEncounter";
         public const string HospitalLabOrder = "HospitalLabOrder";
@@ -1168,6 +1169,20 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
+                // sg108 (SQL-190): a restore drill, FILES ONLY - its evidence (a screenshot or the restore log), filed on the
+                // downtime screen and owned through HospitalRestoreDrillDocumentOwnerResolver under the hospital's manage
+                // permission. Never replaced or deleted: the file is the proof that a backup was restored.
+                Code = HospitalRestoreDrill,
+                DisplayNameAr = "تجربة استعادة النسخة الاحتياطية", DisplayNameEn = "Backup restore drill",
+                Module = "Hospital", Icon = "ki-outline ki-arrows-circle", Color = "primary",
+                RouteTemplate = "/Hospital/Wards/Downtime",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
                 // HR recruitment (2026-11-08). A job application, FILES ONLY: the applicant's photo and documents live on
                 // the document platform (owner rule — every file in the File Manager), owned through
                 // JobApplicationDocumentOwnerResolver. No search, comments or picker: an application is reached from the
@@ -1966,6 +1981,13 @@ namespace CrossBuy.BL.Platform
                         .Where(x => x.ID == entityId && x.CompanyId == companyId && x.Kind == CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx)
                         .Select(x => x.FileName).FirstOrDefaultAsync(cancellationToken);
                     break;
+                case HospitalRestoreDrill:   // sg108: with its company, or the platform denies every capability
+                {
+                    var drill = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalRestoreDrill>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId).Select(x => (int?)x.ID).FirstOrDefaultAsync(cancellationToken);
+                    label = drill is int d ? "DRILL-" + d : null;
+                    break;
+                }
 
                 case JobApplication:
                     label = await _db.JobApplications.AsNoTracking()
