@@ -378,6 +378,9 @@ namespace CrossBuy.Tests
 			["CancelHours"] = F8,
 			["Caput"] = F2,
 			["CareGapDays"] = F8,
+			["CardioEcgServiceId"] = F6,      // sg103: the service an ECG is charged as (billing settings)
+			["CardioEchoServiceId"] = F6,     // sg103
+			["CardioHolterServiceId"] = F6,   // sg103
 			["CashAccountId"] = F10,
 			["CashOverShortAccountId"] = F10,
 			["CashRoundingAccountId"] = F10,   // sg99
