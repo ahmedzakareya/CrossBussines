@@ -14289,4 +14289,16 @@
   <data name="Close the visit of {0} as &quot;{1}&quot;? It leaves the board." xml:space="preserve">
     <value>Close the visit of {0} as "{1}"? It leaves the board.</value>
   </data>
+  <data name="Book {0} with {1} on {2} at {3}?" xml:space="preserve">
+    <value>Book {0} with {1} on {2} at {3}?</value>
+  </data>
+  <data name="Open a shift at {0} with an opening float of {1}?" xml:space="preserve">
+    <value>Open a shift at {0} with an opening float of {1}?</value>
+  </data>
+  <data name="Complete the checkout of {0} after the visit with {1} at {2}?" xml:space="preserve">
+    <value>Complete the checkout of {0} after the visit with {1} at {2}?</value>
+  </data>
+  <data name="mr:ReceivedEr" xml:space="preserve">
+    <value>Received in the emergency department</value>
+  </data>
 </root>

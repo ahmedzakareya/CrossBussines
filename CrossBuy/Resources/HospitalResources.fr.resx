@@ -14316,4 +14316,16 @@
   <data name="Save the triage at {0}?" xml:space="preserve">
     <value>Enregistrer le triage au niveau {0} ?</value>
   </data>
+  <data name="Book {0} with {1} on {2} at {3}?" xml:space="preserve">
+    <value>Réserver {0} avec {1} le {2} à {3} ?</value>
+  </data>
+  <data name="Open a shift at {0} with an opening float of {1}?" xml:space="preserve">
+    <value>Ouvrir une session à {0} avec un fonds de caisse de {1} ?</value>
+  </data>
+  <data name="Complete the checkout of {0} after the visit with {1} at {2}?" xml:space="preserve">
+    <value>Terminer la sortie de {0} après la visite avec {1} à {2} ?</value>
+  </data>
+  <data name="mr:ReceivedEr" xml:space="preserve">
+    <value>Reçu aux urgences</value>
+  </data>
 </root>

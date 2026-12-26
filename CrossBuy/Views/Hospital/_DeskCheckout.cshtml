@@ -53,7 +53,7 @@
     {
         <div class="mt-5"><label class="fs-7 fw-semibold mb-2 @(Model.Unresolved ? "required" : "")">@(Model.Unresolved ? T["Something is still open: why is the visit closed anyway?"] : T["Note (optional)"])</label>
             <textarea class="form-control form-control-solid" rows="2" maxlength="300" data-co-note></textarea></div>
-        <div class="text-end mt-5"><button type="button" class="btn btn-primary" data-co-close="@a.ID"><i class="ki-outline ki-check fs-4"></i>@T["Complete checkout"]</button></div>
+        <div class="text-end mt-5"><button type="button" class="btn btn-primary" data-co-close="@a.ID" data-ask="@string.Format(T["Complete the checkout of {0} after the visit with {1} at {2}?"].Value, HospitalUi.Name(Model.PatientName, Model.PatientNameEn), HospitalUi.Name(Model.Doctor, Model.DoctorEn), Time(a.StartMinute))"><i class="ki-outline ki-check fs-4"></i>@T["Complete checkout"]</button></div>
     }
     else if (Model.Done is HospitalDeskCheckout d)
     {

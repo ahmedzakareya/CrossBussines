@@ -904,9 +904,11 @@
                 if ((t = e.target.closest('[data-co-close]'))) { e.preventDefault();
                     var cbox = mBody.querySelector('[data-checkout]'), note = (cbox.querySelector('[data-co-note]') || {}).value || '';
                     if (cbox.getAttribute('data-unresolved') === '1' && !note.trim()) { need(cbox.querySelector('[data-co-note]'), W7.why); return; }
-                    t.disabled = true; var cb = t;
-                    post(U.checkout + t.getAttribute('data-co-close'), { note: note.trim() || null }).then(function (r) { cb.disabled = false; if (!r.ok) { refuse(cb, r); return; }
-                        toastr.success(W7.done); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); loadWork('checkout'); refresh(); }); return; }
+                    var cb = t;
+                    cbConfirm(t.getAttribute('data-ask'), { kind: 'primary' }).then(function (ok) {
+                        if (!ok) return; cb.disabled = true;
+                        post(U.checkout + cb.getAttribute('data-co-close'), { note: note.trim() || null }).then(function (r) { cb.disabled = false; if (!r.ok) { refuse(cb, r); return; }
+                            toastr.success(W7.done); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); loadWork('checkout'); refresh(); }); }); return; }
                 if ((t = e.target.closest('[data-desk-gap]'))) { e.preventDefault(); gapWindow(t.getAttribute('data-desk-gap'), t.getAttribute('data-item')); return; }
                 if ((t = e.target.closest('[data-gap-save]'))) { e.preventDefault(); gapSave(t); return; }
                 if ((t = e.target.closest('[data-gap-act]'))) { e.preventDefault(); var gid = t.getAttribute('data-id'), gact = t.getAttribute('data-gap-act'), gb = t;

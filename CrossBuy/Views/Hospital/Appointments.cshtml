@@ -198,7 +198,7 @@
             var lastBtn = null; document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button, .btn'); if (b && !b.closest('.swal2-container')) lastBtn = b; }, true);   // a refusal with no button of its own goes under the last one pressed
             function refuse(btn, r, root) { btn = btn || lastBtn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
             var W = {
-                failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose a patient first"].Value), pickTime: @Json.Serialize(T["Choose a day and a time"].Value),
+                failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose a patient first"].Value), bookAsk: @Json.Serialize(T["Book {0} with {1} on {2} at {3}?"].Value), pickTime: @Json.Serialize(T["Choose a day and a time"].Value),
                 open: @Json.Serialize(T["Open file"].Value), close: @Json.Serialize(T["Close"].Value), queue: @Json.Serialize(T["Queue number"].Value),
                 status: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HospitalAppointmentStatus.All.ToDictionary(s => s, s => T["appt:" + s].Value))),
                 visit: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HospitalVisitTypes.All.ToDictionary(s => s, s => T["visit:" + s].Value))),
@@ -284,13 +284,17 @@
                 var b = this, pid = picker.value;
                 if (!pid) { refuse(picker, { error: W.choose }); return; }
                 if (!slot || slot.minute == null || !bookDay) { refuse(b, { error: W.pickTime }); return; }
-                b.disabled = true;
-                post(urls.book, { patientId: +pid, practitionerId: slot.doc, date: bookDay, startMinute: slot.minute, visitType: bookEl.querySelector('[data-book-type]').value, note: bookEl.querySelector('[data-book-note]').value || null })
-                    .then(function (res) {
-                        b.disabled = false;
-                        if (!res.ok) { refuse(null, res); return; }
-                        bootstrap.Modal.getInstance(bookEl).hide(); toast('success', W.saved); refresh();
-                    });
+                var who = picker.selectedIndex >= 0 ? picker.options[picker.selectedIndex].text.trim() : '', doc = (docs[slot.doc] || {}).name || '',
+                    at = ('0' + Math.floor(slot.minute / 60)).slice(-2) + ':' + ('0' + slot.minute % 60).slice(-2);
+                cbConfirm(W.bookAsk.replace('{0}', who).replace('{1}', doc).replace('{2}', bookDay).replace('{3}', at), { kind: 'primary' }).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    post(urls.book, { patientId: +pid, practitionerId: slot.doc, date: bookDay, startMinute: slot.minute, visitType: bookEl.querySelector('[data-book-type]').value, note: bookEl.querySelector('[data-book-note]').value || null })
+                        .then(function (res) {
+                            b.disabled = false;
+                            if (!res.ok) { refuse(null, res); return; }
+                            bootstrap.Modal.getInstance(bookEl).hide(); toast('success', W.saved); refresh();
+                        });
+                });
             });
 
             // ---------------- an appointment: move it along ----------------

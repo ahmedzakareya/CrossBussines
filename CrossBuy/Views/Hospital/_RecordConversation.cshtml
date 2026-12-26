@@ -1,4 +1,6 @@
 @model CrossBuy.Controllers.HospitalConversationRef
+@inject CrossBuy.BL.Platform.IBusinessContextAccessor Contexts
+@inject CrossBuy.BL.ITasksAccessService TasksAccess
 @*
     A HOSPITAL RECORD'S CONVERSATION (owner 2026-11-24) - the shared entity panel (Views/Shared/_EntityConversation), wired
     to the hospital's record endpoints (HospitalController.Conversations) and to Tasks, exactly as Inventory's documents
@@ -15,11 +17,18 @@
     ViewBag.ConversationMentionUrl = Url.Action("RecordConversationMentions", "Hospital");
     // Tasks: the conversation is the record's, the work is Tasks' (its own gate). None of these codes is an anchor for a
     // new task, so a task made from a message is saved unanchored and the panel says so - as on Inventory's documents.
-    ViewBag.ConversationCreateTaskUrl = Url.Action("CreateFromMessage", "Tasks");
-    ViewBag.ConversationTasksUrl = Url.Action("ForConversation", "Tasks");
-    ViewBag.ConversationLinkUrl = Url.Action("LinkConversation", "Tasks");
-    ViewBag.ConversationUnlinkUrl = Url.Action("UnlinkConversation", "Tasks");
-    ViewBag.ConversationLinkSearchUrl = Url.Action("LinkCandidates", "Tasks");
+    // sg94: the page asks Tasks' own gate before naming its urls - a reader without the tasks read gets no tasks section
+    // and no call that would only come back 403 (the endpoints still check every call themselves).
+    var taskCtx = await Contexts.TryGetCurrentAsync();
+    bool canTasks = taskCtx != null && await TasksAccess.CanAsync(taskCtx, CrossBuy.BL.TasksActions.Read, new CrossBuy.Models.Platform.PermissionTarget { CompanyId = taskCtx.CompanyId });
+    if (canTasks)
+    {
+        ViewBag.ConversationCreateTaskUrl = Url.Action("CreateFromMessage", "Tasks");
+        ViewBag.ConversationTasksUrl = Url.Action("ForConversation", "Tasks");
+        ViewBag.ConversationLinkUrl = Url.Action("LinkConversation", "Tasks");
+        ViewBag.ConversationUnlinkUrl = Url.Action("UnlinkConversation", "Tasks");
+        ViewBag.ConversationLinkSearchUrl = Url.Action("LinkCandidates", "Tasks");
+    }
 }
 @if (Model.Card)
 {

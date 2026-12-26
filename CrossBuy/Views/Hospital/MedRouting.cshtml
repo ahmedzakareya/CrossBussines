@@ -9,6 +9,8 @@
     var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
     bool canPharmacy = ViewBag.CanPharmacy == true, canAdmit = ViewBag.CanAdmit == true;
     var stages = new[] { "Prescribed", "Verified", "Prepared", "Dispatched", "Received", "Administered" };
+    // sg94: an emergency delivery is received in the emergency department, not on a ward
+    string StageLabel(HospitalMedDelivery x, int i) => T[x.ErVisitId != null && stages[i] == "Received" ? "mr:ReceivedEr" : "mr:" + stages[i]].Value;
     string Clock(DateTime? utc) => utc is DateTime u ? HospitalNursingService.UtcToWard(u).ToString("HH:mm") : "";
     string PrioBadge(string p) => p switch { HospitalMedPriority.Stat => "danger", HospitalMedPriority.Urgent => "primary", _ => "secondary" };
 }
@@ -125,7 +127,7 @@
                                     {
                                         var s = r.Steps[i];
                                         string cls = s.Skipped ? "mr-skip" : i <= d.Stage ? "mr-done" : (next == i ? "mr-next" : "mr-todo");
-                                        string tip = T["mr:" + stages[i]].Value + (s.Skipped ? " · " + T["not needed"].Value : s.At != null ? " · " + Clock(s.At) + (s.By != null ? " · " + HospitalUi.Name(s.By.Name, s.By.NameEn) : "") : "");
+                                        string tip = StageLabel(d, i) + (s.Skipped ? " · " + T["not needed"].Value : s.At != null ? " · " + Clock(s.At) + (s.By != null ? " · " + HospitalUi.Name(s.By.Name, s.By.NameEn) : "") : "");
                                         <span class="mr-step @cls" data-bs-toggle="tooltip" title="@tip">@(i + 1)</span>
                                         if (i < 5) { <span class="mr-bar @(i < d.Stage ? "on" : "")"></span> }
                                     }
@@ -140,7 +142,7 @@
                                 <td class="text-nowrap pe-4" style="text-align:end">
                                     @if (mine && next is byte nx)
                                     {
-                                        <button type="button" class="btn btn-sm btn-light-primary" data-step="@d.ID" data-next="@nx" data-label="@T["mr:" + stages[nx]]" data-what="@what" data-order="@d.MedOrderId" data-controlled="@(r.Controlled ? "1" : "0")">@T["mra:" + stages[nx]]</button>
+                                        <button type="button" class="btn btn-sm btn-light-primary" data-step="@d.ID" data-next="@nx" data-label="@StageLabel(d, nx)" data-what="@what" data-order="@d.MedOrderId" data-controlled="@(r.Controlled ? "1" : "0")">@T["mra:" + stages[nx]]</button>
                                     }
                                     @if (canPharmacy && d.Stage < HospitalMedStage.Administered)
                                     {

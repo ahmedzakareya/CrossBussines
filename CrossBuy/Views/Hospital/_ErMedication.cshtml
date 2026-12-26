@@ -44,7 +44,7 @@ else
                     }
                     else if (d != null)
                     {
-                        <span class="badge badge-light fs-8 fw-bold">@T["mr:" + stages[d.Stage]]</span> <bdi class="hp-num text-muted fs-8" dir="ltr">@d.DeliveryNo</bdi>
+                        <span class="badge badge-light fs-8 fw-bold">@T[stages[d.Stage] == "Received" ? "mr:ReceivedEr" : "mr:" + stages[d.Stage]]</span> <bdi class="hp-num text-muted fs-8" dir="ltr">@d.DeliveryNo</bdi>
                     }
                     else
                     {

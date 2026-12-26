@@ -215,7 +215,8 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 balances: @Json.Serialize(T["Cash balances"].Value), short: @Json.Serialize(T["Cash short"].Value), over: @Json.Serialize(T["Cash over"].Value),
                 none: @Json.Serialize(T["No difference."].Value), posts: @Json.Serialize(T["The difference posts to the cash over/short account."].Value),
-                confirm: @Json.Serialize(T["Close this shift? The count and any difference are posted."].Value) };
+                confirm: @Json.Serialize(T["Close this shift? The count and any difference are posted."].Value),
+                openAsk: @Json.Serialize(T["Open a shift at {0} with an opening float of {1}?"].Value), cur: @Json.Serialize(cur) };
             var urls = { open: @Json.Serialize(Url.Action("OpenShift")), close: @Json.Serialize(Url.Action("CloseShift", new { id = 0 })) };
             function fmt(v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -251,6 +252,9 @@
             document.addEventListener('click', function (e) {
                 var t;
                 if ((t = e.target.closest('[data-open]'))) {
+                    if (!t.hasAttribute('data-confirmed')) { var openBtn = t, desk = (document.querySelector('[data-desk]').value || '').trim();
+                        cbConfirm(W.openAsk.replace('{0}', desk).replace('{1}', fmt(+(document.querySelector('[data-float]').value || 0)) + ' ' + W.cur)).then(function (ok) { if (ok) { openBtn.setAttribute('data-confirmed', ''); openBtn.click(); } }); return; }
+                    t.removeAttribute('data-confirmed');
                     t.disabled = true;
                     post(urls.open, { desk: document.querySelector('[data-desk]').value, openingFloat: +(document.querySelector('[data-float]').value || 0) })
                         .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } toast('success', W.saved); swap().then(function () { recount(); times(); }); });
