@@ -1249,7 +1249,10 @@
 	   ================================================================================================================ */
 	function startHub() {
 		if (!window.signalR) return;
-		conn = new signalR.HubConnectionBuilder().withUrl('/hubs/chat').withAutomaticReconnect().build();
+		// p134b: never give up (a server restart can outlast SignalR's default 0/2/10/30 s): 1, 2, 4, 8, 16 s, then every 30 s
+		conn = new signalR.HubConnectionBuilder().withUrl('/hubs/chat').withAutomaticReconnect({
+			nextRetryDelayInMilliseconds: function (r) { return [1000, 2000, 4000, 8000, 16000][r.previousRetryCount] || 30000; }
+		}).build();
 		fire('hub', conn);
 		conn.on('message', function (m) {
 			// mine too: a message sent in my name from elsewhere (another device, or a webhook I made) belongs here as well;
@@ -1304,14 +1307,20 @@
 			memberReads[e.employeeId] = Math.max(memberReads[e.employeeId] || 0, e.lastReadId || 0);
 			paintTicks();
 		});
-		conn.onreconnected(function () {
+		conn.onreconnected(back);
+		function back() {
 			if (cur) {
 				try { conn.invoke('JoinConversation', cur); } catch (e) { }
 				getJson('/Chat/Messages?c=' + cur).then(function (msgs) { var added = false; (msgs || []).forEach(function (m) { if (appendMsg(m, false)) added = true; }); if (added) { regroup(); scrollBottom(); } });
 			}
 			loadConvs();
-		});
-		conn.start().then(function () { if (cur) conn.invoke('JoinConversation', cur); }).catch(function () { });
+		}
+		// a closed connection (the first start failed, or a stop) is started again when the network or the tab comes back
+		function again() { if (conn && conn.state === 'Disconnected') conn.start().then(back).catch(function () { setTimeout(again, 30000); }); }
+		window.addEventListener('online', again);
+		document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') again(); });
+		conn.onclose(function () { setTimeout(again, 30000); });
+		conn.start().then(function () { if (cur) conn.invoke('JoinConversation', cur); }).catch(function () { setTimeout(again, 5000); });
 	}
 
 	/* ---------------- the API comm-plus.js builds on ---------------- */

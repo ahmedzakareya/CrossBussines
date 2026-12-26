@@ -217,12 +217,61 @@ namespace CrossBuy.Tests.Communication
 			var claim = Between(store, "public static async Task<bool> ClaimMissedAsync", "}\n");
 			Assert.Contains("c.Status == HospitalCallStatus.Ringing", claim);
 			Assert.Contains("== 1", claim);
-			var retire = Between(Source("CrossBuy/BL/Communication/CommPresenceHeartbeat.cs"), "private async Task RetireAsync", "private async Task CallsOfCompanyAsync");
-			int c = retire.IndexOf("if (!await CommPresenceStore.ClaimMissedAsync(", StringComparison.Ordinal);
-			int n = retire.IndexOf("NotifyMissedAsync(", StringComparison.Ordinal);
+			var hb = Source("CrossBuy/BL/Communication/CommPresenceHeartbeat.cs");
+			var claimAll = Between(hb, "private async Task ClaimRestartAsync", "/// Both (all) people of a call");
+			int c = claimAll.IndexOf("if (!await CommPresenceStore.ClaimMissedAsync(db, r.ID, atUtc, \"restart\", ct)) continue;", StringComparison.Ordinal);
+			int n = claimAll.IndexOf("NotifyMissedAsync(", StringComparison.Ordinal);
 			Assert.True(c > 0 && n > c, "claim first, notify after");
-			Assert.Contains("\"restart\"", retire);
-			Assert.Contains("WorkerScope.ForCompany(_scopes, r.CompanyId)", retire);
+			Assert.Contains("WorkerScope.ForCompany(_scopes, r.CompanyId)", claimAll);
+			// the one door: both the retiring of a dead process and the lost-ring check go through it
+			Assert.Contains("await ClaimRestartAsync(db, ringing, goneAt, ct);", Between(hb, "private async Task RetireAsync", "private async Task CallsOfCompanyAsync"));
+			Assert.Single(Regex.Matches(hb, @"ClaimMissedAsync\("));
+		}
+
+		[Fact]
+		public void A_ring_is_carried_only_by_a_process_that_beats()
+		{
+			Assert.True(PresenceRules.CarriesRing(Now.AddSeconds(-20), null, Now));
+			Assert.True(PresenceRules.CarriesRing(Now.AddSeconds(-45), null, Now));
+			Assert.False(PresenceRules.CarriesRing(Now.AddSeconds(-46), null, Now));                 // two beats missed and the margin
+			Assert.False(PresenceRules.CarriesRing(Now.AddSeconds(-5), Now.AddSeconds(-1), Now));   // it said it stopped
+			// lost before the sweep would ring it out (ring time + 30 s, at least 60 s), and only after two beats
+			Assert.True(PresenceRules.CarrierLost < TimeSpan.FromSeconds(60));
+			Assert.True(PresenceRules.CarrierLost > PresenceRules.Beat * 2);
+		}
+
+		[Fact]
+		public void A_ring_cut_by_a_restart_is_claimed_before_the_sweep_and_the_sweep_never_notifies()
+		{
+			var calls = Between(Source("CrossBuy/BL/Communication/CommPresenceHeartbeat.cs"), "private async Task CallsOfCompanyAsync", "private sealed record RingLost");
+			int claim = calls.IndexOf("await ClaimRestartAsync(db, lostRings, now, stop);", StringComparison.Ordinal);
+			int sweep = calls.IndexOf("await svc.SweepAsync(companyId, now, stop);", StringComparison.Ordinal);
+			Assert.True(claim > 0 && sweep > claim, "the claim runs before the sweep");
+			Assert.Contains("i.StoppedAt == null && i.LastBeatAt >= carrierCut", calls);
+			Assert.Contains("!carried.Contains(c.CallerConnectionId)", calls);
+			Assert.Contains("c.Status == HospitalCallStatus.Ringing", calls);
+			// the sweep takes only rows still Ringing (a claimed row is Missed already) and sends no notice
+			var sweepSrc = Between(Source("CrossBuy/BL/Hospital/HospitalCallService.cs"), "public async Task<(int RungOut, int Backstop)> SweepAsync", "// WHAT THE SCREENS READ");
+			Assert.Contains("c.Status == HospitalCallStatus.Ringing && c.StartedAt < cutoff", sweepSrc);
+			Assert.DoesNotContain("Notify", sweepSrc);
+		}
+
+		[Fact]
+		public void The_chat_clients_never_stop_reconnecting()
+		{
+			foreach (var f in new[] { "CrossBuy/wwwroot/js/comm/comm.js", "CrossBuy/wwwroot/js/comm/comm-everywhere.js" })
+			{
+				var js = Source(f);
+				Assert.DoesNotContain("withAutomaticReconnect()", js);
+				Assert.Contains("nextRetryDelayInMilliseconds: function (r) { return [1000, 2000, 4000, 8000, 16000][r.previousRetryCount] || 30000; }", js);
+				Assert.Contains("window.addEventListener('online', again);", js);
+				Assert.Contains("document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') again(); });", js);
+				Assert.Contains("setTimeout(again, 30000)", js);
+			}
+			// the page that was away rejoins its conversation and fetches what it missed, however it came back
+			var comm = Source("CrossBuy/wwwroot/js/comm/comm.js");
+			Assert.Contains("conn.onreconnected(back);", comm);
+			Assert.Contains("conn.start().then(back)", comm);
 		}
 
 		[Fact]

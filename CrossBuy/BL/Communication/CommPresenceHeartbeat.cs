@@ -126,15 +126,8 @@ namespace CrossBuy.BL.Communication
 				.ExecuteUpdateAsync(u => u.SetProperty(p => p.AwayAt, (DateTime?)goneAt), ct);
 			// every ringing call it carried rang on a screen that is gone: missed, claimed once and notified once
 			var ringing = await db.Set<HospitalCall>().AsNoTracking().Where(c => c.Status == HospitalCallStatus.Ringing && !c.IsGroup && mine.Contains(c.CallerConnectionId!))
-				.Select(c => new { c.ID, c.CompanyId, c.CallerEmployeeId, c.CalleeEmployeeId, c.IsVideo }).ToListAsync(ct);
-			foreach (var r in ringing)
-			{
-				if (!await CommPresenceStore.ClaimMissedAsync(db, r.ID, goneAt, "restart", ct)) continue;
-				using var co = WorkerScope.ForCompany(_scopes, r.CompanyId);
-				await HospitalCallHub.NotifyMissedAsync(co.ServiceProvider, r.CompanyId, r.ID, r.CalleeEmployeeId, r.CallerEmployeeId, r.IsVideo, false);
-				await TellEndedAsync(r.ID, HospitalCallStatus.Missed, null, r.CallerEmployeeId, r.CalleeEmployeeId);
-				CommPresenceStore.Invalidate(r.CompanyId);
-			}
+				.Select(c => new RingLost(c.ID, c.CompanyId, c.CallerEmployeeId, c.CalleeEmployeeId, c.IsVideo)).ToListAsync(ct);
+			await ClaimRestartAsync(db, ringing, goneAt, ct);
 			int gone = await db.Set<PresenceConnection>().Where(c => c.InstanceId == instanceId).ExecuteDeleteAsync(ct);
 			if (instanceId != _instance.InstanceId) await db.Set<PresenceInstance>().Where(i => i.InstanceId == instanceId).ExecuteDeleteAsync(ct);
 			if (gone + ringing.Count > 0) _log.LogInformation("Presence heartbeat: process {Instance} retired - {Connections} connection(s), {Ringing} ringing call(s) missed.", instanceId, gone, ringing.Count);
@@ -149,6 +142,17 @@ namespace CrossBuy.BL.Communication
 			var db = sp.GetRequiredService<CrossDbContext>();
 			var svc = ActivatorUtilities.CreateInstance<HospitalCallService>(sp);
 			var now = DateTime.UtcNow;
+			// p134b: a ring whose carrying screen is gone - no connection on record, or a process that missed two beats or
+			// said it stopped - is claimed BEFORE the sweep, so a ring cut by a restart is a 'restart' missed call with its
+			// notice (the sweep would ring it out 60 s after it started as 'no-answer', without one). The claim is the
+			// conditional Ringing -> Missed: the sweep after it selects only rows still Ringing, and never notifies.
+			var carrierCut = now - PresenceRules.CarrierLost;
+			var liveInstances = db.Set<PresenceInstance>().Where(i => i.StoppedAt == null && i.LastBeatAt >= carrierCut).Select(i => i.InstanceId);
+			var carried = db.Set<PresenceConnection>().Where(c => liveInstances.Contains(c.InstanceId)).Select(c => c.ConnectionId);
+			var lostRings = await db.Set<HospitalCall>().AsNoTracking().Where(c => c.CompanyId == companyId && !c.IsGroup && c.Status == HospitalCallStatus.Ringing
+					&& ((c.CallerConnectionId != null && !carried.Contains(c.CallerConnectionId)) || (c.CallerConnectionId == null && c.StartedAt < carrierCut)))
+				.Select(c => new RingLost(c.ID, c.CompanyId, c.CallerEmployeeId, c.CalleeEmployeeId, c.IsVideo)).ToListAsync(stop);
+			await ClaimRestartAsync(db, lostRings, now, stop);
 			var (rungOut, backstop) = await svc.SweepAsync(companyId, now, stop);
 			if (backstop > 0) _log.LogWarning("Calls: the four-hour backstop ended {Count} answered call(s) in company {CompanyId} - nothing else had closed them.", backstop, companyId);
 			if (rungOut + backstop > 0) CommPresenceStore.Invalidate(companyId);
@@ -198,6 +202,23 @@ namespace CrossBuy.BL.Communication
 				await TellEndedAsync(g.Key, HospitalCallStatus.Missed, null, g.Where(m => m.Rung).Select(m => m.EmployeeId).ToArray());
 				CommPresenceStore.Invalidate(companyId);
 				_log.LogInformation("Calls: group call {CallId} ended - everyone was away from {At:o} at the latest.", g.Key, at);
+			}
+		}
+
+		private sealed record RingLost(int ID, int CompanyId, int CallerEmployeeId, int CalleeEmployeeId, bool IsVideo);
+
+		/// Rings whose screen is gone: each claimed Ringing -> Missed 'restart' by a conditional UPDATE; only the claim that
+		/// changed the row (rowcount 1) notifies the person rung and tells both screens - so two processes never notify twice.
+		private async Task ClaimRestartAsync(CrossDbContext db, IReadOnlyList<RingLost> rings, DateTime atUtc, CancellationToken ct)
+		{
+			foreach (var r in rings)
+			{
+				if (!await CommPresenceStore.ClaimMissedAsync(db, r.ID, atUtc, "restart", ct)) continue;
+				using var co = WorkerScope.ForCompany(_scopes, r.CompanyId);
+				await HospitalCallHub.NotifyMissedAsync(co.ServiceProvider, r.CompanyId, r.ID, r.CalleeEmployeeId, r.CallerEmployeeId, r.IsVideo, false);
+				await TellEndedAsync(r.ID, HospitalCallStatus.Missed, null, r.CallerEmployeeId, r.CalleeEmployeeId);
+				CommPresenceStore.Invalidate(r.CompanyId);
+				_log.LogInformation("Calls: call {CallId} rang on a screen that is gone (a restart) - missed, notified once.", r.ID);
 			}
 		}
 

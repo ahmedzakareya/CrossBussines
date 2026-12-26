@@ -120,10 +120,18 @@
 	}
 	function chatHub() {
 		if (!window.signalR) { setTimeout(chatHub, 1500); return; }
-		var hub = new signalR.HubConnectionBuilder().withUrl(base.replace(/\/Chat$/, '') + '/hubs/chat').withAutomaticReconnect().build();
+		// p134b: never give up (a server restart can outlast SignalR's default 0/2/10/30 s): 1, 2, 4, 8, 16 s, then every 30 s
+		var hub = new signalR.HubConnectionBuilder().withUrl(base.replace(/\/Chat$/, '') + '/hubs/chat').withAutomaticReconnect({
+			nextRetryDelayInMilliseconds: function (r) { return [1000, 2000, 4000, 8000, 16000][r.previousRetryCount] || 30000; }
+		}).build();
 		hub.on('conversation', onConversation);
 		hub.on('status', function (e) { if (e && e.employeeId === (W.me || {}).id) myDnd = !!(e.status && e.status.dnd); });
-		hub.start().catch(function () { });
+		// a closed connection is started again when the network or the tab comes back
+		function again() { if (hub.state === 'Disconnected') hub.start().catch(function () { setTimeout(again, 30000); }); }
+		window.addEventListener('online', again);
+		document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') again(); });
+		hub.onclose(function () { setTimeout(again, 30000); });
+		hub.start().catch(function () { setTimeout(again, 5000); });
 	}
 
 	function boot() {

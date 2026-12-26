@@ -21,10 +21,15 @@ namespace CrossBuy.BL.Communication
 		public static readonly TimeSpan MemberGrace = TimeSpan.FromSeconds(60);
 		/// A snapshot older than this is rebuilt before an asynchronous reader uses it.
 		public static readonly TimeSpan Rebuild = TimeSpan.FromSeconds(5);
+		/// A ring is carried by a process that beat this recently (two beats and a margin); past it, the ring is lost.
+		public static readonly TimeSpan CarrierLost = TimeSpan.FromSeconds(45);
 		/// A reconnecting person is told of the calls a restart closed under them this far back.
 		public static readonly TimeSpan TellBack = TimeSpan.FromMinutes(10);
 
 		public static bool Fresh(DateTime lastSeenUtc, DateTime nowUtc) => lastSeenUtc >= nowUtc - Grace;
+
+		/// Whether a process can still carry a ring: it did not stop, and it beat within CarrierLost.
+		public static bool CarriesRing(DateTime lastBeatUtc, DateTime? stoppedAtUtc, DateTime nowUtc) => stoppedAtUtc == null && lastBeatUtc >= nowUtc - CarrierLost;
 
 		/// A process is dead when it said it stopped, or stopped beating.
 		public static bool Dead(DateTime lastBeatUtc, DateTime? stoppedAtUtc, DateTime nowUtc) => stoppedAtUtc != null || lastBeatUtc < nowUtc - Grace;
