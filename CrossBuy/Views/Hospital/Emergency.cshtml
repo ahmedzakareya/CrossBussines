@@ -42,18 +42,19 @@
     .er-lane-col { flex: 1 0 230px; min-width: 230px; }
     .er-lane { background: var(--bs-gray-100, #F9F9F9); border-radius: .75rem; padding: 1rem; min-height: 240px; height: 100%; }
     .er-card { background: var(--bs-body-bg, #fff); border-radius: .65rem; padding: .85rem; margin-bottom: .75rem; border-inline-start: 4px solid #C4CADA; box-shadow: 0 1px 3px rgba(20,30,60,.06); cursor: pointer; overflow: hidden; }
-    .er-esi-1 { border-inline-start-color: #B91C3B; } .er-esi-2 { border-inline-start-color: #E8496B; } .er-esi-3 { border-inline-start-color: var(--cb-brand, #3A5795); }
+    .er-esi-1 { border-inline-start-color: #B91C3B; } .er-esi-2 { border-inline-start-color: #E3254E; } .er-esi-3 { border-inline-start-color: var(--cb-brand, #3A5795); }
     .er-esi-4 { border-inline-start-color: #7C93C3; } .er-esi-5 { border-inline-start-color: #8A94A6; }
-    .er-badge-1 { background: #B91C3B; color: #fff; } .er-badge-2 { background: #E8496B; color: #fff; } .er-badge-3 { background: var(--cb-blue-50, #E7F0FF); color: #145DBF; }
-    .er-badge-4 { background: #EDF1F9; color: #3A5795; } .er-badge-5 { background: #EEF0F4; color: #4B5468; } .er-badge-0 { background: #EEF0F4; color: #4B5468; }
+    /* sg89: each ESI chip carries its colours in --er-bg/--er-fg; the light values are the original ones (except ESI 2, darkened to #E3254E so its white text reads at 4.5:1), the dark theme
+       re-sets them from theme variables (the blue tints and --bs-info do not switch in dark). Loudness keeps its order. */
+    .er-badge-1 { --er-bg: #B91C3B; --er-fg: #fff; } .er-badge-2 { --er-bg: #E3254E; --er-fg: #fff; } .er-badge-3 { --er-bg: var(--cb-blue-50, #E7F0FF); --er-fg: #145DBF; }
+    .er-badge-4 { --er-bg: #EDF1F9; --er-fg: #3A5795; } .er-badge-5 { --er-bg: #EEF0F4; --er-fg: #4B5468; } .er-badge-0 { --er-bg: #EEF0F4; --er-fg: #4B5468; }
+    [data-bs-theme=dark] .er-badge-3 { --er-bg: color-mix(in srgb, var(--cb-brand, #3A5795) 55%, var(--bs-body-bg)); --er-fg: var(--bs-body-color); }
+    [data-bs-theme=dark] .er-badge-4 { --er-bg: color-mix(in srgb, var(--cb-brand, #3A5795) 28%, var(--bs-body-bg)); --er-fg: var(--bs-gray-800); }
+    [data-bs-theme=dark] .er-badge-5, [data-bs-theme=dark] .er-badge-0 { --er-bg: var(--bs-gray-200); --er-fg: var(--bs-gray-700); }
+    .er-badge-0, .er-badge-1, .er-badge-2, .er-badge-3, .er-badge-4, .er-badge-5 { background: var(--er-bg); color: var(--er-fg); }
     /* sg88: the chosen chip is ringed by the shared .hp-pick (hospital.css); an outline never showed here */
     /* batch 2a: the theme's .btn-check:checked + .btn paints the chosen chip white; the ESI colour stays, with the outline */
-    .er-esi-pick .btn-check:checked + .btn.er-badge-0, .er-esi-pick .btn-check + .btn.er-badge-0:hover { background: #EEF0F4; color: #4B5468; }
-    .er-esi-pick .btn-check:checked + .btn.er-badge-1, .er-esi-pick .btn-check + .btn.er-badge-1:hover { background: #B91C3B; color: #fff; }
-    .er-esi-pick .btn-check:checked + .btn.er-badge-2, .er-esi-pick .btn-check + .btn.er-badge-2:hover { background: #E8496B; color: #fff; }
-    .er-esi-pick .btn-check:checked + .btn.er-badge-3, .er-esi-pick .btn-check + .btn.er-badge-3:hover { background: var(--cb-blue-50, #E7F0FF); color: #145DBF; }
-    .er-esi-pick .btn-check:checked + .btn.er-badge-4, .er-esi-pick .btn-check + .btn.er-badge-4:hover { background: #EDF1F9; color: #3A5795; }
-    .er-esi-pick .btn-check:checked + .btn.er-badge-5, .er-esi-pick .btn-check + .btn.er-badge-5:hover { background: #EEF0F4; color: #4B5468; }
+    .er-esi-pick .btn-check:checked + .btn[class*="er-badge-"], .er-esi-pick .btn-check + .btn[class*="er-badge-"]:hover { background: var(--er-bg); color: var(--er-fg); }
 </style>
 @Html.AntiForgeryToken()
 
