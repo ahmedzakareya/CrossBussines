@@ -11920,6 +11920,13 @@
   <data name="Remote exam" xml:space="preserve"><value>الكشف عن بُعد</value></data>
   <data name="exam-status:Live" xml:space="preserve"><value>جارية</value></data>
   <data name="exam-status:Ended" xml:space="preserve"><value>منتهية</value></data>
+  <data name="This exam ended by itself after no activity" xml:space="preserve"><value>انتهى الفحص تلقائيًا لعدم وجود نشاط</value></data>
+  <data name="An idle remote exam ends after {0} to {1} minutes" xml:space="preserve"><value>ينتهي الفحص عن بُعد الخامل بعد مدة بين {0} و{1} دقيقة</value></data>
+  <data name="End an idle remote exam after (minutes)" xml:space="preserve"><value>إنهاء الفحص عن بُعد الخامل بعد (دقائق)</value></data>
+  <data name="When neither side is in the exam room for this long, the exam ends by itself. The fee is unchanged: it belongs to the share." xml:space="preserve"><value>إذا لم يكن أيٌّ من الطرفين في غرفة الفحص طوال هذه المدة، ينتهي الفحص تلقائيًا. ولا تتغير الأتعاب، فهي تتبع المشاركة.</value></data>
+  <data name="exam-end:doctor" xml:space="preserve"><value>انتهى: أنهاه الطبيب</value></data>
+  <data name="exam-end:access" xml:space="preserve"><value>انتهى: انتهت صلاحية الوصول</value></data>
+  <data name="exam-end:idle" xml:space="preserve"><value>انتهى: لا نشاط</value></data>
   <data name="No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings." xml:space="preserve"><value>لم يُضبط خادم ترحيل (TURN) في إعدادات الاتصال: قد لا يتصل استشاري من خارج شبكة المستشفى. يضبطه فريق تقنية المعلومات من التواصل &gt; إعدادات الاتصال.</value></data>
   <data name="The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant&#x27;s opinion comes back to External consultants for you to accept." xml:space="preserve"><value>تنتقل الصورة والصوت بين الطرفين فقط ولا تُحفظ. تصل نتائج الأجهزة إلى الملف عبر واجهاتها، ويعود رأي الاستشاري إلى شاشة الاستشاريين الخارجيين لتقبله.</value></data>
   <data name="The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)" xml:space="preserve"><value>جداول الكشف عن بُعد لم تُنشأ بعد (hospital_consult_exam_sessions.sql)</value></data>

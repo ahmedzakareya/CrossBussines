@@ -94,6 +94,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool Paid { get; set; }
 		public decimal DefaultFee { get; set; }
 		public int MaxDays { get; set; } = 14;
+		/// SQL-182: a remote exam with no activity for this many minutes ends by itself (5 to 1440).
+		public int IdleMinutes { get; set; } = HospitalConsultSessionIdle.DefaultMinutes;
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

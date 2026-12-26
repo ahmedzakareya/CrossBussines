@@ -474,6 +474,7 @@ namespace CrossBuy.Tests
 			["MaxAge"] = F2,
 			["MaxCycles"] = F2,
 			["MaxDays"] = F8,
+			["IdleMinutes"] = F8,   // SQL-182: the remote exam's idle limit
 			["MaxVideoHeight"] = F2,
 			["Meals"] = F2,
 			["MinAge"] = F2,

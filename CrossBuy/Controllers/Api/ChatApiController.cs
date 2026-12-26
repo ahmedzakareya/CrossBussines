@@ -120,7 +120,7 @@ namespace CrossBuy.Controllers.Api
 				var doc = await ChatFileStore.OpenDocumentAsync(_db, docs, me.CompanyId, keptId, ct);
 				if (doc != null)
 				{
-					Response.Headers.CacheControl = "private, max-age=3600";
+					Response.Headers.CacheControl = "private, no-store";
 					CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, doc.FileName, doc.ContentType);
 					return File(doc.Content, doc.ContentType, enableRangeProcessing: true);
 				}
@@ -136,12 +136,12 @@ namespace CrossBuy.Controllers.Api
 			if (poster)
 			{
 				if (m.AttachmentType != "video" || !System.IO.File.Exists(full + ".jpg")) return NotFound();
-				Response.Headers.CacheControl = "private, max-age=3600";
+				Response.Headers.CacheControl = "private, no-store";
 				return PhysicalFile(full + ".jpg", "image/jpeg");
 			}
-			if (m.AttachmentType == "video") { Response.Headers.CacheControl = "private, max-age=3600"; return PhysicalFile(full, ext == ".mp4" ? "video/mp4" : "video/webm", enableRangeProcessing: true); }
+			if (m.AttachmentType == "video") { Response.Headers.CacheControl = "private, no-store"; return PhysicalFile(full, ext == ".mp4" ? "video/mp4" : "video/webm", enableRangeProcessing: true); }
 			var type = ext switch { ".png" => "image/png", ".jpg" or ".jpeg" or ".jfif" => "image/jpeg", ".gif" => "image/gif", ".webp" => "image/webp", ".webm" => "audio/webm", ".ogg" => "audio/ogg", ".m4a" => "audio/mp4", ".mp3" => "audio/mpeg", ".wav" => "audio/wav", ".pdf" => "application/pdf", _ => "application/octet-stream" };
-			Response.Headers.CacheControl = "private, max-age=3600";
+			Response.Headers.CacheControl = "private, no-store";
 			return PhysicalFile(full, type, enableRangeProcessing: true);
 		}
 

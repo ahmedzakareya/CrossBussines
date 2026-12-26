@@ -194,7 +194,7 @@ namespace CrossBuy.Controllers
 			var room = await Exams.ConsultantRoomAsync(me, id, ct);
 			if (room == null) return NotFound(new { ok = false, code = "not_found" });
 			var (ended, s) = await Exams.PollAsync(room, HospitalConsultSessionSide.Consultant, after, DateTime.UtcNow, ct);
-			return Json(new { ok = true, ended, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
+			return Json(new { ok = true, ended, idle = ended && room.Session.EndReason == HospitalConsultSessionEnd.Idle, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
 		}
 
 		[HttpGet("Exam/{id:int}/Feed")]

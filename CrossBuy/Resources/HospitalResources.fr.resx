@@ -11735,6 +11735,13 @@
   <data name="Remote exam" xml:space="preserve"><value>Examen à distance</value></data>
   <data name="exam-status:Live" xml:space="preserve"><value>En cours</value></data>
   <data name="exam-status:Ended" xml:space="preserve"><value>Terminé</value></data>
+  <data name="This exam ended by itself after no activity" xml:space="preserve"><value>Cet examen s'est terminé de lui-même, faute d'activité</value></data>
+  <data name="An idle remote exam ends after {0} to {1} minutes" xml:space="preserve"><value>Un examen à distance inactif se termine après {0} à {1} minutes</value></data>
+  <data name="End an idle remote exam after (minutes)" xml:space="preserve"><value>Terminer un examen à distance inactif après (minutes)</value></data>
+  <data name="When neither side is in the exam room for this long, the exam ends by itself. The fee is unchanged: it belongs to the share." xml:space="preserve"><value>Si aucune des deux parties n'est dans la salle d'examen pendant cette durée, l'examen se termine de lui-même. Les honoraires ne changent pas : ils suivent le partage.</value></data>
+  <data name="exam-end:doctor" xml:space="preserve"><value>Terminé : par le médecin</value></data>
+  <data name="exam-end:access" xml:space="preserve"><value>Terminé : accès terminé</value></data>
+  <data name="exam-end:idle" xml:space="preserve"><value>Terminé : aucune activité</value></data>
   <data name="No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings." xml:space="preserve"><value>Aucun relais (TURN) n'est défini dans les réglages d'appel : un consultant hors du réseau de l'hôpital risque de ne pas se connecter. L'informatique le règle dans Communication &gt; Réglages d'appel.</value></data>
   <data name="The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant&#x27;s opinion comes back to External consultants for you to accept." xml:space="preserve"><value>L'image et le son ne circulent qu'entre les deux côtés et ne sont pas conservés. Les résultats des appareils arrivent au dossier par leurs interfaces ; l'avis du consultant revient dans Consultants externes pour que vous l'acceptiez.</value></data>
   <data name="The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)" xml:space="preserve"><value>Les tables de l'examen à distance ne sont pas encore créées (hospital_consult_exam_sessions.sql)</value></data>

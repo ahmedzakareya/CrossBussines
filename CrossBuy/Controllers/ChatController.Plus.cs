@@ -430,10 +430,11 @@ namespace CrossBuy.Controllers
 		/// §28: a group's picture. Members see it; so does anyone in the company when the group is public (the public-groups
 		/// list shows it). The rule is the module's (group-picture-view), asked here and again by the platform on open. A
 		/// refusal, another company's group, no picture and a missing group all answer the same bare 404.
-		/// The mobile app loads a group's AvatarPath as it is, with its token and no cookie (crossbuy_mobile mediaUrl +
-		/// authHeaders), so this door takes either, as /api/chat does; the app needs no change.
+		/// A browser door only: the controller is [SessionValidation] and SessionValidationMiddleware guards every path outside
+		/// /api, so it answers the signed-in browser's cookie and never a bearer token. The app has no group-picture path:
+		/// ChatService gives the app no group AvatarPath (its lists and header carry avatar = null for a group), and it draws
+		/// the group icon. A picture for the app would be a new /api door: a mobile feature for the owner (SYSTEM-GAPS §28c).
 		[HttpGet("/Chat/GroupPicture/{c:int}")]
-		[Microsoft.AspNetCore.Authorization.Authorize(AuthenticationSchemes = "Identity.Application," + Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)]
 		public async Task<IActionResult> GroupPicture(int c, long? v)
 		{
 			var me = await MeAsync(); var ctx = await CtxAsync();
@@ -445,7 +446,7 @@ namespace CrossBuy.Controllers
 			var content = await documents.OpenCurrentAsync(documentId, HttpContext.RequestAborted);
 			if (content == null || !ChatAttachments.IsImage(Path.GetExtension(content.FileName).ToLowerInvariant())) { content?.Content.Dispose(); return NotFound(); }
 			CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, content.FileName, content.ContentType);
-			Response.Headers["Cache-Control"] = "private, max-age=3600";
+			Response.Headers["Cache-Control"] = "private, no-store";   // member-gated: never kept for the next user of a shared desk; ?v= busts a stale <img>
 			return File(content.Content, content.ContentType);
 		}
 

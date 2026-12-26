@@ -260,11 +260,13 @@ namespace CrossBuy.Controllers
         private IActionResult Serve(Stream? stream, string? physicalPath, string name, string contentType, bool preview, bool download, bool inline)
         {
             CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, name, contentType);
+            // p129 follow-up (Primary 2026-12-26): a member-gated file is never kept by the browser. On a shared desk the
+            // next person who signs in must not be shown the last person's cached picture or file.
+            Response.Headers["Cache-Control"] = "private, no-store";
             string? downloadName;
             if (preview && ChatAttachments.IsSafeInlinePreview(name, contentType))
             {
                 Response.Headers["X-Content-Type-Options"] = "nosniff";
-                Response.Headers["Cache-Control"] = "private, no-store";
                 downloadName = null;
             }
             else if (download) downloadName = name;

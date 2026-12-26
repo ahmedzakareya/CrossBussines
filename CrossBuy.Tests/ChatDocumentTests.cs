@@ -137,13 +137,21 @@ namespace CrossBuy.Tests
 			var picture = Method(Src("Controllers", "ChatController.Plus.cs"), "public async Task<IActionResult> GroupPicture(");
 			Assert.Contains("CommunicationActions.GroupPictureView, In(c)", picture, StringComparison.Ordinal);
 			Assert.Contains("documents.OpenCurrentAsync(documentId", picture, StringComparison.Ordinal);
-			// the app loads AvatarPath as it is, with its token: the door must take the token as well as the cookie
+			// browser door only; the app has no group-picture path. The controller is [SessionValidation] (and the middleware
+			// guards every path outside /api), so a bearer token never reaches it: no scheme list is claimed on the action. The
+			// app is given no group AvatarPath (ChatService: a group's list and header avatar stay null) and draws its icon.
 			var plusSrc = Src("Controllers", "ChatController.Plus.cs");
 			int route = plusSrc.IndexOf("[HttpGet(\"/Chat/GroupPicture/{c:int}\")]", StringComparison.Ordinal);
-			Assert.True(route > 0 && plusSrc.IndexOf("JwtBearerDefaults.AuthenticationScheme)]", route, StringComparison.Ordinal) is var jwt and > 0
-				&& jwt < plusSrc.IndexOf("public async Task<IActionResult> GroupPicture(", StringComparison.Ordinal));
-			// under the token as under the cookie: one context (company + employee) and one membership rule, decided before the
-			// file is touched, and a refusal answers exactly as a missing group does
+			int action = plusSrc.IndexOf("public async Task<IActionResult> GroupPicture(", StringComparison.Ordinal);
+			Assert.True(route > 0 && action > route);
+			Assert.DoesNotContain("JwtBearer", plusSrc.Substring(route, action - route), StringComparison.Ordinal);
+			Assert.Contains("[SessionValidation]", Src("Controllers", "ChatController.cs"), StringComparison.Ordinal);
+			var chatService = Src("BL", "ChatService.cs");
+			Assert.Contains("string title; string? avatar = null;", chatService, StringComparison.Ordinal);
+			Assert.Contains("else { title = c.Title ?? \"-\"; }", chatService, StringComparison.Ordinal);
+			Assert.DoesNotContain("AvatarPath", chatService, StringComparison.Ordinal);
+			// one context (company + employee) and one membership rule, decided before the file is touched, and a refusal
+			// answers exactly as a missing group does
 			string body = plusSrc.Substring(plusSrc.IndexOf("public async Task<IActionResult> GroupPicture(", StringComparison.Ordinal));
 			body = body.Substring(0, body.IndexOf("// ---------------- search", StringComparison.Ordinal));
 			int gate = body.IndexOf("var me = await MeAsync(); var ctx = await CtxAsync();", StringComparison.Ordinal);
@@ -155,9 +163,19 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("Unauthorized(", body, StringComparison.Ordinal);
 			var access = Src("BL", "CommunicationAccessService.cs");
 			Assert.Contains("CommunicationActions.GroupPictureView => isMember || conv.IsPublic,", access, StringComparison.Ordinal);
-			// MeAsync/CtxAsync read the same BusinessContext the API door reads for a token
-			Assert.Contains("_contexts.TryGetCurrentAsync(", Src("Controllers", "ChatController.cs"), StringComparison.Ordinal);
-			Assert.Contains("_contexts.TryGetCurrentAsync(", Src("Controllers", "Api", "ChatApiController.cs"), StringComparison.Ordinal);
+			// p129 follow-up (Primary 2026-12-26): a member-gated chat file is never kept by the browser (a shared desk would
+			// show the last user's cached file to the next), on every door: the group picture, /Chat/Attachment's one Serve,
+			// and the app's /api/chat/file
+			const string NoStore = "Response.Headers[\"Cache-Control\"] = \"private, no-store\";";
+			Assert.Contains(NoStore, body, StringComparison.Ordinal);
+			var web = Src("Controllers", "ChatController.cs");
+			int serve = web.IndexOf("private IActionResult Serve(", StringComparison.Ordinal);
+			int noStore = web.IndexOf(NoStore, serve, StringComparison.Ordinal);
+			Assert.True(serve > 0 && noStore > serve && noStore < web.IndexOf("File(stream, contentType", serve, StringComparison.Ordinal));
+			var api = Src("Controllers", "Api", "ChatApiController.cs");
+			foreach (var src in new[] { plusSrc, web, api, Src("Controllers", "Api", "ChatApiController.Plus.cs") })
+				Assert.DoesNotContain("max-age", src, StringComparison.Ordinal);
+			Assert.Equal(4, api.Split("CacheControl = \"private, no-store\"").Length - 1);
 
 			var appFile = Method(Src("Controllers", "Api", "ChatApiController.cs"), "public async Task<IActionResult> File(");
 			int read = appFile.IndexOf("CommunicationActions.Read, In(m.ConversationId)", StringComparison.Ordinal);

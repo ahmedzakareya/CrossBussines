@@ -193,7 +193,7 @@
             var r = await fetch(C.poll + (C.poll.indexOf('?') < 0 ? '?' : '&') + 'after=' + after, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             var d = await r.json(), list = d.signals || [];
             list.forEach(function (s) { after = Math.max(after, s.id); });
-            if (d.ended) { finish(); return; }
+            if (d.ended) { finish(d.idle); return; }
             if (list.length < 50) return;
         }
     }
@@ -203,13 +203,14 @@
             var r = await fetch(C.poll + (C.poll.indexOf('?') < 0 ? '?' : '&') + 'after=' + after, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             var d = await r.json();
             for (var i = 0; i < (d.signals || []).length; i++) { var s = d.signals[i]; after = Math.max(after, s.id); await handle(s); }
-            if (d.ended && !stopped) finish();
+            if (d.ended && !stopped) finish(d.idle);
         } catch (e) { }
         if (!stopped) setTimeout(poll, 1000);
     }
-    function finish() {
+    // SQL-182: a session nobody was in for the idle limit says so
+    function finish(idle) {
         if (stopped) return;
-        stopped = true; say(W.ended, 'danger');
+        stopped = true; say(idle ? W.idleEnded : W.ended, 'danger');
         if (askSnap) askSnap.classList.add('d-none');
         if (pc) { try { pc.close(); } catch (e) { } }
         Object.keys(sources).forEach(function (k) { sources[k].stream.getTracks().forEach(function (t) { t.stop(); }); if (sources[k].stream.simContext) sources[k].stream.simContext.close().catch(function () { }); });

@@ -16,6 +16,12 @@ namespace CrossBuy.BL.Hospital
 	//     open on any hospital computer with `consult` (the doctor's desk, or the device's own PC to share its screen).
 	//   · The session ends when the doctor ends it, or BY ITSELF the moment the grant ends or is revoked: the next set-up
 	//     message or poll finds it so, closes it and says so to both sides.
+	//   · SQL-182 (p129): or BY ITSELF when nobody is in it. Each side's poll or message stamps LastActivityAt (at most
+	//     once a minute; starting and joining stamp it too); a live session with no activity for the company's idle
+	//     limit (Fee and access rules, 5 to 1440 minutes, 60 by default) ends with the reason 'idle'. Two closers: the next
+	//     poll or message (SettleAsync: the whole rule, CloseReason - the grant's end first, then idle), and
+	//     HospitalConsultIdleSweep every five minutes for a room both sides left (its idle half only: it writes 'idle' and
+	//     nothing else). No charge effect: the fee sits on the grant (FeeOf), never on a session.
 	//   · The server passes the set-up messages only (offer, answer, network candidates, which stream is which); a side
 	//     reads only the other side's; a message is at most 20 000 characters.
 	//   · While it is live both sides see the patient's results that reached the record since it began: monitor sets
@@ -50,6 +56,7 @@ namespace CrossBuy.BL.Hospital
 		public const string SessionEnded = "This exam session has ended";
 		public const string AccessEnded = "The consultant's access to this patient has ended: share the patient again to hold an exam";
 		public const string ConsultantStopped = "This consultant is stopped: restore them before an exam";
+		public const string IdleEnded = "This exam ended by itself after no activity";
 		/// The relay password handed to a browser lasts the length of a long exam, not a day.
 		public static readonly TimeSpan RelayTtl = TimeSpan.FromHours(4);
 
@@ -60,13 +67,50 @@ namespace CrossBuy.BL.Hospital
 			: null;
 
 		public static string? JoinRefusal(HospitalConsultSession s, HospitalConsultGrant g, DateTime nowUtc) =>
-			s.Status == HospitalConsultSessionStatus.Ended ? SessionEnded
+			s.Status == HospitalConsultSessionStatus.Ended ? (s.EndReason == HospitalConsultSessionEnd.Idle ? IdleEnded : SessionEnded)
 			: !HospitalConsultRules.Live(g, nowUtc) ? AccessEnded
 			: null;
 
 		/// A live session whose grant has ended under it: close it now (the next message or poll does).
 		public static bool ShouldClose(HospitalConsultSession s, HospitalConsultGrant g, DateTime nowUtc) =>
 			s.Status == HospitalConsultSessionStatus.Live && !HospitalConsultRules.Live(g, nowUtc);
+
+		/// SQL-182: when the session last showed life: its last stamped activity, else the consultant's joining, else its
+		/// start (a session from before the slice has no stamp).
+		public static DateTime LastSeen(HospitalConsultSession s)
+		{
+			var at = s.StartedAt;
+			if (s.ConsultantJoinedAt is DateTime j && j > at) at = j;
+			if (s.LastActivityAt is DateTime a && a > at) at = a;
+			return at;
+		}
+
+		/// The idle limit as saved, held to its range.
+		public static int IdleLimit(int minutes) => Math.Clamp(minutes, HospitalConsultSessionIdle.MinMinutes, HospitalConsultSessionIdle.MaxMinutes);
+
+		/// A live session nobody has been in for the idle limit.
+		public static bool IsIdle(HospitalConsultSession s, DateTime nowUtc, int idleMinutes) =>
+			s.Status == HospitalConsultSessionStatus.Live && nowUtc - LastSeen(s) >= TimeSpan.FromMinutes(IdleLimit(idleMinutes));
+
+		/// Below the shortest limit there is no need to read the company's: such a session cannot be idle.
+		public static bool MayBeIdle(HospitalConsultSession s, DateTime nowUtc) =>
+			nowUtc - LastSeen(s) >= TimeSpan.FromMinutes(HospitalConsultSessionIdle.MinMinutes);
+
+		/// THE close rule, for the next poll or message and for the sweep alike: why a live session must end now, or
+		/// null. The grant ending comes first (it is the stronger reason, and the one the room already says).
+		public static string? CloseReason(HospitalConsultSession s, HospitalConsultGrant g, DateTime nowUtc, int idleMinutes) =>
+			s.Status != HospitalConsultSessionStatus.Live ? null
+			: !HospitalConsultRules.Live(g, nowUtc) ? HospitalConsultSessionEnd.Access
+			: IsIdle(s, nowUtc, idleMinutes) ? HospitalConsultSessionEnd.Idle
+			: null;
+
+		/// Activity is written at most once a minute, whatever the poll rate.
+		public static bool ShouldStamp(HospitalConsultSession s, DateTime nowUtc) =>
+			s.Status == HospitalConsultSessionStatus.Live && (s.LastActivityAt is not DateTime a || nowUtc - a >= HospitalConsultSessionIdle.StampEvery);
+
+		/// What a side is told when its message or poll finds the session closed.
+		public static string EndedMessage(bool wasEnded, string? reason) =>
+			reason == HospitalConsultSessionEnd.Idle ? IdleEnded : wasEnded ? SessionEnded : AccessEnded;
 
 		public static string? SignalRefusal(HospitalConsultSession s, HospitalConsultGrant g, string side, string? kind, string? payload, DateTime nowUtc)
 		{
@@ -173,8 +217,8 @@ namespace CrossBuy.BL.Hospital
 			bool active = g != null && await _db.Set<HospitalConsultant>().AsNoTracking().AnyAsync(c => c.CompanyId == co && c.ID == g.ConsultantId && c.IsActive, ct);
 			if (HospitalConsultSessionRules.StartRefusal(g, active, nowUtc) is string why) return HospitalResult.Fail(why);
 			var live = await Sessions(co).AsNoTracking().Where(s => s.GrantId == grantId && s.Status == HospitalConsultSessionStatus.Live).Select(s => (int?)s.ID).FirstOrDefaultAsync(ct);
-			if (live is int open) return HospitalResult.Success(open);
-			var s = new HospitalConsultSession { CompanyId = co, GrantId = grantId, Status = HospitalConsultSessionStatus.Live, StartedAt = nowUtc, StartedByEmployeeId = employeeId };
+			if (live is int open) { await StampAsync(co, open, nowUtc, ct); return HospitalResult.Success(open); }   // starting again is activity
+			var s = new HospitalConsultSession { CompanyId = co, GrantId = grantId, Status = HospitalConsultSessionStatus.Live, StartedAt = nowUtc, StartedByEmployeeId = employeeId, LastActivityAt = nowUtc };
 			_db.Add(s);
 			try { await _db.SaveChangesAsync(ct); }
 			catch (DbUpdateException)
@@ -217,24 +261,79 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(); }
 		}
 
-		/// The consultant opened the room: the first time is kept.
-		public async Task MarkConsultantJoinedAsync(int companyId, int sessionId, DateTime nowUtc, CancellationToken ct = default) =>
+		/// The consultant opened the room: the first time is kept; every opening is activity (SQL-182).
+		public async Task MarkConsultantJoinedAsync(int companyId, int sessionId, DateTime nowUtc, CancellationToken ct = default)
+		{
 			await Sessions(companyId).Where(s => s.ID == sessionId && s.ConsultantJoinedAt == null).ExecuteUpdateAsync(u => u.SetProperty(s => s.ConsultantJoinedAt, nowUtc), ct);
+			await StampAsync(companyId, sessionId, nowUtc, ct);
+		}
 
-		/// Closes a live session whose grant ended under it; true when it is (now or already) ended.
+		/// SQL-182: the session showed life now (a live one only).
+		private Task<int> StampAsync(int companyId, int sessionId, DateTime nowUtc, CancellationToken ct) =>
+			Sessions(companyId).Where(s => s.ID == sessionId && s.Status == HospitalConsultSessionStatus.Live)
+				.ExecuteUpdateAsync(u => u.SetProperty(s => s.LastActivityAt, (DateTime?)nowUtc), ct);
+
+		/// The company's idle limit (Fee and access rules); the default when it never saved one.
+		private async Task<int> IdleMinutesAsync(int companyId, CancellationToken ct) =>
+			HospitalConsultSessionRules.IdleLimit(await _db.Set<HospitalConsultSetting>().AsNoTracking().Where(x => x.CompanyId == companyId)
+				.Select(x => (int?)x.IdleMinutes).FirstOrDefaultAsync(ct) ?? HospitalConsultSessionIdle.DefaultMinutes);
+
+		/// Ends a live session for a reason of the close rule. An idle close holds only while nobody stamped the session
+		/// since it was read: a side that just polled keeps it open.
+		private Task<int> CloseAsync(HospitalConsultSession s, string reason, DateTime nowUtc, CancellationToken ct)
+		{
+			var q = Sessions(s.CompanyId).Where(x => x.ID == s.ID && x.Status == HospitalConsultSessionStatus.Live);
+			if (reason == HospitalConsultSessionEnd.Idle)
+			{
+				var seen = s.LastActivityAt;
+				q = seen is DateTime at ? q.Where(x => x.LastActivityAt == at) : q.Where(x => x.LastActivityAt == null);
+			}
+			return q.ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, HospitalConsultSessionStatus.Ended).SetProperty(x => x.EndedAt, (DateTime?)nowUtc)
+				.SetProperty(x => x.EndReason, reason), ct);
+		}
+
+		/// Closes a live session the close rule ends (its grant ended, or nobody was in it for the idle limit), else
+		/// stamps its activity (at most once a minute); true when it is (now or already) ended.
 		private async Task<bool> SettleAsync(HospitalExamRoom room, DateTime nowUtc, CancellationToken ct)
 		{
-			if (room.Session.Status == HospitalConsultSessionStatus.Ended) return true;
-			if (!HospitalConsultSessionRules.ShouldClose(room.Session, room.Grant, nowUtc)) return false;
-			await Sessions(room.Session.CompanyId).Where(s => s.ID == room.Session.ID && s.Status == HospitalConsultSessionStatus.Live)
-				.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, HospitalConsultSessionStatus.Ended).SetProperty(s => s.EndedAt, nowUtc)
-					.SetProperty(s => s.EndReason, HospitalConsultSessionEnd.Access), ct);
-			return true;
+			var s = room.Session;
+			if (s.Status == HospitalConsultSessionStatus.Ended) return true;
+			int idle = HospitalConsultSessionRules.MayBeIdle(s, nowUtc) ? await IdleMinutesAsync(s.CompanyId, ct) : HospitalConsultSessionIdle.MaxMinutes;
+			if (HospitalConsultSessionRules.CloseReason(s, room.Grant, nowUtc, idle) is string why)
+			{
+				if (await CloseAsync(s, why, nowUtc, ct) == 1) { s.EndReason = why; return true; }
+				// someone stamped or closed it meanwhile: what the table says now decides
+				var now = await Sessions(s.CompanyId).AsNoTracking().Where(x => x.ID == s.ID).Select(x => new { x.Status, x.EndReason }).FirstOrDefaultAsync(ct);
+				if (now == null || now.Status == HospitalConsultSessionStatus.Ended) { s.EndReason = now?.EndReason ?? why; return true; }
+				return false;
+			}
+			if (HospitalConsultSessionRules.ShouldStamp(s, nowUtc)) { await StampAsync(s.CompanyId, s.ID, nowUtc, ct); s.LastActivityAt = nowUtc; }
+			return false;
+		}
+
+		/// SQL-182, for HospitalConsultIdleSweep: ends, with the reason 'idle' and no other, every live session of ONE company
+		/// that nobody was in for its idle limit (the idle half of the close rule; the grant's end stays with the next poll or
+		/// message, as before). How many. No company, no read; before the slice (no column) it ends none. No charge: a session
+		/// holds no money, the fee sits on the grant.
+		public async Task<int> CloseStaleAsync(int companyId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (companyId <= 0) return 0;
+			try
+			{
+				var live = await Sessions(companyId).AsNoTracking().Where(s => s.Status == HospitalConsultSessionStatus.Live).ToListAsync(ct);
+				if (live.Count == 0) return 0;
+				int idle = await IdleMinutesAsync(companyId, ct), n = 0;
+				foreach (var s in live)
+					if (HospitalConsultSessionRules.IsIdle(s, nowUtc, idle)) n += await CloseAsync(s, HospitalConsultSessionEnd.Idle, nowUtc, ct);
+				return n;
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return 0; }
 		}
 
 		public async Task<HospitalResult> SignalAsync(HospitalExamRoom room, string side, string? kind, string? payload, DateTime nowUtc, CancellationToken ct = default)
 		{
-			if (await SettleAsync(room, nowUtc, ct)) return HospitalResult.Fail(room.Session.Status == HospitalConsultSessionStatus.Ended ? HospitalConsultSessionRules.SessionEnded : HospitalConsultSessionRules.AccessEnded);
+			bool wasEnded = room.Session.Status == HospitalConsultSessionStatus.Ended;
+			if (await SettleAsync(room, nowUtc, ct)) return HospitalResult.Fail(HospitalConsultSessionRules.EndedMessage(wasEnded, room.Session.EndReason));
 			if (HospitalConsultSessionRules.SignalRefusal(room.Session, room.Grant, side, kind, payload, nowUtc) is string why) return HospitalResult.Fail(why);
 			_db.Add(new HospitalConsultSessionSignal { CompanyId = room.Session.CompanyId, SessionId = room.Session.ID, FromSide = side, Kind = kind!, Payload = payload, At = nowUtc });
 			await _db.SaveChangesAsync(ct);

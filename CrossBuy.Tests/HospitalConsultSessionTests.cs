@@ -124,7 +124,8 @@ namespace CrossBuy.Tests
 		public void The_tables_match_their_slice()
 		{
 			var model = HospitalSliceParity.Model(HospitalConsultSessionModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_consult_exam_sessions.sql");
+			// SQL-182 adds LastActivityAt by ALTER and widens the end reason for 'idle' (HospitalConsultIdleTests reads it too)
+			var s = HospitalSliceParity.Slice("hospital_consult_exam_sessions.sql") + "\n" + HospitalSliceParity.Slice("hospital_consult_idle_close.sql");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalConsultSession), "HospitalConsultSessions");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalConsultSession), "HospitalConsultSessions");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalConsultSessionSignal), "HospitalConsultSessionSignals");
@@ -133,7 +134,8 @@ namespace CrossBuy.Tests
 			// SQL-136 widened the kind check for 'snap' (HospitalExamSnapshotTests reads that slice): every other kind is SQL-124's own
 			foreach (var k in HospitalConsultSessionSignalKind.All.Where(k => k != HospitalConsultSessionSignalKind.Snap)) Assert.Contains("N'" + k + "'", s);
 			foreach (var st in HospitalConsultSessionStatus.All) Assert.Contains("N'" + st + "'", s);
-			foreach (var e in HospitalConsultSessionEnd.All) Assert.Contains("N'" + e + "'", s);
+			foreach (var e in HospitalConsultSessionEnd.All.Where(e => e != HospitalConsultSessionEnd.Idle)) Assert.Contains("N'" + e + "'", s);
+			Assert.Contains("N''idle''", s);   // SQL-182 widens it inside EXEC
 			// one live session per grant: the model's filter and the slice's are the same
 			var ix = model.FindEntityType(typeof(HospitalConsultSession))!.GetIndexes().Single(i => i.IsUnique);
 			Assert.Equal("[Status] = N'Live'", ix.GetFilter());

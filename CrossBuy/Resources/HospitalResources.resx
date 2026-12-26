@@ -11733,6 +11733,13 @@
   <data name="Remote exam" xml:space="preserve"><value>Remote exam</value></data>
   <data name="exam-status:Live" xml:space="preserve"><value>Live</value></data>
   <data name="exam-status:Ended" xml:space="preserve"><value>Ended</value></data>
+  <data name="This exam ended by itself after no activity" xml:space="preserve"><value>This exam ended by itself after no activity</value></data>
+  <data name="An idle remote exam ends after {0} to {1} minutes" xml:space="preserve"><value>An idle remote exam ends after {0} to {1} minutes</value></data>
+  <data name="End an idle remote exam after (minutes)" xml:space="preserve"><value>End an idle remote exam after (minutes)</value></data>
+  <data name="When neither side is in the exam room for this long, the exam ends by itself. The fee is unchanged: it belongs to the share." xml:space="preserve"><value>When neither side is in the exam room for this long, the exam ends by itself. The fee is unchanged: it belongs to the share.</value></data>
+  <data name="exam-end:doctor" xml:space="preserve"><value>Ended: by the doctor</value></data>
+  <data name="exam-end:access" xml:space="preserve"><value>Ended: access ended</value></data>
+  <data name="exam-end:idle" xml:space="preserve"><value>Ended: no activity</value></data>
   <data name="No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings." xml:space="preserve"><value>No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings.</value></data>
   <data name="The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant&#x27;s opinion comes back to External consultants for you to accept." xml:space="preserve"><value>The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant's opinion comes back to External consultants for you to accept.</value></data>
   <data name="The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)" xml:space="preserve"><value>The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)</value></data>

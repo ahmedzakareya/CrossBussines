@@ -58,6 +58,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalConsultSettingsInput
 	{
 		public bool Paid { get; set; } public decimal DefaultFee { get; set; } public int MaxDays { get; set; } = 14;
+		/// SQL-182: a remote exam with no activity for this many minutes ends by itself.
+		public int IdleMinutes { get; set; } = HospitalConsultSessionIdle.DefaultMinutes;
 		public string? Reason { get; set; }
 	}
 
@@ -97,6 +99,8 @@ namespace CrossBuy.BL.Hospital
 		{
 			if (i.DefaultFee < 0 || i.DefaultFee > 1_000_000m) return new("The fee is between 0 and 1,000,000", "DefaultFee");
 			if (i.MaxDays < 1 || i.MaxDays > MaxAllowedDays) return new("The longest access is between 1 and {0} days", "MaxDays", new object[] { MaxAllowedDays });
+			if (i.IdleMinutes < HospitalConsultSessionIdle.MinMinutes || i.IdleMinutes > HospitalConsultSessionIdle.MaxMinutes)
+				return new("An idle remote exam ends after {0} to {1} minutes", "IdleMinutes", new object[] { HospitalConsultSessionIdle.MinMinutes, HospitalConsultSessionIdle.MaxMinutes });
 			return null;
 		}
 
@@ -187,11 +191,12 @@ namespace CrossBuy.BL.Hospital
 			var changes = CrossBuy.BL.Platform.ControlChangeAudit.Diff(
 				new("ConsultPaid", row?.Paid.ToString() ?? "False", i.Paid.ToString()),
 				new("ConsultDefaultFee", (row?.DefaultFee ?? 0m).ToString("0.###", inv), i.DefaultFee.ToString("0.###", inv)),
-				new("ConsultMaxDays", (row?.MaxDays ?? 14).ToString(inv), i.MaxDays.ToString(inv)));
+				new("ConsultMaxDays", (row?.MaxDays ?? 14).ToString(inv), i.MaxDays.ToString(inv)),
+				new("ConsultIdleMinutes", (row?.IdleMinutes ?? HospitalConsultSessionIdle.DefaultMinutes).ToString(inv), i.IdleMinutes.ToString(inv)));
 			if (changes.Count == 0) return null;
 			if (CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(i.Reason) is { } why) return new("reason", "Reason", null, why);
 			if (row == null) { row = new HospitalConsultSetting { CompanyId = ctx.CompanyId }; _db.Add(row); }
-			row.Paid = i.Paid; row.DefaultFee = i.DefaultFee; row.MaxDays = i.MaxDays; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = ctx.EmployeeId;
+			row.Paid = i.Paid; row.DefaultFee = i.DefaultFee; row.MaxDays = i.MaxDays; row.IdleMinutes = i.IdleMinutes; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = ctx.EmployeeId;
 			_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, "HospitalConsultSettings", ctx.EmployeeId, null, changes, i.Reason, ip));
 			await _db.SaveChangesAsync(ct);
 			return null;

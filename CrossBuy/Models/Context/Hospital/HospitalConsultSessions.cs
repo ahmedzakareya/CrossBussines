@@ -24,12 +24,25 @@ namespace CrossBuy.Models.Context.Hospital
 		public static readonly IReadOnlyList<string> All = new[] { Live, Ended };
 	}
 
-	/// Why a session ended: the doctor ended it, or the consultant's access (the grant) ended under it.
+	/// Why a session ended: the doctor ended it, the consultant's access (the grant) ended under it, or (SQL-182) nobody
+	/// was in it for the company's idle limit.
 	public static class HospitalConsultSessionEnd
 	{
 		public const string Doctor = "doctor";
 		public const string Access = "access";
-		public static readonly IReadOnlyList<string> All = new[] { Doctor, Access };
+		public const string Idle = "idle";
+		public static readonly IReadOnlyList<string> All = new[] { Doctor, Access, Idle };
+	}
+
+	/// SQL-182: the idle limit's range and default (Fee and access rules), how often activity is written, how often the
+	/// sweep looks.
+	public static class HospitalConsultSessionIdle
+	{
+		public const int DefaultMinutes = 60;
+		public const int MinMinutes = 5;
+		public const int MaxMinutes = 1440;
+		public static readonly TimeSpan StampEvery = TimeSpan.FromMinutes(1);
+		public static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(5);
 	}
 
 	/// The side a set-up message comes from: the hospital ("D") or the consultant ("C").
@@ -74,6 +87,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime StartedAt { get; set; }
 		public int StartedByEmployeeId { get; set; }
 		public DateTime? ConsultantJoinedAt { get; set; }
+		/// SQL-182: the last poll or set-up message of either side, stamped at most once a minute; NULL on a session from
+		/// before the slice (it then counts from the consultant's joining, or its start).
+		public DateTime? LastActivityAt { get; set; }
 		public DateTime? EndedAt { get; set; }
 		public int? EndedByEmployeeId { get; set; }
 		public string? EndReason { get; set; }

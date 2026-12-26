@@ -111,7 +111,7 @@ namespace CrossBuy.Controllers
 			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
 			if (room == null) return NotFound(new { ok = false, code = "not_found" });
 			var (ended, s) = await ExamSvc.PollAsync(room, HospitalConsultSessionSide.Doctor, after, DateTime.UtcNow, ct);
-			return Json(new { ok = true, ended, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
+			return Json(new { ok = true, ended, idle = ended && room.Session.EndReason == HospitalConsultSessionEnd.Idle, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
 		}
 
 		[HttpGet("ConsultExam/{id:int}/Feed"), HospitalPerm(HospitalActions.Consult)]

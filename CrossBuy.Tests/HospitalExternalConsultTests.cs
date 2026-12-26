@@ -94,7 +94,8 @@ namespace CrossBuy.Tests
 		public void The_tables_match_their_slice()
 		{
 			var model = HospitalSliceParity.Model(HospitalExternalConsultModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_external_consult.sql");
+			// SQL-182 adds HospitalConsultSettings.IdleMinutes by ALTER
+			var s = HospitalSliceParity.Slice("hospital_external_consult.sql") + "\n" + HospitalSliceParity.Slice("hospital_consult_idle_close.sql");
 			foreach (var (t, name) in new[] { (typeof(HospitalConsultant), "HospitalConsultants"), (typeof(HospitalConsultGrant), "HospitalConsultGrants"),
 				(typeof(HospitalConsultOpinion), "HospitalConsultOpinions"), (typeof(HospitalConsultSetting), "HospitalConsultSettings"), (typeof(HospitalConsultRead), "HospitalConsultReads") })
 			{
