@@ -118,7 +118,8 @@ namespace CrossBuy.Controllers
 		}
 
 		/// The order's path, the doctor's and the verbal one alike: the pharmacy's list, the safety alerts, then the order.
-		private async Task<IActionResult> PlaceMedOrderAsync(HospitalMedOrderInput? input, CancellationToken ct)
+		/// sg93: `erVisitId` - an emergency visit's order, checked against the visit's own running orders and patient.
+		private async Task<IActionResult> PlaceMedOrderAsync(HospitalMedOrderInput? input, CancellationToken ct, int? erVisitId = null)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
@@ -126,16 +127,17 @@ namespace CrossBuy.Controllers
 			// choice with its reason, never typed words the search did not find
 			if (input.ItemId is int pick && !(await _pharmacy.MedicineItemIdsAsync(ctx, ct)).Contains(pick)) return Result(HospitalResult.Fail("Choose a medicine of the pharmacy's list"));
 			if (input.ItemId == null && string.IsNullOrWhiteSpace(input.Note)) return Result(HospitalResult.Fail("A drug outside the pharmacy's list needs its reason"));
-			var alerts = await DrugSafetySvc.CheckOrderAsync(ctx, input.AdmissionId, input.Drug ?? "", input.Dose, input.Route, input.Hours, input.AsNeeded, ct, itemId: input.ItemId);
+			var alerts = await DrugSafetySvc.CheckOrderAsync(ctx, input.AdmissionId, input.Drug ?? "", input.Dose, input.Route, input.Hours, input.AsNeeded, ct, itemId: input.ItemId, erVisitId: erVisitId);
 			bool stops = alerts.Any(a => a.Blocks);
 			if (stops && string.IsNullOrWhiteSpace(input.OverrideReason))
 				return Json(new { ok = false, code = "clinical_alert", error = _t["This order meets a safety alert"].Value, alerts = alerts.Select(AlertJson) });
-			var placed = await NursingSvc.AddOrderAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct);
+			var placed = await NursingSvc.AddOrderAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct, erVisitId);
 			if (!placed.Ok || alerts.Count == 0) return Result(placed);
 			if (stops)
 			{
-				var patientId = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstAsync(_db.HospitalAdmissions.Where(a => a.ID == input.AdmissionId && a.CompanyId == ctx.CompanyId).Select(a => a.PatientId), ct);
-				await DrugSafetySvc.RecordOverridesAsync(ctx, patientId, input.AdmissionId, "MedOrder", placed.Id!.Value, alerts, input.OverrideReason!, ctx.EmployeeId, DateTime.UtcNow, ct);
+				// the order just placed names its patient and its owner (a stay, or sg93's emergency visit: no admission)
+				var owner = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstAsync(_db.Set<HospitalMedOrder>().Where(o => o.ID == placed.Id!.Value && o.CompanyId == ctx.CompanyId).Select(o => new { o.PatientId, o.AdmissionId }), ct);
+				await DrugSafetySvc.RecordOverridesAsync(ctx, owner.PatientId, owner.AdmissionId, "MedOrder", placed.Id!.Value, alerts, input.OverrideReason!, ctx.EmployeeId, DateTime.UtcNow, ct);
 			}
 			return Json(new { ok = true, id = placed.Id, warnings = alerts.Where(a => !a.Blocks).Select(AlertJson) });
 		}

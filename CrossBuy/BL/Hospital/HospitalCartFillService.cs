@@ -204,7 +204,7 @@ namespace CrossBuy.BL.Hospital
 							  select new { s.AdmissionId, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Bed = b.Code }).ToListAsync(ct);
 			var admissions = here.Select(h => h.AdmissionId).ToList();
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the cart fill: a restricted file keeps its bed and number
-			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && admissions.Contains(o.AdmissionId) && o.Status == HospitalMedOrderStatus.Active)
+			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId != null && admissions.Contains(o.AdmissionId.Value) && o.Status == HospitalMedOrderStatus.Active)   // sg93: a ward's cart: ward orders only
 				.OrderBy(o => o.ID).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
 			var onItsWay = (await _db.Set<HospitalMedDelivery>().AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && orderIds.Contains(d.MedOrderId) && d.CancelledAt == null && d.Stage < HospitalMedStage.Administered)

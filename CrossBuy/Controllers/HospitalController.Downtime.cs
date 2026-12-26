@@ -30,8 +30,8 @@ namespace CrossBuy.Controllers
 							   where st.CompanyId == c && st.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
 							   select new { r.WardId, st.AdmissionId, st.PatientId }).ToListAsync(ct);
 			var adm = stays.Select(x => x.AdmissionId).ToList();
-			var meds = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == c && adm.Contains(o.AdmissionId) && o.Status == HospitalMedOrderStatus.Active)
-				.GroupBy(o => o.AdmissionId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+			var meds = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == c && o.AdmissionId != null && adm.Contains(o.AdmissionId.Value) && o.Status == HospitalMedOrderStatus.Active)   // sg93: ward orders only, never a null group
+				.GroupBy(o => o.AdmissionId!.Value).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
 			var pats = stays.Select(x => x.PatientId).ToList();
 			var iso = (await _db.Set<HospitalIsolation>().AsNoTracking().Where(x => x.CompanyId == c && x.EndedAt == null && pats.Contains(x.PatientId)).Select(x => x.PatientId).ToListAsync(ct)).ToHashSet();
 			var rows = wards.Select(w =>

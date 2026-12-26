@@ -75,7 +75,10 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public int ID { get; set; }
 		public int CompanyId { get; set; }
-		public int AdmissionId { get; set; }
+		/// sg93 (SQL-176): an order belongs to a ward stay OR to an emergency visit - exactly one of the two
+		/// (CK_HospitalMedOrders_Owner). An emergency order is one dose, given now (HospitalErMedicationRules).
+		public int? AdmissionId { get; set; }
+		public int? ErVisitId { get; set; }
 		public int PatientId { get; set; }
 		public string Drug { get; set; } = "";
 		public int? ItemId { get; set; }
@@ -207,6 +210,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalMedOrders");   // no DbSet: without this EF would look for dbo.HospitalMedOrder
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.Status });
+				e.HasIndex(x => new { x.CompanyId, x.ErVisitId, x.Status });   // sg93 (SQL-176)
 				e.Property(x => x.DoseAmount).HasPrecision(12, 3);   // GAP-2
 				e.Property(x => x.DoseUnit).HasMaxLength(10);
 				e.Property(x => x.OrderMode).HasMaxLength(8).IsUnicode(false);   // SQL-129

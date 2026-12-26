@@ -208,7 +208,7 @@ namespace CrossBuy.BL.Hospital
 			var admissions = here.Select(h => h.AdmissionId).ToList();
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the ward board: a restricted file keeps its bed, number and allergies
 			// SQL-129: a stopped verbal order the doctor has not signed stays on the board until it is signed
-			var orders = await Orders(ctx).AsNoTracking().Where(o => admissions.Contains(o.AdmissionId) && (o.Status == HospitalMedOrderStatus.Active || o.StoppedAt >= dayStartUtc
+			var orders = await Orders(ctx).AsNoTracking().Where(o => o.AdmissionId != null && admissions.Contains(o.AdmissionId.Value) && (o.Status == HospitalMedOrderStatus.Active || o.StoppedAt >= dayStartUtc
 					|| (o.OrderMode != null && o.SignedAt == null)))
 				.OrderBy(o => o.CreatedAt).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
@@ -290,12 +290,21 @@ namespace CrossBuy.BL.Hospital
 			return rows.Select(e => (e.ID, DisplayName.Of(e.FullName ?? "", e.FullNameEn), photos.GetValueOrDefault(e.ID), e.FullNameEn ?? e.FullName)).ToList();
 		}
 
-		public async Task<HospitalResult> AddOrderAsync(BusinessContext ctx, HospitalMedOrderInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		/// `erVisitId` (sg93): the order is an emergency visit's - one dose, now (HospitalErMedicationRules); the visit must be
+		/// open and its patient identified, and the input names no admission.
+		public async Task<HospitalResult> AddOrderAsync(BusinessContext ctx, HospitalMedOrderInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default, int? erVisitId = null)
 		{
 			// SQL-129: the doctor writes an order (`consult`); a nurse takes a verbal one (`admit`) where the hospital allows it
 			bool verbal = input.Mode != null;
 			if (!await Can(ctx, verbal ? HospitalActions.Admit : HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
-			var refusal = HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded, input.Infusion);
+			if (erVisitId != null)
+			{
+				if (input.AdmissionId != 0) return HospitalResult.Fail("not_found");   // an emergency order belongs to its visit only
+				if (HospitalErMedicationRules.OrderRefusal(input.Infusion, input.AsNeeded, input.Hours, input.Controlled) is string erWhy) return HospitalResult.Fail(erWhy);
+			}
+			// an emergency dose has no hours: only the drug, the dose and the route are asked (the rule's no-schedule arm)
+			var refusal = erVisitId != null ? HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, null, false, continuous: true)
+				: HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded, input.Infusion);
 			if (refusal != null) return HospitalResult.Fail(refusal);
 			// SQL-148: a continuous infusion is checked here and its pump rate worked out here, whatever the screen showed
 			var iv = input.Infusion ? input.Iv() : null;
@@ -306,14 +315,26 @@ namespace CrossBuy.BL.Hospital
 				bool doctor = input.PrescriberEmployeeId is int pe && await _db.HospitalPractitioners.AnyAsync(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.EmployeeId == pe, ct);
 				if (HospitalVerbalOrderRules.Refusal(allowed, input.Mode, input.PrescriberEmployeeId, doctor, employeeId, input.ReadBack) is string vr) return HospitalResult.Fail(vr);
 			}
-			var adm = await AdmissionAsync(ctx, input.AdmissionId, ct);
-			if (adm == null) return HospitalResult.Fail("not_found");
+			int? admissionId = null; int patientId;
+			if (erVisitId is int ev)
+			{
+				var (why, pid) = await new HospitalErMedicationService(_db, _access).OpenAsync(ctx, ev, ct);
+				if (why != null) return HospitalResult.Fail(why);
+				patientId = pid;
+			}
+			else
+			{
+				var adm = await AdmissionAsync(ctx, input.AdmissionId, ct);
+				if (adm == null) return HospitalResult.Fail("not_found");
+				admissionId = adm.ID; patientId = adm.PatientId;
+			}
 			if (input.ItemId is int item && !await _db.Items.AnyAsync(i => i.ID == item && i.CompanyID == ctx.CompanyId, ct))
 				return HospitalResult.Fail("not_found");
 			var o = new HospitalMedOrder
 			{
-				CompanyId = ctx.CompanyId, AdmissionId = adm.ID, PatientId = adm.PatientId, Drug = Clip(input.Drug, 200)!, ItemId = input.ItemId, Dose = Clip(input.Dose, 60)!,
-				Route = input.Route, Hours = input.AsNeeded || input.Infusion ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!), AsNeeded = input.AsNeeded,
+				CompanyId = ctx.CompanyId, AdmissionId = admissionId, ErVisitId = erVisitId, PatientId = patientId, Drug = Clip(input.Drug, 200)!, ItemId = input.ItemId, Dose = Clip(input.Dose, 60)!,
+				Route = input.Route, Hours = erVisitId != null || input.AsNeeded || input.Infusion ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!),
+				AsNeeded = erVisitId == null && input.AsNeeded,
 				Controlled = input.Controlled, Note = Clip(input.Note, 300), StartAt = nowUtc, OrderedByEmployeeId = employeeId, CreatedAt = nowUtc,
 			};
 			if (verbal)
@@ -372,6 +393,26 @@ namespace CrossBuy.BL.Hospital
 			{
 				if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
 				var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct);
+				// sg93: an emergency dose the pharmacy sent and the department received is given THROUGH its delivery, the only
+				// place a dose is charged; with no such delivery it is the department's own stock - recorded, not charged
+				if (o != null && HospitalErMedicationRules.IsEr(o) && !HospitalInfusionRules.IsContinuous(o))
+				{
+					var sent = await _db.Set<HospitalMedDelivery>().AsNoTracking()
+						.Where(d => d.CompanyId == ctx.CompanyId && d.MedOrderId == o.ID && d.CancelledAt == null && d.Stage == HospitalMedStage.Received)
+						.OrderBy(d => d.ID).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
+					if (sent is int sid)
+					{
+						if (_services == null) return HospitalResult.Fail(HospitalInfusionRules.StartFromItsDelivery);
+						var given = await ActivatorUtilities.CreateInstance<HospitalMedRoutingService>(_services).StepAsync(ctx, sid, new HospitalMedStepInput
+						{
+							Stage = HospitalMedStage.Administered, WitnessEmployeeId = input.WitnessEmployeeId, Wristband = input.Wristband, Pack = input.Pack,
+							ScanOverride = input.ScanOverride,
+						}, employeeId, null, nowUtc, ct);
+						if (!given.Ok) return given;
+						var entry = await _db.Set<HospitalMedDelivery>().AsNoTracking().Where(d => d.ID == sid).Select(d => d.MarEntryId).FirstOrDefaultAsync(ct);
+						return HospitalResult.Success(entry ?? sid);
+					}
+				}
 				if (o != null && HospitalInfusionRules.IsContinuous(o))
 				{
 					var bag = await _db.Set<HospitalMedDelivery>().AsNoTracking()
@@ -401,9 +442,15 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
 			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == input.OrderId, ct);
 			if (o == null) return HospitalResult.Fail("not_found");
-			if (await AdmissionAsync(ctx, o.AdmissionId, ct) == null) return HospitalResult.Fail("The patient is no longer admitted");
+			// sg93: an emergency dose needs its visit open; a ward dose its stay
+			bool er = HospitalErMedicationRules.IsEr(o);
+			if (er) { if ((await new HospitalErMedicationService(_db, _access).OpenAsync(ctx, o.ErVisitId!.Value, ct)).Refusal is string erWhy) return HospitalResult.Fail(erWhy); }
+			else if (o.AdmissionId is not int stay || await AdmissionAsync(ctx, stay, ct) == null) return HospitalResult.Fail("The patient is no longer admitted");
 			DateTime? due = input.DueAt == null ? null : DateTime.SpecifyKind(input.DueAt.Value, DateTimeKind.Utc);
 			if (o.AsNeeded && due != null) return HospitalResult.Fail("An as-needed dose has no scheduled time");
+			// an emergency dose is one answer, now: no scheduled time, and only while its order is still active
+			if (er && due != null) return HospitalResult.Fail("This is not one of the order's doses");
+			if (er && o.Status != HospitalMedOrderStatus.Active) return HospitalResult.Fail(HospitalErMedicationRules.AlreadyGiven);
 			// SQL-148: a continuous infusion is STARTED, with no due time and no reason, and not again while it runs
 			bool continuous = HospitalInfusionRules.IsContinuous(o);
 			if (continuous)
@@ -413,7 +460,7 @@ namespace CrossBuy.BL.Hospital
 			}
 			// H270: a scheduled order's dose OUTSIDE its hours (the first dose now, when the order came after today's hour) is
 			// given with its reason - the owner's walk-through found no way to give the first dose of a morning order
-			if (!o.AsNeeded && !continuous && due == null && (input.Status != HospitalMarStatus.Given || string.IsNullOrWhiteSpace(input.Reason)))
+			if (!er && !o.AsNeeded && !continuous && due == null && (input.Status != HospitalMarStatus.Given || string.IsNullOrWhiteSpace(input.Reason)))
 				return HospitalResult.Fail("A dose outside the order's hours is given with its reason");
 			if (due is DateTime d)
 			{
@@ -450,6 +497,15 @@ namespace CrossBuy.BL.Hospital
 				else scan = HospitalBedsideScanCheck.Row(ctx, HospitalBedsideScanKind.Medication, o.PatientId, o.AdmissionId, o.ID, input.Wristband, input.Pack, null,
 					HospitalBedsideScanOutcome.Override, input.ScanOverride, employeeId, nowUtc);
 			}
+			// sg93: an emergency order takes ONE answer - its order stops with it, taken first and conditionally (two hands cannot
+			// both answer), in one transaction with the entry (joined when the delivery path is already in one)
+			await using var erTx = er ? await ScopedTx.BeginOrJoinAsync(_db) : null;
+			if (er)
+			{
+				int stopped = await Orders(ctx).Where(x => x.ID == o.ID && x.Status == HospitalMedOrderStatus.Active).ExecuteUpdateAsync(u => u
+					.SetProperty(x => x.Status, HospitalMedOrderStatus.Stopped).SetProperty(x => x.StoppedAt, nowUtc).SetProperty(x => x.StoppedByEmployeeId, employeeId), ct);
+				if (stopped != 1) { await erTx!.RollbackAsync(); return HospitalResult.Fail(HospitalErMedicationRules.AlreadyGiven); }
+			}
 			var m = new HospitalMarEntry
 			{
 				CompanyId = ctx.CompanyId, OrderId = o.ID, PatientId = o.PatientId, DueAt = due, Status = input.Status, Reason = Clip(input.Reason, 300),
@@ -457,7 +513,12 @@ namespace CrossBuy.BL.Hospital
 			};
 			_db.Set<HospitalMarEntry>().Add(m);
 			try { await _db.SaveChangesAsync(ct); }
-			catch (DbUpdateException) { _db.Entry(m).State = EntityState.Detached; return HospitalResult.Fail("This dose is already recorded"); }
+			catch (DbUpdateException)
+			{
+				_db.Entry(m).State = EntityState.Detached;
+				if (erTx != null) await erTx.RollbackAsync();
+				return HospitalResult.Fail("This dose is already recorded");
+			}
 			if (scan != null)
 			{
 				scan.DoneId = m.ID;
@@ -466,6 +527,7 @@ namespace CrossBuy.BL.Hospital
 				catch (Microsoft.Data.SqlClient.SqlException) { _db.Entry(scan).State = EntityState.Detached; }   // the scan log not installed: the dose stands
 				catch (DbUpdateException) { _db.Entry(scan).State = EntityState.Detached; }
 			}
+			if (erTx != null) await erTx.CommitAsync();
 			return HospitalResult.Success(m.ID);
 		}
 
@@ -560,7 +622,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, HospitalActions.Admit, ct)) return (null, null, "forbidden");
 			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId, ct);
 			if (o == null || !HospitalInfusionRules.IsContinuous(o)) return (null, null, "not_found");
-			if (await AdmissionAsync(ctx, o.AdmissionId, ct) == null) return (null, null, "The patient is no longer admitted");
+			if (o.AdmissionId is not int stay || await AdmissionAsync(ctx, stay, ct) == null) return (null, null, "The patient is no longer admitted");   // sg93: an infusion is a stay's
 			var (start, end, pauses) = await InfusionAsync(ctx, o.ID, ct);
 			return (o, HospitalInfusionRules.Now(o, start, nowUtc, end, pauses), null);
 		}

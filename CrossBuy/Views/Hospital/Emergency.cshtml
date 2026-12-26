@@ -253,6 +253,13 @@
             <div class="fw-semibold fs-7 text-gray-800 mb-3 d-none" data-v-obs-last></div>
             <div data-v-obs></div>
         </div>
+        @* sg93: the visit's doses - one dose, now - on the ward's own loop (the pharmacy's delivery, the bedside scan, the MAR) *@
+        <div data-v-med-wrap class="d-none">
+            <div class="separator mb-5"></div>
+            <div class="d-flex flex-stack mb-3"><h5 class="fw-bold text-gray-900 m-0">@T["Medication"]</h5>
+                @if (canConsult) {<button type="button" class="btn btn-sm btn-light-primary" data-v-med-new><i class="ki-outline ki-capsule fs-4"></i>@T["Order a dose"]</button>}</div>
+            <div data-v-med></div>
+        </div>
         @if (canAdmit || canConsult)
         {
             <div class="separator mb-5"></div>
@@ -305,6 +312,27 @@
 }
 
 @if (canAdmit) { <partial name="_ObsEntryModal" view-data="@(new ViewDataDictionary(ViewData) { { "ObsFor", "er" } })" /> }   @* sg91 *@
+@if (canAdmit) { <partial name="_HospitalScanPair" /> }   @* sg93: the dose is given with the bedside scan *@
+@if (canConsult)
+{
+    @* sg93: the doctor's emergency dose - a medicine of the pharmacy's list, its dose and route; one dose, given now *@
+    <div class="modal fade" id="erMedModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold m-0">@T["Order a dose"] <span class="text-muted fs-6" data-m-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+        <div class="modal-body py-6 px-lg-10"><div class="row g-4">
+            <div class="col-12"><label class="form-label required">@T["Drug"]</label>
+                <select class="form-select form-select-solid" data-m-drug data-placeholder="@T["Drug name and strength"]"><option value=""></option>
+                    @foreach (var f in ((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()))
+                    { var shown = CrossBuy.BL.DisplayName.Of(f.Name, f.NameEn); var other = shown == f.Name ? f.NameEn : f.Name;
+                      <option value="i:@f.Id" data-alt="@(other == shown ? "" : other)" data-code="@f.Code">@shown · @f.Code</option> }
+                </select></div>
+            <div class="col-md-6"><label class="form-label required">@T["Dose"]</label><input class="form-control form-control-solid hp-num" maxlength="60" data-m-dose placeholder="1 g" /></div>
+            <div class="col-md-6"><label class="form-label required">@T["Route"]</label><select class="form-select form-select-solid" data-m-route>@foreach (var r in HospitalMedRoute.All) { <option value="@r">@T["route:" + r]</option> }</select></div>
+            <div class="col-12"><label class="form-label">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" data-m-note /></div>
+            <div class="col-12"><div class="text-muted fs-7">@T["erdose:note"]</div></div>
+        </div></div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-m-save>@T["Write the order"]</button></div>
+    </div></div></div>
+}
 
 @section Scripts {
     <partial name="_PersonSelect" />
@@ -391,7 +419,7 @@
                 vEl.querySelectorAll('[data-v-move]').forEach(function (b) { b.classList.toggle('d-none', b.getAttribute('data-v-move') === cur.stage); });
                 var idw = vEl.querySelector('[data-v-identify-wrap]'); if (idw) idw.classList.toggle('d-none', cur.known);
                 var last = vEl.querySelector('[data-v-obs-last]'); last.textContent = ''; last.classList.add('d-none');
-                loadObs();
+                loadObs(); loadMed();
                 danger();
                 bootstrap.Modal.getOrCreateInstance(vEl).show();
             });
@@ -434,6 +462,75 @@
                     });
                 });
             }
+            // ---------------- sg93: emergency doses ----------------
+            var mEl = document.getElementById('erMedModal'), mReopen = false;
+            var MW = { ask: @Json.Serialize(T["Order {0} for {1} now? It is one dose."].Value), pickMed: @Json.Serialize(T["Choose a medicine of the pharmacy's list"].Value),
+                dose: @Json.Serialize(T["Enter the dose"].Value), why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value) };
+            // a refusal the server names goes under its field
+            var MF = { 'Enter the drug': '[data-m-drug]', "Choose a medicine of the pharmacy's list": '[data-m-drug]', 'Enter the dose': '[data-m-dose]', 'Choose the route': '[data-m-route]' };
+            function loadMed() {
+                var w = vEl.querySelector('[data-v-med-wrap]'), box = vEl.querySelector('[data-v-med]');
+                w.classList.toggle('d-none', !cur.known); box.innerHTML = ''; if (!cur.known) return;
+                fetch(root + '/' + cur.id + '/Medication', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) { box.innerHTML = h; });
+            }
+            function mUnder(sel, msg) { var at = mEl.querySelector(sel), host = at.closest('[class*="col-"]') || at.parentNode, d = document.createElement('div');
+                d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-m-err', ''); d.textContent = msg; host.appendChild(d); return true; }
+            if (mEl) {
+                if (window.jQuery && jQuery.fn.select2) jQuery(mEl.querySelector('[data-m-drug]')).select2({ width: '100%', placeholder: mEl.querySelector('[data-m-drug]').getAttribute('data-placeholder'), allowClear: true, dropdownParent: jQuery(mEl), dir: document.documentElement.dir || 'ltr' })
+                    .on('change', function () { mEl.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); }); });
+                mEl.addEventListener('input', function (e) { var h = e.target.closest('[class*="col-"]'); if (h) h.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); }); });
+                mEl.addEventListener('hidden.bs.modal', function () { if (mReopen) { mReopen = false; bootstrap.Modal.getOrCreateInstance(vEl).show(); } });
+                vEl.addEventListener('click', function (e) {
+                    if (!e.target.closest('[data-v-med-new]') || !cur) return;
+                    mEl.querySelector('[data-m-who]').textContent = cur.who;
+                    if (window.jQuery) jQuery(mEl.querySelector('[data-m-drug]')).val(null).trigger('change');
+                    mEl.querySelector('[data-m-dose]').value = ''; mEl.querySelector('[data-m-note]').value = ''; mEl.querySelector('[data-m-route]').selectedIndex = 0;
+                    mEl.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); }); mEl.querySelector('[data-m-save]').disabled = false;
+                    mReopen = true; bootstrap.Modal.getOrCreateInstance(vEl).hide(); bootstrap.Modal.getOrCreateInstance(mEl).show();
+                });
+                function placeDose(body, btn) {
+                    post(root + '/' + cur.id + '/Medication', body).then(function (res) {
+                        btn.disabled = false;
+                        if (!res.ok && res.code === 'clinical_alert') {
+                            // the safety alerts the ward meets: the doctor goes on only with the reason, kept with the order
+                            var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
+                            cbPrompt(list + '\n\n' + MW.why, { kind: 'danger', textarea: true, title: res.error, ok: MW.go }).then(function (why) {
+                                if (why == null) return; body.overrideReason = why; btn.disabled = true; placeDose(body, btn); });
+                            return;
+                        }
+                        if (!res.ok) { if (!(MF[res.key] && mUnder(MF[res.key], res.error))) refuse(btn, res, mEl.querySelector('.modal-content')); return; }
+                        if (res.warnings && res.warnings.length) res.warnings.forEach(function (a) { toast('info', '[' + a.severityText + '] ' + a.text); });
+                        bootstrap.Modal.getOrCreateInstance(mEl).hide(); loadMed();
+                    });
+                }
+                mEl.querySelector('[data-m-save]').addEventListener('click', function (e) {
+                    var btn = e.currentTarget, sel = mEl.querySelector('[data-m-drug]'), v = sel.value || '', opt = sel.options[sel.selectedIndex];
+                    mEl.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); });
+                    var body = { itemId: /^i:/.test(v) ? Number(v.slice(2)) : null, drug: /^i:/.test(v) && opt ? opt.text.replace(/\s·\s[^·]*$/, '') : '',
+                        dose: mEl.querySelector('[data-m-dose]').value.trim(), route: mEl.querySelector('[data-m-route]').value, note: mEl.querySelector('[data-m-note]').value.trim() || null };
+                    // what the window can see is missing is said under its field before anything is asked
+                    var bad = false;
+                    if (!body.itemId) bad = mUnder('[data-m-drug]', MW.pickMed);
+                    if (!body.dose) bad = mUnder('[data-m-dose]', MW.dose) || bad;
+                    if (bad) return;
+                    cbConfirm(MW.ask.replace('{0}', body.drug + ' ' + body.dose).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; placeDose(body, btn); });
+                });
+            }
+            // the nurse gives the dose with the bedside scan: the wristband and the pack, or the reason they cannot be scanned
+            var SP = { title: @Json.Serialize(T["Record the dose"].Value), first: @Json.Serialize(T["Wristband"].Value), second: @Json.Serialize(T["Medicine pack"].Value),
+                firstHint: @Json.Serialize(T["Scan the wristband"].Value), secondHint: @Json.Serialize(T["Scan the pack"].Value),
+                firstWhere: @Json.Serialize(T["The file number printed on the patient's wristband (MRN-…). The reception prints the wristband from the patient's card."].Value),
+                need: @Json.Serialize(T[CrossBuy.BL.Hospital.HospitalBedsideScanRules.ScanOrReason].Value),
+                firstKeys: [@Json.Serialize(CrossBuy.BL.Hospital.HospitalBedsideScanRules.WrongPatient)],
+                secondKeys: @Json.Serialize(new[] { CrossBuy.BL.Hospital.HospitalBedsideScanRules.WrongMedicine, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Unreadable, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Expired, CrossBuy.BL.Hospital.HospitalBedsideScanRules.Recalled }) };
+            vEl.addEventListener('click', function (e) {
+                var g = e.target.closest('[data-m-give]'); if (!g || !cur || !window.hpScanPair) return;
+                var orderId = g.getAttribute('data-m-give'), visit = cur.id;
+                bootstrap.Modal.getOrCreateInstance(vEl).hide();
+                hpScanPair(Object.assign({}, SP, { title: SP.title + ' — ' + g.getAttribute('data-what') + ' — ' + cur.who,
+                    send: function (r) { return post(root + '/' + visit + '/Medication/' + orderId + '/Give', { status: 'Given', wristband: r.first, pack: r.second, scanOverride: r.override }); } }))
+                    .then(function (r) { bootstrap.Modal.getOrCreateInstance(vEl).show(); loadMed(); if (r) toast('success', W.saved); });
+            });
             vEl.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-v-triage],[data-v-bay-save],[data-v-move],[data-v-close],[data-v-identify-save]'); if (!t || !cur) return;
                 var base = root + '/' + cur.id;

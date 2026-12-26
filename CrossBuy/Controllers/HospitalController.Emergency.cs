@@ -20,6 +20,8 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalErCloseInput { public string Outcome { get; set; } = ""; public string? Note { get; set; } }
 		public sealed class HospitalErIdentifyInput { public int PatientId { get; set; } }
 
+		private HospitalErMedicationService? _erMedSvc;
+		private HospitalErMedicationService ErMedSvc => _erMedSvc ??= ActivatorUtilities.CreateInstance<HospitalErMedicationService>(HttpContext.RequestServices);
 		private HospitalEmergencyService? _erSvc;
 		private HospitalEmergencyService ErSvc => _erSvc ??= ActivatorUtilities.CreateInstance<HospitalEmergencyService>(HttpContext.RequestServices);
 
@@ -39,6 +41,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Doctors = doctors.Select(d => (d.ID, DisplayName.Of(d.Name, d.NameEn), d.EmployeeId is int e ? photos.GetValueOrDefault(e) : null, d.NameEn)).ToList();
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
+			if (ViewBag.CanConsult == true) ViewBag.Formulary = await _pharmacy.MedicinesAsync(ctx, ct);   // sg93: the doctor's dose, from the pharmacy's medicines only
 			ViewBag.CanRegister = await _access.CanAsync(ctx, HospitalActions.Register, null, ct);
 			ViewBag.Pathways = await ErPathSvc.BoardAsync(ctx, DateTime.UtcNow, ct);   // H237
 			return View(await ErSvc.BoardAsync(ctx, DateTime.UtcNow, null, ct));
@@ -74,6 +77,44 @@ namespace CrossBuy.Controllers
 			var (r, news2, risk) = await ObsSvc.RecordForErAsync(ctx, id, input, ctx.EmployeeId, DateTime.UtcNow, ct);
 			var (scale, red, yellow) = ObsSvc.LastScale;
 			return r.Ok ? Json(new { ok = true, id = r.Id, news2, risk, scale, red, yellow }) : Result(r);
+		}
+
+		/// sg93: the visit's doses - each order, its delivery and its one answer.
+		[HttpGet("Emergency/{id:int}/Medication")]
+		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
+		public async Task<IActionResult> ErMedicationPanel(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound();
+			var panel = await ErMedSvc.PanelAsync(ctx, id, ct);
+			if (panel == null) return NotFound();
+			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
+			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
+			return PartialView("_ErMedication", panel);
+		}
+
+		/// sg93: the doctor's emergency dose - one dose, now - through the ward's order path (the pharmacy's list, the safety
+		/// alerts with their reason, then the order). The input names no admission: one that does is refused as not found.
+		[HttpPost("Emergency/{id:int}/Medication"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id")]
+		public async Task<IActionResult> ErMedication(int id, [FromBody] HospitalMedOrderInput input, CancellationToken ct = default)
+		{
+			if (input != null) { input.Mode = null; input.PrescriberEmployeeId = null; input.ReadBack = false; }   // the doctor's own order
+			return await PlaceMedOrderAsync(input, ct, id);
+		}
+
+		/// sg93: the nurse gives (or holds) the visit's dose with the bedside scan. The order must be this visit's (the service
+		/// answers not found otherwise); a received pharmacy delivery is given through it - the only place a dose is charged.
+		[HttpPost("Emergency/{id:int}/Medication/{orderId:int}/Give"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.ErVisit, "id", Also = new[] { HospitalRecordKind.MedOrder + ":orderId" })]
+		public async Task<IActionResult> ErMedicationGive(int id, int orderId, [FromBody] HospitalMarInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			if (!await ErMedSvc.OwnsAsync(ctx, id, orderId, ct)) return Result(HospitalResult.Fail("not_found"));
+			input.OrderId = orderId; input.DueAt = null;   // one dose, now
+			return Result(await NursingSvc.RecordAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		/// sg91: the visit's observation chart (its sets, newest first).

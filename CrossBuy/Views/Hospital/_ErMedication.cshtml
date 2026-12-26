@@ -1,0 +1,64 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalErMedPanel
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* sg93 — an emergency visit's doses: each order (one dose, now), where its pharmacy delivery stands, and its one answer on
+   the MAR. The nurse gives it from here with the bedside scan; a dose given through a received delivery is charged to the
+   visit's bill, one given from the department's own stock is recorded and not charged. *@
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string At(DateTime u) => HospitalNursingService.UtcToWard(u).ToString("dd/MM HH:mm", inv);
+    string Who(HospitalMedPerson? p) => p == null ? "—" : HospitalUi.Name(p.Name, p.NameEn);
+    var stages = new[] { "Prescribed", "Verified", "Prepared", "Dispatched", "Received", "Administered" };
+    bool canAdmit = ViewBag.CanAdmit == true;
+}
+@if (Model.Rows.Count == 0)
+{
+    <div class="text-muted fs-7 py-3">@T["Nothing ordered."]</div>
+}
+else
+{
+    <div class="table-responsive"><table class="table align-middle gs-0 gy-3 fs-7 mb-0">
+        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start min-w-150px">@T["Drug"]</th><th>@T["Route"]</th><th class="text-nowrap">@T["Ordered"]</th><th>@T["Status"]</th><th class="pe-4 rounded-end text-end"></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            var o = r.Order; var a = r.Answer; var d = r.Delivery;
+            string drug = HospitalUi.DrugDose(HospitalUi.Name(o.Drug, r.DrugEn), o.Dose, k => T[k].Value);
+            <tr data-m-row="@o.ID">
+                <td class="ps-4"><div class="fw-bold text-gray-900" dir="auto">@drug</div>@if (!string.IsNullOrWhiteSpace(o.Note)) {<div class="text-muted fs-8" dir="auto">@o.Note</div>}</td>
+                <td class="text-gray-800">@T["route:" + o.Route]</td>
+                <td class="text-nowrap"><bdi class="hp-num text-gray-800" dir="ltr">@At(o.StartAt)</bdi><div class="text-muted fs-8">@Who(r.OrderedBy)</div></td>
+                <td>
+                    @if (a != null)
+                    {
+                        <span class="badge @(a.Status == HospitalMarStatus.Given ? "badge-light-primary" : "badge-light") fs-8 fw-bold">@T["mar:" + a.Status]</span>
+                        <span class="text-muted fs-8 ms-1"><bdi class="hp-num" dir="ltr">@At(a.RecordedAt)</bdi> · @Who(r.AnsweredBy)</span>
+                        @if (a.Status == HospitalMarStatus.Given && d?.MarEntryId != a.ID) {<div class="text-muted fs-8">@T["Not charged"]</div>}
+                        @if (!string.IsNullOrWhiteSpace(a.Reason)) {<div class="text-muted fs-8" dir="auto">@a.Reason</div>}
+                    }
+                    else if (o.Status == HospitalMedOrderStatus.Stopped)
+                    {
+                        <span class="badge badge-light fs-8 fw-bold">@T["Stopped"]</span>
+                    }
+                    else if (d != null)
+                    {
+                        <span class="badge badge-light fs-8 fw-bold">@T["mr:" + stages[d.Stage]]</span> <bdi class="hp-num text-muted fs-8" dir="ltr">@d.DeliveryNo</bdi>
+                    }
+                    else
+                    {
+                        <span class="badge badge-light fs-8 fw-bold">@T["Ordered"]</span>
+                    }
+                </td>
+                <td class="pe-4 text-end">
+                    @if (canAdmit && Model.Open && a == null && o.Status == HospitalMedOrderStatus.Active)
+                    {
+                        <button type="button" class="btn btn-sm btn-primary" data-m-give="@o.ID" data-what="@drug"><i class="ki-outline ki-scan-barcode fs-5"></i>@T["Give"]</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}

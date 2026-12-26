@@ -45,7 +45,7 @@ namespace CrossBuy.BL.Reporting
 			var patIds = here.Select(h => h.p.ID).ToList();
 			// step 3: a restricted file this reader may not open prints by its bed and number; what care needs stays (age, sex, allergies, isolation, medicines)
 			var hidden = await HospitalDocumentGate.HiddenAsync(_services, _db, ctx, ct);
-			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && admIds.Contains(o.AdmissionId) && o.Status == HospitalMedOrderStatus.Active)
+			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId != null && admIds.Contains(o.AdmissionId.Value) && o.Status == HospitalMedOrderStatus.Active)
 				.OrderBy(o => o.CreatedAt).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
 			var lastGiven = (await _db.Set<HospitalMarEntry>().AsNoTracking().Where(m => m.CompanyId == ctx.CompanyId && orderIds.Contains(m.OrderId) && m.Status == HospitalMarStatus.Given)

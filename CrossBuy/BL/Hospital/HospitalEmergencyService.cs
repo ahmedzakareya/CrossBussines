@@ -330,6 +330,9 @@ namespace CrossBuy.BL.Hospital
 			string pathwayNote = HospitalEmergencyRules.PathwayClosedWithVisit(outcome);
 			await _db.Set<HospitalErPathway>().Where(p => p.CompanyId == ctx.CompanyId && p.ErVisitId == id && p.ClosedAt == null)
 				.ExecuteUpdateAsync(u => u.SetProperty(p => p.ClosedAt, nowUtc).SetProperty(p => p.Note, p => p.Note ?? pathwayNote), ct);
+			// sg93: an emergency dose still active is never given after the visit: closing stops it, in the same transaction
+			// (a delivery on its way is then refused at the bedside and charges nothing; the pharmacy cancels it and the stock returns)
+			await new HospitalErMedicationService(_db, _access).StopActiveAsync(ctx, id, employeeId, nowUtc, ct);
 			await tx.CommitAsync();
 			return HospitalResult.Success(id);
 		}

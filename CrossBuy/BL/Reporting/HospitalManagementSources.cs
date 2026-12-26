@@ -221,7 +221,7 @@ namespace CrossBuy.BL.Reporting
             var hidden = await HiddenAsync(ctx, ct);   // step 3: a restricted file this reader may not open prints by its number and bed only
             var wards = await Db.Set<HospitalWard>().AsNoTracking().Where(w => w.CompanyId == c).ToDictionaryAsync(w => w.ID, w => P(ar, w.Name, w.NameEn), ct);
             var ids = stays.Select(x => x.AdmissionId).ToList();
-            var meds = await Db.Set<HospitalMedOrder>().AsNoTracking().Where(m => m.CompanyId == c && ids.Contains(m.AdmissionId) && m.Status == HospitalMedOrderStatus.Active).OrderBy(m => m.StartAt).ToListAsync(ct);
+            var meds = await Db.Set<HospitalMedOrder>().AsNoTracking().Where(m => m.CompanyId == c && m.AdmissionId != null && ids.Contains(m.AdmissionId.Value) && m.Status == HospitalMedOrderStatus.Active).OrderBy(m => m.StartAt).ToListAsync(ct);
             var docIds = stays.Where(x => x.AttendingEmployeeId != null).Select(x => x.AttendingEmployeeId!.Value).Distinct().ToList();
             var docs = await Db.Employee.AsNoTracking().Where(e => docIds.Contains(e.ID) && e.EmpCompanyID == c).ToDictionaryAsync(e => e.ID, e => P(ar, e.FullName, e.FullNameEn), ct);
             var today = DateTime.Now;

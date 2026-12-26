@@ -301,10 +301,13 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			// SNOMED step 3: the patient's coded allergies and the company's pairs for these lines' substances, read once
 			var codedAllergies = (await HospitalSnomedAllergyReader.ForPatientsAsync(_db, ctx.CompanyId, new[] { p.ID }, ct)).GetValueOrDefault(p.ID) ?? new();
 			var codeMembers = codedAllergies.Count == 0 ? new() : await HospitalSnomedAllergyReader.MembersAsync(_db, ctx.CompanyId, masters.Values.Select(x => x.SnomedSubstance), ct);
-			var running = kbPairs.Count == 0 ? new List<string>() : await (from o in _db.Set<HospitalMedOrder>().AsNoTracking()
-				join a in _db.HospitalAdmissions.AsNoTracking() on o.AdmissionId equals a.ID
-				where o.CompanyId == ctx.CompanyId && o.PatientId == d.PatientId && o.Status == HospitalMedOrderStatus.Active && a.Status == HospitalAdmissionStatus.Active
-				select o.Drug).ToListAsync(ct);
+			// sg93: what runs now - the active orders of an active stay, and of an open emergency visit (the inner join on the
+			// stay alone would miss an emergency dose)
+			var running = kbPairs.Count == 0 ? new List<string>() : await _db.Set<HospitalMedOrder>().AsNoTracking()
+				.Where(o => o.CompanyId == ctx.CompanyId && o.PatientId == d.PatientId && o.Status == HospitalMedOrderStatus.Active
+					&& (_db.HospitalAdmissions.Any(a => a.ID == o.AdmissionId && a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active)
+						|| _db.Set<HospitalErVisit>().Any(v => v.ID == o.ErVisitId && v.CompanyId == ctx.CompanyId && v.Stage != HospitalErStage.Closed)))
+				.Select(o => o.Drug).ToListAsync(ct);
 			var views = new List<HospitalRxLineView>();
 			var outside = new HashSet<int>();   // lines priced off the payer's list: the cover does not take them
 			foreach (var l in lines)

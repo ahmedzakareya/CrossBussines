@@ -617,6 +617,8 @@ namespace CrossBuy.Tests
 		private static readonly Dictionary<string, string> CheckedByTheService = new(StringComparer.Ordinal)
 		{
 			["ErObservations.input.AdmissionId"] = "sg91: an emergency set has no admission - the visit is the route's, and the service refuses any admission number",
+			["ErMedication.input.AdmissionId"] = "sg93: an emergency order has no admission - the visit is the route's, and the service refuses any admission number",
+			["ErMedicationGive.input.OrderId"] = "sg93: replaced by the route's order, which the record guard opens and the service matches to the visit",
 			["DecideMedRec.input.LineId"] = "a line of the routed stay's reconciliation: the service reads it within that stay",
 			["DentalBook.input.LabCaseId"] = "a lab case of the same patient: the practice service refuses another's",
 			["DentalCreateCase.input.FitAppointmentId"] = "an appointment of the same patient: the practice service refuses another's",
@@ -660,6 +662,8 @@ namespace CrossBuy.Tests
 			["NursingEndInfusion.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["NursingResumeInfusion.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["NursingRecord.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
+			["ErMedicationGive.input.Pack"] = "sg93: a medicine pack scanned at the bedside",
+			["ErMedicationGive.input.Wristband"] = "sg93: scanned at the bedside and compared with the order's own patient",
 			["PortalAccountEmail.input.Email"] = "the portal account's sign-in, on a save guarded on that account",
 			["PortalAccountInvite.input.UserName"] = "the portal account's sign-in, on a save guarded on that account",
 			["PortalAccountOpen.input.Email"] = "the portal account's sign-in, on a save guarded on its patient",

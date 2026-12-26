@@ -44,7 +44,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int CompanyId { get; set; }
 		public string DeliveryNo { get; set; } = "";
 		public int MedOrderId { get; set; }
-		public int AdmissionId { get; set; }
+		/// sg93 (SQL-176): its order's owner, copied - a ward stay OR an emergency visit (CK_HospitalMedDeliveries_Owner).
+		public int? AdmissionId { get; set; }
+		public int? ErVisitId { get; set; }
 		public int PatientId { get; set; }
 		public string Priority { get; set; } = HospitalMedPriority.Routine;
 		public string Via { get; set; } = HospitalMedVia.Tube;
@@ -96,6 +98,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.DeliveryNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.Stage });
 				e.HasIndex(x => x.MedOrderId);
+				e.HasIndex(x => new { x.CompanyId, x.ErVisitId });   // sg93 (SQL-176)
 			});
 		}
 	}

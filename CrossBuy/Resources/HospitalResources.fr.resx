@@ -14286,4 +14286,28 @@
   <data name="Identify the patient first" xml:space="preserve">
     <value>Identifiez d'abord le patient</value>
   </data>
+  <data name="Order a dose" xml:space="preserve">
+    <value>Prescrire une dose</value>
+  </data>
+  <data name="erdose:note" xml:space="preserve">
+    <value>Aux urgences, une prescription est une dose unique, donnée maintenant : la pharmacie l'envoie, l'infirmier la donne après avoir scanné le bracelet du patient et l'emballage au lit, et elle est facturée sur la facture de la visite une fois donnée.</value>
+  </data>
+  <data name="Order {0} for {1} now? It is one dose." xml:space="preserve">
+    <value>Prescrire {0} pour {1} maintenant ? C'est une dose unique.</value>
+  </data>
+  <data name="In the emergency department an order is one dose, given now: hours, as-needed doses and infusions are not yet" xml:space="preserve">
+    <value>Aux urgences, une prescription est une dose unique, donnée maintenant : les horaires, les doses si besoin et les perfusions ne sont pas encore possibles</value>
+  </data>
+  <data name="This emergency dose is already recorded" xml:space="preserve">
+    <value>Cette dose d'urgence est déjà enregistrée</value>
+  </data>
+  <data name="Open the doctor's note of this visit first" xml:space="preserve">
+    <value>Ouvrez d'abord la note du médecin de cette visite</value>
+  </data>
+  <data name="This is an emergency dose: it is not reviewed on the ward" xml:space="preserve">
+    <value>C'est une dose d'urgence : elle n'est pas revue dans le service</value>
+  </data>
+  <data name="A controlled drug is not yet ordered in the emergency department: its dose needs a witness at the bedside" xml:space="preserve">
+    <value>Un médicament contrôlé ne se prescrit pas encore aux urgences : sa dose demande un témoin au lit</value>
+  </data>
 </root>

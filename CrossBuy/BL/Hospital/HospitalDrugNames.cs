@@ -19,7 +19,7 @@ namespace CrossBuy.BL.Hospital
 			if (admissionIds.Count == 0) return new Dictionary<int, string>();
 			var rows = await (from o in db.Set<HospitalMedOrder>().AsNoTracking()
 							  join i in db.Items.AsNoTracking() on o.ItemId equals i.ID
-							  where o.CompanyId == companyId && i.CompanyID == companyId && admissionIds.Contains(o.AdmissionId) && i.NameEn != null && i.NameEn != ""
+							  where o.CompanyId == companyId && i.CompanyID == companyId && o.AdmissionId != null && admissionIds.Contains(o.AdmissionId.Value) && i.NameEn != null && i.NameEn != ""
 							  select new { o.ID, i.NameEn }).ToListAsync(ct);
 			return rows.ToDictionary(x => x.ID, x => x.NameEn!.Trim());
 		}

@@ -377,21 +377,26 @@ namespace CrossBuy.BL.Hospital
 		/// `alsoRunning`: medicines about to start with this one (the earlier lines of an order set, H74).
 		/// `itemId`: the pharmacy item the order was picked from. GAP-2: it names the active ingredient, so a brand or an
 		/// Arabic item name is checked as its ingredient.
-		public async Task<IReadOnlyList<HospitalDrugAlert>> CheckOrderAsync(BusinessContext ctx, int admissionId, string drug, string? dose, string route, string? hours, bool asNeeded, CancellationToken ct = default, IEnumerable<string>? alsoRunning = null, int? itemId = null)
+		/// `erVisitId` (sg93): an emergency visit's order - its running set is the visit's own active orders, its patient the
+		/// visit's (admissionId is then not read).
+		public async Task<IReadOnlyList<HospitalDrugAlert>> CheckOrderAsync(BusinessContext ctx, int admissionId, string drug, string? dose, string route, string? hours, bool asNeeded, CancellationToken ct = default, IEnumerable<string>? alsoRunning = null, int? itemId = null, int? erVisitId = null)
 		{
 			var kb = await _source.LoadAsync(ctx.CompanyId, ct);
 			var pairs = kb.Pairs; var allLimits = kb.Limits;
 			var me = HospitalDrugIdentity.Of(drug, itemId, kb.Drugs);
-			var runningRows = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId && o.Status == HospitalMedOrderStatus.Active)
-				.Select(o => new { o.Drug, o.ItemId }).ToListAsync(ct);
+			var owned = erVisitId is int ev
+				? _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.ErVisitId == ev)
+				: _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId);
+			var runningRows = await owned.Where(o => o.Status == HospitalMedOrderStatus.Active).Select(o => new { o.Drug, o.ItemId }).ToListAsync(ct);
 			var running = runningRows.Where(r => !string.IsNullOrWhiteSpace(r.Drug)).Select(r => HospitalDrugIdentity.Of(r.Drug, r.ItemId, kb.Drugs)).ToList();
 			if (alsoRunning != null) running.AddRange(alsoRunning.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => HospitalDrugIdentity.Of(a, null, kb.Drugs)));
 			running = running.GroupBy(r => r.Display, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
 
-			var patient = await (from a in _db.Set<HospitalAdmission>().AsNoTracking()
-								 join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
-								 where a.ID == admissionId && a.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId
-								 select new { p.ID, p.Allergies, p.BirthDate }).FirstOrDefaultAsync(ct);
+			var patientId = erVisitId is int ev2
+				? _db.Set<HospitalErVisit>().Where(v => v.ID == ev2 && v.CompanyId == ctx.CompanyId).Select(v => v.PatientId)
+				: _db.Set<HospitalAdmission>().Where(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId).Select(a => (int?)a.PatientId);
+			var patient = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patientId.Contains((int?)p.ID))
+				.Select(p => new { p.ID, p.Allergies, p.BirthDate }).FirstOrDefaultAsync(ct);
 			// GAP-2: the limits for this patient's age (a limit with an age band applies inside it only)
 			var age = HospitalDrugSafetyRules.AgeYears(patient?.BirthDate, DateTime.UtcNow);
 			var limits = HospitalDrugSafetyRules.ForAge(allLimits, age);

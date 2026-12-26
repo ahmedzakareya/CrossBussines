@@ -174,7 +174,7 @@ namespace CrossBuy.Tests
 		public void The_model_names_the_table_its_slice_creates() => HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalMedDelivery), "HospitalMedDeliveries");
 
 		[Fact]
-		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + Environment.NewLine + HospitalSliceParity.Slice("hospital_h131_med_returns.sql"), typeof(HospitalMedDelivery), "HospitalMedDeliveries");   // H131: ReturnedAt
+		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + Environment.NewLine + HospitalSliceParity.Slice("hospital_h131_med_returns.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_er_medication.sql"), typeof(HospitalMedDelivery), "HospitalMedDeliveries");   // sg93: ErVisitId   // H131: ReturnedAt
 
 		[Fact]
 		public void Every_table_the_slice_references_but_does_not_create_is_a_checked_prerequisite() =>

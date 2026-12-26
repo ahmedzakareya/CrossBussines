@@ -38,7 +38,8 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var abx = await AntimicrobialsAsync(ctx.CompanyId, ct);
-				var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.Status == HospitalMedOrderStatus.Active).ToListAsync(ct);
+				// sg93: the team reviews the ward's orders; an emergency dose is one, now, and stops with it
+				var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId != null && o.Status == HospitalMedOrderStatus.Active).ToListAsync(ct);
 				var mine = orders.Select(o => (o, f: HospitalMedSafetyRules.Find(o.Drug, abx))).Where(x => x.f != null).ToList();
 				var ids = mine.Select(x => x.o.ID).ToList();
 				var reviews = await _db.Set<HospitalAbxReview>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && ids.Contains(r.MedOrderId)).ToListAsync(ct);
@@ -79,6 +80,7 @@ namespace CrossBuy.BL.Hospital
 			var stays = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == companyId && a.AdmittedAt < toUtc && (a.DischargedAt == null || a.DischargedAt >= fromUtc))
 				.Select(a => new { a.AdmittedAt, a.DischargedAt }).ToListAsync(ct);
 			int days = stays.Sum(s => HospitalStewardshipRules.DaysOfTherapy(s.AdmittedAt.ToLocalTime(), s.DischargedAt?.ToLocalTime(), fromLocal, toExclusiveLocal));
+			// sg93: an emergency dose IS antimicrobial use - the days of therapy count it (a day for the dose), the ward's and the department's alike
 			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == companyId && o.StartAt < toUtc && (o.StoppedAt == null || o.StoppedAt >= fromUtc))
 				.Select(o => new { o.Drug, o.StartAt, o.StoppedAt }).ToListAsync(ct);
 			var use = orders.Select(o => (o, f: HospitalMedSafetyRules.Find(o.Drug, abx))).Where(x => x.f != null)
@@ -96,6 +98,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var o = await _db.Set<HospitalMedOrder>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == ctx.CompanyId, ct);
 				if (o == null) return HospitalResult.Fail("not_found");
+				if (o.AdmissionId is not int stay) return HospitalResult.Fail(HospitalErMedicationRules.WardOnly);   // sg93
 				if (o.Status != HospitalMedOrderStatus.Active) return HospitalResult.Fail("This order is already stopped");
 				var f = HospitalMedSafetyRules.Find(o.Drug, await AntimicrobialsAsync(ctx.CompanyId, ct));
 				if (f == null) return HospitalResult.Fail("This medicine is not marked as an antimicrobial");
@@ -105,7 +108,7 @@ namespace CrossBuy.BL.Hospital
 					var stop = await new HospitalNursingService(_db, _access).StopOrderAsync(ctx, o.ID, employeeId, nowUtc, ct);
 					if (!stop.Ok) return stop;
 				}
-				var row = new HospitalAbxReview { CompanyId = ctx.CompanyId, MedOrderId = o.ID, PatientId = o.PatientId, AdmissionId = o.AdmissionId, Kind = kind!, Decision = decision!, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(), At = nowUtc, ByEmployeeId = employeeId };
+				var row = new HospitalAbxReview { CompanyId = ctx.CompanyId, MedOrderId = o.ID, PatientId = o.PatientId, AdmissionId = stay, Kind = kind!, Decision = decision!, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(), At = nowUtc, ByEmployeeId = employeeId };
 				_db.Add(row);
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);

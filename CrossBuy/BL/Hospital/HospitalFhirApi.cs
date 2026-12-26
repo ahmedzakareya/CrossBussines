@@ -126,13 +126,19 @@ namespace CrossBuy.BL.Hospital
 				["code"] = new JsonObject { ["text"] = a }, ["patient"] = Ref("Patient", p.ID),
 			});
 
-		public static JsonObject MedicationRequest(HospitalMedOrder m) => new()
+		public static JsonObject MedicationRequest(HospitalMedOrder m)
 		{
-			["resourceType"] = "MedicationRequest", ["id"] = Id(m.ID), ["status"] = m.Status == HospitalMedOrderStatus.Active ? "active" : "stopped", ["intent"] = "order",
-			["medicationCodeableConcept"] = new JsonObject { ["text"] = m.Drug }, ["subject"] = Ref("Patient", m.PatientId), ["encounter"] = Ref("Encounter", m.AdmissionId),
-			["authoredOn"] = Iso(m.CreatedAt),
-			["dosageInstruction"] = new JsonArray(new JsonObject { ["text"] = m.Dose + " " + m.Route + (m.AsNeeded ? " PRN" : string.IsNullOrWhiteSpace(m.Hours) ? "" : " at " + m.Hours), ["asNeededBoolean"] = m.AsNeeded }),
-		};
+			var o = new JsonObject
+			{
+				["resourceType"] = "MedicationRequest", ["id"] = Id(m.ID), ["status"] = m.Status == HospitalMedOrderStatus.Active ? "active" : "stopped", ["intent"] = "order",
+				["medicationCodeableConcept"] = new JsonObject { ["text"] = m.Drug }, ["subject"] = Ref("Patient", m.PatientId),
+				["authoredOn"] = Iso(m.CreatedAt),
+				["dosageInstruction"] = new JsonArray(new JsonObject { ["text"] = m.Dose + " " + m.Route + (m.AsNeeded ? " PRN" : string.IsNullOrWhiteSpace(m.Hours) ? "" : " at " + m.Hours), ["asNeededBoolean"] = m.AsNeeded }),
+			};
+			// sg93: the stay is the Encounter; an emergency dose's visit is not exported as one, so it names none (never null)
+			if (m.AdmissionId is int a) o["encounter"] = Ref("Encounter", a);
+			return o;
+		}
 
 		public const string Icd10 = "http://hl7.org/fhir/sid/icd-10";
 

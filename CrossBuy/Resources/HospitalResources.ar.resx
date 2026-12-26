@@ -14409,4 +14409,28 @@
   <data name="Identify the patient first" xml:space="preserve">
     <value>حدِّد هوية المريض أولًا</value>
   </data>
+  <data name="Order a dose" xml:space="preserve">
+    <value>طلب جرعة</value>
+  </data>
+  <data name="erdose:note" xml:space="preserve">
+    <value>في الطوارئ يكون الطلب جرعة واحدة تُعطى الآن: ترسلها الصيدلية، ويعطيها الممرض بعد مسح سوار المريض وعبوة الدواء عند السرير، وتُحتسب على فاتورة الزيارة عند إعطائها.</value>
+  </data>
+  <data name="Order {0} for {1} now? It is one dose." xml:space="preserve">
+    <value>طلب {0} للمريض {1} الآن؟ إنها جرعة واحدة.</value>
+  </data>
+  <data name="In the emergency department an order is one dose, given now: hours, as-needed doses and infusions are not yet" xml:space="preserve">
+    <value>في الطوارئ يكون الطلب جرعة واحدة تُعطى الآن: المواعيد والجرعات عند الحاجة والمحاليل المستمرة غير متاحة بعد</value>
+  </data>
+  <data name="This emergency dose is already recorded" xml:space="preserve">
+    <value>هذه الجرعة الطارئة مسجّلة من قبل</value>
+  </data>
+  <data name="Open the doctor's note of this visit first" xml:space="preserve">
+    <value>افتح ملاحظة الطبيب لهذه الزيارة أولًا</value>
+  </data>
+  <data name="This is an emergency dose: it is not reviewed on the ward" xml:space="preserve">
+    <value>هذه جرعة طوارئ: لا تُراجَع في القسم الداخلي</value>
+  </data>
+  <data name="A controlled drug is not yet ordered in the emergency department: its dose needs a witness at the bedside" xml:space="preserve">
+    <value>لا يُطلب الدواء الخاضع للرقابة في الطوارئ بعد: جرعته تحتاج شاهدًا عند السرير</value>
+  </data>
 </root>
