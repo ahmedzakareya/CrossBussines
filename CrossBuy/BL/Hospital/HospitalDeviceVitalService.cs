@@ -65,6 +65,29 @@ namespace CrossBuy.BL.Hospital
 		public static bool PerMinute(string? u) => U(u) is "" or "/min" or "1/min" or "min-1" or "bpm" or "{beats}/min" or "{beat}/min" or "{breaths}/min" or "{breath}/min" or "{rpm}" or "/mn";
 		public static bool Percent(string? u) => U(u) is "" or "%" or "{percent}";
 		public static bool MmHg(string? u) => U(u) is "" or "mm[hg]" or "mmhg";
+		/// p126 C2 (F1): a unit an IEEE 11073 monitor sends in OBX-6 (IHE PCD-01: «266016^MDC_DIM_MMHG^MDC»), as the
+		/// UCUM the rules below read. The numeric codes are those the public IHE PCD TF-2 (Rev 9.0, Appendix E) writes;
+		/// a unit known only by its name is matched by its name.
+		private static readonly Dictionary<string, string> Ieee = new(StringComparer.OrdinalIgnoreCase)
+		{
+			["262688"] = "%", ["MDC_DIM_PERCENT"] = "%",
+			["264864"] = "/min", ["MDC_DIM_BEAT_PER_MIN"] = "/min",
+			["264928"] = "/min", ["MDC_DIM_RESP_PER_MIN"] = "/min",
+			["266016"] = "mm[Hg]", ["MDC_DIM_MMHG"] = "mm[Hg]",
+			["MDC_DIM_DEGC"] = "Cel", ["MDC_DIM_FAHR"] = "[degF]",
+		};
+
+		/// OBX-6 as one unit: an IEEE 11073 unit (by its code or its name) as UCUM; another IEEE code by its name (so a
+		/// unit not read is named, never a bare number); else the first component as sent.
+		public static string? Unit(string field, char cs)
+		{
+			var c = field.Split(cs);
+			string c1 = c[0].Trim(), c2 = c.Length > 1 ? c[1].Trim() : "";
+			if (Ieee.TryGetValue(c1, out var u) || Ieee.TryGetValue(c2, out u)) return u;
+			if (c1.Length > 0 && c1.All(char.IsAsciiDigit) && c2.Length > 0) return c2;
+			return c1.Length > 0 ? c1 : c2.Length > 0 ? c2 : null;
+		}
+
 		/// p125: a capnograph may report kilopascals.
 		public static bool KPa(string? u) => U(u) is "kpa";
 		/// °C as is; °F converted; null = a unit we do not read.
@@ -120,7 +143,7 @@ namespace CrossBuy.BL.Hospital
 				var f = s.Split(fs);
 				if (f[0] != "OBX") continue;
 				string Fld(int n) => f.Length > n ? f[n] : "";
-				list.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5).Trim(), Comp(Fld(6), 1) is { Length: > 0 } u ? u : null, Fld(11).Trim().ToUpperInvariant()));
+				list.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5).Trim(), Unit(Fld(6), cs), Fld(11).Trim().ToUpperInvariant()));
 			}
 			return list;
 		}
@@ -182,7 +205,7 @@ namespace CrossBuy.BL.Hospital
 					case "OBR": obrWhen ??= Time(Comp(Fld(7), 1)); break;
 					case "OBX":
 					{
-						string units = Comp(Fld(6), 1);
+						string units = Unit(Fld(6), cs) ?? "";
 						var (p, val, problem) = Read(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5), units, Fld(11).Trim().ToUpperInvariant()));
 						if (p == null || problem is HospitalObxProblem.NotFinal or HospitalObxProblem.NotRecognised) break;
 						when ??= Time(Comp(Fld(14), 1));

@@ -137,7 +137,7 @@ namespace CrossBuy.BL.Hospital
 							default:
 								if (param == null && HospitalDeviceVitalRules.Parameter(c1, c2) is string pp
 									&& decimal.TryParse(Comp(val, 1), NumberStyles.Number, CultureInfo.InvariantCulture, out var v))
-								{ param = pp == "PR" ? "HR" : pp is "SBP" or "DBP" ? "BP" : pp; value = v; unit = Comp(Fld(6), 1) is { Length: > 0 } u ? u : null; }
+								{ param = pp == "PR" ? "HR" : pp is "SBP" or "DBP" ? "BP" : pp; value = v; unit = HospitalDeviceVitalRules.Unit(Fld(6), cs); }   // p126 C2: an IEEE unit as UCUM
 								break;
 						}
 						break;

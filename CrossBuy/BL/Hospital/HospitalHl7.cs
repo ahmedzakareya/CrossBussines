@@ -29,6 +29,7 @@ namespace CrossBuy.BL.Hospital
 			var msh = segments.FirstOrDefault();
 			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return (null, "This is not an HL7 message (no MSH segment)");
 			char fs = msh[3]; char cs = msh[4]; char rs = msh.Length > 5 ? msh[5] : '~';
+			char ec = msh.Length > 6 ? msh[6] : '\\', sc = msh.Length > 7 ? msh[7] : '&';
 			string[] F(string seg) => seg.Split(fs);
 			// MSH-1 is the separator itself, so MSH field n is at index n-1
 			var m = F(msh);
@@ -48,12 +49,32 @@ namespace CrossBuy.BL.Hospital
 				{
 					case "PID": pids.AddRange(Fld(3).Split(rs).Select(x => Comp(x, 1)).Where(x => x.Length > 0)); break;   // p124c: checked against the order's patient
 					case "OBR": placer ??= Comp(Fld(2), 1); filler ??= Comp(Fld(3), 1); break;
-					case "OBX": obx.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5).Trim(), Comp(Fld(6), 1) is { Length: > 0 } u ? u : null, Fld(11).Trim().ToUpperInvariant())); break;
+					case "OBX": obx.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Unescape(Fld(5), fs, cs, rs, ec, sc).Trim(), Comp(Fld(6), 1) is { Length: > 0 } u ? u : null, Fld(11).Trim().ToUpperInvariant())); break;
 				}
 			}
 			if (string.IsNullOrEmpty(placer) && string.IsNullOrEmpty(filler)) return (null, "The message names no order (OBR-2 or OBR-3)");
 			if (obx.Count == 0) return (null, "The message holds no results (OBX)");
 			return (new HospitalHl7Oru(device, control, type, string.IsNullOrEmpty(placer) ? null : placer, string.IsNullOrEmpty(filler) ? null : filler, obx, pids), null);
+		}
+
+		/// p126 C2 (F2): a value as the sender meant it — HL7 v2 escape sequences (chapter 2.7) decoded with the message's
+		/// own encoding characters: \F\ field, \S\ component, \T\ subcomponent, \R\ repetition, \E\ the escape itself.
+		/// Any other sequence (\H\, \N\, \Xhh\, \.br\) is kept as it came; an escape with no end is kept too.
+		public static string Unescape(string s, char fs, char cs, char rs, char ec, char sc)
+		{
+			if (s.IndexOf(ec) < 0) return s;
+			var sb = new System.Text.StringBuilder(s.Length);
+			for (int i = 0; i < s.Length; i++)
+			{
+				int end = s[i] == ec ? s.IndexOf(ec, i + 1) : -1;
+				if (end == i + 2)
+				{
+					char? c = s[i + 1] switch { 'F' => fs, 'S' => cs, 'T' => sc, 'R' => rs, 'E' => ec, _ => null };
+					if (c is char ch) { sb.Append(ch); i = end; continue; }
+				}
+				sb.Append(s[i]);
+			}
+			return sb.ToString();
 		}
 
 		// ==========================================================================================

@@ -89,6 +89,7 @@ namespace CrossBuy.BL.Hospital
 		private const string CtAccumulated = "113811", CtDlpTotal = "113813", CtAcquisition = "113819", CtdiVolCode = "113830", DlpCode = "113838";
 		private const string XrAccumulated = "113702", DapTotal = "113722", DoseRpTotal = "113725", FluoroTime = "113730", XrEvent = "113706", EventDap = "122130";
 		private const string TargetRegion = "123014";
+		private const string AcquisitionPlane = "113764";   // p126 C2: Plane A 113620, Plane B 113621, single plane 113622
 
 		private sealed record Item(DicomDataset Ds, string? Code, string? Parent);
 
@@ -130,10 +131,22 @@ namespace CrossBuy.BL.Hospital
 			}
 			else
 			{
-				var (dap, e1) = Num(items.FirstOrDefault(i => i.Code == DapTotal), DapGyCm2);
-				var (rp, e2) = Num(items.FirstOrDefault(i => i.Code == DoseRpTotal), DoseMgy);
-				var (fl, e3) = Num(items.FirstOrDefault(i => i.Code == FluoroTime), Seconds);
-				if ((e1 ?? e2 ?? e3) is string e) return (null, e);
+				// p126 C2 (F3): a two-plane machine writes one Accumulated X-Ray Dose container a plane (TID 10002, its
+				// Acquisition Plane 113764), each with its own totals, and names each event's plane. Each plane's DAP total
+				// is checked against its own events (a wrong plane is still refused), then the planes are added up.
+				var planes = items.Where(i => i.Code == XrAccumulated).ToList();
+				var groups = planes.Count > 1
+					? planes.Select(p => (Totals: Under(p.Ds), Plane: PlaneOf(p.Ds))).ToList()
+					: new List<(List<Item> Totals, string? Plane)> { (items, null) };
+				var sums = new List<(decimal? Dap, decimal? Rp, decimal? Fl, string? Plane)>();
+				foreach (var (totals, plane) in groups)
+				{
+					var (pd, e1) = Num(totals.FirstOrDefault(i => i.Code == DapTotal), DapGyCm2);
+					var (pr, e2) = Num(totals.FirstOrDefault(i => i.Code == DoseRpTotal), DoseMgy);
+					var (pf, e3) = Num(totals.FirstOrDefault(i => i.Code == FluoroTime), Seconds);
+					if ((e1 ?? e2 ?? e3) is string e) return (null, e);
+					sums.Add((pd, pr, pf, plane));
+				}
 				var daps = new List<decimal?>();
 				foreach (var ev in events)
 				{
@@ -141,8 +154,15 @@ namespace CrossBuy.BL.Hospital
 					if (e4 != null) return (null, e4);
 					daps.Add(d);
 				}
-				if (dap == null) return (null, NoDap);
-				if (daps.Count > 0 && daps.All(x => x != null) && !Agree(dap.Value, daps.Sum(x => x!.Value))) return (null, string.Format(Disagree, "DAP"));
+				if (sums.Any(x => x.Dap == null)) return (null, NoDap);
+				foreach (var x in sums)
+				{
+					var mine = x.Plane == null ? daps : events.Select((ev, k) => (ev, k)).Where(y => PlaneOf(y.ev.Ds) == x.Plane).Select(y => daps[y.k]).ToList();
+					if (mine.Count > 0 && mine.All(d => d != null) && !Agree(x.Dap!.Value, mine.Sum(d => d!.Value))) return (null, string.Format(Disagree, "DAP"));
+				}
+				decimal? dap = sums.Sum(x => x.Dap!.Value);
+				decimal? rp = sums.Any(x => x.Rp != null) ? sums.Sum(x => x.Rp ?? 0m) : null;
+				decimal? fl = sums.Any(x => x.Fl != null) ? sums.Sum(x => x.Fl ?? 0m) : null;
 				var (region, said) = Region(events, daps);
 				return (new HospitalRdsr(false, null, null, false, Math.Round(dap.Value, 2, MidpointRounding.AwayFromZero),
 					rp is decimal r ? Math.Round(r, 2, MidpointRounding.AwayFromZero) : null, fl is decimal f ? (int)Math.Round(f, MidpointRounding.AwayFromZero) : null,
@@ -222,6 +242,12 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		private static List<Item> Under(DicomDataset ds) { var l = new List<Item>(); Walk(ds, null, 0, l); return l; }
+
+		/// The Acquisition Plane (113764) a container names directly, or null.
+		private static string? PlaneOf(DicomDataset ds) =>
+			ds.TryGetSequence(DicomTag.ContentSequence, out var seq)
+				? seq.Items.Where(i => Code(i, DicomTag.ConceptNameCodeSequence) == AcquisitionPlane).Select(i => Code(i, DicomTag.ConceptCodeSequence)).FirstOrDefault()
+				: null;
 
 		private static string? Code(DicomDataset ds, DicomTag seqTag) =>
 			ds.TryGetSequence(seqTag, out var s) && s.Items.Count > 0 ? s.Items[0].GetSingleValueOrDefault<string?>(DicomTag.CodeValue, null)?.Trim() : null;

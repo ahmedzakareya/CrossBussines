@@ -24,14 +24,12 @@ namespace CrossBuy.Tests
 	///   · DICOM: PS3.16 TID 10011 (CT radiation dose), TID 10001/10002 (projection X-ray dose, one plane and two),
 	///     TID 5000 (OB-GYN ultrasound), PS3.4 F.7 (MPPS N-CREATE / N-SET) and J.3 (Storage Commitment N-ACTION).
 	///
-	/// A case the code does not meet yet is skipped with the finding it shows (F1..F3); batch C2 fixes each and removes
-	/// its Skip.
+	/// C1 found three gaps, each skipped with its finding; C2 closed them and pins them here:
+	///   F1 an IEEE 11073 unit in OBX-6 is read (an unknown one still refused, by its name);
+	///   F2 HL7 escape sequences in a result's value are decoded;
+	///   F3 a two-plane X-ray dose report is read plane by plane, each plane checked against its own events.
 	public class HospitalDeviceConformanceTests
 	{
-		const string F1 = "F1: an OBX-6 unit sent as an IEEE 11073 code (266016^MDC_DIM_MMHG^MDC) is not read — fixed in p126 C2";
-		const string F2 = "F2: HL7 escape sequences (\\T\\ \\S\\ \\F\\ \\R\\ \\E\\) in OBX-5 are not decoded — fixed in p126 C2";
-		const string F3 = "F3: a two-plane X-ray dose report (two Accumulated X-Ray Dose containers) is refused — fixed in p126 C2";
-
 		static string Hl7(params string[] segments) => string.Join("\r", segments) + "\r";
 
 		// =====================================================================================================
@@ -73,7 +71,7 @@ namespace CrossBuy.Tests
 			"OBX|5|NM|8462-4^Diastolic BP^LN||80|mm[Hg]^^UCUM|||||F",
 			"OBX|6|NM|8310-5^Body temperature^LN||36.8|Cel^^UCUM|||||F");
 
-		[Fact(Skip = F1)]
+		[Fact]
 		public void Pcd01_a_monitor_report_with_ieee_codes_and_ieee_units_gives_every_vital_sign()
 		{
 			var (set, why) = HospitalDeviceVitalRules.Parse(Pcd01("R"));
@@ -86,13 +84,32 @@ namespace CrossBuy.Tests
 			Assert.Equal("MONITOR_GW", set.Device); Assert.Equal("CF0001", set.MessageId);
 		}
 
-		[Fact(Skip = F1)]
+		[Fact]
 		public void Pcd01_a_temperature_in_ieee_degrees_celsius_is_read()
 		{
 			var (set, why) = HospitalDeviceVitalRules.Parse(Hl7(PcdMsh, "PV1||I|ICU^R1^B1",
 				"OBX|1|NM|150364^MDC_TEMP_BODY^MDC|1.4.1.1|37.2|268192^MDC_DIM_DEGC^MDC|||||R"));
 			Assert.Null(why);
 			Assert.Equal(37.2m, set!.TempC);
+		}
+
+		[Fact]
+		public void Pcd01_an_ieee_unit_not_read_is_refused_by_its_name()
+		{
+			var (set, why) = HospitalDeviceVitalRules.Parse(Hl7(PcdMsh, "PV1||I|ICU^R1^B1",
+				"OBX|1|NM|147842^MDC_ECG_CARD_BEAT_RATE^MDC|1.2.1.1|80|264864^MDC_DIM_BEAT_PER_MIN^MDC|||||R",
+				"OBX|2|NM|150456^MDC_PULS_OXIM_SAT_O2^MDC|1.3.1.1|99|3843^MDC_DIM_KILO_PASCAL^MDC|||||R"));
+			Assert.Null(why);
+			Assert.Equal(80, set!.HeartRate);
+			Assert.Null(set.SpO2);
+			Assert.Equal(HospitalDeviceVitalRules.Pack(HospitalDeviceVitalRules.LeftUnit, "SpO2", "MDC_DIM_KILO_PASCAL"), Assert.Single(set.Left));
+			Assert.Equal("MDC_DIM_KILO_PASCAL", HospitalDeviceVitalRules.Results(Hl7(PcdMsh, "OBX|1|NM|150456^MDC_PULS_OXIM_SAT_O2^MDC|1.3.1.1|99|3843^MDC_DIM_KILO_PASCAL^MDC|||||R"))[0].Units);
+		}
+
+		[Fact]
+		public void Pcd04_an_alarms_value_keeps_its_unit_as_ucum()
+		{
+			Assert.Equal("%", HospitalDeviceAlarmRules.Parse(Alarm("start", "active")).Alarm!.Unit);
 		}
 
 		[Fact]
@@ -327,7 +344,7 @@ namespace CrossBuy.Tests
 			Assert.Equal(files, HospitalHl7.Files(HospitalHl7.ParseOru(raw).Message!.Results[0]));
 		}
 
-		[Fact(Skip = F2)]
+		[Fact]
 		public void A_text_result_with_hl7_escape_sequences_is_filed_as_the_analyser_meant_it()
 		{
 			var raw = Hl7("MSH|^~\\&|ANALYZER01|LAB|LIS|HOSP|20261226101500||ORU^R01^ORU_R01|R0002|P|2.5.1",
@@ -728,7 +745,7 @@ namespace CrossBuy.Tests
 			Assert.Equal(25.00m, r.Dap); Assert.Equal(120.00m, r.DoseRpMgy); Assert.Equal(300, r.FluoroSeconds); Assert.Equal(2, r.EventCount);
 		}
 
-		[Fact(Skip = F3)]
+		[Fact]
 		public void Tid10001_a_two_plane_dose_report_gives_the_total_of_both_planes()
 		{
 			// TID 10002: one Accumulated X-Ray Dose container a plane (Acquisition Plane A 113620, B 113621)
@@ -738,6 +755,16 @@ namespace CrossBuy.Tests
 			var (r, why) = HospitalDicomDoseRules.Read(ds);
 			Assert.Null(why);
 			Assert.Equal(30.00m, r!.Dap); Assert.Equal(150.00m, r.DoseRpMgy); Assert.Equal(300, r.FluoroSeconds); Assert.Equal(3, r.EventCount);
+		}
+
+		[Fact]
+		public void Tid10001_a_plane_whose_total_disagrees_with_its_own_events_is_still_refused()
+		{
+			// plane A's total (20) matches the sum of ALL events (12 + 8), but its own events give 12 only
+			var ds = Sr(HospitalDicomDoseRules.SopClass, "10001", "113701",
+				Plane("113620", "0.0020", "0.10", "200"), Plane("113621", "0.0008", "0.05", "100"),
+				XrEvent("113620", "0.0012"), XrEvent("113621", "0.0008"));
+			Assert.Equal(string.Format(HospitalDicomDoseRules.Disagree, "DAP"), HospitalDicomDoseRules.Read(ds).Refusal);
 		}
 
 		static DicomDataset Derived(string meaning) => Coded("121401", "R-00317", "SRT", meaning: meaning);
