@@ -254,6 +254,118 @@ namespace CrossBuy.BL.Hospital
 			return s.Length <= 500 ? s : s[..497] + "...";
 		}
 
+		// ==========================================================================================
+		// p124 B3 — IHE LAW LAB-27: an analyser that speaks HL7 scans a tube and asks for its orders, QBP^Q11 (MSH-9
+		// QBP^Q11^QBP_Q11, or QBP^WOS^QBP_Q11 as LAW writes it): QPD-1 the query name (WOS, Work Order Step), QPD-2 the
+		// query tag, QPD-3 the specimen id(s): our accession. The answer, at once on the same link, is RSP^K11: MSA, QAK
+		// (the tag; OK, NF no information, AE a query it cannot read, AR refused) and the QPD echoed; then each order goes
+		// out as OML^O33 (B2's message), one after another, each waiting for its ORL^O34. What the analyser is told comes
+		// from HospitalAstmQuery.Build, the one decision there is: this company's rows only, collected or received only,
+		// the analyser's own codes only, the name only when sent and never for a restricted file. NF is the same bytes
+		// whatever the reason; the reason goes to the interface's log only.
+		// ==========================================================================================
+		/// One query: who asks (MSH-3, empty when it names none), their control id, the tag and query name, the QPD's
+		/// fields as sent (for the echo) and the specimens asked.
+		public sealed record HospitalQbp(string Device, string Control, string Tag, string QueryName, IReadOnlyList<IReadOnlyList<IReadOnlyList<string>>> Qpd, HospitalAstmQueryRequest Request);
+
+		/// One order a query will send: its control id (the query's «Q-» id and its number), the specimen, the OML^O33 and
+		/// the codes it names, in order (an ORL^O34 names a refused test by its OBR).
+		public sealed record HospitalQueryOml(string Control, string Specimen, string Text, IReadOnlyList<string> Codes);
+
+		public static bool IsQbp(string? raw)
+		{
+			var msh = (raw ?? "").Trim('\uFEFF', '\u000B', '\u001C', ' ', '\t', '\r', '\n').Replace("\r\n", "\r").Replace('\n', '\r').Split('\r').FirstOrDefault()?.TrimStart();
+			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return false;
+			var f = msh.Split(msh[3]);
+			if (f.Length < 9) return false;
+			var c = f[8].Split(msh[4]);
+			return c[0].Trim().Equals("QBP", StringComparison.OrdinalIgnoreCase);
+		}
+
+		/// The query, or why it cannot be read (with what of it could: device, control, tag, for the answer).
+		public static (HospitalQbp? Query, string Device, string Control, string Tag, string? Refusal) ParseQbp(string? raw)
+		{
+			var segs = (raw ?? "").Trim('\uFEFF', '\u000B', '\u001C', ' ', '\t', '\r', '\n').Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
+			var msh = segs.FirstOrDefault();
+			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return (null, "", "", "", "This is not an HL7 message (no MSH segment)");
+			char fs = msh[3], cs = msh[4], rs = msh.Length > 5 ? msh[5] : '~', sc = msh.Length > 7 ? msh[7] : '&';
+			var m = msh.Split(fs);
+			string Msh(int n) => m.Length > n - 1 ? m[n - 1] : "";
+			string Comp(string field, int n) { var c = field.Split(cs); return c.Length > n - 1 ? c[n - 1].Trim() : ""; }
+			string device = Comp(Msh(3), 1), control = Msh(10).Trim();
+			device = device.Length <= 60 ? device : device[..60];
+			control = control.Length <= 60 ? control : control[..60];
+			var t = Msh(9).Split(cs).Select(x => x.Trim()).ToArray();
+			bool lab27 = t.Length > 1 && t[0].Equals("QBP", StringComparison.OrdinalIgnoreCase) && (t[1].Equals("Q11", StringComparison.OrdinalIgnoreCase) || t[1].Equals("WOS", StringComparison.OrdinalIgnoreCase));
+			var qpd = segs.FirstOrDefault(s => s.StartsWith("QPD" + fs))?.Split(fs);
+			string Q(int n) => qpd != null && qpd.Length > n ? qpd[n] : "";
+			string tag = Q(2).Trim(); tag = tag.Length <= 32 ? tag : tag[..32];
+			if (!lab27) return (null, device, control, tag, "Only a query for a specimen's orders (QBP^Q11) is answered here");
+			if (control.Length == 0) return (null, device, control, tag, "The message has no control id (MSH-10)");
+			if (qpd == null) return (null, device, control, tag, "The query has no QPD segment");
+			string name = Comp(Q(1), 1);
+			if (name.Length > 0 && !name.Equals("WOS", StringComparison.OrdinalIgnoreCase)) return (null, device, control, tag, "Only the Work Order Step query (WOS) is answered here");
+			if (tag.Length == 0) return (null, device, control, tag, "The query has no tag (QPD-2)");
+			var specimens = new List<string>();
+			foreach (var rep in Q(3).Split(rs))
+			{
+				// SPM-2's EIP: placer ^ filler, each id & namespace; the placer's id, else the filler's
+				string First(string comp) => comp.Split(sc)[0].Trim();
+				string id = First(Comp(rep, 1)) is { Length: > 0 } a ? a : First(Comp(rep, 2));
+				if (id.Length > 30) id = id[..30];
+				if (id.Length > 0 && !specimens.Contains(id, StringComparer.Ordinal)) specimens.Add(id);
+			}
+			if (specimens.Count == 0) return (null, device, control, tag, "The query names no specimen (QPD-3)");
+			var fields = qpd.Skip(1).Select(f => (IReadOnlyList<IReadOnlyList<string>>)f.Split(rs).Select(r => (IReadOnlyList<string>)r.Split(cs).ToList()).ToList()).ToList();
+			string print = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\r", segs))))[..16];
+			return (new HospitalQbp(device, control, tag, name.Length == 0 ? "WOS" : name.ToUpperInvariant(), fields,
+				new HospitalAstmQueryRequest(device, specimens.Take(HospitalAstmQuery.MaxSpecimens).ToList(), print)), device, control, tag, null);
+		}
+
+		/// The RSP^K11: MSA (AA, or AR when the query is refused or cannot be read), QAK (the tag; OK, NF, AE, AR; the
+		/// query name), and the QPD echoed in our delimiters. Built from the query alone: nothing in it says why NF.
+		public static string Rsp(string? device, string? control, string? tag, string qak, HospitalQbp? q, DateTime nowUtc)
+		{
+			static string E(string? s) => (s ?? "").Replace("\\", "\\E\\").Replace("|", "\\F\\").Replace("^", "\\S\\").Replace("&", "\\T\\").Replace("~", "\\R\\").Replace("\r", " ").Replace("\n", " ").Trim();
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			string msa = qak is "OK" or "NF" ? "AA" : "AR";
+			var sb = new System.Text.StringBuilder();
+			sb.Append("MSH|^~\\&|CROSSBUSINESS|HOSPITAL|" + E(device) + "||" + nowUtc.ToString("yyyyMMddHHmmss", inv) + "||RSP^K11^RSP_K11|R-" + E(control) + "|P|2.5.1\r");
+			sb.Append("MSA|" + msa + "|" + E(control) + "\r");
+			sb.Append("QAK|" + E(tag) + "|" + qak + "|" + (q == null ? "" : E(q.QueryName) + "^Work Order Step^IHE_LABTF") + "\r");
+			if (q != null)
+				sb.Append("QPD|" + string.Join("|", q.Qpd.Select(f => string.Join("~", f.Select(r => string.Join("^", r.Select(c => E(c))))))) + "\r");
+			return sb.ToString();
+		}
+
+		/// What one query does on the link: the orders to send (none for a specimen whose order is still waiting on the
+		/// link for its answer: «already sent»; none past the room the link has: «link busy»), each specimen's log
+		/// segment, and the QAK: OK when an order goes out or is already out, NF otherwise.
+		public static (IReadOnlyList<HospitalQueryOml> Orders, IReadOnlyList<string> Log, string Qak) QueryPlan(HospitalQbp q, HospitalAstmQueryAnswer a,
+			string queryId, string? device, DateTime nowWard, Func<string, IReadOnlyList<string>, bool> waiting, int room)
+		{
+			var log = a.Log.ToList(); var orders = new List<HospitalQueryOml>(); bool already = false;
+			foreach (var o in a.Orders)
+			{
+				int k = log.FindIndex(x => x.StartsWith(o.Specimen + ": sent ", StringComparison.Ordinal));
+				string miss = k < 0 ? "" : log[k].IndexOf("; not mapped: ", StringComparison.Ordinal) is int p and >= 0 ? log[k][p..] : "";
+				string? why = waiting(o.Specimen, o.DeviceCodes) ? HospitalAstmQuery.AlreadySent : orders.Count >= Math.Max(0, room) ? HospitalAstmQuery.Busy : null;
+				if (why != null)
+				{
+					already |= why == HospitalAstmQuery.AlreadySent;
+					if (k >= 0) log[k] = o.Specimen + ": no information (" + why + miss + ")";
+					continue;
+				}
+				string control = queryId + "-" + (orders.Count + 1);
+				orders.Add(new HospitalQueryOml(control, o.Specimen, Oml(o, control, device, nowWard), o.DeviceCodes));
+			}
+			return (orders, log, orders.Count > 0 || already ? "OK" : "NF");
+		}
+
+		/// Two sends of one specimen name the same tests (in any order).
+		public static bool SameCodes(IReadOnlyList<string> a, IReadOnlyList<string> b) =>
+			a.Count == b.Count && a.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).SequenceEqual(b.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+
 		/// A result is filed only when final or a correction.
 		public static bool Files(HospitalHl7Obx o) => o.Status is "F" or "C";
 

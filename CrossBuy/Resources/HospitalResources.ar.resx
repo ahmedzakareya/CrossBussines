@@ -13973,6 +13973,12 @@
   <data name="aq:nothing to ask" xml:space="preserve">
     <value>لا تحاليل متبقية للجهاز</value>
   </data>
+  <data name="aq:already sent" xml:space="preserve">
+    <value>أُرسل الطلب من قبل، وينتظر جواب الجهاز</value>
+  </data>
+  <data name="aq:link busy" xml:space="preserve">
+    <value>كان الاتصال مشغولًا بطلبات أخرى</value>
+  </data>
   <data name="No code on the analyser" xml:space="preserve">
     <value>بلا رمز على الجهاز</value>
   </data>

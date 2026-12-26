@@ -295,20 +295,25 @@ namespace CrossBuy.BL.Hospital
 								  join i in _db.Set<HospitalInterface>().AsNoTracking() on m.InterfaceId equals i.ID
 								  where m.CompanyId == co && i.CompanyId == co && m.MessageId != null && m.Detail != null && m.Detail.Contains(key)
 									&& ((m.Channel == HospitalInterfaceChannel.Astm && (m.MessageId.StartsWith("Q-") || m.MessageId.StartsWith(HospitalOrderDownload.Prefix)))
-										|| (m.Channel == HospitalInterfaceChannel.Mllp && m.MessageId.StartsWith(HospitalOrderDownload.Prefix)))   // p124 B2: sent as OML^O33
+										|| (m.Channel == HospitalInterfaceChannel.Mllp && m.MessageId.StartsWith(HospitalOrderDownload.Prefix))   // p124 B2: sent as OML^O33
+										|| (m.Channel == HospitalInterfaceChannel.Mllp && m.MessageId.StartsWith("Q-") && !m.Detail.StartsWith(key)))   // p124 B3: asked by QBP^Q11 (its answers' lines, led by the specimen, are read below)
 								  orderby m.ID descending
-								  select new { m.ID, m.ReceivedAt, m.MessageId, m.Detail, i.Name }).Take(5).ToListAsync(ct);
+								  select new { m.ID, m.ReceivedAt, m.MessageId, m.Detail, m.Channel, i.Name }).Take(5).ToListAsync(ct);
 				if (rows.Count == 0) return Array.Empty<HospitalAstmAsk>();
 				var ids = rows.Select(r => r.MessageId).Distinct().ToList(); long from = rows.Min(r => r.ID);
 				var after = await _db.Set<HospitalInterfaceMessage>().AsNoTracking().Where(m => m.CompanyId == co && m.ID > from && ids.Contains(m.MessageId))
-					.OrderBy(m => m.ID).Select(m => new { m.ID, m.MessageId, m.Detail, m.Ack }).ToListAsync(ct);
+					.OrderBy(m => m.ID).Select(m => new { m.ID, m.MessageId, m.Detail, m.Ack, m.Channel }).ToListAsync(ct);
 				var list = new List<HospitalAstmAsk>();
 				foreach (var r in rows)
 				{
 					var seg = HospitalAstmQuery.Segment(r.Detail, accession);
 					if (seg == null) continue;
 					// lost: the next line of the same query after this one is the listener's «not taken»
-					var next = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId);
+					// p124 B3: one HL7 query may send several orders, each answered on its own: its answer's line is the one led
+					// by this specimen (the specimen taken off)
+					bool byQuery = r.Channel == HospitalInterfaceChannel.Mllp && r.MessageId!.StartsWith("Q-", StringComparison.Ordinal);
+					var hit = after.FirstOrDefault(m => m.ID > r.ID && m.MessageId == r.MessageId && m.Channel == r.Channel && (!byQuery || m.Detail?.StartsWith(key, StringComparison.Ordinal) == true));
+					var next = hit == null ? null : new { Detail = byQuery ? hit.Detail![key.Length..] : hit.Detail };
 					list.Add(new HospitalAstmAsk(r.ReceivedAt, r.Name, seg.Value.Sent, seg.Value.NotMapped, seg.Value.Reason, next?.Detail is HospitalAstmQuery.LostText or HospitalHl7.NoOrl,
 						r.MessageId!.StartsWith(HospitalOrderDownload.Prefix, StringComparison.Ordinal),   // p123 B2: sent unasked
 						HospitalHl7.RefusedCodes(next?.Detail)));   // p124c: the tests the analyser refused (ORL AE/AR)

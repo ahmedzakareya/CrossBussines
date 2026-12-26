@@ -430,6 +430,45 @@ namespace CrossBuy.BL.Hospital
 			return (HospitalAstmQuery.Answer(a.Orders, nowWard), q.Fingerprint);
 		}
 
+		/// p124 B3: an analyser's QBP^Q11 on an HL7 link, for a laboratory interface only: the RSP^K11 to write back at once,
+		/// and the OML^O33s to send after it, one at a time. The same reads and the same decision as the ASTM query
+		/// (BuildAsync, HospitalAstmQuery.Build); the codes are those of the analyser the query names (MSH-3), else the
+		/// interface's own analyser. NF, the same bytes whatever the reason; a query it cannot read, QAK AE; a key that no
+		/// longer opens a laboratory interface, QAK AR and nothing logged (there is no interface to log on). waiting: an
+		/// order for this specimen with these codes is still waiting on the link for its answer; room: how many more
+		/// orders the link may hold. Logged as the ASTM query is (codes and outcomes only), on the channel MLLP.
+		public static async Task<(string Answer, IReadOnlyList<HospitalHl7.HospitalQueryOml> Orders)> Hl7QueryAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string message,
+			Func<string, IReadOnlyList<string>, bool> waiting, int room, CancellationToken ct)
+		{
+			var nowUtc = DateTime.UtcNow;
+			var none = Array.Empty<HospitalHl7.HospitalQueryOml>();
+			var (q, device, control, tag, why) = HospitalHl7.ParseQbp(message);
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct);
+			if (open == null) return (HospitalHl7.Rsp(device, control, tag, "AR", null, nowUtc), none);
+			var (i, ctx) = open.Value;
+			if (q == null) { await LoggedAsync(sp, i, HospitalInterfaceChannel.Mllp, control, "AR", why, ct); return (HospitalHl7.Rsp(device, control, tag, "AE", null, nowUtc), none); }
+			string id = "Q-" + q.Request.Fingerprint;
+			string nf = HospitalHl7.Rsp(device, control, tag, "NF", q, nowUtc);
+			if (!await sp.GetRequiredService<IHospitalAccessService>().CanAsync(ctx, HospitalActions.Lab, null, ct))
+			{ await LoggedAsync(sp, i, HospitalInterfaceChannel.Mllp, id, "AR", "forbidden", ct); return (nf, none); }
+			var r = q.Request with { Device = q.Device.Length > 0 ? q.Device : i.AnalyserDevice ?? "" };
+			var a = await BuildAsync(sp, i, r, ct);
+			var (orders, log, qak) = HospitalHl7.QueryPlan(q, a, id, r.Device, HospitalNursingService.UtcToWard(nowUtc), waiting, room);
+			await LoggedAsync(sp, i, HospitalInterfaceChannel.Mllp, id, orders.Count == r.Specimens.Count ? "AA" : "AE", HospitalAstmQuery.LogLine(r, a with { Log = log }), ct);
+			return (qak == "OK" ? HospitalHl7.Rsp(device, control, tag, "OK", q, nowUtc) : nf, orders);
+		}
+
+		/// p124 B3: the analyser's ORL^O34 to an order a query sent, or none (silence, the link closed). Nothing is kept to
+		/// try again: the analyser asks again when it wants the order. Taken: nothing more to log. Refused, or not
+		/// answered: logged under the query's id, the line led by the specimen so the specimen trail reads it.
+		public static async Task Hl7QueryOrderDoneAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string queryId, string specimen, HospitalHl7.HospitalOrl? orl, CancellationToken ct)
+		{
+			if (orl is { Code: "AA" }) return;
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct, touch: false);
+			if (open == null) return;
+			await LoggedAsync(sp, open.Value.I, HospitalInterfaceChannel.Mllp, queryId, orl?.Code ?? "AR", specimen + ": " + (orl == null ? HospitalHl7.NoOrl : HospitalHl7.OrlLine(orl)), ct);
+		}
+
 		/// SQL-172/173: what the analyser is told about these specimens, read for the interface's company only (a query's
 		/// answer and an order sent unasked are the same answer).
 		public static async Task<HospitalAstmQueryAnswer> BuildAsync(IServiceProvider sp, HospitalInterface i, HospitalAstmQueryRequest q, CancellationToken ct)
@@ -703,12 +742,21 @@ namespace CrossBuy.BL.Hospital
 			var buffer = new List<byte>(); var chunk = new byte[8192]; var messages = new List<string>();
 			// p124 B2: an order waiting for this analyser goes out as OML^O33 when the link is free; its ORL^O34 is awaited
 			// (OrlWaitSeconds), and whatever else the analyser sends meanwhile is filed and answered as always
-			(int Id, string Control, IReadOnlyList<string> Codes, DateTime Until)? sent = null;
+			// p124 B3: an order a query asked for goes out the same way, one at a time, before any order waiting unasked;
+			// Id 0 and the query's id and specimen: no outbox row, nothing tried again (the analyser asks again)
+			(int Id, string Control, IReadOnlyList<string> Codes, DateTime Until, string? Query, string? Specimen)? sent = null;
+			var asked = new Queue<(string Query, HospitalHl7.HospitalQueryOml Oml)>();
 			DateTime heard = DateTime.UtcNow, pollAt = DateTime.UtcNow;
 			try
 			{
 				while (!stop.IsCancellationRequested)
 				{
+					if (sent == null && asked.Count > 0)
+					{
+						var (qid, oml) = asked.Dequeue();
+						await stream.WriteAsync(HospitalMllp.Frame(oml.Text), stop);
+						sent = (0, oml.Control, oml.Codes, DateTime.UtcNow.AddSeconds(HospitalHl7.OrlWaitSeconds), qid, oml.Specimen);
+					}
 					if (sent == null && DateTime.UtcNow >= pollAt)
 					{
 						pollAt = DateTime.UtcNow.AddSeconds(HospitalOrderDownload.PollSeconds);
@@ -719,7 +767,7 @@ namespace CrossBuy.BL.Hospital
 							if (id > 0)
 							{
 								await stream.WriteAsync(HospitalMllp.Frame(text), stop);
-								sent = (id, HospitalOrderDownload.MessageId(id), codes, DateTime.UtcNow.AddSeconds(HospitalHl7.OrlWaitSeconds));
+								sent = (id, HospitalOrderDownload.MessageId(id), codes, DateTime.UtcNow.AddSeconds(HospitalHl7.OrlWaitSeconds), null, null);
 							}
 						}
 						catch (Exception ex) when (ex is not OperationCanceledException and not IOException)
@@ -732,12 +780,13 @@ namespace CrossBuy.BL.Hospital
 						sent = null;
 						_log.LogWarning("Hospital MLLP: an order sent on port {Port} was not answered.", l.Port);
 						using var scope = _scopes.CreateScope();
-						await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, w.Id, null, stop);
+						if (w.Query != null) await HospitalInterfaceInbound.Hl7QueryOrderDoneAsync(scope.ServiceProvider, l, w.Query, w.Specimen!, null, stop);
+						else await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, w.Id, null, stop);
 					}
 					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
 					var now = DateTime.UtcNow;
 					var until = heard + Idle - now;
-					var next = sent is { } s0 ? s0.Until - now : pollAt - now;
+					var next = sent is { } s0 ? s0.Until - now : asked.Count > 0 ? TimeSpan.Zero : pollAt - now;
 					if (next < until) until = next;
 					idle.CancelAfter(until < TimeSpan.FromMilliseconds(50) ? TimeSpan.FromMilliseconds(50) : until);
 					int n;
@@ -754,7 +803,8 @@ namespace CrossBuy.BL.Hospital
 						{
 							sent = null;   // the answer to our order: not answered in turn
 							using var scope = _scopes.CreateScope();
-							await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, a.Id, orl, stop);
+							if (a.Query != null) await HospitalInterfaceInbound.Hl7QueryOrderDoneAsync(scope.ServiceProvider, l, a.Query, a.Specimen!, orl, stop);
+							else await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, a.Id, orl, stop);
 							continue;
 						}
 						if (HospitalHl7.ParseOrl(m, Array.Empty<string>()) != null)   // an answer to no order waiting (late, or another's): never answered, never filed
@@ -763,6 +813,29 @@ namespace CrossBuy.BL.Hospital
 							continue;
 						}
 						string ack;
+						if (HospitalHl7.IsQbp(m))   // p124 B3: a query for a specimen's orders: answered, never filed as results
+						{
+							IReadOnlyList<HospitalHl7.HospitalQueryOml> more = Array.Empty<HospitalHl7.HospitalQueryOml>();
+							try
+							{
+								using var scope = _scopes.CreateScope();
+								// not twice: an order for this specimen and these tests on its way or waiting for its answer; and at
+								// most MaxSpecimens orders waiting on one link, whatever the queries
+								var held = sent;
+								bool waiting(string specimen, IReadOnlyList<string> codes) =>
+									(held is { } h && h.Specimen == specimen && HospitalHl7.SameCodes(h.Codes, codes)) || asked.Any(x => x.Oml.Specimen == specimen && HospitalHl7.SameCodes(x.Oml.Codes, codes));
+								(ack, more) = await HospitalInterfaceInbound.Hl7QueryAsync(scope.ServiceProvider, l, m, waiting, HospitalAstmQuery.MaxSpecimens - asked.Count - (sent == null ? 0 : 1), stop);
+							}
+							catch (Exception ex) when (ex is not OperationCanceledException)
+							{
+								_log.LogError(ex, "Hospital MLLP: a query on port {Port} could not be answered.", l.Port);
+								var (_, dv, ctl, tg, _) = HospitalHl7.ParseQbp(m);
+								ack = HospitalHl7.Rsp(dv, ctl, tg, "AR", null, DateTime.UtcNow);
+							}
+							await stream.WriteAsync(HospitalMllp.Frame(ack), stop);
+							foreach (var o in more) asked.Enqueue((o.Control[..o.Control.LastIndexOf('-')], o));
+							continue;
+						}
 						try
 						{
 							using var scope = _scopes.CreateScope();
@@ -783,8 +856,21 @@ namespace CrossBuy.BL.Hospital
 			{
 				// the link went with an order unanswered: one more try (the next link sends it again)
 				if (sent is { } lost && !stop.IsCancellationRequested)
-					try { using var scope = _scopes.CreateScope(); await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, lost.Id, null, CancellationToken.None); }
+					try
+					{
+						using var scope = _scopes.CreateScope();
+						if (lost.Query != null) await HospitalInterfaceInbound.Hl7QueryOrderDoneAsync(scope.ServiceProvider, l, lost.Query, lost.Specimen!, null, CancellationToken.None);
+						else await HospitalInterfaceInbound.Hl7DownloadDoneAsync(scope.ServiceProvider, l, lost.Id, null, CancellationToken.None);
+					}
 					catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: an unanswered order on port {Port} could not be counted.", l.Port); }
+				// p124 B3: orders a query asked for that never went out: the analyser did not get them (it asks again)
+				if (asked.Count > 0 && !stop.IsCancellationRequested)
+					try
+					{
+						using var scope = _scopes.CreateScope();
+						foreach (var (qid, oml) in asked) await HospitalInterfaceInbound.Hl7QueryOrderDoneAsync(scope.ServiceProvider, l, qid, oml.Specimen, null, CancellationToken.None);
+					}
+					catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: the orders a query left on port {Port} could not be logged.", l.Port); }
 			}
 		}
 

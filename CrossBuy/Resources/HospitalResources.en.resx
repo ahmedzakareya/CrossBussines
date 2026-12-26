@@ -13824,6 +13824,12 @@
   <data name="aq:nothing to ask" xml:space="preserve">
     <value>No test is left for the analyser</value>
   </data>
+  <data name="aq:already sent" xml:space="preserve">
+    <value>The order was already sent; waiting for the analyser's answer</value>
+  </data>
+  <data name="aq:link busy" xml:space="preserve">
+    <value>The link was busy with other orders</value>
+  </data>
   <data name="No code on the analyser" xml:space="preserve">
     <value>No code on the analyser</value>
   </data>

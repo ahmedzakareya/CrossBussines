@@ -46,7 +46,10 @@ namespace CrossBuy.BL.Hospital
 		public const string Sender = "CROSSBUSINESS";
 		/// The reasons the log gives when nothing was sent (the screen shows each in the reader's language).
 		public const string NoOrder = "no such order", NotCollected = "not collected", Locked = "resulted or verified", NothingToAsk = "nothing to ask";
-		public static readonly IReadOnlyList<string> Reasons = new[] { NoOrder, NotCollected, Locked, NothingToAsk };
+		/// p124 B3: an HL7 query for a specimen whose order is still waiting on the link for the analyser's answer (nothing
+		/// sent twice), or one more than the link holds (at most MaxSpecimens orders waiting on one link).
+		public const string AlreadySent = "already sent", Busy = "link busy";
+		public static readonly IReadOnlyList<string> Reasons = new[] { NoOrder, NotCollected, Locked, NothingToAsk, AlreadySent, Busy };
 		/// The log line of an answer the analyser never took (the listener writes it).
 		public const string LostText = "The analyser did not take the answer (no ACK)";
 

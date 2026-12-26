@@ -13788,6 +13788,12 @@
   <data name="aq:nothing to ask" xml:space="preserve">
     <value>Aucune analyse restante pour l'analyseur</value>
   </data>
+  <data name="aq:already sent" xml:space="preserve">
+    <value>La demande a déjà été envoyée ; en attente de la réponse de l'analyseur</value>
+  </data>
+  <data name="aq:link busy" xml:space="preserve">
+    <value>La liaison était occupée par d'autres demandes</value>
+  </data>
   <data name="No code on the analyser" xml:space="preserve">
     <value>Sans code sur l'analyseur</value>
   </data>
