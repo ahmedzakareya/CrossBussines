@@ -95,6 +95,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// Dental phase 1a: how the facility writes teeth - FDI (null), "Universal" or "Palmer". Teeth are stored in FDI
 		/// whatever this says (HospitalToothNotation).
 		public string? ToothNotation { get; set; }
+		/// SQL-178 (sg94b): a new order on an emergency visit whose triage level is this or more urgent (ESI 1 is the most
+		/// urgent) starts as Stat; null = off, every order starts as Routine. The doctor can always change it.
+		public byte? ErStatFromEsi { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -130,6 +133,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public string NameEn { get; set; } = "";
 		public string Category { get; set; } = "";
 		public decimal Price { get; set; }
+		/// SQL-178 (sg94b): Routine, Urgent or Stat - Urgent and Stat only on an emergency visit's note (HospitalErOrderRules).
+		public string Priority { get; set; } = HospitalLabPriority.Routine;
+		/// SQL-178: when an emergency visit's Urgent or Stat order left for the lab or radiology before the note was signed;
+		/// null = it leaves at signing, as every other order. A released line stays on the note and reaches the bill at signing.
+		public DateTime? ReleasedAt { get; set; }
 	}
 
 	public class HospitalBill
@@ -219,6 +227,7 @@ namespace CrossBuy.Models.Context.Hospital
 			b.Entity<HospitalEncounterOrder>(e =>
 			{
 				e.Property(x => x.Price).HasPrecision(18, 4);
+				e.Property(x => x.Priority).HasMaxLength(10);
 				e.HasOne<HospitalEncounter>().WithMany().HasForeignKey(x => x.EncounterId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.EncounterId });
 			});

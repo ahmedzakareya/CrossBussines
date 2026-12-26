@@ -53,6 +53,44 @@ namespace CrossBuy.BL.Hospital
 		public List<HospitalPrescriptionInput> Prescription { get; set; } = new();
 		/// H6: catalogue services the doctor orders (lab, imaging, procedures); billed at signing.
 		public List<int> OrderServiceIds { get; set; } = new();
+		/// sg94b: an order's priority by its service id (missing = Routine); Urgent and Stat only on an emergency visit's note.
+		public Dictionary<int, string>? OrderPriorities { get; set; }
+	}
+
+	/// sg94b: an emergency visit's Urgent or Stat order leaves for the lab or radiology when the note is saved, not when it is
+	/// signed; Routine orders, and every order of a clinic visit, still leave at signing. A released order stays on the note
+	/// (it cannot be taken off the draft) and reaches the visit's bill at signing, once, like every other order.
+	public static class HospitalErOrderRules
+	{
+		public const string ErOnly = "Urgent and STAT orders are for the emergency department";
+		public const string TestsOnly = "Only a test or a scan takes a priority";
+		public const string AlreadySent = "{0} has already been sent to the department and stays on the visit";
+		public const string EsiRange = "Choose an ESI level from 1 to 5";
+
+		public static string Priority(IReadOnlyDictionary<int, string>? priorities, int serviceId) =>
+			priorities != null && priorities.TryGetValue(serviceId, out var p) && !string.IsNullOrWhiteSpace(p) ? p.Trim() : HospitalLabPriority.Routine;
+
+		/// Why a line cannot carry this priority, or null.
+		public static string? PriorityRefusal(string category, string priority, bool emergency)
+		{
+			if (!HospitalLabPriority.All.Contains(priority)) return "Choose the priority";
+			if (priority == HospitalLabPriority.Routine) return null;
+			if (category != HospitalServiceCategories.Lab && category != HospitalServiceCategories.Radiology) return TestsOnly;
+			return emergency ? null : ErOnly;
+		}
+
+		public static bool ReleasesOnSave(bool emergency, string priority) => emergency && priority != HospitalLabPriority.Routine;
+
+		/// The released lines the draft no longer lists (the first one is refused by name).
+		public static IReadOnlyList<HospitalEncounterOrder> Dropped(IEnumerable<HospitalEncounterOrder> released, ICollection<int> ordered) =>
+			released.Where(o => !ordered.Contains(o.ServiceId)).ToList();
+
+		/// The priority a new order starts with on an emergency visit: Stat when the setting is on and the triage level is as
+		/// urgent as it names or more (ESI 1 is the most urgent); else Routine.
+		public static string DefaultPriority(int? esi, byte? statFromEsi) =>
+			esi is int e && statFromEsi is byte s && e >= 1 && e <= s ? HospitalLabPriority.Stat : HospitalLabPriority.Routine;
+
+		public static string? EsiRefusal(byte? statFromEsi) => statFromEsi is null or (>= 1 and <= 5) ? null : EsiRange;
 	}
 
 	public sealed record HospitalWorklistRow(HospitalAppointmentView Appointment, int? EncounterId, string? EncounterStatus, bool HasVitals);
@@ -368,6 +406,15 @@ namespace CrossBuy.BL.Hospital
 			var ordered = await _db.HospitalServices.AsNoTracking()
 				.Where(s => s.CompanyId == ctx.CompanyId && s.IsActive && orderIds.Contains(s.ID) && orderable.Contains(s.Category)).ToListAsync(ct);
 			if (ordered.Count != orderIds.Count) return HospitalResult.Fail("An order is not a service the doctor can order");
+			// sg94b: the emergency visit this note belongs to (its appointment hangs on an ER visit), the lines already sent
+			bool emergency = await _db.Set<HospitalErVisit>().AsNoTracking().AnyAsync(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == e.AppointmentId, ct);
+			var released = await _db.HospitalEncounterOrders.Where(o => o.CompanyId == ctx.CompanyId && o.EncounterId == e.ID && o.ReleasedAt != null).ToListAsync(ct);
+			if (HospitalErOrderRules.Dropped(released, orderIds).FirstOrDefault() is HospitalEncounterOrder gone)
+				return HospitalResult.FailAt("order:" + gone.ServiceId, HospitalErOrderRules.AlreadySent, DisplayName.Of(gone.Name, gone.NameEn));
+			var sentIds = released.Select(o => o.ServiceId).ToHashSet();
+			foreach (var s in ordered.Where(s => !sentIds.Contains(s.ID)))
+				if (HospitalErOrderRules.PriorityRefusal(s.Category, HospitalErOrderRules.Priority(input.OrderPriorities, s.ID), emergency) is string bad)
+					return HospitalResult.FailAt("order:" + s.ID, bad);
 			if (lines.Any(r => r.Quantity is < 1 or > 10000)) return HospitalResult.Fail("A quantity is 1 to 10000");
 
 			var complaint = Clean(input.ChiefComplaint, 400);
@@ -388,9 +435,16 @@ namespace CrossBuy.BL.Hospital
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			_db.HospitalEncounterDiagnoses.RemoveRange(await _db.HospitalEncounterDiagnoses.Where(d => d.CompanyId == ctx.CompanyId && d.EncounterId == e.ID).ToListAsync(ct));
 			_db.HospitalPrescriptionLines.RemoveRange(await _db.HospitalPrescriptionLines.Where(r => r.CompanyId == ctx.CompanyId && r.EncounterId == e.ID).ToListAsync(ct));
-			_db.HospitalEncounterOrders.RemoveRange(await _db.HospitalEncounterOrders.Where(o => o.CompanyId == ctx.CompanyId && o.EncounterId == e.ID).ToListAsync(ct));
-			var orderRows = ordered.Select(s => new HospitalEncounterOrder { CompanyId = ctx.CompanyId, EncounterId = e.ID, ServiceId = s.ID, Code = s.Code, Name = s.Name, NameEn = s.NameEn, Category = s.Category, Price = s.Price }).ToList();
-			_db.HospitalEncounterOrders.AddRange(orderRows);
+			_db.HospitalEncounterOrders.RemoveRange(await _db.HospitalEncounterOrders.Where(o => o.CompanyId == ctx.CompanyId && o.EncounterId == e.ID && o.ReleasedAt == null).ToListAsync(ct));   // sg94b: a sent line stays
+			var newRows = ordered.Where(s => !sentIds.Contains(s.ID)).Select(s =>
+			{
+				var p = HospitalErOrderRules.Priority(input.OrderPriorities, s.ID);
+				return new HospitalEncounterOrder { CompanyId = ctx.CompanyId, EncounterId = e.ID, ServiceId = s.ID, Code = s.Code, Name = s.Name, NameEn = s.NameEn, Category = s.Category, Price = s.Price,
+					Priority = p, ReleasedAt = HospitalErOrderRules.ReleasesOnSave(emergency, p) ? now : null };
+			}).ToList();
+			_db.HospitalEncounterOrders.AddRange(newRows);
+			// what the bill takes at signing: every order on the note - the ones sent before, once, and the new ones
+			var orderRows = released.Concat(newRows).ToList();
 			int order = 0;
 			foreach (var d in input.Diagnoses.Where(d => !string.IsNullOrWhiteSpace(d.Code)))
 			{

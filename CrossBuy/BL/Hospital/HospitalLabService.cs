@@ -128,10 +128,10 @@ namespace CrossBuy.BL.Hospital
 		{
 			var pending = await (from o in _db.HospitalEncounterOrders.AsNoTracking()
 								 join e in _db.HospitalEncounters.AsNoTracking() on o.EncounterId equals e.ID
-								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Lab && e.Status == HospitalEncounterStatus.Signed
+								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Lab && (e.Status == HospitalEncounterStatus.Signed || o.ReleasedAt != null)   // sg94b: an ER Urgent/Stat order leaves on save
 									   && !_db.HospitalLabOrders.Any(l => l.CompanyId == ctx.CompanyId && l.EncounterOrderId == o.ID)
 								 orderby o.ID
-								 select new { o, e.PatientId, e.SignedAt, e.SignedByEmployeeId, e.ID }).ToListAsync(ct);
+								 select new { o, e.PatientId, e.SignedAt, e.SignedByEmployeeId, e.UpdatedByEmployeeId, e.ID }).ToListAsync(ct);
 			if (pending.Count == 0) return 0;
 			var next = await NextAccessionAsync(ctx, ct);
 			int n = int.Parse(next.AsSpan(4));
@@ -139,8 +139,8 @@ namespace CrossBuy.BL.Hospital
 				_db.HospitalLabOrders.Add(new HospitalLabOrder
 				{
 					CompanyId = ctx.CompanyId, AccessionNo = "LAB-" + (n++).ToString("000000"), PatientId = p.PatientId, EncounterId = p.ID, EncounterOrderId = p.o.ID,
-					ServiceId = p.o.ServiceId, Code = p.o.Code, Name = p.o.Name, NameEn = p.o.NameEn, OrderedByEmployeeId = p.SignedByEmployeeId,
-					Priority = HospitalLabPriority.Routine, Status = HospitalLabStatus.Ordered, OrderedAt = p.SignedAt ?? DateTime.UtcNow,
+					ServiceId = p.o.ServiceId, Code = p.o.Code, Name = p.o.Name, NameEn = p.o.NameEn, OrderedByEmployeeId = p.SignedByEmployeeId ?? p.UpdatedByEmployeeId,
+					Priority = p.o.Priority, Status = HospitalLabStatus.Ordered, OrderedAt = p.SignedAt ?? p.o.ReleasedAt ?? DateTime.UtcNow,
 				});
 			try { await _db.SaveChangesAsync(ct); }
 			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return 0; }   // another request created them first

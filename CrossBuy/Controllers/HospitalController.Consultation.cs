@@ -86,6 +86,16 @@ namespace CrossBuy.Controllers
 				var py = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalPayer>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == payerId && x.CompanyId == ctx.CompanyId, ct);
 				if (py != null) ViewBag.Cover = (Payer: DisplayName.Of(py.Name, py.NameEn), Preauth: HospitalInsuranceRules.PreauthCategories(py.PreauthCategories).ToArray());
 			}
+			// sg94b: an emergency visit's note gives its orders a priority; with the setting on, a new order on an urgent
+			// enough triage level starts as Stat
+			var erEsi = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalErVisit>().AsNoTracking().Where(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == aid)
+				.Select(v => new { v.Esi }).FirstOrDefaultAsync(ct);
+			ViewBag.Emergency = erEsi != null;
+			if (erEsi != null)
+			{
+				var statFrom = await _db.HospitalBillingSettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.ErStatFromEsi).FirstOrDefaultAsync(ct);
+				ViewBag.NewOrderPriority = CrossBuy.BL.Hospital.HospitalErOrderRules.DefaultPriority(erEsi.Esi, statFrom);
+			}
 			return View(enc);
 		}
 
@@ -95,7 +105,9 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _consult.SaveDraftAsync(ctx, id, input ?? new(), ctx.EmployeeId, ct));
+			var saved = await _consult.SaveDraftAsync(ctx, id, input ?? new(), ctx.EmployeeId, ct);
+			if (saved.Ok) await VisitQueuesAsync(ctx, ct);   // sg94b: an emergency visit's Urgent/Stat order reaches the lab or radiology now
+			return Result(saved);
 		}
 
 		[HttpPost("Consult/{id:int}/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

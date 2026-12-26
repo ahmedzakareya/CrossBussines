@@ -53,6 +53,7 @@ namespace CrossBuy.BL.Hospital
 		public decimal? CashLimit { get; set; }   // SQL-122
 		public bool NoCashAboveLimit { get; set; }   // SQL-143
 		public bool DischargeNeedsCode { get; set; }   // SQL-152
+		public byte? ErStatFromEsi { get; set; }   // SQL-178 (sg94b)
 	}
 
 	/// A bill line as the screen shows it, with its money worked out. Accommodation lines of an open
@@ -125,6 +126,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalDentalDiscountRules.LimitRefusal(input.DentalDiscountLimitPct) is string lim) return HospitalResult.Fail(lim);
 			if (HospitalCashLimitRules.LimitRefusal(input.CashLimit) is string cap) return HospitalResult.Fail(cap);
 			if (HospitalCashLimitRules.SwitchRefusal(input.CashLimit, input.NoCashAboveLimit) is string sw) return HospitalResult.Fail(sw);
+			if (HospitalErOrderRules.EsiRefusal(input.ErStatFromEsi) is string esi) return HospitalResult.Fail(esi);   // sg94b
 			var ids = new[] { input.CashAccountId, input.BankAccountId, input.ReceivableAccountId, input.RevenueAccountId, input.VatAccountId, input.CashOverShortAccountId, input.FxDifferenceAccountId, input.PatientDepositAccountId, input.DentalLabExpenseAccountId }
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var found = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable && ids.Contains(a.ID)).Select(a => a.ID).ToListAsync(ct);
@@ -134,7 +136,7 @@ namespace CrossBuy.BL.Hospital
 			if (row == null) { row = new HospitalBillingSettings { CompanyId = ctx.CompanyId }; _db.HospitalBillingSettings.Add(row); }
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
-			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}

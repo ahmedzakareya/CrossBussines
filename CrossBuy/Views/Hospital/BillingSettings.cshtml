@@ -154,6 +154,24 @@
                         <div class="text-gray-500 fw-semibold fs-7 mt-2">@T["On: the doctor picks the stay's principal diagnosis from the diagnosis list before signing, and the inpatient claim sends its code. Off: the written final diagnosis is enough, and the codes are optional."]</div>
                     </div>
                 </div>
+                @* SQL-178 (sg94b): the priority a new emergency test or scan starts with - off by default *@
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Emergency orders"]</span></h3>
+                        <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-flask fs-2 text-primary"></i></span></div></div>
+                    </div>
+                    <div class="card-body pt-2 fv-row">
+                        <label class="fs-6 fw-semibold mb-2">@T["A new test or scan starts as STAT for"]</label>
+                        <select name="erStatFromEsi" class="form-select form-select-solid" data-no-select2>
+                            <option value="" selected="@(Model.ErStatFromEsi == null)">@T["No one: every order starts as routine"]</option>
+                            @for (int lv = 1; lv <= 3; lv++)
+                            {
+                                <option value="@lv" selected="@(Model.ErStatFromEsi == lv)">@(lv == 1 ? "ESI 1" : "ESI 1–" + lv)</option>
+                            }
+                        </select>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-2">@T["On an emergency visit, a test or a scan marked urgent or STAT leaves for the department when the note is saved; the doctor can always change the priority. Off: every order starts as routine."]</div>
+                    </div>
+                </div>
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5">
                     <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
                     <div class="fw-semibold">
@@ -295,13 +313,13 @@
                 form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked, erStatFromEsi: n('erStatFromEsi') };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { b.disabled = false;
                         if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
                         // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
-                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit' }[res.key];
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit', 'Choose an ESI level from 1 to 5': 'erStatFromEsi' }[res.key];
                         var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
                         var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
                         host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });

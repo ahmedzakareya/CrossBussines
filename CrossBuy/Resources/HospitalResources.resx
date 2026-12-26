@@ -14326,4 +14326,31 @@
   <data name="mr:ReceivedEr" xml:space="preserve">
     <value>Received in the emergency department</value>
   </data>
+  <data name="Sent to the department" xml:space="preserve">
+    <value>Sent to the department</value>
+  </data>
+  <data name="Emergency orders" xml:space="preserve">
+    <value>Emergency orders</value>
+  </data>
+  <data name="A new test or scan starts as STAT for" xml:space="preserve">
+    <value>A new test or scan starts as STAT for</value>
+  </data>
+  <data name="No one: every order starts as routine" xml:space="preserve">
+    <value>No one: every order starts as routine</value>
+  </data>
+  <data name="On an emergency visit, a test or a scan marked urgent or STAT leaves for the department when the note is saved; the doctor can always change the priority. Off: every order starts as routine." xml:space="preserve">
+    <value>On an emergency visit, a test or a scan marked urgent or STAT leaves for the department when the note is saved; the doctor can always change the priority. Off: every order starts as routine.</value>
+  </data>
+  <data name="Urgent and STAT orders are for the emergency department" xml:space="preserve">
+    <value>Urgent and STAT orders are for the emergency department</value>
+  </data>
+  <data name="Only a test or a scan takes a priority" xml:space="preserve">
+    <value>Only a test or a scan takes a priority</value>
+  </data>
+  <data name="{0} has already been sent to the department and stays on the visit" xml:space="preserve">
+    <value>{0} has already been sent to the department and stays on the visit</value>
+  </data>
+  <data name="Choose an ESI level from 1 to 5" xml:space="preserve">
+    <value>Choose an ESI level from 1 to 5</value>
+  </data>
 </root>

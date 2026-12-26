@@ -152,10 +152,10 @@ namespace CrossBuy.BL.Hospital
 		{
 			var pending = await (from o in _db.HospitalEncounterOrders.AsNoTracking()
 								 join e in _db.HospitalEncounters.AsNoTracking() on o.EncounterId equals e.ID
-								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Radiology && e.Status == HospitalEncounterStatus.Signed
+								 where o.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && o.Category == HospitalServiceCategories.Radiology && (e.Status == HospitalEncounterStatus.Signed || o.ReleasedAt != null)   // sg94b: an ER Urgent/Stat order leaves on save
 									   && !_db.HospitalRadOrders.Any(r => r.CompanyId == ctx.CompanyId && r.EncounterOrderId == o.ID)
 								 orderby o.ID
-								 select new { o, e.PatientId, e.SignedAt, e.SignedByEmployeeId, e.ID }).ToListAsync(ct);
+								 select new { o, e.PatientId, e.SignedAt, e.SignedByEmployeeId, e.UpdatedByEmployeeId, e.ID }).ToListAsync(ct);
 			if (pending.Count == 0) return 0;
 			var exams = await _db.HospitalRadExams.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).ToDictionaryAsync(x => x.ServiceId, ct);
 			var nos = await _db.HospitalRadOrders.Where(r => r.CompanyId == ctx.CompanyId && r.AccessionNo.StartsWith("RAD-")).Select(r => r.AccessionNo).ToListAsync(ct);
@@ -168,7 +168,7 @@ namespace CrossBuy.BL.Hospital
 				{
 					CompanyId = ctx.CompanyId, AccessionNo = "RAD-" + (++n).ToString("000000"), PatientId = p.PatientId, EncounterId = p.ID, EncounterOrderId = p.o.ID,
 					ServiceId = p.o.ServiceId, Code = p.o.Code, Name = p.o.Name, NameEn = p.o.NameEn, Modality = ex?.Modality ?? GuessModality(p.o.Code), Contrast = ex?.Contrast ?? false,
-					OrderedByEmployeeId = p.SignedByEmployeeId, OrderedAt = p.SignedAt ?? DateTime.UtcNow,
+					OrderedByEmployeeId = p.SignedByEmployeeId ?? p.UpdatedByEmployeeId, OrderedAt = p.SignedAt ?? p.o.ReleasedAt ?? DateTime.UtcNow, Priority = p.o.Priority,
 				});
 			}
 			try { await _db.SaveChangesAsync(ct); }

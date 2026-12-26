@@ -323,7 +323,10 @@
             var rx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Prescription.Select(r => new { drug = r.Drug, itemId = r.ItemId, instructions = r.Instructions, instructionsEn = r.InstructionsEn, quantity = r.Quantity })));
             // H10: what the pharmacy stocks — the doctor picks from it, or types a drug the hospital does not stock.
             var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn)); var other = HospitalUi.LatinDigits(DisplayName.Of(f.Name, f.NameEn) == f.Name ? f.NameEn : f.Name); return new { id = f.Id, name = shown, raw = DisplayName.Of(f.Name, f.NameEn), alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
-            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), price = o.Price, category = o.Category })));
+            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = HospitalUi.Name(o.Name, o.NameEn), price = o.Price, category = o.Category, priority = o.Priority, sent = o.ReleasedAt != null })));
+            // sg94b: on an emergency visit a test or a scan takes a priority; Urgent and STAT leave for the department when the note is saved
+            var emergency = @Json.Serialize(ViewBag.Emergency == true), newPrio = @Json.Serialize(ViewBag.NewOrderPriority as string ?? HospitalLabPriority.Routine);
+            var PRIO = { Routine: @Json.Serialize(T["Routine"].Value), Urgent: @Json.Serialize(T["Urgent"].Value), Stat: 'STAT' };
             var cover = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Cover is ValueTuple<string, string[]> cv ? new { payer = cv.Item1, preauth = cv.Item2 } : null));   // H272aq: the visit's payer, or null = cash
             var money = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dp = (ViewBag.Currency as HospitalCurrency)?.Decimals ?? 2, label = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "" }));
             // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
@@ -338,7 +341,7 @@
                 allergyHit: @Json.Serialize(T["Allergy: the patient is recorded as allergic to {0}"].Value),
                 needComplaint: @Json.Serialize(T["Enter the chief complaint before signing"].Value), needDx: @Json.Serialize(T["Add at least one diagnosis before signing"].Value),
                 needPrimary: @Json.Serialize(T["Mark exactly one diagnosis as primary"].Value), notStocked: @Json.Serialize(T["Not available in the hospital pharmacy"].Value), rxNoDrug: @Json.Serialize(T["A prescription line has directions but no drug: choose the drug or remove the line"].Value), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
-                noOrder: @Json.Serialize(T["Nothing ordered."].Value), cash: @Json.Serialize(T["Cash"].Value), preauth: @Json.Serialize(T["Prior approval"].Value), remove: @Json.Serialize(T["Remove"].Value)
+                noOrder: @Json.Serialize(T["Nothing ordered."].Value), sentDept: @Json.Serialize(T["Sent to the department"].Value), prio: @Json.Serialize(T["Priority"].Value), cash: @Json.Serialize(T["Cash"].Value), preauth: @Json.Serialize(T["Prior approval"].Value), remove: @Json.Serialize(T["Remove"].Value)
             };
             var urls = { services: @Json.Serialize(Url.Action("SearchServices", new { orderable = true })), codes: @Json.Serialize(Url.Action("SearchDiagnosisCodes")), save: @Json.Serialize(Url.Action("SaveConsultation", new { id = e.ID })), sign: @Json.Serialize(Url.Action("SignConsultation", new { id = e.ID })), allergy: @Json.Serialize(Url.Action("ConsultAllergyCheck", new { id = e.ID })), seed: @Json.Serialize(Url.Action("SeedDiagnosisCodes")), worklist: @Json.Serialize(Url.Action("Worklist", new { doctor = e.PractitionerId })) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -459,14 +462,22 @@
                 return '<span class="badge badge-light-primary fs-7 fw-bold" style="white-space:normal">' + esc(cover.payer) + '</span>' +
                     (pa ? '<span class="badge badge-light-danger fs-8 fw-bold d-inline-block mt-1"><i class="ki-outline ki-shield-search fs-8 text-danger me-1"></i>' + esc(W.preauth) + '</span>' : '');
             }
+            function prioritised(o) { return emergency && (o.category === 'Lab' || o.category === 'Radiology'); }
+            // the priority of an emergency test or scan: a sent one shows what it went as, and is not changed or removed here
+            function prioCell(o, i) {
+                if (!prioritised(o)) return '';
+                if (o.sent) return '<div class="mt-2"><span class="badge badge-light-' + (o.priority === 'Stat' ? 'danger' : 'primary') + ' fs-8 fw-bold">' + esc(PRIO[o.priority] || o.priority) + '</span> <span class="badge badge-light-primary fs-8 fw-bold">' + esc(W.sentDept) + '</span></div>';
+                return '<div class="mt-2 w-150px"><select class="form-select form-select-sm form-select-solid" data-no-select2 aria-label="' + esc(W.prio) + '" data-order-prio="' + i + '" data-sid="' + o.id + '"' + (canEdit ? '' : ' disabled') + '>' +
+                    ['Routine', 'Urgent', 'Stat'].map(function (p) { return '<option value="' + p + '"' + ((o.priority || 'Routine') === p ? ' selected' : '') + '>' + esc(PRIO[p]) + '</option>'; }).join('') + '</select></div>';
+            }
             function drawOrders() {
                 if (!orders.length) { orderBody.innerHTML = empty('flask', W.noOrder, 4); return; }
                 orderBody.innerHTML = orders.map(function (o, i) {
-                    return '<tr><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
-                        '<div><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(o.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(o.code) + '</span></div></div></td>' +
+                    return '<tr data-order-row="' + o.id + '"><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
+                        '<div><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(o.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(o.code) + '</span>' + prioCell(o, i) + '</div></div></td>' +
                         '<td class="text-end text-nowrap"><span class="text-gray-800 fw-bold fs-6 hp-num">' + fmtMoney(o.price) + '</span>&nbsp;<span class="text-gray-500 fs-8">' + esc(money.label) + '</span></td>' +
                         '<td>' + coverCell(o) + '</td>' +
-                        '<td class="pe-4 text-end">' + (canEdit ? trash('data-order-remove', i) : '') + '</td></tr>';
+                        '<td class="pe-4 text-end">' + (canEdit && !o.sent ? trash('data-order-remove', i) : '') + '</td></tr>';
                 }).join('');
             }
             var op = document.querySelector('[data-order-picker]');
@@ -475,11 +486,12 @@
                     ajax: { url: urls.services, dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
                 $(op).on('select2:select', function (ev) {
                     var s = ev.params.data;
-                    if (!orders.some(function (o) { return o.id === s.id; })) orders.push({ id: s.id, code: s.code, name: s.name, price: s.price, category: s.category });
+                    if (!orders.some(function (o) { return o.id === s.id; })) { var no = { id: s.id, code: s.code, name: s.name, price: s.price, category: s.category, priority: 'Routine', sent: false }; if (prioritised(no)) no.priority = newPrio; orders.push(no); }
                     $(op).val(null).trigger('change'); drawOrders();
                 });
             }
             orderBody.addEventListener('click', function (ev) { var b = ev.target.closest('[data-order-remove]'); if (b) { orders.splice(+b.getAttribute('data-order-remove'), 1); drawOrders(); } });
+            orderBody.addEventListener('change', function (ev) { var s = ev.target.closest('[data-order-prio]'); if (s) orders[+s.getAttribute('data-order-prio')].priority = s.value; });
 
             // ---- BMI as the vitals are typed ---------------------------------------------------
             function bmi() {
@@ -497,7 +509,8 @@
                     followUpDays: num('followUpDays'), referToDepartmentId: num('referToDepartmentId'),
                     diagnoses: dx.map(function (d) { return { code: d.code, primary: d.primary }; }),
                     prescription: rx.filter(function (r) { return (r.drug || '').trim(); }).map(function (r) { return { drug: r.drug, itemId: r.itemId, instructions: r.instructions, instructionsEn: r.instructionsEn, quantity: r.quantity }; }),
-                    orderServiceIds: orders.map(function (o) { return o.id; })
+                    orderServiceIds: orders.map(function (o) { return o.id; }),
+                    orderPriorities: orders.reduce(function (m, o) { if (!o.sent && o.priority && o.priority !== 'Routine') m[o.id] = o.priority; return m; }, {})
                 };
             }
             // H270: directions with no drug are a drug that was lost on the way — say so, never send the line away silently
@@ -530,13 +543,24 @@
                 note.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 return true;
             }
+            // sg94b: a refusal about one order goes in red under that order's priority (or its row when it has none)
+            function orderError(res) {
+                if (!res.field || res.field.indexOf('order:') !== 0) return false;
+                var row = orderBody.querySelector('[data-order-row="' + res.field.slice(6) + '"]'); if (!row) return false;
+                var at = row.querySelector('[data-order-prio]') || row.querySelector('td');
+                var note = document.createElement('div'); note.className = 'invalid-feedback d-block fw-semibold'; note.setAttribute('data-fe', ''); note.textContent = res.error || W.failed;
+                if (at.matches('select')) { at.classList.add('is-invalid'); at.insertAdjacentElement('afterend', note); } else at.appendChild(note);
+                note.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true;
+            }
             function rxIncomplete() { return rx.some(function (r) { return !(r.drug || '').trim() && ((r.instructions || '').trim() || (r.instructionsEn || '').trim()); }); }
             function send(url, after) {
                 clearFieldErrors();
                 if (rxIncomplete()) { fieldError('rx-no-drug', W.rxNoDrug); return Promise.resolve(false); }
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload()) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { if (!res.ok) { if (!fieldError(res.key, res.error || W.failed)) refuse(null, res); return false; } toast('success', W.saved); if (after) after(); return true; });
+                    .then(function (res) { if (!res.ok) { if (!orderError(res) && !fieldError(res.key, res.error || W.failed)) refuse(null, res); return false; }
+                        orders.forEach(function (o) { if (prioritised(o) && !o.sent && o.priority && o.priority !== 'Routine') o.sent = true; }); drawOrders();   // sg94b: what left on this save is shown as sent
+                        toast('success', W.saved); if (after) after(); return true; });
             }
             document.querySelectorAll('[data-save]').forEach(function (s) { s.addEventListener('click', function () { s.disabled = true; send(urls.save).then(function () { s.disabled = false; }); }); });
             // H271: what the page can see is missing is said under its field BEFORE any confirmation (the owner: an empty
