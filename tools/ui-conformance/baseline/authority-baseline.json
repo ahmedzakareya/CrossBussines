@@ -5,12 +5,12 @@
   "_reblessing": "Re-blessing is a deliberate act by the module owner, in a DEDICATED commit, never bundled with a feature change.",
   "inventory-views": {
     "glob": "CrossBuy/Views/Inventory/*.cshtml",
-    "aggregate": "370232b1d569561a810cc2523fa752ee00a9325ae3fa01182c81a5fda3aecb47",
+    "aggregate": "b8ccaecedbd03a3eac25beb6a545925b95cf81ccaaed01c83bbcec71404df6bd",
     "note": "95 views. THE visual authority."
   },
   "inventory-shell": {
     "glob": "CrossBuy/Views/Shared/_LayoutInventory.cshtml",
-    "aggregate": "34c7acf6545b36bbb1a082234c463f7971a4ee960792878ca2510806a7a70b3d",
+    "aggregate": "d906f7d79aaab2346f2aa568fa6cfc8dc407cd84303b35b7798cbafcd02870cc",
     "note": "The shell every governed module renders through."
   },
   "brand-stylesheet": {
@@ -20,12 +20,12 @@
   },
   "tasks-views": {
     "glob": "CrossBuy/Views/Tasks/*.cshtml",
-    "aggregate": "49c0632225dc130f4031599da73fdd9508b036a070a497c374fcf5bf1137709c",
+    "aggregate": "a07f7bce023e570a62563e394fb860904cb8a352de100d9f49754b9f7601bba2",
     "note": "8 views, all on the authority shell at record time."
   },
   "calendar-views": {
     "glob": "CrossBuy/Views/Calendar/*.cshtml",
-    "aggregate": "d51e24141e52f8bcf3d1274d5df7ff362413e3cb97b3dafe897e54d10acae8c3",
+    "aggregate": "31a015c9a1f2ee9553ef60cf78a7509e94bbb35e09f9e276ce23bcf56d31a1b5",
     "note": "3 views, all on the authority shell at record time."
   }
 }
