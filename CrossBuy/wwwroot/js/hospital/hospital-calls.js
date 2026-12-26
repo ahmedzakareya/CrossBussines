@@ -12,6 +12,10 @@
 	var W = window.cbCallsT || {}, U = window.cbCallsUrl || {};
 	var rtl = document.documentElement.dir === 'rtl';
 	var conn = null, current = null, ring = null, presenceFns = [], iceCache = null;
+	// SQL-186 (p134): when the connection dropped and when it came back - a call found ended in that window ended while
+	// this screen was away (the server ended it after the grace, or a restart outlasted it), and is said so
+	var awaySince = 0, backAt = 0;
+	function wasAway() { return awaySince > 0 && Date.now() - backAt < 20000; }
 
 	function t(k, a) { var s = W[k] || k; return a == null ? s : s.replace('{0}', a); }
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -77,7 +81,8 @@
 		conn = new signalR.HubConnectionBuilder().withUrl(U.hub).withAutomaticReconnect({
 			nextRetryDelayInMilliseconds: function (r) { return r.elapsedMilliseconds > 15 * 60 * 1000 ? null : (r.previousRetryCount < 4 ? (r.previousRetryCount + 1) * 1000 : 5000); }
 		}).build();
-		conn.onclose(function () { setTimeout(function () { conn.start().then(resumeAll).catch(function () { }); }, 5000); });
+		conn.onclose(function () { awaySince = Date.now(); setTimeout(function () { conn.start().then(resumeAll).catch(function () { }); }, 5000); });
+		conn.onreconnecting(function () { awaySince = Date.now(); });
 		conn.on('incoming', onIncoming);
 		conn.on('answered', onAnswered);
 		conn.on('ended', onEnded);
@@ -98,8 +103,13 @@
 	function connected() { return conn && conn.state === 'Connected'; }
 	// back after a drop or a server restart: the server is told which call this tab is in, and rebuilds it
 	function resumeAll() {
+		backAt = Date.now();
 		var c = current;
-		if (c && c.answered) conn.invoke('Resume', c.id).then(function (r) { if (r && r.ok) { c.peerAway = !r.peerHere; netChip(c); } }).catch(function () { });
+		// not resumed: the call ended meanwhile (the server says so with "ended"; a screen it did not reach closes here)
+		if (c && c.answered) conn.invoke('Resume', c.id).then(function (r) {
+			if (r && r.ok) { c.peerAway = !r.peerHere; netChip(c); }
+			else if (r && r.status && current === c) onEnded({ callId: c.id, status: r.status });
+		}).catch(function () { });
 		document.dispatchEvent(new CustomEvent('cbcalls:resumed'));
 	}
 	function netChip(c) {
@@ -215,7 +225,7 @@
 		if (c.role === 'caller' && !c.answered) {
 			if (m.status === 'Declined') toast(t('declined', c.peer.name) + (m.reply ? ' — «' + m.reply + '»' : ''));
 			else if (m.status === 'Missed') toast(t('noAnswer'));
-		} else toast(t('ended'), 'success');
+		} else toast(t(wasAway() ? 'endedAway' : 'ended'), 'success');
 		teardown(c); refreshLog();
 	}
 
@@ -852,7 +862,7 @@
 	window.cbCallsKit = {
 		t: t, esc: esc, ico: ico, face: face, toast: toast, post: post, get: get, token: token, num: num, mmss: mmss, tone: tone, RING: RING,
 		iceServers: iceServers, conn: function () { return conn; }, connected: connected, refreshLog: refreshLog, U: U, W: W,
-		current: function () { return current; }, ringing: function () { return !!ring; },
+		current: function () { return current; }, ringing: function () { return !!ring; }, wasAway: wasAway,
 		closeQuietly: function (c) { if (c) { c.quiet = true; teardown(c); } }
 	};
 

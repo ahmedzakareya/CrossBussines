@@ -8344,6 +8344,7 @@
   <data name="their microphone is muted" xml:space="preserve"><value>son micro est coupé</value></data>
   <data name="You are sharing your screen" xml:space="preserve"><value>Vous partagez votre écran</value></data>
   <data name="Call ended — saved in the log" xml:space="preserve"><value>Appel terminé — enregistré dans le journal</value></data>
+  <data name="The call ended while the connection was down — saved in the log" xml:space="preserve"><value>L’appel s’est terminé pendant la coupure de connexion — enregistré dans le journal</value></data>
   <data name="{0} declined the call" xml:space="preserve"><value>{0} a refusé l&#x27;appel</value></data>
   <data name="No answer — recorded as a missed call" xml:space="preserve"><value>Pas de réponse — enregistré comme appel manqué</value></data>
   <data name="Missed call from {0}" xml:space="preserve"><value>Appel manqué de {0}</value></data>
@@ -8608,6 +8609,7 @@
   <data name="You are now the host of the call" xml:space="preserve"><value>Vous êtes maintenant l’hôte</value></data>
   <data name="The host removed you from the call" xml:space="preserve"><value>L’hôte vous a retiré de l’appel</value></data>
   <data name="The group call ended — saved in the log" xml:space="preserve"><value>L’appel de groupe est terminé — enregistré au journal</value></data>
+  <data name="The group call ended while the connection was down — saved in the log" xml:space="preserve"><value>L’appel de groupe s’est terminé pendant la coupure de connexion — enregistré au journal</value></data>
   <data name="{0} joined, agreeing to the recording" xml:space="preserve"><value>{0} a rejoint en acceptant l’enregistrement</value></data>
   <data name="You joined agreeing to the recording" xml:space="preserve"><value>Vous avez rejoint en acceptant l’enregistrement</value></data>
   <data name="Waiting for {0} people to agree…" xml:space="preserve"><value>En attente de l’accord de {0} personnes…</value></data>

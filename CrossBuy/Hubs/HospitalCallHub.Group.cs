@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using CrossBuy.BL;
+using CrossBuy.BL.Communication;
 using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Chat;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +25,7 @@ namespace CrossBuy.Hubs
 			public bool Video;
 			public int? PatientId;
 			public string? Reason;
-			public readonly ConcurrentDictionary<int, string> Joined = new();      // employee → connection ("" while their tab reconnects)
-			public readonly ConcurrentDictionary<int, DateTime> Away = new();      // employee → when their tab dropped
+			public readonly ConcurrentDictionary<int, string> Joined = new();      // employee → connection ("" while their tab reconnects; since when: AwayAt in SQL)
 			public readonly ConcurrentDictionary<int, DateTime> Ringing = new();   // employee → invited at
 			public int? RecId, RecBy, RecorderId;   // RecBy asked; RecorderId's browser records (a browser, never a phone)
 			public readonly ConcurrentDictionary<int, bool> RecYes = new();
@@ -40,14 +41,17 @@ namespace CrossBuy.Hubs
 			=> _groups.Values.Where(g => g.CompanyId == companyId && g.ConversationId != null && !g.Joined.IsEmpty)
 				.Select(g => (g.ConversationId!.Value, g.CallId, g.Video, g.StartedAt, g.Joined.Keys.ToArray())).ToList();
 
-		private static bool RingingInGroup(int employeeId) => _groups.Values.Any(g => g.Ringing.ContainsKey(employeeId));
 		private static IEnumerable<string> Conns(GroupLive g) => g.Joined.Values.Where(c => c.Length > 0);
 
-		/// A member away for more than a minute has really gone: they leave the call.
+		/// A member away for more than a minute has really gone: they leave the call. Since when: HospitalCallParticipants.AwayAt (SQL).
 		private async Task PruneAwayAsync(GroupLive g)
 		{
-			foreach (var (emp, since) in g.Away.ToList())
-				if (DateTime.UtcNow - since > TimeSpan.FromSeconds(60)) { g.Away.TryRemove(emp, out _); await LeaveAsync(g, emp, "leave", null); }
+			var cut = DateTime.UtcNow - PresenceRules.MemberGrace;
+			var gone = await _db.Set<HospitalCallParticipant>().AsNoTracking()
+				.Where(p => p.CallId == g.CallId && p.CompanyId == g.CompanyId && p.AwayAt != null && p.AwayAt < cut
+					&& (p.State == HospitalCallParticipantState.Host || p.State == HospitalCallParticipantState.Joined))
+				.Select(p => p.EmployeeId).ToListAsync();
+			foreach (var emp in gone) await LeaveAsync(g, emp, "leave", null);
 		}
 
 		/// Sent every half minute by each tab in a group call: keeps the call tidy (a member away for more than a minute leaves).
@@ -64,18 +68,25 @@ namespace CrossBuy.Hubs
 		{
 			if (await MeAsync() is not var (me, co)) return new { ok = false };
 			var call = await _db.Set<HospitalCall>().AsNoTracking().FirstOrDefaultAsync(c => c.ID == callId && c.CompanyId == co && c.IsGroup);
-			if (call == null || call.Status != HospitalCallStatus.Answered) return new { ok = false };
+			if (call == null) return new { ok = false };
 			var parts = await GroupSvc.ParticipantsAsync(co, callId);
+			if (call.Status != HospitalCallStatus.Answered)
+			{
+				// it ended while this tab was away (everyone left, or a restart outlasted the grace): the screen is told plainly
+				if (parts.Any(p => p.EmployeeId == me)) await Clients.Caller.SendAsync("ended", new { callId, status = call.Status });
+				return new { ok = false, status = call.Status };
+			}
 			if (!parts.Any(p => p.EmployeeId == me && (p.State == HospitalCallParticipantState.Host || p.State == HospitalCallParticipantState.Joined))) return new { ok = false };
 			var g = _groups.GetOrAdd(callId, _ => new GroupLive { CallId = callId, CompanyId = co, HostId = call.CallerEmployeeId, Video = call.IsVideo, PatientId = call.PatientId, Reason = call.Reason, ConversationId = call.ConversationId, StartedAt = call.AnsweredAt ?? call.StartedAt });
 			if (g.Joined.IsEmpty)
 			{
-				// rebuilt after a restart: everyone in it is "away" until their tab comes back
-				foreach (var p in parts.Where(p => p.State == HospitalCallParticipantState.Host || p.State == HospitalCallParticipantState.Joined)) { g.Joined[p.EmployeeId] = ""; g.Away[p.EmployeeId] = DateTime.UtcNow; }
+				// rebuilt after a restart: everyone in it has no connection here until their tab comes back (away since: SQL)
+				foreach (var p in parts.Where(p => p.State == HospitalCallParticipantState.Host || p.State == HospitalCallParticipantState.Joined)) g.Joined[p.EmployeeId] = "";
 				var rec = await _db.Set<HospitalCallRecording>().AsNoTracking().Where(r => r.CallId == callId && r.CompanyId == co && r.Status == HospitalCallRecordingStatus.Recording).FirstOrDefaultAsync();
 				if (rec != null) { g.RecId = rec.ID; g.RecBy = rec.RequestedByEmployeeId; g.RecorderId = HospitalCallRecordingRules.RecorderOf(rec); g.Recording = true; }
 			}
-			g.Joined[me] = Context.ConnectionId; g.Away.TryRemove(me, out _); _busy[me] = callId;
+			g.Joined[me] = Context.ConnectionId;
+			await CommPresenceStore.MemberAsync(_db, callId, me, Context.ConnectionId);   // here again (SQL)
 			await PresenceOfAsync(co, me);
 			foreach (var conn in Conns(g)) if (conn != Context.ConnectionId) await Clients.Client(conn).SendAsync("groupback", new { callId, employeeId = me });
 			await PruneAwayAsync(g);
@@ -106,7 +117,7 @@ namespace CrossBuy.Hubs
 			return ids.Where(people.ContainsKey).Select(id => new { card = Card(people[id]), state = g.Joined.ContainsKey(id) ? "joined" : "ringing", host = id == g.HostId }).ToList();
 		}
 
-		private async Task PresenceOfAsync(int companyId, int employeeId) => await Clients.Group(Co(companyId)).SendAsync("presence", new { employeeId, state = Presence(employeeId) });
+		private async Task PresenceOfAsync(int companyId, int employeeId) => await Clients.Group(Co(companyId)).SendAsync("presence", new { employeeId, state = (await SnapAsync(companyId)).StateOf(employeeId) });
 
 		/// Rings the people of a group call (new, or more people added): each one invited if free, recorded as busy if not.
 		private async Task<List<string>> RingAsync(GroupLive g, IEnumerable<int> ids, HospitalCallPerson host, HospitalCallService svc, IReadOnlyDictionary<int, HospitalCallPerson> people, bool fresh)
@@ -115,13 +126,14 @@ namespace CrossBuy.Hubs
 			var patient = g.PatientId is int pid ? await svc.PatientCardAsync(g.CompanyId, pid) : null;
 			var refused = new List<string>();
 			var woken = new List<int>();
+			var snap = await SnapAsync(g.CompanyId);
 			foreach (var id in ids)
 			{
 				var who = people[id];
 				// push (2026-11-22): someone whose app is closed but whose phone is registered is rung through push, as in a 1:1 call
-				bool byPush = Presence(id) == "phone" && await CrossBuy.BL.Communication.PushWake.CanWakeAsync(_sp, g.CompanyId, id);
+				bool byPush = snap.StateOf(id) == "phone" && await CrossBuy.BL.Communication.PushWake.CanWakeAsync(_sp, g.CompanyId, id);
 				if (byPush) woken.Add(id);
-				string state = Presence(id) == "on" || byPush ? HospitalCallParticipantState.Invited : HospitalCallParticipantState.Busy;
+				string state = snap.StateOf(id) == "on" || byPush ? HospitalCallParticipantState.Invited : HospitalCallParticipantState.Busy;
 				if (!fresh) await GroupSvc.InviteAsync(g.CompanyId, g.CallId, id, state, DateTime.UtcNow);
 				if (state == HospitalCallParticipantState.Busy) { refused.Add(DisplayName.Of(who.Name, who.NameEn)); await Clients.Group(Emp(id)).SendAsync("missed", new { callId = g.CallId }); await NotifyMissedAsync(g.CompanyId, g.CallId, id, g.HostId, g.Video, true); continue; }
 				g.Ringing[id] = DateTime.UtcNow;
@@ -163,7 +175,7 @@ namespace CrossBuy.Hubs
 		public async Task<object> GroupJoinIn(int callId, bool video)
 		{
 			if (await MeAsync() is not var (me, co) || !_groups.TryGetValue(callId, out var g) || g.CompanyId != co || g.ConversationId is not int conv) return new { ok = false };
-			if (g.Joined.ContainsKey(me)) return new { ok = false, error = "You are already in a call" };
+			if (g.Joined.ContainsKey(me) || await BusyAsync(co, me)) return new { ok = false, error = "You are already in a call" };
 			if (!(await ConversationMembersAsync(co, conv)).Contains(me)) return new { ok = false };
 			var s = await Svc.SettingsAsync(co);
 			if (g.Joined.Count + g.Ringing.Count(r => r.Key != me) >= CapOf(s)) return new { ok = false, error = "A group call is up to {0} people", name = CapOf(s).ToString() };
@@ -200,7 +212,7 @@ namespace CrossBuy.Hubs
 				peer = from.CallerId == me ? from.CalleeId : from.CallerId;
 				video = from.Video || video; patientId ??= (await _db.Set<HospitalCall>().AsNoTracking().Where(c => c.ID == fc).Select(c => c.PatientId).FirstOrDefaultAsync());
 			}
-			else if (_busy.ContainsKey(me)) return new { ok = false, error = "You are already in a call" };
+			else if (await BusyAsync(co, me)) return new { ok = false, error = "You are already in a call" };
 			var invite = (ids ?? Array.Empty<int>()).Where(i => i != me && i != peer).Distinct().ToList();
 			int cap = CapOf(settings);
 			if (invite.Count == 0 || invite.Count + 1 + (peer != null ? 1 : 0) > cap) return new { ok = false, error = "A group call is up to {0} people with you", name = cap.ToString() };
@@ -218,22 +230,24 @@ namespace CrossBuy.Hubs
 			}
 			// "phone" (app closed, registered phone) counts as reachable: RingAsync wakes it through push
 			var list = new List<(int, string)>();
+			var snap = await SnapAsync(co);
 			foreach (var i in invite)
-				list.Add((i, Presence(i) == "on" || i == peer || (Presence(i) == "phone" && await CrossBuy.BL.Communication.PushWake.CanWakeAsync(_sp, co, i)) ? HospitalCallParticipantState.Invited : HospitalCallParticipantState.Busy));
+				list.Add((i, snap.StateOf(i) == "on" || i == peer || (snap.StateOf(i) == "phone" && await CrossBuy.BL.Communication.PushWake.CanWakeAsync(_sp, co, i)) ? HospitalCallParticipantState.Invited : HospitalCallParticipantState.Busy));
 			if (peer is int p0) list.Insert(0, (p0, HospitalCallParticipantState.Invited));
 			var row = await GroupSvc.OpenAsync(co, me, list, video, patientId, reason, now);
 			var g = new GroupLive { CallId = row.ID, CompanyId = co, HostId = me, Video = video, PatientId = patientId, Reason = row.Reason, ConversationId = conversationId };
 			if (conversationId is int cv) await _db.Set<HospitalCall>().Where(c => c.ID == row.ID && c.CompanyId == co).ExecuteUpdateAsync(x => x.SetProperty(c => c.ConversationId, cv));
 			g.Joined[me] = Context.ConnectionId;
 			_groups[row.ID] = g;
-			_busy[me] = row.ID;
+			await CommPresenceStore.MemberAsync(_db, row.ID, me, Context.ConnectionId);
 			await PresenceOfAsync(co, me);
 			if (from != null && peer is int p1)
 			{
 				// the peer is already talking to me: they join without ringing (their screen moves to the group stage)
 				await GroupSvc.MoveAsync(co, row.ID, p1, "join", null, now);
 				string peerConn = from.CallerId == p1 ? from.CallerConn : from.CalleeConn!;
-				g.Joined[p1] = peerConn; _busy[p1] = row.ID;
+				g.Joined[p1] = peerConn;
+				if (peerConn.Length > 0) await CommPresenceStore.MemberAsync(_db, row.ID, p1, peerConn);
 				await Clients.Client(peerConn).SendAsync("groupconvert", new { callId = row.ID, fromCallId = from.CallId });
 			}
 			var refused = await RingAsync(g, invite, host, svc, people, fresh: true);
@@ -247,12 +261,13 @@ namespace CrossBuy.Hubs
 		public async Task<object> GroupJoin(int callId, bool video)
 		{
 			if (await MeAsync() is not var (me, co) || !_groups.TryGetValue(callId, out var g) || g.CompanyId != co || !g.Ringing.ContainsKey(me)) return new { ok = false };
-			if (_busy.ContainsKey(me)) return new { ok = false, error = "You are already in a call" };
+			if (await BusyAsync(co, me)) return new { ok = false, error = "You are already in a call" };
 			var now = DateTime.UtcNow;
 			if (await GroupSvc.MoveAsync(co, callId, me, "join", null, now) == null) return new { ok = false };
 			g.Ringing.TryRemove(me, out _);
 			var existing = g.Joined.Keys.ToList();
-			g.Joined[me] = Context.ConnectionId; _busy[me] = callId;
+			g.Joined[me] = Context.ConnectionId;
+			await CommPresenceStore.MemberAsync(_db, callId, me, Context.ConnectionId);
 			if (g.Recording && g.RecId is int rid) await GroupSvc.ConsentAsync(co, rid, me, "joined", now);   // joining a recorded call is consent
 			var meCard = (await Svc.PeopleAsync(co, now, new[] { me })).FirstOrDefault();
 			foreach (var (emp, conn) in g.Joined) if (emp != me && conn.Length > 0) await Clients.Client(conn).SendAsync("groupjoined", new { callId, card = meCard == null ? null : Card(meCard) });
@@ -303,9 +318,7 @@ namespace CrossBuy.Hubs
 
 		private async Task LeaveAsync(GroupLive g, int emp, string action, int? by)
 		{
-			g.Away.TryRemove(emp, out _);
 			if (!g.Joined.TryRemove(emp, out var conn)) { if (g.Ringing.TryRemove(emp, out _)) { await GroupSvc.MoveAsync(g.CompanyId, g.CallId, emp, "remove", by, DateTime.UtcNow); await Clients.Group(Emp(emp)).SendAsync("ended", new { callId = g.CallId, status = "Removed" }); foreach (var c in Conns(g)) await Clients.Client(c).SendAsync("groupstate", new { callId = g.CallId, employeeId = emp, state = "removed" }); await PresenceOfAsync(g.CompanyId, emp); } return; }
-			if (_busy.TryGetValue(emp, out var cid) && cid == g.CallId) _busy.TryRemove(emp, out _);
 			await GroupSvc.MoveAsync(g.CompanyId, g.CallId, emp, action, by, DateTime.UtcNow);
 			if (action == "remove" && conn.Length > 0) await Clients.Client(conn).SendAsync("ended", new { callId = g.CallId, status = "Removed" });
 			foreach (var c in Conns(g)) await Clients.Client(c).SendAsync("groupleft", new { callId = g.CallId, employeeId = emp, removed = action == "remove" });
@@ -331,7 +344,6 @@ namespace CrossBuy.Hubs
 			await GroupSvc.EndAsync(g.CompanyId, g.CallId, DateTime.UtcNow);
 			foreach (var (emp, conn) in g.Joined)
 			{
-				if (_busy.TryGetValue(emp, out var cid) && cid == g.CallId) _busy.TryRemove(emp, out _);
 				if (conn.Length > 0) await Clients.Client(conn).SendAsync("ended", new { callId = g.CallId, status = HospitalCallStatus.Ended });
 				await PresenceOfAsync(g.CompanyId, emp);
 			}
@@ -395,9 +407,11 @@ namespace CrossBuy.Hubs
 			if (HasGuests(callId)) return new { ok = false, error = "A guest from outside the company is in this call: it is not recorded" };
 			// from the app: a browser in the call records (a phone cannot mix everyone into one file)
 			int? recorder = null;
-			if (IsApp(g.Joined.TryGetValue(me, out var myConn) ? myConn : null))
+			if (await IsAppAsync(g.Joined.TryGetValue(me, out var myConn) ? myConn : null))
 			{
-				var pc = g.Joined.Where(j => j.Key != me && j.Value.Length > 0 && !IsApp(j.Value)).Select(j => (int?)j.Key).FirstOrDefault();
+				var live = g.Joined.Where(j => j.Key != me && j.Value.Length > 0).ToList();
+				var apps = await _db.Set<PresenceConnection>().AsNoTracking().Where(c => c.IsApp && live.Select(j => j.Value).Contains(c.ConnectionId)).Select(c => c.ConnectionId).ToListAsync();
+				var pc = live.Where(j => !apps.Contains(j.Value)).Select(j => (int?)j.Key).FirstOrDefault();
 				if (pc == null) return new { ok = false, error = NeedsComputer };
 				recorder = pc;
 			}
@@ -468,8 +482,8 @@ namespace CrossBuy.Hubs
 			{
 				var mine = g.Joined.FirstOrDefault(kv => kv.Value == Context.ConnectionId);
 				if (mine.Value == null) continue;
-				// kept for a minute: the tab may come back (GroupResume); the others are told meanwhile
-				g.Joined[mine.Key] = ""; g.Away[mine.Key] = DateTime.UtcNow;
+				// kept for a minute: the tab may come back (GroupResume); the others are told meanwhile (away since: SQL, OnDisconnectedAsync)
+				g.Joined[mine.Key] = "";
 				foreach (var conn in Conns(g)) await Clients.Client(conn).SendAsync("groupaway", new { callId = g.CallId, employeeId = mine.Key });
 			}
 		}

@@ -430,6 +430,9 @@ namespace CrossBuy.Models.Context
 			// from the Communication call because these are not Communication tables - CommunicationSchemaParity
 			// asserts that model maps exactly its own slice, and it was right to fail when they were merged.
 			Documents.PlatformDocumentModel.Configure(builder);
+
+			// SQL-186 (p134): who is connected, per process lease (Models/Context/Chat/ChatPresence.cs) - presence lives in SQL.
+			Chat.ChatPresenceModel.Configure(builder);
 			// HR punch locations (2026-11-19): the pre-convention 19,4 outranks a [Precision] attribute, so the office's
 			// coordinates keep their 6 decimals (about 11 cm) only through the Fluent API.
 			builder.Entity<Admin.Branch>(e => { e.Property(x => x.Latitude).HasPrecision(9, 6); e.Property(x => x.Longitude).HasPrecision(9, 6); });

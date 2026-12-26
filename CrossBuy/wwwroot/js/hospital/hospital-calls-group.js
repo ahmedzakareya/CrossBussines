@@ -610,7 +610,7 @@
 		if (inv && inv.callId === m.callId) { closeInv(); return; }
 		if (!g || g.id !== m.callId) return;
 		close();
-		toast(t(m.status === 'Removed' ? 'grpYouRemoved' : 'grpEnded'), m.status === 'Removed' ? 'info' : 'success');
+		toast(t(m.status === 'Removed' ? 'grpYouRemoved' : K.wasAway && K.wasAway() ? 'grpEndedAway' : 'grpEnded'), m.status === 'Removed' ? 'info' : 'success');
 		K.refreshLog();
 	}
 
@@ -784,7 +784,7 @@
 
 	/* ---------------- wiring ---------------- */
 	// back after a drop or a server restart: rejoin the call's record (the connections between devices did not stop)
-	document.addEventListener('cbcalls:resumed', function () { if (g) call('GroupResume', g.id).then(function (r) { if (r && r.ok) { g.hostId = r.hostId; paint(); } }).catch(function () { }); });
+	document.addEventListener('cbcalls:resumed', function () { var mine = g; if (mine) call('GroupResume', mine.id).then(function (r) { if (r && r.ok) { g.hostId = r.hostId; paint(); } else if (r && r.status && g === mine) onEnded({ callId: mine.id, status: r.status }); }).catch(function () { }); });
 	function onAway(m) { if (!g || g.id !== m.callId || !g.members[m.employeeId]) return; g.members[m.employeeId].away = true; paint(); }
 	function onBack(m) { if (!g || g.id !== m.callId || !g.members[m.employeeId]) return; g.members[m.employeeId].away = false; paint(); }
 

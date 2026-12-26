@@ -76,6 +76,13 @@ namespace CrossBuy.Tests
             services.AddHostedService<CrossBuy.BL.TasksCalendar.TaskEscalationHostedService>();
             services.AddHostedService<CrossBuy.BL.AutoReplenishWorker>();   // scheduled suggested-purchasing drafting
             services.AddHostedService<CrossBuy.BL.Platform.Ai.AssistantAgentsHostedService>();   // background agents: suggestions, never acts
+            services.AddHostedService<CrossBuy.BL.Hospital.HospitalConsultIdleSweep>();   // SQL-182 p129
+            // SQL-186 p134: the presence heartbeat - the process's identity and the two hubs' contexts, as Program.cs has them
+            services.AddOptions<RuntimeOptions>();
+            services.AddSingleton<Microsoft.Extensions.Hosting.IHostEnvironment>(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Testing" });
+            services.AddSingleton<IRuntimeInstanceInfo, RuntimeInstanceInfo>();
+            services.AddSignalR();
+            services.AddHostedService<CrossBuy.BL.Communication.CommPresenceHeartbeat>();
             using var provider = services.BuildServiceProvider(new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
@@ -83,7 +90,7 @@ namespace CrossBuy.Tests
             });
             var first = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
             var second = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
-            Assert.Equal(20, first.Length);   // p115 B2: + HospitalDicomCommitWorker; p103: + HospitalDicomRetrieveService; SQL-146: + HospitalDicomStoreService; SQL-142: + HospitalDeviceAlarmEscalatorService; H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
+            Assert.Equal(22, first.Length);   // p134: + HospitalConsultIdleSweep, + CommPresenceHeartbeat; p115 B2: + HospitalDicomCommitWorker; p103: + HospitalDicomRetrieveService; SQL-146: + HospitalDicomStoreService; SQL-142: + HospitalDeviceAlarmEscalatorService; H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
             for (var i = 0; i < first.Length; i++) Assert.Same(first[i], second[i]);
             // Constructing the production workers proves DI lifetime safety without
             // starting timers, sending messages or resolving a live database.

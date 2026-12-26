@@ -337,7 +337,8 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// Calls still ringing long after their ring time (a browser closed mid-ring, a server restart) become missed.
-		public async Task SweepAsync(int companyId, DateTime nowUtc, CancellationToken ct = default)
+		/// Returns how many rang out and how many the four-hour backstop closed (SQL-186 p134: CommPresenceHeartbeat logs it).
+		public async Task<(int RungOut, int Backstop)> SweepAsync(int companyId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			try
 			{
@@ -349,8 +350,9 @@ namespace CrossBuy.BL.Hospital
 				var hung = await _db.Set<HospitalCall>().Where(c => c.CompanyId == companyId && c.Status == HospitalCallStatus.Answered && c.AnsweredAt < nowUtc.AddHours(-4)).ToListAsync(ct);
 				foreach (var c in hung) { c.Status = HospitalCallStatus.Ended; c.EndedAt = c.AnsweredAt!.Value.AddHours(4); c.DurationSeconds = 4 * 3600; }
 				if (stale.Count + hung.Count > 0) await _db.SaveChangesAsync(ct);
+				return (stale.Count, hung.Count);
 			}
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (0, 0); }
 		}
 
 		// ---------------------------------------------------------------------------------------

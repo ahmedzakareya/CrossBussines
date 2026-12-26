@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using CrossBuy.BL;
+using CrossBuy.BL.Communication;
 using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context.Chat;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -19,9 +21,13 @@ namespace CrossBuy.Hubs
 	// client sends is checked against the live call it belongs to — a connection that is not one of its two ends gets
 	// nothing relayed and learns nothing.
 	//
-	// PRESENCE is per employee and per company: "on" while any of their tabs is connected, "busy" while they are in a
-	// call. One server process holds it (the app runs as one instance); after a restart each tab tells the server which
-	// call it is in (Resume), and the warden closes what nobody came back to (HospitalCallHub.Warden.cs).
+	// PRESENCE AND CALL STATE LIVE IN SQL (SQL-186, p134): a row per connection (PresenceConnections, touched by this
+	// process's heartbeat), the call's status, and which connection carries each side of it and since when that side has
+	// been away (HospitalCalls / HospitalCallParticipants). "on" while any of their tabs is connected, "busy" while they
+	// are in a call or rung, "phone" when only a registered phone can ring. Every read goes through CommPresenceStore;
+	// the live-call maps here (_calls, _groups) only route messages to connections. After a restart each tab tells the
+	// server which call it is in (Resume); CommPresenceHeartbeat ends what nobody came back to and rings out what rang on
+	// a screen that is gone.
 	// ==========================================================================================
 	[Authorize(AuthenticationSchemes = "Identity.Application," + JwtBearerDefaults.AuthenticationScheme)]
 	public sealed partial class HospitalCallHub : Hub
@@ -32,44 +38,43 @@ namespace CrossBuy.Hubs
 			public string CallerConn = "";
 			public string? CalleeConn;
 			public bool Video;
-			public DateTime? CallerAway, CalleeAway;   // when that side's tab dropped (the warden ends the call after 90 s)
 			public object? Offer;   // the ring as sent: a phone woken by push (PushWake) gets it when it connects
 		}
 
 		/// The people in a call right now, if this person is one of them — live captions (2026-11-22) reach exactly them.
-		public static IReadOnlyList<int>? ParticipantsOf(int callId, int employeeId)
-		{
-			if (_calls.TryGetValue(callId, out var l) && l.CalleeConn != null && (l.CallerId == employeeId || l.CalleeId == employeeId)) return new[] { l.CallerId, l.CalleeId };
-			if (_groups.TryGetValue(callId, out var g) && g.Joined.ContainsKey(employeeId)) return g.Joined.Keys.ToList();
-			return null;
-		}
+		/// From SQL (the presence snapshot).
+		public static IReadOnlyList<int>? ParticipantsOf(int callId, int employeeId) => CommPresenceStore.MembersOf(callId, employeeId);
 		/// A person's own group on this hub (every connection of theirs, web and app).
 		public static string EmployeeGroup(int employeeId) => Emp(employeeId);
+		/// The company's group on this hub (its presence events).
+		public static string CompanyGroup(int companyId) => Co(companyId);
+		/// A call the heartbeat ended (CommPresenceHeartbeat): its routing here goes, and a guest in it is told.
+		public static void Forget(int callId)
+		{
+			_calls.TryRemove(callId, out _);
+			if (_groups.TryRemove(callId, out _)) GuestsCallEnded(callId);
+		}
 
 		/// The call ringing for this person now, if any (the app's push summary shows it as an incoming call).
-		public static (int CallId, int CallerId, bool Video)? RingingFor(int employeeId)
-			=> _calls.Values.Where(l => l.CalleeId == employeeId && l.CalleeConn == null).Select(l => ((int, int, bool)?)(l.CallId, l.CallerId, l.Video)).FirstOrDefault()
-			?? _groups.Values.Where(g => g.Ringing.ContainsKey(employeeId) && !g.Joined.ContainsKey(employeeId)).Select(g => ((int, int, bool)?)(g.CallId, g.HostId, g.Video)).FirstOrDefault();
+		public static (int CallId, int CallerId, bool Video)? RingingFor(int employeeId) => CommPresenceStore.RingingFor(employeeId);
 
-		private static readonly ConcurrentDictionary<int, int> _online = new();          // employee → connections
-		private static readonly ConcurrentDictionary<int, int> _company = new();         // employee → company
-		private static readonly ConcurrentDictionary<int, Live> _calls = new();          // call id → live call
-		private static readonly ConcurrentDictionary<int, int> _busy = new();            // employee → call id
+		private static readonly ConcurrentDictionary<int, Live> _calls = new();          // call id → live call (routing only)
 		// push (owner 2026-11-22): who can be rung on a phone with the app closed — "phone" rather than "off" in presence,
-		// so a call to them is offered (it rings through PushWake). Loaded per company on its first connection, kept
-		// current by the device registration endpoints and by PushWake retiring dead tokens.
-		private static readonly ConcurrentDictionary<int, bool> _phones = new();
-		private static readonly ConcurrentDictionary<int, bool> _phonesLoaded = new();   // company → loaded
-		public static void SetPhone(int employeeId, bool reachable) { if (reachable) _phones[employeeId] = true; else _phones.TryRemove(employeeId, out _); }
-		/// Connections from the mobile app (it connects with ?client=app): a phone cannot record a call, so a recording it
-		/// asks for is recorded by the browser at the other end.
-		private static readonly ConcurrentDictionary<string, bool> _appConns = new();
-		private static bool IsApp(string? conn) => !string.IsNullOrEmpty(conn) && _appConns.ContainsKey(conn);
+		// so a call to them is offered (it rings through PushWake). Read from the push tokens in SQL with the rest of the
+		// presence; the device registration endpoints and PushWake retiring a dead token have it read again.
+		public static void SetPhone(int employeeId, bool reachable) => CommPresenceStore.InvalidateAll();
+		/// Connections from the mobile app (it connects with ?client=app; PresenceConnections.IsApp): a phone cannot record
+		/// a call, so a recording it asks for is recorded by the browser at the other end.
+		private Task<bool> IsAppAsync(string? conn) => CommPresenceStore.IsAppAsync(_db, conn);
 		public const string NeedsComputer = "Recording needs one side on a computer: a phone cannot record the call";
 
 		/// "busy" also while someone's screen is ringing: a second caller is told at once instead of waiting out the ring.
-		public static string Presence(int employeeId) => _busy.ContainsKey(employeeId) || _calls.Values.Any(l => l.CalleeId == employeeId) || RingingInGroup(employeeId) ? "busy" : _online.TryGetValue(employeeId, out var c) && c > 0 ? "on" : _phones.ContainsKey(employeeId) ? "phone" : "off";
-		public static int BusyCount(int companyId) => _busy.Keys.Count(e => _company.TryGetValue(e, out var c) && c == companyId);
+		/// From SQL (the presence snapshot); the hub rebuilds it (SnapAsync) before deciding on it.
+		public static string Presence(int employeeId) => CommPresenceStore.State(employeeId);
+		public static int BusyCount(int companyId) => CommPresenceStore.BusyCount(companyId);
+		private async Task<PresenceSnapshot> SnapAsync(int companyId)
+			=> await CommPresenceStore.EnsureAsync(_db, companyId, force: true, push: await CrossBuy.BL.Communication.PushWake.EnabledAsync(_sp));
+		private async Task<bool> BusyAsync(int companyId, int employeeId) => await CommPresenceStore.BusyAsync(_db, companyId, employeeId);
 
 		private static string Emp(int id) => "hcall-e-" + id;
 		private static string Co(int id) => "hcall-c-" + id;
@@ -101,11 +106,13 @@ namespace CrossBuy.Hubs
 			{
 				await Groups.AddToGroupAsync(Context.ConnectionId, Emp(emp));
 				await Groups.AddToGroupAsync(Context.ConnectionId, Co(co));
-				_company[emp] = co;
-				if (_phonesLoaded.TryAdd(co, true)) await LoadPhonesAsync(co);
-				if (Context.GetHttpContext()?.Request.Query["client"].ToString() == "app") _appConns[Context.ConnectionId] = true;
-				StartWarden();
-				if (_online.AddOrUpdate(emp, 1, (_, n) => n + 1) == 1) await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = emp, state = Presence(emp) });
+				bool app = Context.GetHttpContext()?.Request.Query["client"].ToString() == "app";
+				bool other = await CommPresenceStore.HasOtherAsync(_db, co, emp, PresenceHubs.Calls, Context.ConnectionId);
+				await CommPresenceStore.ConnectAsync(_db, Context.ConnectionId, co, emp, PresenceHubs.Calls, app, _sp.GetRequiredService<CrossBuy.BL.Platform.IRuntimeInstanceInfo>().InstanceId);
+				var snap = await SnapAsync(co);
+				if (!other) await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = emp, state = snap.StateOf(emp) });
+				// a call a restart closed under this person: every screen of theirs still showing it closes it (Resume answers the same)
+				await TellClosedAsync(co, emp);
 				// a call rang while this person had no connection (their phone was woken by push): it rings here now
 				foreach (var l in _calls.Values.Where(l => l.CalleeId == emp && l.CalleeConn == null && l.Offer != null).ToList())
 					await Clients.Caller.SendAsync("incoming", l.Offer);
@@ -127,13 +134,18 @@ namespace CrossBuy.Hubs
 				{
 					if (live.CalleeConn == null) { await CloseAsync(live, emp, "drop", null); continue; }
 					bool caller = live.CallerConn == Context.ConnectionId;
-					if (caller) { live.CallerConn = ""; live.CallerAway = DateTime.UtcNow; } else { live.CalleeConn = ""; live.CalleeAway = DateTime.UtcNow; }
+					if (caller) live.CallerConn = ""; else live.CalleeConn = "";
 					string other = caller ? live.CalleeConn! : live.CallerConn;
 					if (other.Length > 0) await Clients.Client(other).SendAsync("peeraway", new { callId = live.CallId });
 				}
-				_appConns.TryRemove(Context.ConnectionId, out _);
+				// every answered call side and group member this connection carried is away from now (SQL): the heartbeat ends
+				// the call after the grace unless the tab comes back (Resume / GroupResume)
+				await CommPresenceStore.AwayAsync(_db, Context.ConnectionId, DateTime.UtcNow);
 				await DropFromGroupsAsync();   // H176 group calls
-				if (_online.AddOrUpdate(emp, 0, (_, n) => Math.Max(0, n - 1)) == 0) await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = emp, state = Presence(emp) });
+				await CommPresenceStore.DisconnectAsync(_db, Context.ConnectionId, co);
+				bool other2 = await CommPresenceStore.HasOtherAsync(_db, co, emp, PresenceHubs.Calls, Context.ConnectionId);
+				var snap = await SnapAsync(co);
+				if (!other2) await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = emp, state = snap.StateOf(emp) });
 			}
 			await base.OnDisconnectedAsync(exception);
 		}
@@ -151,7 +163,7 @@ namespace CrossBuy.Hubs
 			var people = (await svc.PeopleAsync(co, now, new[] { me, calleeId })).ToDictionary(p => p.EmployeeId);
 			if (!people.TryGetValue(me, out var caller) || !people.TryGetValue(calleeId, out var callee)) return new { ok = false, error = "not_found" };
 			if (!await svc.MayCallAsync(co, caller, callee)) return new { ok = false, error = "Your group may not call this person's group (call settings)" };
-			if (_busy.ContainsKey(me)) return new { ok = false, error = "You are already in a call" };
+			if (await BusyAsync(co, me)) return new { ok = false, error = "You are already in a call" };
 			if (patientId is int pid && !await _db.HospitalPatients.AnyAsync(p => p.ID == pid && p.CompanyId == co)) patientId = null;
 
 			// Communication v2: someone in do-not-disturb is not rung — the call is recorded as missed, so it waits for a call back
@@ -162,15 +174,16 @@ namespace CrossBuy.Hubs
 				await NotifyMissedAsync(co, quiet.ID, calleeId, me, video, false);
 				return new { ok = false, error = "{0} asked not to be disturbed — it is recorded as a missed call so they call you back", name = DisplayName.Of(callee.Name, callee.NameEn) };
 			}
-			string state = Presence(calleeId);
+			var snap = await SnapAsync(co);
+			string state = snap.StateOf(calleeId);
 			// owner 2026-11-22: an app that is closed is woken by push and rings — so "not connected" is not "missed" for
 			// someone with a registered phone (the ring time covers the phone waking and connecting)
 			bool byPush = state == "phone" && await CrossBuy.BL.Communication.PushWake.CanWakeAsync(_sp, co, calleeId);
-			if (state == "phone" && !byPush) { SetPhone(calleeId, false); state = "off"; }   // the phone is gone: the old rule
+			if (state == "phone" && !byPush) state = "off";   // the phone is gone: the old rule
 			if (byPush) state = "on";
 			// Communication v2, call waiting: someone IN a call (not merely ringing, and not rung by another call now) hears
 			// this one waiting, and may end theirs to answer it
-			bool waiting = state == "busy" && _busy.ContainsKey(calleeId) && !_calls.Values.Any(l => l.CalleeId == calleeId && l.CalleeConn == null);
+			bool waiting = state == "busy" && snap.InCall.ContainsKey(calleeId) && !snap.Ringing.ContainsKey(calleeId);
 			if (state != "on" && !waiting)
 			{
 				// offline or in another call: recorded as a missed call so it waits for a call back
@@ -183,7 +196,8 @@ namespace CrossBuy.Hubs
 			var row = await svc.OpenAsync(co, me, calleeId, video, patientId, reason, HospitalCallStatus.Ringing, null, now);
 			var live = new Live { CallId = row.ID, CompanyId = co, CallerId = me, CalleeId = calleeId, CallerConn = Context.ConnectionId, Video = video };
 			_calls[row.ID] = live;
-			_busy[me] = row.ID;
+			await CommPresenceStore.SideAsync(_db, row.ID, me, Context.ConnectionId);   // the ring rides on this connection
+			await SnapAsync(co);
 			await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = me, state = "busy" });
 			if (!waiting) await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = calleeId, state = "busy" });   // ringing
 			var patient = patientId is int p2 ? await svc.PatientCardAsync(co, p2) : null;
@@ -204,13 +218,15 @@ namespace CrossBuy.Hubs
 		/// A missed call reaches the bell too (the notification centre), once per call and person, with the way back to the
 		/// calls screen — so it is seen even when the calls page is not open.
 		public const string MissedNotificationType = "hospital_missed_call";
-		private async Task NotifyMissedAsync(int companyId, int callId, int calleeId, int callerId, bool video, bool group)
+		private Task NotifyMissedAsync(int companyId, int callId, int calleeId, int callerId, bool video, bool group) => NotifyMissedAsync(_sp, companyId, callId, calleeId, callerId, video, group);
+		/// The same notice from the heartbeat (a ring a restart cut off), with a company worker scope's services.
+		public static async Task NotifyMissedAsync(IServiceProvider sp, int companyId, int callId, int calleeId, int callerId, bool video, bool group)
 		{
 			try
 			{
-				var notify = _sp.GetService<INotificationService>();
+				var notify = sp.GetService<INotificationService>();
 				if (notify == null) return;
-				var who = (await Svc.PeopleAsync(companyId, DateTime.UtcNow, new[] { callerId })).FirstOrDefault();
+				var who = (await ActivatorUtilities.CreateInstance<HospitalCallService>(sp).PeopleAsync(companyId, DateTime.UtcNow, new[] { callerId })).FirstOrDefault();
 				string ar = who?.Name ?? "", en = who?.NameEn ?? who?.Name ?? "";
 				string kindAr = group ? "مكالمة جماعية" : video ? "مكالمة فيديو داخلية" : "مكالمة صوتية داخلية";
 				string kindEn = group ? "Group call" : video ? "Internal video call" : "Internal voice call";
@@ -218,21 +234,21 @@ namespace CrossBuy.Hubs
 					kindAr + " — يمكنك معاودة الاتصال من التواصل", kindEn + " — call back from Communication",
 					MissedNotificationType, callId, "/Chat?tab=calls", companyId, callerId,
 					priority: "High", category: "Hospital", dedupKey: $"hcall-missed-{callId}-{calleeId}", icon: "ki-call");
-				CrossBuy.BL.Communication.PushWake.Enqueue(_sp, companyId, new[] { calleeId }, "msg");   // a closed phone shows the missed call
+				CrossBuy.BL.Communication.PushWake.Enqueue(sp, companyId, new[] { calleeId }, "msg");   // a closed phone shows the missed call
 			}
 			catch (Exception) { }   // a failed notice never breaks the call flow
 		}
 
-		private async Task LoadPhonesAsync(int companyId)
+		/// A call closed under this person (a restart rang it out, or ended it while they were away) within the last minutes:
+		/// "ended" to their own group, so a screen still showing it closes it. A screen not showing it ignores it.
+		private async Task TellClosedAsync(int co, int emp)
 		{
-			try
-			{
-				if (!await CrossBuy.BL.Communication.PushWake.EnabledAsync(_sp)) return;
-				var ids = await _db.Set<CrossBuy.Models.Context.Communication.CommPushTokenRecord>().AsNoTracking()
-					.Where(t => t.CompanyID == companyId && t.RevokedAt == null && t.Platform != "web").Select(t => t.EmployeeId).Distinct().ToListAsync();
-				foreach (var id in ids) _phones[id] = true;
-			}
-			catch (Exception) { _phonesLoaded.TryRemove(companyId, out _); }   // the token table is not there yet: ask again next time
+			var since = DateTime.UtcNow - PresenceRules.TellBack;
+			var closed = await _db.Set<HospitalCall>().AsNoTracking()
+				.Where(c => c.CompanyId == co && c.EndedAt >= since && (c.MissedWhy == "restart" || c.Status == HospitalCallStatus.Ended)
+					&& (c.CallerEmployeeId == emp || c.CalleeEmployeeId == emp))
+				.Select(c => new { c.ID, c.Status, c.DurationSeconds }).ToListAsync();
+			foreach (var c in closed) await Clients.Caller.SendAsync("ended", new { callId = c.ID, status = c.Status, reply = (string?)null, seconds = c.DurationSeconds });
 		}
 
 		private static object Card(HospitalCallPerson p) => new
@@ -248,7 +264,8 @@ namespace CrossBuy.Hubs
 			var row = await Svc.MoveAsync(co, callId, me, "answer", null, DateTime.UtcNow);
 			if (row == null) return new { ok = false };
 			live.CalleeConn = Context.ConnectionId;
-			_busy[me] = callId;
+			await CommPresenceStore.SideAsync(_db, callId, me, Context.ConnectionId);
+			await SnapAsync(co);
 			await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = me, state = "busy" });
 			await Clients.Client(live.CallerConn).SendAsync("answered", new { callId, video });
 			await Clients.GroupExcept(Emp(me), Context.ConnectionId).SendAsync("taken", new { callId });   // my other tabs stop ringing
@@ -274,11 +291,9 @@ namespace CrossBuy.Hubs
 		{
 			if (!_calls.TryRemove(live.CallId, out _)) return;
 			var row = await Svc.MoveAsync(live.CompanyId, live.CallId, by, action, reply, DateTime.UtcNow);
+			var snap = await SnapAsync(live.CompanyId);
 			foreach (var e in new[] { live.CallerId, live.CalleeId })
-			{
-				if (_busy.TryGetValue(e, out var cid) && cid == live.CallId) _busy.TryRemove(e, out _);
-				await Clients.Group(Co(live.CompanyId)).SendAsync("presence", new { employeeId = e, state = Presence(e) });
-			}
+				await Clients.Group(Co(live.CompanyId)).SendAsync("presence", new { employeeId = e, state = snap.StateOf(e) });
 			var msg = new { callId = live.CallId, status = row?.Status ?? HospitalCallStatus.Ended, reply = row?.Reply, seconds = row?.DurationSeconds };
 			if (row?.Status == HospitalCallStatus.Missed) await NotifyMissedAsync(live.CompanyId, live.CallId, live.CalleeId, live.CallerId, live.Video, false);
 			if (live.CallerConn.Length > 0) await Clients.Client(live.CallerConn).SendAsync("ended", msg);
@@ -337,9 +352,9 @@ namespace CrossBuy.Hubs
 			if (to == null) return new { ok = false, error = "failed" };
 			// from the app: the browser at the other end records (a phone cannot mix both sides); two phones cannot record
 			int? recorder = null;
-			if (IsApp(Context.ConnectionId))
+			if (await IsAppAsync(Context.ConnectionId))
 			{
-				if (IsApp(to)) return new { ok = false, error = NeedsComputer };
+				if (await IsAppAsync(to)) return new { ok = false, error = NeedsComputer };
 				recorder = to == live.CallerConn ? live.CallerId : live.CalleeId;
 			}
 			var (row, error) = await RecSvc.AskAsync(co, callId, me, DateTime.UtcNow, picture, recorder);
@@ -392,10 +407,19 @@ namespace CrossBuy.Hubs
 		{
 			if (await MeAsync() is not var (me, co)) return new { ok = false };
 			var call = await _db.Set<HospitalCall>().AsNoTracking().FirstOrDefaultAsync(c => c.ID == callId && c.CompanyId == co && !c.IsGroup);
-			if (call == null || call.Status != HospitalCallStatus.Answered || (call.CallerEmployeeId != me && call.CalleeEmployeeId != me)) return new { ok = false };
-			var live = _calls.GetOrAdd(callId, _ => new Live { CallId = callId, CompanyId = co, CallerId = call.CallerEmployeeId, CalleeId = call.CalleeEmployeeId, CallerConn = "", CalleeConn = "", Video = call.IsVideo, CallerAway = DateTime.UtcNow, CalleeAway = DateTime.UtcNow });
-			if (me == live.CallerId) { live.CallerConn = Context.ConnectionId; live.CallerAway = null; } else { live.CalleeConn = Context.ConnectionId; live.CalleeAway = null; }
-			_busy[me] = callId;
+			if (call == null || (call.CallerEmployeeId != me && call.CalleeEmployeeId != me)) return new { ok = false };
+			if (call.Status == HospitalCallStatus.Ringing) return new { ok = false };
+			if (call.Status != HospitalCallStatus.Answered)
+			{
+				// it ended while this tab was away (the other side left, the grace ran out, or a restart rang it out): the
+				// screen is told plainly, as the web and the app already handle "ended"
+				await Clients.Caller.SendAsync("ended", new { callId, status = call.Status, reply = call.Reply, seconds = call.DurationSeconds });
+				return new { ok = false, status = call.Status };
+			}
+			var live = _calls.GetOrAdd(callId, _ => new Live { CallId = callId, CompanyId = co, CallerId = call.CallerEmployeeId, CalleeId = call.CalleeEmployeeId, CallerConn = "", CalleeConn = "", Video = call.IsVideo });
+			if (me == live.CallerId) live.CallerConn = Context.ConnectionId; else live.CalleeConn = Context.ConnectionId;
+			await CommPresenceStore.SideAsync(_db, callId, me, Context.ConnectionId);   // this side is here again (SQL)
+			await SnapAsync(co);
 			await Clients.Group(Co(co)).SendAsync("presence", new { employeeId = me, state = "busy" });
 			string other = me == live.CallerId ? live.CalleeConn ?? "" : live.CallerConn;
 			if (other.Length > 0) await Clients.Client(other).SendAsync("peerback", new { callId });
@@ -407,8 +431,8 @@ namespace CrossBuy.Hubs
 		public async Task<object> PresenceOf(int[] employeeIds)
 		{
 			if (await MeAsync() is not var (_, co)) return Array.Empty<object>();
-			return (employeeIds ?? Array.Empty<int>()).Take(500).Where(e => !_company.TryGetValue(e, out var c) || c == co)
-				.Select(e => new { employeeId = e, state = Presence(e) }).ToList();
+			var snap = await CommPresenceStore.EnsureAsync(_db, co, push: await CrossBuy.BL.Communication.PushWake.EnabledAsync(_sp));
+			return (employeeIds ?? Array.Empty<int>()).Take(500).Select(e => new { employeeId = e, state = snap.StateOf(e) }).ToList();
 		}
 	}
 }

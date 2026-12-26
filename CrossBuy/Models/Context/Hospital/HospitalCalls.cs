@@ -56,6 +56,13 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? NoteByEmployeeId { get; set; }
 		/// The callee has seen this missed call (it stops counting as waiting for a call back).
 		public DateTime? SeenAt { get; set; }
+		/// SQL-186 (p134): the calls-hub connection carrying each side while the call rings or goes on, and when that side's
+		/// connection dropped (NULL while it is here). The calls' heartbeat (CommPresenceHeartbeat) ends a call from these, so
+		/// a restart of the server loses nothing it needs.
+		public string? CallerConnectionId { get; set; }
+		public string? CalleeConnectionId { get; set; }
+		public DateTime? CallerAwayAt { get; set; }
+		public DateTime? CalleeAwayAt { get; set; }
 	}
 
 	/// One row per company: what calls may do here and how the relay is reached.
@@ -191,6 +198,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime? JoinedAt { get; set; }
 		public DateTime? LeftAt { get; set; }
 		public int? RemovedByEmployeeId { get; set; }
+		/// SQL-186 (p134): the connection carrying this member in the call, and when it dropped (NULL while here).
+		public string? ConnectionId { get; set; }
+		public DateTime? AwayAt { get; set; }
 	}
 
 	/// H176 — each participant's consent to a group recording: pressed "I agree", or joined a call already being recorded.
@@ -214,6 +224,8 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalCalls");   // no DbSet: it names its table
 				e.Property(x => x.Reason).HasMaxLength(200);
+				e.Property(x => x.CallerConnectionId).HasMaxLength(100);
+				e.Property(x => x.CalleeConnectionId).HasMaxLength(100);
 				e.Property(x => x.Status).HasMaxLength(12);
 				e.Property(x => x.MissedWhy).HasMaxLength(12);
 				e.Property(x => x.Reply).HasMaxLength(120);
@@ -250,6 +262,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalCallParticipants");
 				e.Property(x => x.State).HasMaxLength(10);
+				e.Property(x => x.ConnectionId).HasMaxLength(100);
 				e.HasIndex(x => new { x.CallId, x.EmployeeId }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.EmployeeId });
 			});

@@ -1,6 +1,7 @@
-using System.Collections.Concurrent;
 using System.Security.Claims;
 using CrossBuy.BL;
+using CrossBuy.BL.Communication;
+using CrossBuy.Models.Context.Chat;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.SignalR;
@@ -21,11 +22,11 @@ namespace CrossBuy.Hubs
             CrossBuy.Models.Context.CrossDbContext db)
         { _employees = employees; _access = access; _db = db; }
 
-        // employeeId → live connection count (presence). Small internal org → broadcast to all.
-        private static readonly ConcurrentDictionary<int, int> _online = new();
-
-        public static bool IsOnline(int employeeId) => _online.TryGetValue(employeeId, out var c) && c > 0;
-        public static IReadOnlyCollection<int> OnlineIds => _online.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
+        // SQL-186 (p134): presence lives in SQL (PresenceConnections, a row per connection, touched by this process's
+        // heartbeat). These read the presence snapshot CommPresenceStore rebuilds from it - no count is kept here, so a
+        // restart forgets nothing and a dead process's connections expire. Small internal org → broadcast to all.
+        public static bool IsOnline(int employeeId) => CommPresenceStore.ChatOnline(employeeId);
+        public static IReadOnlyCollection<int> OnlineIds => CommPresenceStore.ChatOnlineIds;
 
         public static string ConvGroup(int conversationId) => $"conv-{conversationId}";
         public static string UserGroup(int employeeId) => $"cuser-{employeeId}";
@@ -45,18 +46,38 @@ namespace CrossBuy.Hubs
             {
                 await Groups.AddToGroupAsync(Context.ConnectionId, UserGroup(empId.Value));
                 Context.Items["empId"] = empId.Value;
-                var count = _online.AddOrUpdate(empId.Value, 1, (_, c) => c + 1);
-                if (count == 1) await Clients.All.SendAsync("presence", new { employeeId = empId.Value, online = true });
+                if (await PresenceAsync(empId.Value, connected: true)) await Clients.All.SendAsync("presence", new { employeeId = empId.Value, online = true });
             }
             await base.OnConnectedAsync();
+        }
+
+        /// This connection's row in SQL, written or deleted; true when it is the person's first in, or last out.
+        private async Task<bool> PresenceAsync(int empId, bool connected)
+        {
+            try
+            {
+                var companyId = Context.Items.TryGetValue("co", out var c) && c is int co ? co
+                    : await _db.Employee.AsNoTracking().Where(e => e.ID == empId && e.IsActive).Select(e => e.EmpCompanyID).FirstOrDefaultAsync();
+                if (companyId <= 0) return false;
+                Context.Items["co"] = companyId;
+                bool other = await CommPresenceStore.HasOtherAsync(_db, companyId, empId, PresenceHubs.Chat, Context.ConnectionId);
+                var instance = Context.GetHttpContext()?.RequestServices.GetService<CrossBuy.BL.Platform.IRuntimeInstanceInfo>();
+                if (connected && instance != null) await CommPresenceStore.ConnectAsync(_db, Context.ConnectionId, companyId, empId, PresenceHubs.Chat, false, instance.InstanceId);
+                else if (!connected) await CommPresenceStore.DisconnectAsync(_db, Context.ConnectionId, companyId);
+                await CommPresenceStore.EnsureAsync(_db, companyId);
+                return !other;
+            }
+            catch (Exception)
+            {
+                return false;   // presence is never a reason to refuse a connection; the heartbeat sets it right
+            }
         }
 
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
             if (Context.Items.TryGetValue("empId", out var v) && v is int empId)
             {
-                var count = _online.AddOrUpdate(empId, 0, (_, c) => Math.Max(0, c - 1));
-                if (count == 0) await Clients.All.SendAsync("presence", new { employeeId = empId, online = false });
+                if (await PresenceAsync(empId, connected: false)) await Clients.All.SendAsync("presence", new { employeeId = empId, online = false });
             }
             await base.OnDisconnectedAsync(exception);
         }
