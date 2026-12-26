@@ -61,8 +61,6 @@ namespace CrossBuy.Controllers
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
 			ViewBag.Countries = await CountriesAsync(ct);
-			// A new file starts with the company's own country as the nationality.
-			ViewBag.DefaultNationality = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => (int?)c.CountryID).FirstOrDefaultAsync(ct);
 			ViewBag.NextMrn = await _patients.NextMrnAsync(ctx, ct);
 			ViewBag.PriceLists = await ApprovedPriceListsAsync(ctx, ct);
 			ViewBag.CanClinical = await _access.CanAsync(ctx, HospitalActions.ClinicalRead, null, ct);   // H156

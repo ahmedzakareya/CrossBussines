@@ -23,7 +23,6 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound();
 			ViewBag.Countries = await CountriesAsync(ct);
-			ViewBag.DefaultNationality = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => (int?)c.CountryID).FirstOrDefaultAsync(ct);
 			ViewBag.NextMrn = await _patients.NextMrnAsync(ctx, ct);
 			ViewBag.Today = DeskClock(DateTime.UtcNow).Today;
 			ViewBag.CanClinical = await _access.CanAsync(ctx, HospitalActions.ClinicalRead, null, ct);   // H156

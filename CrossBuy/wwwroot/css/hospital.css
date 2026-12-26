@@ -222,3 +222,8 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
    strips an outline, so the mark is a ring: the page background, then the brand colour, at !important weight (theme colours
    only, so it holds in the dark theme). The chip keeps its own colour. Give the pickers' container the class hp-pick. */
 .hp-pick .btn-check:checked + .btn, .hp-pick .btn-check:checked + .btn:hover { box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--cb-brand, var(--bs-primary)) !important; }
+
+/* sg92: in the dark theme the theme's light chips and light buttons (.badge-light, .btn-light; the obs chart's NEWS2 Low
+   badge among them) took their text from --bs-light-inverse = gray-600, 4.46:1 on their dark fill. Re-pointed to gray-700
+   (6.26:1), the token sg89 gave ESI 5. Only the variable moves, so hover and the light theme keep the theme's own colours. */
+[data-bs-theme=dark] .badge-light, [data-bs-theme=dark] .btn.btn-light { --bs-light-inverse: var(--bs-gray-700); }
