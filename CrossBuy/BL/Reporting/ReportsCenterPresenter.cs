@@ -469,6 +469,7 @@ namespace CrossBuy.BL.Reporting
         private readonly IReportDatasetRegistry _datasets;
         private readonly IReportCatalog _catalog;
         private readonly IBusinessContextAccessor _contexts;
+        private readonly IReportClock? _clock;   // optional so hand-built presenters in tests keep compiling
 
         public ReportsCenterPresenter(
             IReportService reports,
@@ -478,8 +479,10 @@ namespace CrossBuy.BL.Reporting
             IReportTemplateService templates,
             IReportDatasetRegistry datasets,
             IReportCatalog catalog,
-            IBusinessContextAccessor contexts)
+            IBusinessContextAccessor contexts,
+            IReportClock? clock = null)
         {
+            _clock = clock;
             _reports = reports;
             _library = library;
             _history = history;
@@ -773,7 +776,7 @@ namespace CrossBuy.BL.Reporting
                 DefinitionVersion = definition.DefinitionVersion,
                 TemplateId = query.TemplateId,
 
-                Parameters = Answerable(definition, query, fieldErrors),
+                Parameters = Answerable(definition, query, fieldErrors, _clock?.LocalNow ?? DateTime.Now),
                 Columns = Visible(definition, query.Arabic),
                 Formats = formats,
 
@@ -825,7 +828,7 @@ namespace CrossBuy.BL.Reporting
         // take effect. CompanyId is the one that matters — offering it would look exactly like a tenant
         // selector, which is the hole this whole product avoids by construction.
         private static IReadOnlyList<ReportParameterModel> Answerable(
-            ReportDefinition definition, ReportViewerQuery query, IReadOnlyDictionary<string, string> fieldErrors) =>
+            ReportDefinition definition, ReportViewerQuery query, IReadOnlyDictionary<string, string> fieldErrors, DateTime now) =>
             definition.Parameters
                 .Where(p => !p.SystemSupplied)
                 .Select(p => new ReportParameterModel
@@ -838,7 +841,7 @@ namespace CrossBuy.BL.Reporting
 
                     // The value the user actually submitted, echoed back so a failed run does not clear the form.
                     // Falls back to the declared default on first open.
-                    Value = query.Parameters.TryGetValue(p.Key, out var supplied) ? supplied : p.DefaultValue,
+                    Value = ShownValue(p.Type, query.Parameters.TryGetValue(p.Key, out var supplied) ? supplied : p.DefaultValue, now),
 
                     HelpText = query.Arabic ? p.HelpTextAr : p.HelpTextEn,
                     LookupEntityCode = p.LookupEntityCode,
@@ -850,6 +853,14 @@ namespace CrossBuy.BL.Reporting
                     ValidationMessage = fieldErrors.GetValueOrDefault(p.Key),
                 })
                 .ToList();
+
+        // A date input shows only yyyy-MM-dd. A relative default such as "today-365" is the engine's token, not a
+        // date, so the browser blanked the box and warned in the console while the run still used the right
+        // period. The box now shows the date the token means today; the engine reads either form the same way.
+        private static string? ShownValue(ReportFieldType type, string? value, DateTime now) =>
+            type == ReportFieldType.Date && ReportValues.TryResolveDateToken(value, now, out var date)
+                ? date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+                : value;
 
         // =========================================================================================
         // Shaping

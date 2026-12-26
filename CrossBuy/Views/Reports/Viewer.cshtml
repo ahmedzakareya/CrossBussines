@@ -130,7 +130,7 @@
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
                 <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Reports")" class="text-muted text-hover-primary">@Localizer["Reports Center"]</a></li>
                 <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                <li class="breadcrumb-item text-muted">@Model.Module</li>
+                <li class="breadcrumb-item text-muted">@ReportModuleNames.Of(Model.Module, isAr)</li>
             </ul>
         </div>
 

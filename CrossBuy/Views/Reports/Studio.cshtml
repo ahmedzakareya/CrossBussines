@@ -706,17 +706,7 @@
 @if (!Model.HasNoDatasets)
 {
     // A data set's Module is a CODE ("Hr", "Trade"); the heading is what the reader calls that area.
-    var moduleNames = new Dictionary<string, (string Ar, string En)>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Accounting"] = ("المحاسبة", "Accounting"), ["Admin"] = ("الإدارة", "Administration"),
-        ["Hospital"] = ("المستشفى", "Hospital"), ["Hr"] = ("الموارد البشرية", "Human resources"),
-        ["Inventory"] = ("المخزون", "Inventory"), ["Trade"] = ("المشتريات والمبيعات", "Purchasing & sales"),
-        ["Purchasing"] = ("المشتريات", "Purchasing"), ["Sales"] = ("المبيعات", "Sales"),
-        ["Crm"] = ("إدارة العلاقات", "Customer relations"), ["Projects"] = ("المشاريع", "Projects"),
-        ["Work"] = ("المهام والأعمال", "Work"), ["Hyper"] = ("هايبر ماركت", "Hypermarket"),
-        ["Platform"] = ("المنصة", "Platform"), ["Manufacturing"] = ("التصنيع", "Manufacturing"),
-    };
-    string ModuleName(string code) => moduleNames.TryGetValue(code, out var n) ? (arabic ? n.Ar : n.En) : code;
+    string ModuleName(string code) => ReportModuleNames.Of(code, arabic);   // one map, shared with the report viewer
     string LookThumb(string key)
     {
         const string N = "#1F2D4D", B = "#3A5795", S = "#EDF1F8", R = "#DBDFE9";
