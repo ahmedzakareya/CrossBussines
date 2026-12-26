@@ -9021,6 +9021,15 @@
   <data name="The time is before the assessment" xml:space="preserve"><value>The time is before the assessment</value></data>
   <data name="The weight must be 0.3 to 400 kg" xml:space="preserve"><value>The weight must be 0.3 to 400 kg</value></data>
   <data name="This milestone is already recorded" xml:space="preserve"><value>This milestone is already recorded</value></data>
+  <data name="Readings waiting from the theatre monitor" xml:space="preserve"><value>Readings waiting from the theatre monitor</value></data>
+  <data name="Each reading enters the chart only when you take it" xml:space="preserve"><value>Each reading enters the chart only when you take it</value></data>
+  <data name="No reading is waiting." xml:space="preserve"><value>No reading is waiting.</value></data>
+  <data name="Take into the chart" xml:space="preserve"><value>Take into the chart</value></data>
+  <data name="From the monitor" xml:space="preserve"><value>From the monitor</value></data>
+  <data name="Take the monitor reading into the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>Take the monitor reading into the anaesthesia record of {0}: {1}?</value></data>
+  <data name="Refuse the monitor reading of {0}: {1}? Reason: {2}" xml:space="preserve"><value>Refuse the monitor reading of {0}: {1}? Reason: {2}</value></data>
+  <data name="The reason must be 3 to 200 characters" xml:space="preserve"><value>The reason must be 3 to 200 characters</value></data>
+  <data name="This reading is already in the chart" xml:space="preserve"><value>This reading is already in the chart</value></data>
   <data name="Thyromental (cm)" xml:space="preserve"><value>Thyromental (cm)</value></data>
   <data name="Write the pre-anaesthetic assessment before induction" xml:space="preserve"><value>Write the pre-anaesthetic assessment before induction</value></data>
   <data name="ae:Aldrete" xml:space="preserve"><value>Aldrete</value></data>

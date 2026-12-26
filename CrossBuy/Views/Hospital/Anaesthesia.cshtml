@@ -25,6 +25,9 @@
     DateTime? day0 = Model?.Entries.Count > 0 ? Model.Entries.Min(e => e.At).Date : null;
     string Tm(DateTime d) => day0 == null || d.Date == day0 ? d.ToString("HH:mm", inv) : d.ToString("MM-dd HH:mm", inv);
     string Who(int? id) => id is int i && Model!.People.TryGetValue(i, out var s) ? s : "—";
+    // p125 B2: the theatre monitor's readings waiting on this record, five minutes to a group
+    var waiting = Model?.Waiting ?? Array.Empty<HospitalMonitorReading>();
+    bool monitorCard = canConsult && a != null && !closed && (c?.Status == HospitalSurgeryStatus.InProgress || a.PacuInAt != null || waiting.Count > 0);
     string KindTone(string k) => k switch { HospitalAnaesthesiaEntryKind.Event => "primary", HospitalAnaesthesiaEntryKind.Drug => "info", HospitalAnaesthesiaEntryKind.Aldrete => "primary", _ => "secondary" };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -150,6 +153,57 @@
                 </div>
 
                 <div class="col-xl-6">
+                    @if (monitorCard)
+                    {
+                        @* p125 B2: the theatre monitor's readings wait here; each enters the chart only when the anaesthetist takes it *@
+                        <div class="card card-flush mb-5" data-monitor>
+                            <div class="card-header pt-5">
+                                <h3 class="card-title align-items-start flex-column">
+                                    <span class="card-label fw-bold text-gray-800">@T["Readings waiting from the theatre monitor"]</span>
+                                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Each reading enters the chart only when you take it"]</span>
+                                </h3>
+                                <div class="card-toolbar">@if (waiting.Count > 0) {<span class="badge badge-light-primary fs-6 fw-bold hp-num">@waiting.Count</span>}</div>
+                            </div>
+                            <div class="card-body pt-2">
+                                @if (waiting.Count == 0) {<div class="text-center py-6 text-muted fs-7">@T["No reading is waiting."]</div>}
+                                else
+                                {
+                                    <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-2 fs-7 mb-0">
+                                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-3 rounded-start w-60px">@T["Time"]</th><th>@T["Readings"]</th><th class="pe-3 rounded-end text-end min-w-150px"></th></tr></thead>
+                                        <tbody>
+                                            @foreach (var g in waiting.GroupBy(r => HospitalTheatreMonitorRules.Bucket(r.At)))
+                                            {
+                                                <tr><td colspan="3" class="ps-3 pt-4 pb-1 text-gray-500 fw-bold fs-8"><bdi class="hp-num" dir="ltr">@g.Key.ToString("HH:mm", inv)–@g.Key.AddMinutes(HospitalTheatreMonitorRules.BucketMinutes).ToString("HH:mm", inv)</bdi></td></tr>
+                                                @foreach (var r in g)
+                                                {
+                                                    var vals = string.Join(" · ", new[] { r.HeartRate != null ? "HR " + r.HeartRate : null, r.SystolicBp != null ? "BP " + r.SystolicBp + "/" + r.DiastolicBp : null, r.SpO2 != null ? "SpO₂ " + r.SpO2 + "%" : null, r.EtCo2 != null ? "EtCO₂ " + r.EtCo2 : null }.Where(x => x != null));
+                                                    <tr data-mon="@r.Id" data-mon-vals="@vals" data-mon-at="@r.At.ToString("HH:mm", inv)">
+                                                        <td class="ps-3 hp-num text-nowrap" dir="ltr">@r.At.ToString("HH:mm", inv)</td>
+                                                        <td class="text-gray-800">
+                                                            <span class="d-inline-flex flex-wrap gap-1">
+                                                                @if (r.HeartRate != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["HR"]</span><bdi class="hp-num" dir="ltr">@r.HeartRate</bdi></span>}
+                                                                @if (r.SystolicBp != null) {<span class="badge badge-light"><span class="text-muted me-1">@T["BP"]</span><bdi class="hp-num" dir="ltr">@r.SystolicBp/@r.DiastolicBp</bdi></span>}
+                                                                @if (r.SpO2 != null) {<span class="badge badge-light"><span class="text-muted me-1">SpO₂</span><bdi class="hp-num" dir="ltr">@r.SpO2%</bdi></span>}
+                                                                @if (r.EtCo2 != null) {<span class="badge badge-light"><span class="text-muted me-1">EtCO₂</span><bdi class="hp-num" dir="ltr">@r.EtCo2</bdi></span>}
+                                                            </span>
+                                                            <div class="text-muted fs-8"><bdi dir="ltr">@r.Device</bdi>@foreach (var left in HospitalDeviceVitalRules.Said(r.Detail, k => T[k].Value)) {<text> · </text><bdi>@left</bdi>}</div>
+                                                            <div class="d-none mt-2" data-mon-why><input class="form-control form-control-sm form-control-solid" maxlength="@HospitalTheatreMonitorRules.ReasonMax" placeholder="@T["Reason"]" data-mon-reason /></div>
+                                                            <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-mon-err></div>
+                                                        </td>
+                                                        <td class="pe-3 text-end text-nowrap">
+                                                            <button type="button" class="btn btn-sm btn-light-primary" data-mon-take><i class="ki-outline ki-check fs-4"></i>@T["Take into the chart"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light-danger" data-mon-refuse><i class="ki-outline ki-cross fs-4"></i>@T["Refuse"]</button>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table></div>
+                                }
+                            </div>
+                        </div>
+                    }
+
                     @* during the operation — the theme's table widget *@
                     <div class="card card-flush mb-5" data-record>
                         <div class="card-header pt-5">
@@ -199,6 +253,7 @@
                                                         case HospitalAnaesthesiaEntryKind.Aldrete: <text>Aldrete </text><bdi class="hp-num fw-bold" dir="ltr">@e.Score/10</bdi> <span class="text-muted hp-num" dir="ltr">(@e.Code)</span> break;
                                                         default: <bdi>@e.Code</bdi> <bdi class="hp-num fw-bold ms-1 text-nowrap" dir="ltr">@e.Dose?.ToString("0.###", inv) @e.Unit</bdi>@if (e.Route != null) {<span class="text-muted ms-1 text-nowrap">· <bdi dir="ltr">@e.Route</bdi></span>} break;
                                                     }
+                                                    @if (e.DeviceVitalId != null) {<span class="badge badge-light-info fs-8 ms-1">@T["From the monitor"]</span>}
                                                     @if (e.Note != null) {<div class="text-muted fs-8"><bdi>@e.Note</bdi></div>}
                                                 </td>
                                                 <td class="pe-3 text-gray-600">@Who(e.RecordedByEmployeeId)</td>
@@ -253,7 +308,9 @@
                 // every confirm names the patient and what is saved; every refusal is said in red under its field (owner rules)
                 assess: @Json.Serialize(T["Save the pre-anaesthetic assessment of {0} for {1}?"].Value), entry: @Json.Serialize(T["Record in the anaesthesia record of {0}: {1}?"].Value),
                 aldrete: @Json.Serialize(T["Record the Aldrete score {1}/10 for {0}?"].Value),
-                who: @Json.Serialize(Model == null ? "" : HospitalUi.Name(Model.PatientName, Model.PatientNameEn)), caseNo: @Json.Serialize(Model?.Case.CaseNo ?? "") };
+                who: @Json.Serialize(Model == null ? "" : HospitalUi.Name(Model.PatientName, Model.PatientNameEn)), caseNo: @Json.Serialize(Model?.Case.CaseNo ?? ""),
+                take: @Json.Serialize(T["Take the monitor reading into the anaesthesia record of {0}: {1}?"].Value), refuse: @Json.Serialize(T["Refuse the monitor reading of {0}: {1}? Reason: {2}"].Value),
+                noReason: @Json.Serialize(T[HospitalTheatreMonitorRules.NoReason].Value) };
             // a refusal key to the field it is about; a key not listed is said at the top of its card or window
             var AF = { "Choose the ASA class (1 to 6)": "asa", "Choose the planned technique": "technique", "Mallampati is 1 to 4": "mallampati",
                 "The airway measurements are out of range": "mouthOpeningCm", "The weight must be 0.3 to 400 kg": "weightKg", "A fasting time cannot be in the future": "lastSolidsAt",
@@ -273,6 +330,23 @@
             function num(v) { v = (v || '').trim().replace(',', '.'); return v === '' ? null : Number(v); }
             if (window.flatpickr) document.querySelectorAll('[data-dt]').forEach(function (el) { flatpickr(el, { enableTime: true, dateFormat: 'Y-m-d H:i', time_24hr: true, disableMobile: true, maxDate: new Date(Date.now() + 5 * 60000) }); });
             var kind = null, em = document.getElementById('entryModal');
+            // p125 B2: a monitor reading is taken into the chart or refused, each after a confirm naming the patient and the values;
+            // a refusal of the server is said in red under the reading (never a toast); refusing needs its reason, typed in the row
+            document.addEventListener('click', function (e) {
+                var m = e.target.closest('[data-mon-take],[data-mon-refuse]'); if (!m) return;
+                var row = m.closest('[data-mon]'), id = row.getAttribute('data-mon'), vals = row.getAttribute('data-mon-at') + ' — ' + row.getAttribute('data-mon-vals');
+                var err = row.querySelector('[data-mon-err]'), box = row.querySelector('[data-mon-why]'), rs = row.querySelector('[data-mon-reason]');
+                clearErrs(); err.classList.add('d-none'); err.textContent = '';
+                function bad(res) { err.textContent = (res && res.error) || W.failed; err.classList.remove('d-none'); }
+                if (m.hasAttribute('data-mon-take')) {
+                    cbConfirm(fmt(W.take, W.who, vals)).then(function (ok) { if (!ok) return; m.disabled = true; post('Monitor/' + id + '/Accept').then(done(m, bad)); });
+                    return;
+                }
+                if (box.classList.contains('d-none')) { box.classList.remove('d-none'); rs.focus(); return; }
+                var why = (rs.value || '').trim();
+                if (!why) { bad({ error: W.noReason }); rs.focus(); return; }
+                cbConfirm(fmt(W.refuse, W.who, vals, why)).then(function (ok) { if (!ok) return; m.disabled = true; post('Monitor/' + id + '/Refuse', { reason: why }).then(done(m, bad)); });
+            });
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-assess-save],[data-entry-open],[data-entry-save],[data-pacu-in],[data-pacu-out],[data-ald-save]'); if (!t) return;
                 if (t.hasAttribute('data-assess-save')) {

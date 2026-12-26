@@ -53,7 +53,11 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	public sealed record HospitalAnaesthesiaView(HospitalSurgery Case, string PatientName, string PatientNameEn, string Mrn, string? Allergies,
-		HospitalAnaesthesia? Record, IReadOnlyList<HospitalAnaesthesiaEntry> Entries, IReadOnlyDictionary<int, string> People, int? LastAldrete);
+		HospitalAnaesthesia? Record, IReadOnlyList<HospitalAnaesthesiaEntry> Entries, IReadOnlyDictionary<int, string> People, int? LastAldrete,
+		IReadOnlyList<HospitalMonitorReading>? Waiting = null);   // p125 B2: the theatre monitor's readings waiting on this record
+
+	/// p125 B2: one theatre monitor reading waiting for the anaesthetist; At is theatre-local.
+	public sealed record HospitalMonitorReading(int Id, DateTime At, string Device, int? HeartRate, int? SystolicBp, int? DiastolicBp, int? SpO2, int? EtCo2, string? Detail);
 
 	public static class HospitalAnaesthesiaRules
 	{
@@ -151,6 +155,7 @@ namespace CrossBuy.BL.Hospital
 		private IQueryable<HospitalAnaesthesia> Records(BusinessContext ctx) => _db.Set<HospitalAnaesthesia>().Where(x => x.CompanyId == ctx.CompanyId);
 		private IQueryable<HospitalAnaesthesiaEntry> Entries(BusinessContext ctx) => _db.Set<HospitalAnaesthesiaEntry>().Where(x => x.CompanyId == ctx.CompanyId);
 		private IQueryable<HospitalSurgery> Cases(BusinessContext ctx) => _db.Set<HospitalSurgery>().Where(x => x.CompanyId == ctx.CompanyId);
+		private IQueryable<HospitalDeviceVital> Monitor(BusinessContext ctx) => _db.Set<HospitalDeviceVital>().Where(x => x.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length <= n ? s.Trim() : s.Trim()[..n];
 
 		/// The theatre's start asks this: a refusal (translated by the caller) or null. Fails closed when not installed.
@@ -173,7 +178,14 @@ namespace CrossBuy.BL.Hospital
 			var ids = entries.Select(e => e.RecordedByEmployeeId).Append(a?.AssessedByEmployeeId).Append(a?.PacuOutByEmployeeId).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
 			var people = (await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID)).ToListAsync(ct)).ToDictionary(e => e.ID, e => EmployeeNames.Of(e));
 			int? last = entries.Where(e => e.Kind == HospitalAnaesthesiaEntryKind.Aldrete).Select(e => e.Score).LastOrDefault();
-			return new HospitalAnaesthesiaView(c, p.Name, p.NameEn, p.Mrn, p.Allergies, a, entries, people, last);
+			// p125 B2: the monitor's readings waiting on this record, newest first (read only by those who decide them)
+			var waiting = new List<HospitalMonitorReading>();
+			if (a != null && await _access.CanAsync(ctx, HospitalActions.Consult, null, ct))
+				waiting = (await Monitor(ctx).AsNoTracking().Where(x => x.AnaesthesiaId == a.ID && x.Status == HospitalDeviceVitalStatus.Pending)
+					.OrderByDescending(x => x.TakenAt).ThenByDescending(x => x.ID).Take(200).ToListAsync(ct))
+					.Select(x => new HospitalMonitorReading(x.ID, HospitalNursingService.UtcToWard(x.TakenAt ?? x.ReceivedAt), x.Device,
+						x.HeartRate, x.SystolicBp, x.DiastolicBp, x.SpO2, x.EtCo2, x.Detail)).ToList();
+			return new HospitalAnaesthesiaView(c, p.Name, p.NameEn, p.Mrn, p.Allergies, a, entries, people, last, waiting);
 		}
 
 		/// The pre-anaesthetic assessment, saved until induction; then it is the record's and does not change.
@@ -218,6 +230,53 @@ namespace CrossBuy.BL.Hospital
 			_db.Add(e);
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(e.ID);
+		}
+
+		/// p125 B2: the anaesthetist takes a monitor reading into the chart: a Vitals entry at the time it was taken, under the
+		/// same rules as one typed by hand. Whole or not at all: the reading is marked taken and the entry written in one
+		/// transaction; a reading failing the rules stays waiting, with the rule said; one reading, one entry (UX index).
+		public async Task<HospitalResult> AcceptMonitorAsync(BusinessContext ctx, int surgeryId, int vitalId, int? employeeId, DateTime nowLocal, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
+			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == surgeryId, ct);
+			var a = c == null ? null : await Records(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.SurgeryId == surgeryId, ct);
+			if (c == null || a == null) return HospitalResult.Fail("not_found");
+			var v = await Monitor(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == vitalId && x.AnaesthesiaId == a.ID, ct);
+			if (v == null) return HospitalResult.Fail("not_found");   // another record's, another company's: not this one's to decide
+			if (v.Status != HospitalDeviceVitalStatus.Pending) return HospitalResult.Fail(HospitalTheatreMonitorRules.Decided);
+			var input = HospitalTheatreMonitorRules.EntryFrom(v, HospitalNursingService.UtcToWard(v.TakenAt ?? v.ReceivedAt));
+			if (HospitalAnaesthesiaRules.EntryRefusal(input, c.Status, a, Array.Empty<string>(), input.At!.Value, nowLocal) is string why) return HospitalResult.Fail(why);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			int n = await Monitor(ctx).Where(x => x.ID == vitalId && x.AnaesthesiaId == a.ID && x.Status == HospitalDeviceVitalStatus.Pending).ExecuteUpdateAsync(u => u
+				.SetProperty(x => x.Status, HospitalDeviceVitalStatus.Accepted).SetProperty(x => x.DecidedAt, nowUtc).SetProperty(x => x.DecidedByEmployeeId, employeeId), ct);
+			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(HospitalTheatreMonitorRules.Decided); }
+			var e = new HospitalAnaesthesiaEntry
+			{
+				CompanyId = ctx.CompanyId, AnaesthesiaId = a.ID, At = input.At.Value, Kind = HospitalAnaesthesiaEntryKind.Vitals,
+				HeartRate = v.HeartRate, SystolicBp = v.SystolicBp, DiastolicBp = v.DiastolicBp, SpO2 = v.SpO2, EtCo2 = v.EtCo2,
+				Note = Clip("HL7 · " + v.Device, 300), DeviceVitalId = v.ID, RecordedAt = nowLocal, RecordedByEmployeeId = employeeId,
+			};
+			_db.Add(e);
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException) { await tx.RollbackAsync(); return HospitalResult.Fail(HospitalTheatreMonitorRules.InChart); }
+			await tx.CommitAsync();
+			return HospitalResult.Success(e.ID);
+		}
+
+		/// p125 B2: the anaesthetist refuses a monitor reading (an artefact: the cuff moved, the line flushed), with the reason.
+		public async Task<HospitalResult> RefuseMonitorAsync(BusinessContext ctx, int surgeryId, int vitalId, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
+			var a = await Records(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.SurgeryId == surgeryId, ct);
+			if (a == null) return HospitalResult.Fail("not_found");
+			if (a.PacuOutAt != null) return HospitalResult.Fail("The record closed when the patient left recovery");
+			if (HospitalTheatreMonitorRules.ReasonRefusal(reason) is string why) return HospitalResult.Fail(why);
+			string text = reason!.Trim();
+			int n = await Monitor(ctx).Where(x => x.ID == vitalId && x.AnaesthesiaId == a.ID && x.Status == HospitalDeviceVitalStatus.Pending).ExecuteUpdateAsync(u => u
+				.SetProperty(x => x.Status, HospitalDeviceVitalStatus.Discarded).SetProperty(x => x.Detail, text)
+				.SetProperty(x => x.DecidedAt, nowUtc).SetProperty(x => x.DecidedByEmployeeId, employeeId), ct);
+			return n == 1 ? HospitalResult.Success(vitalId)
+				: await Monitor(ctx).AnyAsync(x => x.ID == vitalId && x.AnaesthesiaId == a.ID, ct) ? HospitalResult.Fail(HospitalTheatreMonitorRules.Decided) : HospitalResult.Fail("not_found");
 		}
 
 		/// The patient arrives in recovery once out of the theatre (the operation closed).

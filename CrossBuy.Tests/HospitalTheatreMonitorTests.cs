@@ -122,6 +122,43 @@ namespace CrossBuy.Tests
 			Assert.Equal(("211-A", "211"), (ward.BedCode, ward.RoomCode));
 		}
 
+		// ---- p125 B2: the anaesthetist decides ----
+		[Fact]
+		public void Readings_group_by_five_minutes()
+		{
+			Assert.Equal(new DateTime(2026, 12, 26, 9, 10, 0), HospitalTheatreMonitorRules.Bucket(new DateTime(2026, 12, 26, 9, 14, 59)));
+			Assert.Equal(new DateTime(2026, 12, 26, 9, 15, 0), HospitalTheatreMonitorRules.Bucket(new DateTime(2026, 12, 26, 9, 15, 0)));
+			Assert.Equal(new DateTime(2026, 12, 26, 23, 55, 0), HospitalTheatreMonitorRules.Bucket(new DateTime(2026, 12, 26, 23, 59, 30)));
+		}
+
+		[Fact]
+		public void A_refusal_needs_its_reason()
+		{
+			Assert.Equal(HospitalTheatreMonitorRules.NoReason, HospitalTheatreMonitorRules.ReasonRefusal(null));
+			Assert.Equal(HospitalTheatreMonitorRules.NoReason, HospitalTheatreMonitorRules.ReasonRefusal("   "));
+			Assert.Equal(HospitalTheatreMonitorRules.ShortReason, HospitalTheatreMonitorRules.ReasonRefusal(" ab "));
+			Assert.Equal(HospitalTheatreMonitorRules.ShortReason, HospitalTheatreMonitorRules.ReasonRefusal(new string('x', 201)));
+			Assert.Null(HospitalTheatreMonitorRules.ReasonRefusal("cuff moved"));
+		}
+
+		private static readonly HospitalAnaesthesia Rec = new() { ID = 70, CompanyId = Co, SurgeryId = 1, AssessedAt = Start.AddHours(-2) };
+
+		[Fact]
+		public void A_reading_becomes_a_chart_entry_under_the_hand_rules()
+		{
+			var v = new HospitalDeviceVital { ID = 5, HeartRate = 76, SystolicBp = 118, DiastolicBp = 71, SpO2 = 98, EtCo2 = 36 };
+			var i = HospitalTheatreMonitorRules.EntryFrom(v, Start.AddMinutes(20));
+			Assert.Equal((HospitalAnaesthesiaEntryKind.Vitals, Start.AddMinutes(20), 76, 118, 71, 98, 36), (i.Kind, i.At!.Value, i.HeartRate!.Value, i.SystolicBp!.Value, i.DiastolicBp!.Value, i.SpO2!.Value, i.EtCo2!.Value));
+			Assert.Null(HospitalAnaesthesiaRules.EntryRefusal(i, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), i.At.Value, Start.AddMinutes(21)));
+			// a reading failing the rules is refused whole, with the rule: half a pressure, nothing a chart can take, a closed record
+			var half = HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { SystolicBp = 118 }, Start);
+			Assert.Equal("Enter both pressures", HospitalAnaesthesiaRules.EntryRefusal(half, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
+			var none = HospitalTheatreMonitorRules.EntryFrom(new HospitalDeviceVital { TempC = 37m }, Start);
+			Assert.Equal("Enter at least one reading", HospitalAnaesthesiaRules.EntryRefusal(none, HospitalSurgeryStatus.InProgress, Rec, Array.Empty<string>(), Start, Start));
+			var shut = new HospitalAnaesthesia { ID = 70, AssessedAt = Rec.AssessedAt, PacuInAt = Start.AddHours(2), PacuOutAt = Start.AddHours(3) };
+			Assert.Equal("The record closed when the patient left recovery", HospitalAnaesthesiaRules.EntryRefusal(i, HospitalSurgeryStatus.Done, shut, Array.Empty<string>(), i.At.Value, Start.AddHours(4)));
+		}
+
 		private static (HospitalMonitorCase?, string?) Pair((HospitalMonitorCase? Case, string? Refusal) r) => (r.Case, r.Refusal);
 	}
 }

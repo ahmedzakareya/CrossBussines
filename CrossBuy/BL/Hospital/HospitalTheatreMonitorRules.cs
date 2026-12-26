@@ -64,6 +64,35 @@ namespace CrossBuy.BL.Hospital
 			return (hit, null);
 		}
 
+		// ---- p125 B2: the anaesthetist decides ----
+		/// The card groups the waiting readings by five minutes, as an anaesthesia chart is read.
+		public const int BucketMinutes = 5;
+		public const int ReasonMin = 3, ReasonMax = 200;
+		public const string NoReason = "Write why the reading is not charted";
+		public const string ShortReason = "The reason must be 3 to 200 characters";
+		public const string InChart = "This reading is already in the chart";
+		public const string Decided = "This reading was already decided";
+
+		/// The start of the five minutes a reading falls in (theatre-local).
+		public static DateTime Bucket(DateTime local) =>
+			new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute / BucketMinutes * BucketMinutes, 0, local.Kind);
+
+		/// Why a refusal's reason is not enough, or null.
+		public static string? ReasonRefusal(string? reason)
+		{
+			if (string.IsNullOrWhiteSpace(reason)) return NoReason;
+			int n = reason.Trim().Length;
+			return n < ReasonMin || n > ReasonMax ? ShortReason : null;
+		}
+
+		/// The chart's Vitals entry a monitor reading becomes, at the time it was taken (theatre-local): the same rules as one
+		/// typed by hand (HospitalAnaesthesiaRules.EntryRefusal) decide it, so a reading that fails them is refused whole.
+		public static HospitalAnaesthesiaEntryInput EntryFrom(HospitalDeviceVital v, DateTime takenLocal) => new()
+		{
+			Kind = HospitalAnaesthesiaEntryKind.Vitals, At = takenLocal,
+			HeartRate = v.HeartRate, SystolicBp = v.SystolicBp, DiastolicBp = v.DiastolicBp, SpO2 = v.SpO2, EtCo2 = v.EtCo2,
+		};
+
 		/// The room a monitor names: PV1-3's room component, else the location it names.
 		public static string? Room(string? roomComponent, string? location) =>
 			!string.IsNullOrWhiteSpace(roomComponent) ? roomComponent.Trim() : string.IsNullOrWhiteSpace(location) ? null : location.Trim();

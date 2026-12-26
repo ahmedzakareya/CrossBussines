@@ -9121,6 +9121,15 @@
   <data name="The time is before the assessment" xml:space="preserve"><value>الوقت سابق للتقييم</value></data>
   <data name="The weight must be 0.3 to 400 kg" xml:space="preserve"><value>يجب أن يكون الوزن بين 0.3 و400 كغ</value></data>
   <data name="This milestone is already recorded" xml:space="preserve"><value>هذه المرحلة مسجلة بالفعل</value></data>
+  <data name="Readings waiting from the theatre monitor" xml:space="preserve"><value>قراءات جهاز مراقبة غرفة العمليات بانتظار القرار</value></data>
+  <data name="Each reading enters the chart only when you take it" xml:space="preserve"><value>لا تدخل القراءة السجل إلا حين تعتمدها</value></data>
+  <data name="No reading is waiting." xml:space="preserve"><value>لا توجد قراءة بانتظار القرار.</value></data>
+  <data name="Take into the chart" xml:space="preserve"><value>اعتمادها في السجل</value></data>
+  <data name="From the monitor" xml:space="preserve"><value>من جهاز المراقبة</value></data>
+  <data name="Take the monitor reading into the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>اعتماد قراءة جهاز المراقبة في سجل التخدير للمريض ⁨{0}⁩: ⁨{1}⁩؟</value></data>
+  <data name="Refuse the monitor reading of {0}: {1}? Reason: {2}" xml:space="preserve"><value>رفض قراءة جهاز المراقبة للمريض ⁨{0}⁩: ⁨{1}⁩؟ السبب: ⁨{2}⁩</value></data>
+  <data name="The reason must be 3 to 200 characters" xml:space="preserve"><value>يجب أن يكون السبب من 3 إلى 200 حرف</value></data>
+  <data name="This reading is already in the chart" xml:space="preserve"><value>هذه القراءة مسجّلة في السجل من قبل</value></data>
   <data name="Thyromental (cm)" xml:space="preserve"><value>المسافة الدرقية الذقنية (سم)</value></data>
   <data name="Write the pre-anaesthetic assessment before induction" xml:space="preserve"><value>اكتب تقييم ما قبل التخدير قبل البدء</value></data>
   <data name="ae:Aldrete" xml:space="preserve"><value>Aldrete</value></data>

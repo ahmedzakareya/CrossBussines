@@ -9023,6 +9023,15 @@
   <data name="The time is before the assessment" xml:space="preserve"><value>L'heure précède la consultation</value></data>
   <data name="The weight must be 0.3 to 400 kg" xml:space="preserve"><value>Le poids doit être de 0,3 à 400 kg</value></data>
   <data name="This milestone is already recorded" xml:space="preserve"><value>Cette étape est déjà enregistrée</value></data>
+  <data name="Readings waiting from the theatre monitor" xml:space="preserve"><value>Mesures du moniteur de bloc en attente</value></data>
+  <data name="Each reading enters the chart only when you take it" xml:space="preserve"><value>Chaque mesure n'entre au dossier que lorsque vous la prenez</value></data>
+  <data name="No reading is waiting." xml:space="preserve"><value>Aucune mesure en attente.</value></data>
+  <data name="Take into the chart" xml:space="preserve"><value>Prendre au dossier</value></data>
+  <data name="From the monitor" xml:space="preserve"><value>Du moniteur</value></data>
+  <data name="Take the monitor reading into the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>Prendre la mesure du moniteur dans le dossier d'anesthésie de {0} : {1} ?</value></data>
+  <data name="Refuse the monitor reading of {0}: {1}? Reason: {2}" xml:space="preserve"><value>Refuser la mesure du moniteur de {0} : {1} ? Motif : {2}</value></data>
+  <data name="The reason must be 3 to 200 characters" xml:space="preserve"><value>Le motif doit compter de 3 à 200 caractères</value></data>
+  <data name="This reading is already in the chart" xml:space="preserve"><value>Cette mesure est déjà au dossier</value></data>
   <data name="Thyromental (cm)" xml:space="preserve"><value>Distance thyro-mentonnière (cm)</value></data>
   <data name="Write the pre-anaesthetic assessment before induction" xml:space="preserve"><value>Rédigez la consultation pré-anesthésique avant l'induction</value></data>
   <data name="ae:Aldrete" xml:space="preserve"><value>Aldrete</value></data>
