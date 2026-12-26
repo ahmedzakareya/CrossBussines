@@ -14546,4 +14546,172 @@
 <data name="emram-note:Verification" xml:space="preserve"><value>Livraisons de la pharmacie uniquement : {0} prescriptions d'hospitalisés sont parties du stock du service sans validation enregistrée. Le validateur est une autre personne que le prescripteur ; la profession n'est pas enregistrée.</value></data>
 <data name="emram-note:Cpoe" xml:space="preserve"><value>Un prescripteur est un membre du personnel ayant aujourd'hui une fiche de praticien active.</value></data>
 <data name="{0} of {1} doses scanned · {2} with a written reason · {3} with no scan" xml:space="preserve"><value>{0} doses scannées sur {1} · {2} avec motif écrit · {3} sans scan</value></data>
+  <data name="A home reading is entered within {0} days of measuring it" xml:space="preserve">
+    <value>Une mesure à domicile est saisie dans les {0} jours qui suivent</value>
+  </data>
+  <data name="A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services." xml:space="preserve">
+    <value>Une mesure à domicile n'est pas surveillée à son arrivée. Si vous ne vous sentez pas bien, n'attendez pas de réponse : appelez les urgences.</value>
+  </data>
+  <data name="A home reading limit is {0} to {1}" xml:space="preserve">
+    <value>Une limite de mesure à domicile est de {0} à {1}</value>
+  </data>
+  <data name="A home reading's age limit is {0} to {1} days" xml:space="preserve">
+    <value>Le délai de saisie d'une mesure à domicile est de {0} à {1} jours</value>
+  </data>
+  <data name="As your device showed it" xml:space="preserve">
+    <value>Telle que votre appareil l'a affichée</value>
+  </data>
+  <data name="Blood pressure and blood sugar, from a verified account, into the patient's own file" xml:space="preserve">
+    <value>Pression artérielle et glycémie, depuis un compte vérifié, dans le dossier du patient lui-même</value>
+  </data>
+  <data name="Blood sugar" xml:space="preserve">
+    <value>Glycémie</value>
+  </data>
+  <data name="Blood sugar is entered in" xml:space="preserve">
+    <value>La glycémie est saisie en</value>
+  </data>
+  <data name="Choose the glucose unit" xml:space="preserve">
+    <value>Choisissez l'unité de glycémie</value>
+  </data>
+  <data name="Choose what you measured" xml:space="preserve">
+    <value>Choisissez ce que vous avez mesuré</value>
+  </data>
+  <data name="Choose when it was measured against a meal" xml:space="preserve">
+    <value>Choisissez le moment de la mesure par rapport au repas</value>
+  </data>
+  <data name="Enter a reading" xml:space="preserve">
+    <value>Saisir une mesure</value>
+  </data>
+  <data name="Enter the glucose reading" xml:space="preserve">
+    <value>Saisissez la glycémie</value>
+  </data>
+  <data name="Enter the lower (diastolic) pressure" xml:space="preserve">
+    <value>Saisissez la pression basse (diastolique)</value>
+  </data>
+  <data name="Enter the upper (systolic) pressure" xml:space="preserve">
+    <value>Saisissez la pression haute (systolique)</value>
+  </data>
+  <data name="Enter when you measured it" xml:space="preserve">
+    <value>Indiquez quand vous l'avez mesurée</value>
+  </data>
+  <data name="Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2." xml:space="preserve">
+    <value>Saisies par le patient depuis un appareil à domicile. Non vérifiées par un infirmier, et jamais comptées dans le NEWS2.</value>
+  </data>
+  <data name="Entered within (days)" xml:space="preserve">
+    <value>Saisie dans les (jours)</value>
+  </data>
+  <data name="Home readings" xml:space="preserve">
+    <value>Mesures à domicile</value>
+  </data>
+  <data name="Home readings are not set up yet" xml:space="preserve">
+    <value>Les mesures à domicile ne sont pas encore configurées</value>
+  </data>
+  <data name="Home readings are not turned on for this hospital" xml:space="preserve">
+    <value>Les mesures à domicile ne sont pas activées pour cet hôpital</value>
+  </data>
+  <data name="Home readings are sent from a verified account" xml:space="preserve">
+    <value>Les mesures à domicile sont envoyées depuis un compte vérifié</value>
+  </data>
+  <data name="Home readings from the patient portal ({0})" xml:space="preserve">
+    <value>Mesures à domicile depuis le portail patient ({0})</value>
+  </data>
+  <data name="Latest blood pressure" xml:space="preserve">
+    <value>Dernière pression artérielle</value>
+  </data>
+  <data name="Latest blood sugar" xml:space="preserve">
+    <value>Dernière glycémie</value>
+  </data>
+  <data name="Lower (diastolic)" xml:space="preserve">
+    <value>Basse (diastolique)</value>
+  </data>
+  <data name="Measured at" xml:space="preserve">
+    <value>Mesurée le</value>
+  </data>
+  <data name="My readings" xml:space="preserve">
+    <value>Mes mesures</value>
+  </data>
+  <data name="Of measuring it" xml:space="preserve">
+    <value>Après la mesure</value>
+  </data>
+  <data name="Patients enter home readings" xml:space="preserve">
+    <value>Les patients saisissent leurs mesures à domicile</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Mesure</value>
+  </data>
+  <data name="Send the reading" xml:space="preserve">
+    <value>Envoyer la mesure</value>
+  </data>
+  <data name="Send this reading to your file?" xml:space="preserve">
+    <value>Envoyer cette mesure dans votre dossier ?</value>
+  </data>
+  <data name="The form expired: open the page again" xml:space="preserve">
+    <value>Le formulaire a expiré : rouvrez la page</value>
+  </data>
+  <data name="The glucose reading is {0} to {1} {2}" xml:space="preserve">
+    <value>La glycémie est de {0} à {1} {2}</value>
+  </data>
+  <data name="The latest {0}" xml:space="preserve">
+    <value>Les {0} dernières</value>
+  </data>
+  <data name="The lower pressure is {0} to {1}" xml:space="preserve">
+    <value>La pression basse est de {0} à {1}</value>
+  </data>
+  <data name="The lower pressure must be below the upper one" xml:space="preserve">
+    <value>La pression basse doit être inférieure à la pression haute</value>
+  </data>
+  <data name="The measurement time is in the future" xml:space="preserve">
+    <value>L'heure de la mesure est dans le futur</value>
+  </data>
+  <data name="The pulse is {0} to {1}" xml:space="preserve">
+    <value>Le pouls est de {0} à {1}</value>
+  </data>
+  <data name="The upper limit must be above the lower one" xml:space="preserve">
+    <value>La limite haute doit être supérieure à la limite basse</value>
+  </data>
+  <data name="The upper pressure is {0} to {1}" xml:space="preserve">
+    <value>La pression haute est de {0} à {1}</value>
+  </data>
+  <data name="This account is not linked to a patient file" xml:space="preserve">
+    <value>Ce compte n'est lié à aucun dossier patient</value>
+  </data>
+  <data name="Upper (systolic)" xml:space="preserve">
+    <value>Haute (systolique)</value>
+  </data>
+  <data name="What a patient may enter from a home device. A reading outside these limits is refused under its field; the doctor sees the rest as home readings, never counted in NEWS2." xml:space="preserve">
+    <value>Ce qu'un patient peut saisir depuis un appareil à domicile. Une mesure hors de ces limites est refusée sous son champ ; le médecin voit les autres comme des mesures à domicile, jamais comptées dans le NEWS2.</value>
+  </data>
+  <data name="What did you measure?" xml:space="preserve">
+    <value>Qu'avez-vous mesuré ?</value>
+  </data>
+  <data name="When against a meal?" xml:space="preserve">
+    <value>Moment par rapport au repas</value>
+  </data>
+  <data name="Your blood pressure and blood sugar measured at home: your doctor sees them beside the hospital's readings" xml:space="preserve">
+    <value>Votre pression artérielle et votre glycémie mesurées à domicile : votre médecin les voit à côté des mesures de l'hôpital</value>
+  </data>
+  <data name="Your reading was sent to your file" xml:space="preserve">
+    <value>Votre mesure a été envoyée dans votre dossier</value>
+  </data>
+  <data name="a minute" xml:space="preserve">
+    <value>par minute</value>
+  </data>
+  <data name="beats a minute (optional)" xml:space="preserve">
+    <value>battements par minute (facultatif)</value>
+  </data>
+  <data name="hr:source" xml:space="preserve">
+    <value>Domicile · depuis le portail</value>
+  </data>
+  <data name="meal:after" xml:space="preserve">
+    <value>Après un repas</value>
+  </data>
+  <data name="meal:before" xml:space="preserve">
+    <value>Avant un repas</value>
+  </data>
+  <data name="meal:fasting" xml:space="preserve">
+    <value>À jeun</value>
+  </data>
+  <data name="meal:random" xml:space="preserve">
+    <value>À tout moment</value>
+  </data>
 </root>

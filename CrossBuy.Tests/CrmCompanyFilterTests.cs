@@ -130,6 +130,7 @@ namespace CrossBuy.Tests
             "CrmOpportunityContact", "CrmQuota", "CrmSegment", "CrmSegmentMember", "CrmSequence", "CrmSequenceEnrollment",
             "CrmSequenceEvent", "CrmSequenceStep", "CrmStageRequirement", "CrmTerritory", "CrmTerritoryMember",
             "CrmTicketMessage", "CrmWebSubmission",
+            "HospitalHomeReading",   // p136: a patient's home readings, filtered in CompanyQueryFilters.Apply
         };
 
         [Fact]

@@ -20,6 +20,9 @@
     var pages = new (string Key, string Action, string Label)[] {
         ("home", "Index", T["Home"].Value), ("book", "Book", T["Book an appointment"].Value), ("appointments", "Appointments", T["My appointments"].Value),
         ("results", "Results", T["Results"].Value), ("plans", "TreatmentPlans", T["Treatment plans"].Value), ("bills", "Bills", T["Bills"].Value), ("meds", "Medicines", T["My medicines"].Value), ("messages", "Messages", T["Messages"].Value), ("questionnaires", "Questionnaires", T["Questionnaires"].Value) };
+    // p136: home readings, where the hospital turned them on
+    if ((ViewBag.Settings as CrossBuy.Models.Context.Hospital.HospitalPortalSettings)?.HomeReadings == true)
+        pages = pages.Append(("readings", "Readings", T["Home readings"].Value)).ToArray();
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <!DOCTYPE html>

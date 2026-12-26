@@ -130,6 +130,8 @@ namespace CrossBuy.BL.Platform
             nameof(CrmBooking),
             nameof(CrmKbArticle),
             nameof(CrmTicketMessage),
+            // p136 (2026-12-26): a patient's home readings, entered on the patient portal
+            nameof(CrossBuy.Models.Context.Hospital.HospitalHomeReading),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -412,6 +414,13 @@ namespace CrossBuy.BL.Platform
             builder.Entity<Notification>().HasQueryFilter(NotificationCompanyPolicy.QueryFilter(db));
             builder.Entity<Tag>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany || e.CompanyID == db.CompanyScope.FilterCompanyId);
             builder.Entity<TagAssignment>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany || e.CompanyID == db.CompanyScope.FilterCompanyId);
+
+            // ---- Hospital (1) ---------------------------------------------------------------------------
+            // p136: home readings. Both portals pin the company scope (ForExternalPortal) and the doctor's screens run
+            // in the employee's scope, so every read here already names one company; the services ALSO compare
+            // CompanyId explicitly (layered guard).
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalHomeReading>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
         }
     }
 }

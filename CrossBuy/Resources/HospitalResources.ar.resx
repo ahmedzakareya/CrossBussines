@@ -14666,4 +14666,172 @@
 <data name="emram-note:Verification" xml:space="preserve"><value>يشمل توصيلات الصيدلية فقط: {0} أمرًا دوائيًّا للمنومين صُرف من مخزون القسم ولا يُسجَّل له تحقق. والمتحقق شخصٌ غير واصف الدواء؛ ولا تُسجَّل المهنة.</value></data>
 <data name="emram-note:Cpoe" xml:space="preserve"><value>من يصف هو موظف له اليوم سجل طبيب نشط.</value></data>
 <data name="{0} of {1} doses scanned · {2} with a written reason · {3} with no scan" xml:space="preserve"><value>{0} من {1} جرعة مُسحت · {2} بسبب مكتوب · {3} دون مسح</value></data>
+  <data name="A home reading is entered within {0} days of measuring it" xml:space="preserve">
+    <value>تُدخَل القراءة المنزلية خلال {0} يومًا من قياسها</value>
+  </data>
+  <data name="A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services." xml:space="preserve">
+    <value>لا تُتابَع القراءة المنزلية لحظة وصولها. إن شعرت بتوعّك فلا تنتظر ردًّا، واتصل بالطوارئ.</value>
+  </data>
+  <data name="A home reading limit is {0} to {1}" xml:space="preserve">
+    <value>حدّ القراءة المنزلية من {0} إلى {1}</value>
+  </data>
+  <data name="A home reading's age limit is {0} to {1} days" xml:space="preserve">
+    <value>مهلة إدخال القراءة المنزلية من {0} إلى {1} يومًا</value>
+  </data>
+  <data name="As your device showed it" xml:space="preserve">
+    <value>كما أظهرها جهازك</value>
+  </data>
+  <data name="Blood pressure and blood sugar, from a verified account, into the patient's own file" xml:space="preserve">
+    <value>ضغط الدم وسكّر الدم، من حساب موثَّق، في ملف المريض نفسه</value>
+  </data>
+  <data name="Blood sugar" xml:space="preserve">
+    <value>سكّر الدم</value>
+  </data>
+  <data name="Blood sugar is entered in" xml:space="preserve">
+    <value>وحدة إدخال سكّر الدم</value>
+  </data>
+  <data name="Choose the glucose unit" xml:space="preserve">
+    <value>اختر وحدة سكّر الدم</value>
+  </data>
+  <data name="Choose what you measured" xml:space="preserve">
+    <value>اختر ما قِسته</value>
+  </data>
+  <data name="Choose when it was measured against a meal" xml:space="preserve">
+    <value>اختر وقت القياس بالنسبة إلى الوجبة</value>
+  </data>
+  <data name="Enter a reading" xml:space="preserve">
+    <value>إدخال قراءة</value>
+  </data>
+  <data name="Enter the glucose reading" xml:space="preserve">
+    <value>أدخل قراءة سكّر الدم</value>
+  </data>
+  <data name="Enter the lower (diastolic) pressure" xml:space="preserve">
+    <value>أدخل الضغط الانبساطي (السفلي)</value>
+  </data>
+  <data name="Enter the upper (systolic) pressure" xml:space="preserve">
+    <value>أدخل الضغط الانقباضي (العلوي)</value>
+  </data>
+  <data name="Enter when you measured it" xml:space="preserve">
+    <value>أدخل وقت القياس</value>
+  </data>
+  <data name="Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2." xml:space="preserve">
+    <value>أدخلها المريض من جهاز منزلي. لم تتحقق منها ممرضة، ولا تُحتسب في NEWS2 أبدًا.</value>
+  </data>
+  <data name="Entered within (days)" xml:space="preserve">
+    <value>مهلة الإدخال (أيام)</value>
+  </data>
+  <data name="Home readings" xml:space="preserve">
+    <value>القراءات المنزلية</value>
+  </data>
+  <data name="Home readings are not set up yet" xml:space="preserve">
+    <value>القراءات المنزلية غير مهيّأة بعد</value>
+  </data>
+  <data name="Home readings are not turned on for this hospital" xml:space="preserve">
+    <value>القراءات المنزلية غير مفعّلة في هذا المستشفى</value>
+  </data>
+  <data name="Home readings are sent from a verified account" xml:space="preserve">
+    <value>تُرسَل القراءات المنزلية من حساب موثَّق</value>
+  </data>
+  <data name="Home readings from the patient portal ({0})" xml:space="preserve">
+    <value>القراءات المنزلية من بوابة المرضى ({0})</value>
+  </data>
+  <data name="Latest blood pressure" xml:space="preserve">
+    <value>آخر ضغط دم</value>
+  </data>
+  <data name="Latest blood sugar" xml:space="preserve">
+    <value>آخر سكّر دم</value>
+  </data>
+  <data name="Lower (diastolic)" xml:space="preserve">
+    <value>الانبساطي (السفلي)</value>
+  </data>
+  <data name="Measured at" xml:space="preserve">
+    <value>وقت القياس</value>
+  </data>
+  <data name="My readings" xml:space="preserve">
+    <value>قراءاتي</value>
+  </data>
+  <data name="Of measuring it" xml:space="preserve">
+    <value>من تاريخ القياس</value>
+  </data>
+  <data name="Patients enter home readings" xml:space="preserve">
+    <value>يُدخل المرضى قراءاتهم المنزلية</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>القراءة</value>
+  </data>
+  <data name="Send the reading" xml:space="preserve">
+    <value>إرسال القراءة</value>
+  </data>
+  <data name="Send this reading to your file?" xml:space="preserve">
+    <value>هل تُرسل هذه القراءة إلى ملفك؟</value>
+  </data>
+  <data name="The form expired: open the page again" xml:space="preserve">
+    <value>انتهت صلاحية النموذج: افتح الصفحة من جديد</value>
+  </data>
+  <data name="The glucose reading is {0} to {1} {2}" xml:space="preserve">
+    <value>قراءة سكّر الدم من {0} إلى {1} {2}</value>
+  </data>
+  <data name="The latest {0}" xml:space="preserve">
+    <value>آخر {0}</value>
+  </data>
+  <data name="The lower pressure is {0} to {1}" xml:space="preserve">
+    <value>الضغط الانبساطي من {0} إلى {1}</value>
+  </data>
+  <data name="The lower pressure must be below the upper one" xml:space="preserve">
+    <value>يجب أن يكون الضغط الانبساطي أقل من الانقباضي</value>
+  </data>
+  <data name="The measurement time is in the future" xml:space="preserve">
+    <value>وقت القياس في المستقبل</value>
+  </data>
+  <data name="The pulse is {0} to {1}" xml:space="preserve">
+    <value>النبض من {0} إلى {1}</value>
+  </data>
+  <data name="The upper limit must be above the lower one" xml:space="preserve">
+    <value>يجب أن يكون الحد الأعلى أكبر من الأدنى</value>
+  </data>
+  <data name="The upper pressure is {0} to {1}" xml:space="preserve">
+    <value>الضغط الانقباضي من {0} إلى {1}</value>
+  </data>
+  <data name="This account is not linked to a patient file" xml:space="preserve">
+    <value>هذا الحساب غير مرتبط بملف مريض</value>
+  </data>
+  <data name="Upper (systolic)" xml:space="preserve">
+    <value>الانقباضي (العلوي)</value>
+  </data>
+  <data name="What a patient may enter from a home device. A reading outside these limits is refused under its field; the doctor sees the rest as home readings, never counted in NEWS2." xml:space="preserve">
+    <value>ما يجوز للمريض إدخاله من جهاز منزلي. تُرفض القراءة الخارجة عن هذه الحدود تحت حقلها، ويرى الطبيب ما سواها قراءاتٍ منزلية لا تُحتسب في NEWS2 أبدًا.</value>
+  </data>
+  <data name="What did you measure?" xml:space="preserve">
+    <value>ماذا قِست؟</value>
+  </data>
+  <data name="When against a meal?" xml:space="preserve">
+    <value>التوقيت بالنسبة إلى الوجبة</value>
+  </data>
+  <data name="Your blood pressure and blood sugar measured at home: your doctor sees them beside the hospital's readings" xml:space="preserve">
+    <value>ضغط دمك وسكّر دمك المقيسان في المنزل: يراهما طبيبك بجانب قراءات المستشفى</value>
+  </data>
+  <data name="Your reading was sent to your file" xml:space="preserve">
+    <value>أُرسلت قراءتك إلى ملفك</value>
+  </data>
+  <data name="a minute" xml:space="preserve">
+    <value>في الدقيقة</value>
+  </data>
+  <data name="beats a minute (optional)" xml:space="preserve">
+    <value>نبضة في الدقيقة (اختياري)</value>
+  </data>
+  <data name="hr:source" xml:space="preserve">
+    <value>منزلية · من البوابة</value>
+  </data>
+  <data name="meal:after" xml:space="preserve">
+    <value>بعد الوجبة</value>
+  </data>
+  <data name="meal:before" xml:space="preserve">
+    <value>قبل الوجبة</value>
+  </data>
+  <data name="meal:fasting" xml:space="preserve">
+    <value>صائم</value>
+  </data>
+  <data name="meal:random" xml:space="preserve">
+    <value>في أي وقت</value>
+  </data>
 </root>

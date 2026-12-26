@@ -20,6 +20,14 @@
         hr = T["Pulse"].Value, spo2 = "SpO₂ (%)", rr = T["Resp."].Value, bp = T["BP"].Value, temp = T["Temp."].Value + " (°C)",
         sys = T["Systolic"].Value, dia = T["Diastolic"].Value, device = T["Monitor: {0}"].Value, hand = T["Entered by hand"].Value
     };
+    // p136: the patient's home readings (their own section, below)
+    var homePts = HospitalVitalTrendRules.HomePoints(Model);
+    var homeData = homePts.Select(p => new { t = Ms(p.LocalAt), sys = p.Systolic, dia = p.Diastolic, hr = p.Pulse, glu = p.GlucoseMgDl }).ToList();
+    var homeCharts = new List<(string Key, string Title)>();
+    if (homePts.Any(p => p.Systolic != null)) homeCharts.Add(("bp", T["BP"].Value + " · " + T["hr:source"].Value));
+    if (homePts.Any(p => p.Pulse != null)) homeCharts.Add(("hr", T["Pulse"].Value + " · " + T["hr:source"].Value));
+    if (homePts.Any(p => p.GlucoseMgDl != null)) homeCharts.Add(("glu", T["Blood sugar"].Value + " (mg/dL) · " + T["hr:source"].Value));
+    var homeWords = new { sys = T["Systolic"].Value, dia = T["Diastolic"].Value, source = T["hr:source"].Value, none = T["None."].Value };
 }
 @if (pts.Count == 0)
 {
@@ -108,6 +116,82 @@ else
                 }).render();
             }
             function all() { root.querySelectorAll('[data-vt-chart]').forEach(draw); }
+            if (document.readyState === 'complete') all(); else window.addEventListener('load', all);
+            document.addEventListener('shown.bs.tab', all);
+        })();
+    </script>
+}
+@* p136: the patient's own home readings from the portal, apart from the ward's sets: their own charts and table, each row
+   labelled as home, a square point for every one (never a ward set's circle), and never counted in NEWS2. *@
+@if (homePts.Count > 0)
+{
+    <div data-vh class="mt-10">
+        <div class="d-flex flex-wrap align-items-center gap-5 mb-2 fs-7 text-gray-700">
+            <span class="fw-bold text-gray-900 fs-6">@T["Home readings from the patient portal ({0})", homePts.Count]</span>
+            <span class="d-inline-flex align-items-center gap-2"><span class="d-inline-block border border-2 border-primary" style="width:9px;height:9px"></span>@T["hr:source"]</span>
+        </div>
+        <div class="text-muted fs-7 mb-4">@T["Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2."]</div>
+        <div class="row g-4 mb-6">
+            @foreach (var (key, title) in homeCharts)
+            {
+                <div class="col-md-6 col-xxl-4"><div class="border border-dashed border-gray-300 rounded p-3">
+                    <div class="fw-bold fs-7 text-gray-800 mb-1">@title</div>
+                    <div data-vh-chart="@key" style="height:150px" role="img" aria-label="@title"></div>
+                </div></div>
+            }
+        </div>
+        <script type="application/json" data-vh-data>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { points = homeData, words = homeWords }))</script>
+        <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+            <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                <th>@T["Time"]</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Blood sugar"] (mg/dL)</th><th>@T["When against a meal?"]</th><th>@T["Source"]</th></tr></thead>
+            <tbody class="hp-num pp-num">
+                @foreach (var h in Model.HomeReadings)
+                {
+                    <tr><td class="text-nowrap" dir="ltr">@HospitalNursingService.UtcToWard(h.MeasuredAt).ToString("yyyy-MM-dd HH:mm", inv)</td>
+                        <td dir="ltr">@(h.Systolic is int hs ? hs + "/" + I(h.Diastolic) : "—")</td><td>@I(h.Pulse)</td><td>@I(h.GlucoseMgDl)</td>
+                        <td class="fs-8">@if (h.MealTiming != null) {@T["meal:" + h.MealTiming]} else {<span class="text-muted">—</span>}</td>
+                        <td class="fs-8"><span class="badge badge-light"><i class="ki-outline ki-home-2 fs-7 me-1"></i>@T["hr:source"]</span></td></tr>
+                }
+            </tbody>
+        </table></div>
+    </div>
+    <script>
+        (function () {
+            var root = document.currentScript.previousElementSibling; while (root && !root.hasAttribute('data-vh')) root = root.previousElementSibling;
+            if (!root) return;
+            var cfg = JSON.parse(root.querySelector('[data-vh-data]').textContent), P = cfg.points, W = cfg.words;
+            function css(n, f) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; }
+            function two(n) { return (n < 10 ? '0' : '') + n; }
+            function when(t) { var d = new Date(Number(t)); return d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()); }
+            function esc(x) { var e = document.createElement('div'); e.textContent = x == null ? '' : String(x); return e.innerHTML; }
+            var MIN = { bp: 40, hr: 20, glu: 40 };
+            function draw(el) {
+                if (el.getAttribute('data-done') || !el.offsetWidth || !window.ApexCharts) return;
+                el.setAttribute('data-done', '1');
+                var k = el.getAttribute('data-vh-chart'), primary = css('--bs-primary', '#1b84ff'), surface = css('--bs-body-bg', '#ffffff'), muted = css('--bs-gray-500', '#99a1b7'), grid = css('--bs-gray-200', '#f1f1f4');
+                function pts(f) { return P.filter(function (p) { return p[f] != null; }).map(function (p) { return { x: p.t, y: p[f] }; }); }
+                var list = k === 'bp' ? [{ name: W.sys, data: pts('sys') }, { name: W.dia, data: pts('dia') }] : [{ name: el.getAttribute('aria-label'), data: pts(k) }];
+                var v = []; list.forEach(function (s) { s.data.forEach(function (d) { v.push(d.y); }); });
+                if (!v.length) { el.innerHTML = '<div class="text-muted fs-8 text-center pt-12">' + esc(W.none) + '</div>'; return; }
+                var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), gap = Math.max(0, (MIN[k] || 0) - (hi - lo)) / 2;
+                var ts = P.map(function (p) { return p.t; }), first = Math.min.apply(null, ts), last = Math.max.apply(null, ts), pad = Math.max((last - first) * 0.08, 1800000);
+                new ApexCharts(el, {
+                    chart: { type: 'line', height: 150, toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: false }, fontFamily: 'inherit', parentHeightOffset: 0 },
+                    series: list, colors: [primary, primary],
+                    stroke: { width: 2, curve: 'straight', dashArray: k === 'bp' ? [0, 5] : [0] },
+                    markers: { size: 4, shape: 'square', strokeWidth: 2, strokeColors: primary, colors: [surface], hover: { sizeOffset: 2 } },
+                    legend: { show: k === 'bp', position: 'top', horizontalAlign: 'left', fontSize: '11px', labels: { colors: muted }, markers: { width: 14, height: 2, radius: 0 } },
+                    grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 14, right: 14, top: 0, bottom: 0 } },
+                    xaxis: { type: 'numeric', tickAmount: 2, min: first - pad, max: last + pad, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: muted, fontSize: '10px' }, formatter: function (x) { var d = new Date(Number(x)); return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+                    yaxis: { min: lo - gap, max: hi + gap, tickAmount: 4, labels: { style: { colors: muted, fontSize: '10px' }, formatter: function (y) { return y == null ? '' : Math.round(y); } } },
+                    tooltip: { shared: true, intersect: false, custom: function (o) {
+                        var x = o.w.globals.seriesX[o.seriesIndex][o.dataPointIndex];
+                        var rows = list.map(function (s, i) { var y = o.series[i][o.dataPointIndex]; return y == null ? '' : '<div>' + esc(s.name) + ': <b class="hp-num">' + esc(y) + '</b></div>'; }).join('');
+                        return '<div class="px-3 py-2 fs-8 text-gray-800"><div class="fw-bold mb-1" dir="ltr">' + when(x) + '</div>' + rows + '<div class="text-muted mt-1">' + esc(W.source) + '</div></div>'; } },
+                    dataLabels: { enabled: false }
+                }).render();
+            }
+            function all() { root.querySelectorAll('[data-vh-chart]').forEach(draw); }
             if (document.readyState === 'complete') all(); else window.addEventListener('load', all);
             document.addEventListener('shown.bs.tab', all);
         })();

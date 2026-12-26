@@ -168,6 +168,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalPumpProgram), "HospitalPumpPrograms"),             // an infusion pump's programmes
 			(typeof(HospitalTherapyReading), "HospitalTherapyReadings"),       // a therapy device's readings
 			(typeof(HospitalTransfusionCheck), "HospitalTransfusionChecks"),   // SQL-125: the bedside transfusion checks
+			(typeof(HospitalHomeReading), "HospitalHomeReadings"),             // p136: the patient's home readings from the portal
 		};
 
 		/// Patient columns NOT named PatientId (a test holds this list to every such column too). The merge history and the

@@ -1801,6 +1801,16 @@
       "gatesCorePath": "No: values in the two nationality columns of CountriesLookup (matched by content, never by ID) and two check constraints on it. No key, no trigger, no column, no other table.",
       "requiredByPublishedCode": "SOFT from sg106 on: the employee profile and the patient screen read NationalityName as Arabic and NationalityNameEn as English. Without the slice they do not fail, they show each nationality in the other language. Cut-over: stop :7183, apply the slice, start on the sg106 build (TARGET the same: slice with the code, never long before or after).",
       "note": "CountriesLookup: both nationality values trimmed; swapped where NationalityName has no Arabic character and NationalityNameEn an Arabic letter; Kuwait's \"Kuwaity\" -> \"Kuwaiti\" (by country name and old value). CK_CountriesLookup_NationalityAr (NationalityName = '' or has a letter U+0621..U+064A), CK_CountriesLookup_NationalityEn (NationalityNameEn has no U+0600..U+06FF), both compared BIN2. Supersedes the order hr_data_fixes_2026_11_08.sql inserted. Guard THROW 53711; read-back THROW 53712."
+    },
+    {
+      "sliceId": "SQL-189",
+      "slice": "hospital_home_readings.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p136 home readings, stage 1: where the company turns it on, the patient enters a home blood pressure or glucose reading on the patient portal; the doctor sees it on the vital-sign trend as its own series, labelled as home, never counted in NEWS2)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). Local CrossBuyDB2: applied by Primary from git show HEAD: at the p136 restart. PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a blood pressure row and a glucose row accepted, the same token refused 2601, a blood pressure row with glucose, a lower pressure above the upper, a source other than portal and an unknown patient each refused 547; the 1 existing settings row read back at the defaults with HomeReadings off; table and 11 columns absent after the rollback. sha256 7c3b7c339dd6494fe503b827601004bd4144d88e88facd5625ce44c82f5dc54a, 6892 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: a new table and new settings columns, HomeReadings off by default. With it off no portal page, menu or reading changes.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-189: home readings from the patient portal'. HospitalPortalSettings is read by EF with the Home* columns, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "CREATES HospitalHomeReadings (FK to HospitalPatients and HospitalPortalAccounts; unique (PatientId, ClientToken); CK Kind bp|glucose, Source portal, MealTiming, and the shape check: a bp row has both pressures, systolic above diastolic, no glucose; a glucose row the reverse). ADDS HospitalPortalSettings.HomeReadings bit DEFAULT 0, HomeSysMin/Max 60/260, HomeDiaMin/Max 30/160, HomePulseMin/Max 30/220, HomeGlucoseMin/Max 20/600 (mg/dL), HomeMaxAgeDays 30, HomeGlucoseUnit varchar(6) 'mg/dL', each NOT NULL with a named DF_. No data written. Guard THROW 53871; read-back THROW 53872."
     }
 
 

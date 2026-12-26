@@ -1,0 +1,186 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model IReadOnlyList<HospitalHomePoint>
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@{
+    Layout = "_Layout";
+    var s = (HospitalPortalSettings)ViewBag.Settings;
+    string? refusal = ViewBag.Refusal as string;
+    DateTime nowLocal = ViewBag.NowLocal is DateTime n ? n : DateTime.Now;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    bool mmol = s.HomeGlucoseUnit == HospitalGlucoseUnit.MmolL;
+    ViewData["Title"] = T["Home readings"].Value;
+    ViewData["BandTitle"] = T["Home readings"].Value;
+    ViewData["BandDesc"] = T["Your blood pressure and blood sugar measured at home: your doctor sees them beside the hospital's readings"].Value;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Glucose(int mg) => HospitalHomeReadingRules.Shown(mg, s.HomeGlucoseUnit) + " " + s.HomeGlucoseUnit;
+    var latestBp = Model.FirstOrDefault(p => p.Kind == HospitalHomeReadingKind.BloodPressure);
+    var latestGlucose = Model.FirstOrDefault(p => p.Kind == HospitalHomeReadingKind.Glucose);
+}
+@section Figures {
+    <div class="d-flex flex-column"><span class="text-white fw-bold fs-3 mb-1 pp-num">@Model.Count</span><div class="text-white opacity-50 fw-bold">@T["Readings"]</div></div>
+    @if (latestBp != null) {<div class="d-flex flex-column"><span class="text-white fw-bold fs-3 mb-1 pp-num" dir="ltr">@latestBp.Systolic/@latestBp.Diastolic</span><div class="text-white opacity-50 fw-bold">@T["Latest blood pressure"]</div></div>}
+    @if (latestGlucose?.GlucoseMgDl is int lg) {<div class="d-flex flex-column"><span class="text-white fw-bold fs-3 mb-1 pp-num" dir="ltr">@Glucose(lg)</span><div class="text-white opacity-50 fw-bold">@T["Latest blood sugar"]</div></div>}
+}
+
+@if (refusal != null)
+{
+    <div class="card card-flush"><div class="card-body py-15 text-center">
+        <i class="ki-outline ki-information-5 fs-3tx text-primary mb-5"></i>
+        <div class="fs-5 text-gray-700 fw-semibold">@refusal</div>
+    </div></div>
+}
+else
+{
+    <div class="row g-6">
+        <div class="col-xl-5">
+            <div class="card card-flush h-100" id="hr-form">
+                <div class="card-header pt-7"><h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-900">@T["Enter a reading"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["As your device showed it"]</span></h3></div>
+                <div class="card-body pt-4">
+                    <div class="fw-bold fs-6 text-gray-900 mb-3">@T["What did you measure?"]</div>
+                    <div class="d-flex gap-3 mb-7" data-kinds>
+                        <input type="radio" class="btn-check" name="kind" id="hr-k-bp" value="@HospitalHomeReadingKind.BloodPressure" checked />
+                        <label class="btn btn-outline btn-outline-dashed btn-active-light-primary d-flex align-items-center gap-3 px-5 py-4 flex-grow-1" for="hr-k-bp"><i class="ki-outline ki-heart fs-2x"></i><span class="fw-bold fs-6">@T["Blood pressure"]</span></label>
+                        <input type="radio" class="btn-check" name="kind" id="hr-k-gl" value="@HospitalHomeReadingKind.Glucose" />
+                        <label class="btn btn-outline btn-outline-dashed btn-active-light-primary d-flex align-items-center gap-3 px-5 py-4 flex-grow-1" for="hr-k-gl"><i class="ki-outline ki-drop fs-2x"></i><span class="fw-bold fs-6">@T["Blood sugar"]</span></label>
+                    </div>
+
+                    <div data-part="bp">
+                        <div class="row g-4 mb-6">
+                            <div class="col-4"><label class="fs-7 fw-semibold mb-2 required">@T["Upper (systolic)"]</label>
+                                <input type="number" inputmode="numeric" class="form-control form-control-solid" dir="ltr" name="systolic" min="@s.HomeSysMin" max="@s.HomeSysMax" /><div class="text-muted fs-8 mt-1">mmHg</div></div>
+                            <div class="col-4"><label class="fs-7 fw-semibold mb-2 required">@T["Lower (diastolic)"]</label>
+                                <input type="number" inputmode="numeric" class="form-control form-control-solid" dir="ltr" name="diastolic" min="@s.HomeDiaMin" max="@s.HomeDiaMax" /><div class="text-muted fs-8 mt-1">mmHg</div></div>
+                            <div class="col-4"><label class="fs-7 fw-semibold mb-2">@T["Pulse"]</label>
+                                <input type="number" inputmode="numeric" class="form-control form-control-solid" dir="ltr" name="pulse" min="@s.HomePulseMin" max="@s.HomePulseMax" /><div class="text-muted fs-8 mt-1">@T["beats a minute (optional)"]</div></div>
+                        </div>
+                    </div>
+                    <div data-part="glucose" class="d-none">
+                        <div class="mb-6"><label class="fs-7 fw-semibold mb-2 required">@T["Blood sugar"] <span dir="ltr">(@s.HomeGlucoseUnit)</span></label>
+                            <input type="number" inputmode="decimal" step="@(mmol ? "0.1" : "1")" class="form-control form-control-solid" dir="ltr" name="glucose" /></div>
+                        <div class="fw-semibold fs-7 text-gray-900 mb-3 required">@T["When against a meal?"]</div>
+                        <div class="d-flex flex-wrap gap-3 mb-6">
+                            @foreach (var m in HospitalHomeMealTiming.All)
+                            {
+                                <label class="form-check form-check-custom form-check-solid me-4"><input class="form-check-input" type="radio" name="mealTiming" value="@m" /><span class="form-check-label fs-7 text-gray-800">@T["meal:" + m]</span></label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-7"><label class="fs-7 fw-semibold mb-2 required">@T["Measured at"]</label>
+                        <input class="form-control form-control-solid" dir="ltr" name="measuredAt" data-hr-when value="@nowLocal.ToString("yyyy-MM-dd HH:mm", inv)" /></div>
+
+                    <button type="button" class="btn btn-primary w-100" data-hr-save><i class="ki-outline ki-check fs-4"></i>@T["Send the reading"]</button>
+                    <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-6">
+                        <i class="ki-outline ki-information fs-2x text-primary me-3"></i>
+                        <div class="fs-7 text-gray-700 fw-semibold">@T["A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services."]</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-7">
+            <div class="card card-flush h-100" id="hr-list">
+                <div class="card-header pt-7"><h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-900">@T["My readings"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The latest {0}", HospitalHomeReadingRules.ListTake]</span></h3></div>
+                <div class="card-body pt-2">
+                    @if (Model.Count == 0) { <div class="text-center text-muted py-10">@T["None."]</div> }
+                    else
+                    {
+                        <div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-4 mb-0">
+                            <thead><tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0"><th>@T["Measured at"]</th><th>@T["Reading"]</th><th>@T["Details"]</th></tr></thead>
+                            <tbody class="fw-semibold text-gray-700">
+                                @foreach (var p in Model)
+                                {
+                                    <tr>
+                                        <td class="pp-num" dir="ltr" style="text-align:start">@p.LocalAt.ToString("yyyy-MM-dd HH:mm", inv)</td>
+                                        @if (p.Kind == HospitalHomeReadingKind.BloodPressure)
+                                        {
+                                            <td><span class="text-gray-900 fw-bold">@T["Blood pressure"]</span> <span class="pp-num" dir="ltr">&#x2068;@p.Systolic/@p.Diastolic mmHg&#x2069;</span></td>
+                                            <td>@if (p.Pulse is int pu) {<text>@T["Pulse"] <span class="pp-num">@pu</span></text>}</td>
+                                        }
+                                        else
+                                        {
+                                            <td><span class="text-gray-900 fw-bold">@T["Blood sugar"]</span> <span class="pp-num" dir="ltr">&#x2068;@Glucose(p.GlucoseMgDl ?? 0)&#x2069;</span></td>
+                                            <td>@if (p.MealTiming != null) {@T["meal:" + p.MealTiming]}</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var form = document.getElementById('hr-form'); if (!form) return;
+            var W = { ask: @Json.Serialize(T["Send this reading to your file?"].Value), yes: @Json.Serialize(T["Send the reading"].Value), no: @Json.Serialize(T["No"].Value),
+                bp: @Json.Serialize(T["Blood pressure"].Value), glucose: @Json.Serialize(T["Blood sugar"].Value), pulse: @Json.Serialize(T["Pulse"].Value), at: @Json.Serialize(T["Measured at"].Value),
+                unit: @Json.Serialize(s.HomeGlucoseUnit), meals: @Json.Serialize(HospitalHomeMealTiming.All.ToDictionary(m => m, m => T["meal:" + m].Value)),
+                failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Your reading was sent to your file"].Value) };
+            var url = @Json.Serialize(Url.Action("SaveReading"));
+            function token() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 36); }
+            var tok = token();   // one per submission: a double click or a retry saves one reading
+            function val(name) { var el = form.querySelector('[name="' + name + '"]'); return el ? el.value.trim() : ''; }
+            function num(name) { var v = val(name); return v === '' ? null : Number(v); }
+            function kind() { return form.querySelector('input[name=kind]:checked').value; }
+            function showKind() {
+                var k = kind();
+                form.querySelector('[data-part=bp]').classList.toggle('d-none', k !== 'bp');
+                form.querySelector('[data-part=glucose]').classList.toggle('d-none', k !== 'glucose');
+                cbFieldError.clear(form);
+            }
+            form.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', showKind); });
+            if (window.flatpickr) {
+                var loc = @(isAr ? "true" : "false") && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default';
+                flatpickr(form.querySelector('[data-hr-when]'), { enableTime: true, dateFormat: 'Y-m-d H:i', time_24hr: true, disableMobile: true, locale: loc,
+                    maxDate: new Date(Date.now() + 5 * 60000), minDate: new Date(Date.now() - @s.HomeMaxAgeDays * 86400000) });
+            }
+            function body() {
+                var k = kind(), when = val('measuredAt'), meal = form.querySelector('input[name=mealTiming]:checked');
+                return { kind: k, systolic: k === 'bp' ? num('systolic') : null, diastolic: k === 'bp' ? num('diastolic') : null, pulse: k === 'bp' ? num('pulse') : null,
+                    glucose: k === 'glucose' ? num('glucose') : null, mealTiming: k === 'glucose' && meal ? meal.value : null,
+                    measuredAt: when ? when.replace(' ', 'T') + ':00' : null, token: tok };
+            }
+            // the confirm repeats the reading as it will be filed (Western digits, isolated so the numbers read left to right)
+            function summary(b) {
+                var what = b.kind === 'bp'
+                    ? W.bp + ' \u2068' + (b.systolic == null ? '—' : b.systolic) + '/' + (b.diastolic == null ? '—' : b.diastolic) + ' mmHg\u2069' + (b.pulse != null ? ' · ' + W.pulse + ' \u2068' + b.pulse + '\u2069' : '')
+                    : W.glucose + ' \u2068' + (b.glucose == null ? '—' : b.glucose) + ' ' + W.unit + '\u2069' + (b.mealTiming ? ' · ' + W.meals[b.mealTiming] : '');
+                return '<div class="fs-6 text-gray-700 mb-4">' + pp.esc(W.ask) + '</div><div class="fw-bold fs-5 text-gray-900">' + pp.esc(what) + '</div>' +
+                    '<div class="text-muted fs-7 mt-2">' + pp.esc(W.at) + ' <span dir="ltr">\u2068' + pp.esc(val('measuredAt')) + '\u2069</span></div>';
+            }
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-hr-save]'); if (!btn) return;
+                cbFieldError.clear(form);
+                var b = body();
+                Swal.fire({ html: summary(b), icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: W.yes, cancelButtonText: W.no,
+                    customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' } })
+                    .then(function (r) {
+                        if (!r.isConfirmed) return; btn.disabled = true;
+                        pp.post(url, b).then(function (res) {
+                            btn.disabled = false;
+                            if (!res.ok) { cbFieldError.refusal(form, res, { at: btn, failed: W.failed }); return; }   // in red under the field it is about
+                            tok = token(); pp.toast('success', W.saved);
+                            ['systolic', 'diastolic', 'pulse', 'glucose'].forEach(function (n) { var el = form.querySelector('[name="' + n + '"]'); if (el) el.value = ''; });
+                            var meal = form.querySelector('input[name=mealTiming]:checked'); if (meal) meal.checked = false;
+                            // in place, never a reload: the list and the band's figures
+                            fetch(location.pathname, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (x) { return x.text(); }).then(function (html) {
+                                var doc = new DOMParser().parseFromString(html, 'text/html');
+                                ['hr-list', 'kt_app_toolbar'].forEach(function (id) { var f = doc.getElementById(id), t = document.getElementById(id); if (f && t) t.innerHTML = f.innerHTML; });
+                            });
+                        });
+                    });
+            });
+        })();
+    </script>
+}

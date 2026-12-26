@@ -87,6 +87,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await CanManage(ctx, ct)) return HospitalResult.Fail("forbidden");
 			if (HospitalPortalPolicy.SettingsRefusal(input) is string why) return HospitalResult.Fail(why);
 			if (HospitalPortalPayLink.Refusal(input.PayLinkTemplate) is string payWhy) return HospitalResult.Fail(payWhy);   // H251
+			if (HospitalHomeReadingRules.SettingsRefusal(input) is { } homeWhy) return homeWhy;   // p136: under its field
 			try
 			{
 				var row = await _db.Set<HospitalPortalSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
@@ -96,6 +97,11 @@ namespace CrossBuy.BL.Hospital
 				row.InsuranceCheck = input.InsuranceCheck; row.Payment = input.Payment; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
 				row.PayLinkTemplate = string.IsNullOrWhiteSpace(input.PayLinkTemplate) ? null : input.PayLinkTemplate.Trim();   // H251
 				row.SignInCode = input.SignInCode;   // SQL-127
+				// p136: home readings and their limits
+				row.HomeReadings = input.HomeReadings;
+				row.HomeSysMin = input.HomeSysMin; row.HomeSysMax = input.HomeSysMax; row.HomeDiaMin = input.HomeDiaMin; row.HomeDiaMax = input.HomeDiaMax;
+				row.HomePulseMin = input.HomePulseMin; row.HomePulseMax = input.HomePulseMax; row.HomeGlucoseMin = input.HomeGlucoseMin; row.HomeGlucoseMax = input.HomeGlucoseMax;
+				row.HomeMaxAgeDays = input.HomeMaxAgeDays; row.HomeGlucoseUnit = input.HomeGlucoseUnit;
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}

@@ -453,6 +453,15 @@ namespace CrossBuy.Tests
 			["HeartRate"] = F2,
 			["HolterHours"] = F8,
 			["BagHangHours"] = F8,
+			["HomeDiaMax"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeDiaMin"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeGlucoseMax"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeGlucoseMin"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeMaxAgeDays"] = F8,   // p136: a home-reading limit (portal settings)
+			["HomePulseMax"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomePulseMin"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeSysMax"] = F2,   // p136: a home-reading limit (portal settings)
+			["HomeSysMin"] = F2,   // p136: a home-reading limit (portal settings)
 			["Hours"] = F8,
 			["HrMax"] = F2,
 			["HrMin"] = F8,

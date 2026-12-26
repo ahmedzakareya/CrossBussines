@@ -14468,4 +14468,172 @@
   <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
     <value>The cash rounding account is not mapped or no longer active; map it in billing settings</value>
   </data>
+  <data name="A home reading is entered within {0} days of measuring it" xml:space="preserve">
+    <value>A home reading is entered within {0} days of measuring it</value>
+  </data>
+  <data name="A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services." xml:space="preserve">
+    <value>A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services.</value>
+  </data>
+  <data name="A home reading limit is {0} to {1}" xml:space="preserve">
+    <value>A home reading limit is {0} to {1}</value>
+  </data>
+  <data name="A home reading's age limit is {0} to {1} days" xml:space="preserve">
+    <value>A home reading's age limit is {0} to {1} days</value>
+  </data>
+  <data name="As your device showed it" xml:space="preserve">
+    <value>As your device showed it</value>
+  </data>
+  <data name="Blood pressure and blood sugar, from a verified account, into the patient's own file" xml:space="preserve">
+    <value>Blood pressure and blood sugar, from a verified account, into the patient's own file</value>
+  </data>
+  <data name="Blood sugar" xml:space="preserve">
+    <value>Blood sugar</value>
+  </data>
+  <data name="Blood sugar is entered in" xml:space="preserve">
+    <value>Blood sugar is entered in</value>
+  </data>
+  <data name="Choose the glucose unit" xml:space="preserve">
+    <value>Choose the glucose unit</value>
+  </data>
+  <data name="Choose what you measured" xml:space="preserve">
+    <value>Choose what you measured</value>
+  </data>
+  <data name="Choose when it was measured against a meal" xml:space="preserve">
+    <value>Choose when it was measured against a meal</value>
+  </data>
+  <data name="Enter a reading" xml:space="preserve">
+    <value>Enter a reading</value>
+  </data>
+  <data name="Enter the glucose reading" xml:space="preserve">
+    <value>Enter the glucose reading</value>
+  </data>
+  <data name="Enter the lower (diastolic) pressure" xml:space="preserve">
+    <value>Enter the lower (diastolic) pressure</value>
+  </data>
+  <data name="Enter the upper (systolic) pressure" xml:space="preserve">
+    <value>Enter the upper (systolic) pressure</value>
+  </data>
+  <data name="Enter when you measured it" xml:space="preserve">
+    <value>Enter when you measured it</value>
+  </data>
+  <data name="Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2." xml:space="preserve">
+    <value>Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2.</value>
+  </data>
+  <data name="Entered within (days)" xml:space="preserve">
+    <value>Entered within (days)</value>
+  </data>
+  <data name="Home readings" xml:space="preserve">
+    <value>Home readings</value>
+  </data>
+  <data name="Home readings are not set up yet" xml:space="preserve">
+    <value>Home readings are not set up yet</value>
+  </data>
+  <data name="Home readings are not turned on for this hospital" xml:space="preserve">
+    <value>Home readings are not turned on for this hospital</value>
+  </data>
+  <data name="Home readings are sent from a verified account" xml:space="preserve">
+    <value>Home readings are sent from a verified account</value>
+  </data>
+  <data name="Home readings from the patient portal ({0})" xml:space="preserve">
+    <value>Home readings from the patient portal ({0})</value>
+  </data>
+  <data name="Latest blood pressure" xml:space="preserve">
+    <value>Latest blood pressure</value>
+  </data>
+  <data name="Latest blood sugar" xml:space="preserve">
+    <value>Latest blood sugar</value>
+  </data>
+  <data name="Lower (diastolic)" xml:space="preserve">
+    <value>Lower (diastolic)</value>
+  </data>
+  <data name="Measured at" xml:space="preserve">
+    <value>Measured at</value>
+  </data>
+  <data name="My readings" xml:space="preserve">
+    <value>My readings</value>
+  </data>
+  <data name="Of measuring it" xml:space="preserve">
+    <value>Of measuring it</value>
+  </data>
+  <data name="Patients enter home readings" xml:space="preserve">
+    <value>Patients enter home readings</value>
+  </data>
+  <data name="Reading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="Send the reading" xml:space="preserve">
+    <value>Send the reading</value>
+  </data>
+  <data name="Send this reading to your file?" xml:space="preserve">
+    <value>Send this reading to your file?</value>
+  </data>
+  <data name="The form expired: open the page again" xml:space="preserve">
+    <value>The form expired: open the page again</value>
+  </data>
+  <data name="The glucose reading is {0} to {1} {2}" xml:space="preserve">
+    <value>The glucose reading is {0} to {1} {2}</value>
+  </data>
+  <data name="The latest {0}" xml:space="preserve">
+    <value>The latest {0}</value>
+  </data>
+  <data name="The lower pressure is {0} to {1}" xml:space="preserve">
+    <value>The lower pressure is {0} to {1}</value>
+  </data>
+  <data name="The lower pressure must be below the upper one" xml:space="preserve">
+    <value>The lower pressure must be below the upper one</value>
+  </data>
+  <data name="The measurement time is in the future" xml:space="preserve">
+    <value>The measurement time is in the future</value>
+  </data>
+  <data name="The pulse is {0} to {1}" xml:space="preserve">
+    <value>The pulse is {0} to {1}</value>
+  </data>
+  <data name="The upper limit must be above the lower one" xml:space="preserve">
+    <value>The upper limit must be above the lower one</value>
+  </data>
+  <data name="The upper pressure is {0} to {1}" xml:space="preserve">
+    <value>The upper pressure is {0} to {1}</value>
+  </data>
+  <data name="This account is not linked to a patient file" xml:space="preserve">
+    <value>This account is not linked to a patient file</value>
+  </data>
+  <data name="Upper (systolic)" xml:space="preserve">
+    <value>Upper (systolic)</value>
+  </data>
+  <data name="What a patient may enter from a home device. A reading outside these limits is refused under its field; the doctor sees the rest as home readings, never counted in NEWS2." xml:space="preserve">
+    <value>What a patient may enter from a home device. A reading outside these limits is refused under its field; the doctor sees the rest as home readings, never counted in NEWS2.</value>
+  </data>
+  <data name="What did you measure?" xml:space="preserve">
+    <value>What did you measure?</value>
+  </data>
+  <data name="When against a meal?" xml:space="preserve">
+    <value>When against a meal?</value>
+  </data>
+  <data name="Your blood pressure and blood sugar measured at home: your doctor sees them beside the hospital's readings" xml:space="preserve">
+    <value>Your blood pressure and blood sugar measured at home: your doctor sees them beside the hospital's readings</value>
+  </data>
+  <data name="Your reading was sent to your file" xml:space="preserve">
+    <value>Your reading was sent to your file</value>
+  </data>
+  <data name="a minute" xml:space="preserve">
+    <value>a minute</value>
+  </data>
+  <data name="beats a minute (optional)" xml:space="preserve">
+    <value>beats a minute (optional)</value>
+  </data>
+  <data name="hr:source" xml:space="preserve">
+    <value>Home · from the portal</value>
+  </data>
+  <data name="meal:after" xml:space="preserve">
+    <value>After a meal</value>
+  </data>
+  <data name="meal:before" xml:space="preserve">
+    <value>Before a meal</value>
+  </data>
+  <data name="meal:fasting" xml:space="preserve">
+    <value>Fasting</value>
+  </data>
+  <data name="meal:random" xml:space="preserve">
+    <value>At any time</value>
+  </data>
 </root>

@@ -761,6 +761,7 @@ namespace CrossBuy.Models.Context
 			Hospital.HospitalClinicalContentModel.Configure(builder);   // H93
 			Hospital.HospitalImmunotherapyModel.Configure(builder);     // H97
 			Hospital.HospitalCanvasModel.Configure(builder);            // H99
+			Hospital.HospitalHomeReadingModel.Configure(builder);       // p136 (its company filter: CompanyQueryFilters.Apply)
 			// H57 (HospitalPatientMerge) is configured inside HospitalPatientsModel
 			Crm.CrmIdentityModel.Configure(builder);                     // CRM C1: consent, merges, dismissals
 			Crm.CrmCaptureModel.Configure(builder);                      // CRM C2: web forms, submissions, territories

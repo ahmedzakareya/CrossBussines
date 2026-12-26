@@ -24,6 +24,12 @@
         ("insuranceCheck", T["Check insurance at booking"].Value, T["An expired policy books as self-pay"].Value, s.InsuranceCheck),
         ("signInCode", T["A code by email at sign-in"].Value, T["After the password the patient, and the external consultant, types a 6-digit code sent to the account's email; an account with no email signs in with its password alone"].Value, s.SignInCode) };
     string ModeLabel(string m) => T["pm:" + m].Value;
+    // p136: what a home reading may be — the hospital's policy, saved with the general rules
+    var homeLimits = new (string Label, string Unit, string MinKey, int MinValue, string MaxKey, int MaxValue, int Floor, int Ceiling)[] {
+        (T["Upper (systolic)"].Value, "mmHg", "homeSysMin", s.HomeSysMin, "homeSysMax", s.HomeSysMax, HospitalHomeReadingRules.SysFloor, HospitalHomeReadingRules.SysCeiling),
+        (T["Lower (diastolic)"].Value, "mmHg", "homeDiaMin", s.HomeDiaMin, "homeDiaMax", s.HomeDiaMax, HospitalHomeReadingRules.DiaFloor, HospitalHomeReadingRules.DiaCeiling),
+        (T["Pulse"].Value, T["a minute"].Value, "homePulseMin", s.HomePulseMin, "homePulseMax", s.HomePulseMax, HospitalHomeReadingRules.PulseFloor, HospitalHomeReadingRules.PulseCeiling),
+        (T["Blood sugar"].Value, "mg/dL", "homeGlucoseMin", s.HomeGlucoseMin, "homeGlucoseMax", s.HomeGlucoseMax, HospitalHomeReadingRules.GlucoseFloor, HospitalHomeReadingRules.GlucoseCeiling) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -90,6 +96,36 @@
                     <div class="col-12"><div class="border border-gray-300 border-dashed rounded p-4"><label class="fs-6 fw-semibold mb-2">@T["Online bill payment link"]</label>
                         <input class="form-control form-control-solid" dir="ltr" maxlength="300" name="payLinkTemplate" value="@s.PayLinkTemplate" placeholder="https://pay.example.com/checkout?ref={ref}&amount={amount}&currency={currency}" />
                         <div class="text-muted fs-8 mt-2">@T["The provider's https checkout address with {ref} and {amount} ({currency} optional). Empty: bills are paid at the cashier."].Value</div></div></div>
+                </div>
+
+                @* p136: home readings — the switch, the unit the patient types blood sugar in, and the limits of a plausible reading *@
+                <div class="separator separator-dashed my-8"></div>
+                <div class="mb-5"><span class="fw-bold text-gray-800 fs-5 d-block">@T["Home readings"]</span>
+                    <span class="text-gray-500 fw-semibold fs-7">@T["What a patient may enter from a home device. A reading outside these limits is refused under its field; the doctor sees the rest as home readings, never counted in NEWS2."]</span></div>
+                <div class="row g-6 mb-6">
+                    <div class="col-md-6"><label class="d-flex flex-stack border border-gray-300 border-dashed rounded p-4 h-100 cursor-pointer">
+                        <span class="d-flex align-items-start me-4"><span class="fw-semibold"><span class="text-gray-800 fw-bold fs-6 d-block">@T["Patients enter home readings"]</span><span class="text-gray-500 fs-7">@T["Blood pressure and blood sugar, from a verified account, into the patient's own file"]</span></span></span>
+                        <span class="form-check form-switch form-check-custom form-check-solid flex-shrink-0"><input class="form-check-input" type="checkbox" name="homeReadings" @(s.HomeReadings ? "checked" : "") /></span></label></div>
+                    <div class="col-md-3"><div class="border border-gray-300 border-dashed rounded p-4 h-100"><label class="fs-6 fw-semibold mb-2">@T["Blood sugar is entered in"]</label>
+                        <select class="form-select form-select-solid" name="homeGlucoseUnit" data-hide-search="true" data-portal-s2>
+                            @foreach (var u in HospitalGlucoseUnit.All) { <option value="@u" selected="@(s.HomeGlucoseUnit == u)">@u</option> }
+                        </select></div></div>
+                    <div class="col-md-3"><div class="border border-gray-300 border-dashed rounded p-4 h-100"><label class="fs-6 fw-semibold mb-2">@T["Entered within (days)"]</label>
+                        <input type="number" min="@HospitalHomeReadingRules.MaxAgeFloor" max="@HospitalHomeReadingRules.MaxAgeCeiling" class="form-control form-control-solid hp-num" dir="ltr" name="homeMaxAgeDays" value="@s.HomeMaxAgeDays" />
+                        <div class="text-gray-500 fw-semibold fs-7 mt-1">@T["Of measuring it"]</div></div></div>
+                </div>
+                <div class="row g-6">
+                    @foreach (var l in homeLimits)
+                    {
+                        <div class="col-md-6 col-xl-3"><div class="border border-gray-300 border-dashed rounded p-4 h-100">
+                            <label class="fs-6 fw-semibold mb-2">@l.Label <span class="text-muted fs-7" dir="ltr">(@l.Unit)</span></label>
+                            <div class="row g-3">
+                                <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-solid hp-num" dir="ltr" name="@l.MinKey" value="@l.MinValue" aria-label="@T["From"].Value" />
+                                    <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["From"]</div></div>
+                                <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-solid hp-num" dir="ltr" name="@l.MaxKey" value="@l.MaxValue" aria-label="@T["To"].Value" />
+                                    <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["To"]</div></div>
+                            </div></div></div>
+                    }
                 </div>
             </div>
         </div>
@@ -194,6 +230,7 @@
                 g.querySelectorAll('input[type=number]').forEach(function (i) { body[i.name] = parseInt(i.value || '0', 10); });
                 g.querySelectorAll('input[type=checkbox]').forEach(function (i) { body[i.name] = i.checked; });
                 body.payment = g.querySelector('[name=payment]').value;
+                body.homeGlucoseUnit = g.querySelector('[name=homeGlucoseUnit]').value;   // p136
                 body.payLinkTemplate = (g.querySelector('[name=payLinkTemplate]') || {}).value || null;
                 cbConfirm(@Json.Serialize(T["Save the portal's general rules?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r, b); }); });
             });

@@ -39,6 +39,14 @@ namespace CrossBuy.Models.Context.Hospital
 		public static readonly IReadOnlyList<string> All = new[] { None, Deposit, Full };
 	}
 
+	/// p136: the unit a patient types a glucose reading in. Stored as mg/dL; 1 mmol/L = 18 mg/dL (glucose).
+	public static class HospitalGlucoseUnit
+	{
+		public const string MgDl = "mg/dL";
+		public const string MmolL = "mmol/L";
+		public static readonly IReadOnlyList<string> All = new[] { MgDl, MmolL };
+	}
+
 	public class HospitalPortalSettings
 	{
 		public int ID { get; set; }
@@ -60,6 +68,22 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? PayLinkTemplate { get; set; }
 		/// SQL-127: after the password the patient types a code emailed to the account (two-step sign-in). Off = as before.
 		public bool SignInCode { get; set; }
+		/// p136: the patient enters home blood pressure and glucose readings on the portal. Off = as before.
+		public bool HomeReadings { get; set; }
+		/// p136: what a home reading may be — the plausibility limits are the hospital's policy, not code (the defaults
+		/// refuse only what no home device shows). Blood pressure and pulse in their usual units, glucose in mg/dL.
+		public int HomeSysMin { get; set; } = 60;
+		public int HomeSysMax { get; set; } = 260;
+		public int HomeDiaMin { get; set; } = 30;
+		public int HomeDiaMax { get; set; } = 160;
+		public int HomePulseMin { get; set; } = 30;
+		public int HomePulseMax { get; set; } = 220;
+		public int HomeGlucoseMin { get; set; } = 20;
+		public int HomeGlucoseMax { get; set; } = 600;
+		/// how many days after measuring a patient may still enter a reading
+		public int HomeMaxAgeDays { get; set; } = 30;
+		/// the unit the patient types glucose in: mg/dL or mmol/L (stored as mg/dL either way)
+		public string HomeGlucoseUnit { get; set; } = HospitalGlucoseUnit.MgDl;
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -110,6 +134,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalPortalSettings");   // no DbSet: each names its table
 				e.Property(x => x.Payment).HasMaxLength(10);
 				e.Property(x => x.PayLinkTemplate).HasMaxLength(300);
+				e.Property(x => x.HomeGlucoseUnit).HasMaxLength(6).IsUnicode(false);   // p136
 				e.HasIndex(x => x.CompanyId).IsUnique();
 			});
 			b.Entity<HospitalPortalClinicRule>(e =>

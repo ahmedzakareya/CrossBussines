@@ -11,9 +11,13 @@ namespace CrossBuy.BL.Hospital
 		bool OnOxygen, string? Consciousness, int? News2, string? News2Risk, string? Device);
 
 	/// A patient's latest charted vital signs (newest first, as the table reads) and the monitor behind each, by observation id.
-	public sealed record HospitalVitalTrend(IReadOnlyList<HospitalObservation> Observations, IReadOnlyDictionary<int, string> Devices)
+	/// p136: and, apart from them, the patient's own home readings from the portal (newest first). Those are never ward
+	/// observations: they are shown as their own section, labelled as home, and never counted in a NEWS2 score.
+	public sealed record HospitalVitalTrend(IReadOnlyList<HospitalObservation> Observations, IReadOnlyDictionary<int, string> Devices,
+		IReadOnlyList<HospitalHomeReading>? Home = null)
 	{
 		public static readonly HospitalVitalTrend Empty = new(Array.Empty<HospitalObservation>(), new Dictionary<int, string>());
+		public IReadOnlyList<HospitalHomeReading> HomeReadings => Home ?? Array.Empty<HospitalHomeReading>();
 		public int FromDevices => Observations.Count(o => Devices.ContainsKey(o.ID));
 		public string? DeviceOf(HospitalObservation o) => Devices.TryGetValue(o.ID, out var d) ? d : null;
 	}
@@ -31,23 +35,28 @@ namespace CrossBuy.BL.Hospital
 					o.OnOxygen, o.Consciousness, o.News2, o.News2Risk, t.DeviceOf(o)))
 				.ToList();
 
-		/// The patient's latest charted sets and, for each one a monitor sent and the nurse accepted, that monitor's name.
-		/// The caller has already checked the reader may see the clinical record (the doctor's clinical-read right, or the
-		/// consultant's live grant).
+		/// The home readings' points, oldest first (time runs left to right), in local time.
+		public static IReadOnlyList<HospitalHomePoint> HomePoints(HospitalVitalTrend t) =>
+			t.HomeReadings.OrderBy(r => r.MeasuredAt).ThenBy(r => r.ID).Select(HospitalHomeReadingRules.Point).ToList();
+
+		/// The patient's latest charted sets and, for each one a monitor sent and the nurse accepted, that monitor's name;
+		/// p136: and the patient's latest home readings, kept apart. The caller has already checked the reader may see the
+		/// clinical record (the doctor's clinical-read right, or the consultant's live grant).
 		public static async Task<HospitalVitalTrend> LoadAsync(CrossDbContext db, int companyId, int patientId, CancellationToken ct = default)
 		{
+			var home = await HospitalHomeReadingRules.LatestAsync(db, companyId, patientId, Take, ct);
 			var obs = await db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == companyId && o.PatientId == patientId)
 				.OrderByDescending(o => o.TakenAt).ThenByDescending(o => o.ID).Take(Take).ToListAsync(ct);
-			if (obs.Count == 0) return HospitalVitalTrend.Empty;
+			if (obs.Count == 0) return home.Count == 0 ? HospitalVitalTrend.Empty : new(obs, new Dictionary<int, string>(), home);
 			var ids = obs.Select(o => o.ID).ToList();
 			try
 			{
 				var from = await db.Set<HospitalDeviceVital>().AsNoTracking()
 					.Where(v => v.CompanyId == companyId && v.Status == HospitalDeviceVitalStatus.Accepted && v.ObservationId != null && ids.Contains(v.ObservationId.Value))
 					.Select(v => new { Id = v.ObservationId!.Value, v.Device }).ToListAsync(ct);
-				return new(obs, from.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Device));
+				return new(obs, from.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Device), home);
 			}
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(obs, new Dictionary<int, string>()); }   // monitors' slice not applied
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(obs, new Dictionary<int, string>(), home); }   // monitors' slice not applied
 		}
 	}
 }
