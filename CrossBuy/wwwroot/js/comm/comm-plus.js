@@ -836,7 +836,7 @@
 		findT = setTimeout(function () {
 			lastFind = s;
 			var old = box.querySelector('.cm-findsec'); if (old) old.remove();
-			box.insertAdjacentHTML('beforeend', '<div class="cm-findsec"><div class="cm-sec">' + esc(t('Messages')) + ' · <span class="num" data-findn>0</span></div><div data-findrows></div></div>');
+			box.insertAdjacentHTML('beforeend', '<div class="cm-findsec"><div class="cm-sec">' + esc(t('Messages')) + ' · <span data-findn>' + num(0) + '</span></div><div data-findrows></div></div>');
 			var sec = box.querySelector('.cm-findsec'), list = sec.querySelector('[data-findrows]'), shown = 0;
 			var hl = function (txt) { var e = esc(txt || ''); if (!q) return e; var i = (txt || '').toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? e : esc(txt.slice(0, i)) + '<mark>' + esc(txt.slice(i, i + q.length)) + '</mark>' + esc(txt.slice(i + q.length)); };
 			function page(n) {
@@ -846,7 +846,7 @@
 					if (lastFind !== s || C.tab() !== 'chats' || !sec.isConnected) return;
 					var btn = sec.querySelector('[data-findmore]'); if (btn) btn.remove();
 					shown += res.rows.length;
-					sec.querySelector('[data-findn]').textContent = num(shown) + (res.more ? '+' : '');
+					sec.querySelector('[data-findn]').innerHTML = num(shown + (res.more ? '+' : ''));
 					list.insertAdjacentHTML('beforeend', res.rows.map(function (r) {
 						return '<div class="cm-item" role="button" tabindex="0" data-hit="' + r.id + '" data-c="' + r.conversationId + '" data-root="' + (r.threadRootId || '') + '">' + av(r.sender, r.avatar, 36) +
 							'<div class="cm-item-body"><div class="cm-line1"><span class="nm">' + esc(r.conversation || '') + '</span><span class="when num">' + esc(C.when(r.at)) + '</span></div><div class="cm-line2"><span class="last"><span class="tx"><b>' + esc(r.sender || '') + ':</b> ' + hl(r.body) + '</span></span></div></div></div>';
