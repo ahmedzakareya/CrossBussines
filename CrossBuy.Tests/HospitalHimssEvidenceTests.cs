@@ -169,8 +169,9 @@ namespace CrossBuy.Tests
 			var keys = r.Dataset.Fields.Select(f => f.Key).ToList();
 			foreach (var k in new[] { "Order", "Measure", "Month", "Done", "Exceptions", "Total", "Stopped", "RatePct", "TargetPct", "MeetsTarget", "Ward", "Missing", "OnTime", "Note" })
 				Assert.Contains(k, keys);
-			Assert.Contains("sg107", r.Dataset.DescriptionEn);
-			Assert.Contains("sg107", r.Dataset.DescriptionAr);
+			Assert.Contains("Since this update the definitions changed", r.Dataset.DescriptionEn);   // sg107b: the change is said in plain words
+			Assert.Contains("منذ هذا التحديث تغيّر التعريف", r.Dataset.DescriptionAr);
+			Assert.DoesNotMatch(@"\bsg\d", r.Dataset.DescriptionEn + r.Dataset.DescriptionAr);   // no work code in what the reader sees
 			Assert.Contains("\"<5\"", r.Dataset.DescriptionEn);
 		}
 
