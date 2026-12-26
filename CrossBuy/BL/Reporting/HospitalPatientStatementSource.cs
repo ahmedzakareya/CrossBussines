@@ -52,7 +52,7 @@ namespace CrossBuy.BL.Reporting
                     entries.Add(new Entry(closed, 0, ar ? "فاتورة" : "Bill", b.BillNo, b.AdmissionId != null ? (ar ? "إقامة" : "Inpatient stay") : (ar ? "زيارة / خدمات" : "Visit / services"),
                         v.Totals.Patient + v.Totals.Vat, 0));
                 foreach (var pay in v.Payments)
-                    entries.Add(new Entry(pay.ReceivedAt, 1, ar ? "دفعة" : "Payment", pay.ReceiptNo, (ar ? "على الفاتورة " : "On bill ") + b.BillNo, 0, pay.Amount));
+                    entries.Add(new Entry(pay.ReceivedAt, 1, ar ? "دفعة" : "Payment", pay.ReceiptNo, (ar ? "على الفاتورة " : "On bill ") + b.BillNo, 0, pay.Settled));   // sg99: cash and its rounding settle the bill
             }
             var funds = await _db.Set<HospitalCharityFund>().AsNoTracking().Where(f => f.CompanyId == ctx.CompanyId).ToDictionaryAsync(f => f.ID, cancellationToken);
             var billNos = bills.ToDictionary(b => b.ID, b => b.BillNo);

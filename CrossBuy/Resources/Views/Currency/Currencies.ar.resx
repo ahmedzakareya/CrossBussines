@@ -94,4 +94,10 @@
   <data name="Edit currency" xml:space="preserve">
     <value>تعديل العملة</value>
   </data>
+  <data name="Smallest coin" xml:space="preserve">
+    <value>أصغر عملة معدنية</value>
+  </data>
+  <data name="Cash is rounded to this coin where a module turns cash rounding on (KWD 0.005). Empty: cash is taken exact." xml:space="preserve">
+    <value>يُقرَّب النقد إلى هذه العملة حيث يُفعِّل أحدُ الأقسام تقريبَ النقد (الدينار الكويتي 0.005). فارغ: يؤخذ النقد بمبلغه الدقيق.</value>
+  </data>
 </root>

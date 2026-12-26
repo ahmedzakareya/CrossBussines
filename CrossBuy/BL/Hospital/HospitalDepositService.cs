@@ -85,6 +85,17 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return 0; }
 		}
 
+		/// sg99: where cash is rounded to the coin, a cash deposit or refund is a whole number of coins (what is left below a
+		/// coin is refunded by card or transfer). Null when the amount is fine.
+		private async Task<HospitalResult?> CoinRefusalAsync(BusinessContext ctx, decimal amount, string? method, CancellationToken ct)
+		{
+			if (method != HospitalPaymentMethods.Cash) return null;
+			var cr = await _billing.CashRoundingAsync(ctx, ct);
+			if (cr.Refusal != null) return cr.Refusal;   // on, but its account or its coin is missing: said, not skipped
+			if (cr.Step is not decimal step || CashRounding.OnStep(amount, step)) return null;
+			return HospitalResult.Fail("Cash is taken in whole coins of {0}", step.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+		}
+
 		public async Task<HospitalResult> TakeAsync(BusinessContext ctx, int patientId, decimal amount, string? method, string? purpose, string? note, int employeeId, DateTime nowUtc, CancellationToken ct = default,
 			int? dentalPlanId = null)
 		{
@@ -92,6 +103,7 @@ namespace CrossBuy.BL.Hospital
 			amount = Math.Round(amount, 4);
 			var why = HospitalDepositRules.RefuseTake(amount, method, purpose);
 			if (why != null) return HospitalResult.Fail(why);
+			if (await CoinRefusalAsync(ctx, amount, method, ct) is HospitalResult coin) return coin;   // sg99
 			if (!await _db.HospitalPatients.AnyAsync(p => p.ID == patientId && p.CompanyId == ctx.CompanyId && p.MergedIntoPatientId == null, ct)) return HospitalResult.Fail("not_found");
 			// dental phase 3b: a deposit taken for a treatment plan is the plan's own patient's
 			if (dentalPlanId is int dpl && !await _db.Set<HospitalDentalPlan>().AnyAsync(x => x.ID == dpl && x.CompanyId == ctx.CompanyId && x.PatientId == patientId, ct)) return HospitalResult.Fail("not_found");
@@ -182,6 +194,7 @@ namespace CrossBuy.BL.Hospital
 			if (d == null) return HospitalResult.Fail("not_found");
 			var why = HospitalDepositRules.RefuseRefund(amount, HospitalDepositRules.Left(d), method, reason);
 			if (why != null) return HospitalResult.Fail(why);
+			if (await CoinRefusalAsync(ctx, amount, method, ct) is HospitalResult coin) return coin;   // sg99
 			var shift = await ShiftAsync(ctx, employeeId, ct);
 			if (shift == null) return HospitalResult.Fail("Open your cashier shift before taking a payment");
 			var s = await _billing.SettingsAsync(ctx, ct);

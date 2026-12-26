@@ -55,6 +55,8 @@ namespace CrossBuy.BL.Hospital
 		public bool DischargeNeedsCode { get; set; }   // SQL-152
 		public byte? ErStatFromEsi { get; set; }   // SQL-178 (sg94b)
 		public string? OrderCancelBy { get; set; }   // SQL-179 (sg94c)
+		public bool RoundCash { get; set; }   // sg99
+		public int? CashRoundingAccountId { get; set; }   // sg99
 	}
 
 	/// sg94c: one bill line about to be taken back, read before the caller's transaction (PlanLineReversalAsync): its bill,
@@ -133,7 +135,14 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalCashLimitRules.SwitchRefusal(input.CashLimit, input.NoCashAboveLimit) is string sw) return HospitalResult.Fail(sw);
 			if (HospitalErOrderRules.EsiRefusal(input.ErStatFromEsi) is string esi) return HospitalResult.Fail(esi);   // sg94b
 			if (HospitalOrderCancelRules.SettingRefusal(input.OrderCancelBy) is string who) return HospitalResult.Fail(who);   // sg94c
-			var ids = new[] { input.CashAccountId, input.BankAccountId, input.ReceivableAccountId, input.RevenueAccountId, input.VatAccountId, input.CashOverShortAccountId, input.FxDifferenceAccountId, input.PatientDepositAccountId, input.DentalLabExpenseAccountId }
+			// sg99: rounding cash needs its own account (never the drawer's over/short) and a smallest coin on the facility's currency
+			if (input.RoundCash)
+			{
+				if (input.CashRoundingAccountId == null) return HospitalResult.Fail("Choose the cash rounding account to round cash");
+				if (input.CashRoundingAccountId == input.CashOverShortAccountId) return HospitalResult.Fail("Cash rounding has its own account, not the cash over/short account");
+				if (await FacilityCashStepAsync(ctx, ct) == null) return HospitalResult.Fail("The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting");
+			}
+			var ids = new[] { input.CashAccountId, input.BankAccountId, input.ReceivableAccountId, input.RevenueAccountId, input.VatAccountId, input.CashOverShortAccountId, input.FxDifferenceAccountId, input.PatientDepositAccountId, input.DentalLabExpenseAccountId, input.CashRoundingAccountId }
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var found = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable && ids.Contains(a.ID)).Select(a => a.ID).ToListAsync(ct);
 			if (found.Count != ids.Count) return HospitalResult.Fail("Choose active posting accounts of this company");
@@ -142,7 +151,7 @@ namespace CrossBuy.BL.Hospital
 			if (row == null) { row = new HospitalBillingSettings { CompanyId = ctx.CompanyId }; _db.HospitalBillingSettings.Add(row); }
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
-			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.OrderCancelBy = input.OrderCancelBy; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.OrderCancelBy = input.OrderCancelBy; row.RoundCash = input.RoundCash; row.CashRoundingAccountId = input.CashRoundingAccountId; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}
@@ -550,7 +559,7 @@ namespace CrossBuy.BL.Hospital
 			decimal waived = 0;
 			waived = await HospitalCharityService.WaivedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H63
 			var credited = await CreditedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H148
-			var totals = new HospitalBillTotals(lines.Sum(l => l.Gross), lines.Sum(l => l.Insurer), lines.Sum(l => l.Patient), lines.Sum(l => l.Vat), payments.Sum(p => p.Amount), waived, credited);
+			var totals = new HospitalBillTotals(lines.Sum(l => l.Gross), lines.Sum(l => l.Insurer), lines.Sum(l => l.Patient), lines.Sum(l => l.Vat), payments.Sum(p => p.Settled), waived, credited);   // sg99: a payment settles its cash and its rounding
 			HospitalPriceCurrency? currency = _pricing == null ? null : await _pricing.CurrencyOfAsync(ctx, bill.CurrencyId, ct);
 			var list = bill.PriceListId is int lid ? await _db.HospitalPriceLists.AsNoTracking().FirstOrDefaultAsync(l => l.ID == lid && l.CompanyId == ctx.CompanyId, ct) : null;
 			return new HospitalBillView(bill, patient, lines, payments, totals, settings.VatRatePercent, currency, list, cover);
@@ -871,14 +880,29 @@ namespace CrossBuy.BL.Hospital
 			if (shift == null) return HospitalResult.Fail("Open your cashier shift before taking a payment");
 			var v = await BillAsync(ctx, billId, nowUtc, ct);
 			if (v == null) return HospitalResult.Fail("not_found");
-			if (amount > v.Totals.Due) return HospitalResult.Fail("The amount is more than the patient owes ({0})", v.Totals.Due.ToString("0.###"));
 			var s = await SettingsAsync(ctx, ct);
+			// sg99: cash on a bill in the facility's currency is taken in whole coins; cash that settles the bill pays what is due
+			// rounded to the coin, and the difference is posted as rounding in the same receipt entry
+			decimal rounding = 0m; int? roundingAccount = null; decimal? step = null;
+			if (method == HospitalPaymentMethods.Cash && !v.Foreign)
+			{
+				var cr = await CashRoundingAsync(ctx, ct);
+				if (cr.Refusal != null) return cr.Refusal;   // on, but its account or its coin is missing: refused, never exact in silence
+				step = cr.Step; roundingAccount = cr.AccountId;
+			}
+			if (step is decimal coin)
+			{
+				var (r, key, args) = CashRounding.ForCash(v.Totals.Due, amount, coin);
+				if (key != null) return HospitalResult.Fail(key, args!);
+				rounding = r;
+			}
+			else if (amount > v.Totals.Due) return HospitalResult.Fail("The amount is more than the patient owes ({0})", v.Totals.Due.ToString("0.###"));
 			int? debit = method == HospitalPaymentMethods.Cash ? s.CashAccountId : s.BankAccountId;
 			if (debit == null || s.ReceivableAccountId == null) return HospitalResult.Fail("Map the cash, bank and receivable accounts in billing settings");
 
 			// A foreign-currency bill is paid once it is closed: the receivable then stands at the closing rate, the
 			// money comes in at today's rate (in the facility's currency), and the difference is an exchange gain or loss.
-			decimal amountIn = Math.Round(amount, 4), baseAmount = amountIn, receivable = amountIn;
+			decimal amountIn = Math.Round(amount, 4), baseAmount = amountIn, receivable = amountIn + rounding;
 			if (v.Foreign)
 			{
 				if (v.Bill.Status != HospitalBillStatus.Closed || v.Bill.ExchangeRate is not decimal closing) return HospitalResult.Fail("A foreign-currency bill is collected after it is closed");
@@ -900,21 +924,17 @@ namespace CrossBuy.BL.Hospital
 				if (HospitalCashLimitRules.WholeBillRefusal(s.CashLimit, s.NoCashAboveLimit, billTotal, baseAmount) is (string wbKey, object[] wbArgs)) return HospitalResult.Fail(wbKey, wbArgs);
 				if (HospitalCashLimitRules.Refusal(s.CashLimit, cashAlready, baseAmount, deposit: false) is (string capKey, object[] capArgs)) return HospitalResult.Fail(capKey, capArgs);
 			}
-			var postLines = new List<HospitalLedgerLine>();
-
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
 			var pay = new HospitalPayment
 			{
 				CompanyId = ctx.CompanyId, BillId = v.Bill.ID, ShiftId = shift.ID, Amount = amountIn, Method = method, ReceivedAt = nowUtc, CashierEmployeeId = employeeId,
-				BaseAmount = v.Foreign ? baseAmount : null,
+				BaseAmount = v.Foreign ? baseAmount : null, Rounding = rounding == 0m ? null : rounding,
 				ReceiptNo = await NextNumberAsync(_db.HospitalPayments.Where(p => p.CompanyId == ctx.CompanyId).Select(p => p.ReceiptNo), "RCPT-", ct),
 			};
 			_db.HospitalPayments.Add(pay);
 			await _db.SaveChangesAsync(ct);
-			postLines.Add(new HospitalLedgerLine(debit.Value, baseAmount, 0, pay.ReceiptNo));
-			postLines.Add(new HospitalLedgerLine(s.ReceivableAccountId.Value, 0, receivable, pay.ReceiptNo));
-			if (baseAmount > receivable) postLines.Add(new HospitalLedgerLine(s.FxDifferenceAccountId!.Value, 0, baseAmount - receivable, pay.ReceiptNo));
-			else if (baseAmount < receivable) postLines.Add(new HospitalLedgerLine(s.FxDifferenceAccountId!.Value, receivable - baseAmount, 0, pay.ReceiptNo));
+			// sg99: the rounding posts in the same entry, to the account CashRoundingAsync vouched for
+			var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, rounding, v.Foreign, pay.ReceiptNo);
 			var (ok, error, entryId) = await _ledger.PostAsync(ctx, nowUtc, "إيصال " + pay.ReceiptNo + " — " + v.Bill.BillNo, "Receipt " + pay.ReceiptNo + " — " + v.Bill.BillNo,
 				"HospitalPayment", pay.ID, postLines, ct);
 			if (!ok) return HospitalResult.Fail("The ledger refused the posting: {0}", error ?? "");
@@ -928,16 +948,47 @@ namespace CrossBuy.BL.Hospital
 		// CASHIER SHIFTS
 		// ====================================================================================
 
-		/// The notes and coins a till is counted in, per currency (largest first). Unknown currencies
-		/// get a generic set.
-		public static IReadOnlyList<decimal> Denominations(string? currencyCode) => (currencyCode ?? "").ToUpperInvariant() switch
+		/// The notes and coins a till is counted in, per currency (largest first): the one list, CashRounding.Coins (sg99).
+		public static IReadOnlyList<decimal> Denominations(string? currencyCode) => CashRounding.Coins(currencyCode);
+
+		/// sg99: the smallest coin of the facility's currency (Currencies.CashStep), or null when it has none.
+		public async Task<decimal?> FacilityCashStepAsync(BusinessContext ctx, CancellationToken ct = default)
 		{
-			"KWD" => new[] { 20m, 10m, 5m, 1m, 0.5m, 0.25m, 0.1m, 0.05m, 0.02m, 0.01m, 0.005m },
-			"SAR" or "AED" => new[] { 500m, 200m, 100m, 50m, 20m, 10m, 5m, 1m, 0.5m, 0.25m },
-			"EGP" => new[] { 200m, 100m, 50m, 20m, 10m, 5m, 1m, 0.5m, 0.25m },
-			"JOD" => new[] { 50m, 20m, 10m, 5m, 1m, 0.5m, 0.25m, 0.1m, 0.05m },
-			_ => new[] { 100m, 50m, 20m, 10m, 5m, 1m, 0.5m, 0.25m, 0.1m },
-		};
+			var id = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => c.DefaultCurrencyId).FirstOrDefaultAsync(ct);
+			return id is int cid ? await _db.Currencies.AsNoTracking().Where(c => c.ID == cid).Select(c => c.CashStep).FirstOrDefaultAsync(ct) : null;
+		}
+
+		/// sg99: where cash rounding is on, the coin cash is taken in and the account its rounding posts to - or a refusal, said
+		/// aloud: an unmapped or inactive rounding account, or a currency with no smallest coin, never lets cash through exact in
+		/// silence and never sends the rounding to another account (as the clearing accounts). Rounding off: (null, null, null).
+		public async Task<(decimal? Step, int? AccountId, HospitalResult? Refusal)> CashRoundingAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			var s = await SettingsAsync(ctx, ct);
+			if (!s.RoundCash) return (null, null, null);
+			if (s.CashRoundingAccountId is not int acc
+				|| !await _db.Accounts.AsNoTracking().AnyAsync(a => a.ID == acc && a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable, ct))
+				return (null, null, HospitalResult.Fail("The cash rounding account is not mapped or no longer active; map it in billing settings"));
+			if (await FacilityCashStepAsync(ctx, ct) is not decimal step)
+				return (null, null, HospitalResult.Fail("The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting"));
+			return (step, acc, null);
+		}
+
+		/// sg99: the coin the bill screen offers cash in (null: exact, or rounding cannot run - the collect then says why).
+		public async Task<decimal?> CashStepAsync(BusinessContext ctx, CancellationToken ct = default) => (await CashRoundingAsync(ctx, ct)).Step;
+
+		/// One receipt's entry, in the facility's currency: Dr the money in, Cr the receivable it settles; a foreign bill's rate
+		/// difference to the exchange account; cash rounding to its own account (rounded down: Dr, the facility absorbs it;
+		/// rounded up: Cr, the patient paid it). Balanced by construction: money + rounding = receivable (+/- the rate difference).
+		public static IReadOnlyList<HospitalLedgerLine> ReceiptLines(int moneyAccountId, int receivableAccountId, int? fxAccountId, int? roundingAccountId,
+			decimal money, decimal receivable, decimal rounding, bool foreign, string memo)
+		{
+			var lines = new List<HospitalLedgerLine> { new(moneyAccountId, money, 0, memo), new(receivableAccountId, 0, receivable, memo) };
+			if (foreign && money > receivable) lines.Add(new(fxAccountId!.Value, 0, money - receivable, memo));
+			else if (foreign && money < receivable) lines.Add(new(fxAccountId!.Value, receivable - money, 0, memo));
+			if (rounding > 0m) lines.Add(new(roundingAccountId!.Value, rounding, 0, memo));
+			else if (rounding < 0m) lines.Add(new(roundingAccountId!.Value, 0, -rounding, memo));
+			return lines;
+		}
 
 		public Task<HospitalCashierShift?> OpenShiftOfAsync(BusinessContext ctx, int employeeId, CancellationToken ct = default)
 			=> _db.HospitalCashierShifts.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.CashierEmployeeId == employeeId && s.Status == HospitalShiftStatus.Open, ct);

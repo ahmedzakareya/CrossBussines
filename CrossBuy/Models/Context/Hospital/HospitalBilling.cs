@@ -101,6 +101,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-179 (sg94c): who may cancel a test or a scan already with the lab or radiology (HospitalOrderCancelBy): null = only
 		/// the doctor who ordered it; Doctors = any doctor; Clinical = doctors and nurses. One rule for visits and stays.
 		public string? OrderCancelBy { get; set; }
+		/// sg99: cash that settles a bill is rounded to the smallest coin of the facility's currency (Currencies.CashStep), and
+		/// the difference posts to CashRoundingAccountId (off: cash is taken exact, as before). Card and transfer stay exact.
+		public bool RoundCash { get; set; }
+		public int? CashRoundingAccountId { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -227,6 +231,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? JournalEntryId { get; set; }
 		/// H7: what was taken in the facility's currency (null = Amount: the bill is in the facility's currency).
 		public decimal? BaseAmount { get; set; }
+		/// sg99: what rounding cash to the coin settled besides the cash taken (positive: rounded down, the patient paid less;
+		/// negative: rounded up). Null = none. Not money in the drawer: the shift counts Amount only.
+		public decimal? Rounding { get; set; }
+		/// What this payment settles on the bill: the money taken and its rounding (not mapped: no setter).
+		public decimal Settled => Amount + (Rounding ?? 0m);
 	}
 
 	public static class HospitalBillingModel
@@ -272,6 +281,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.Property(x => x.Amount).HasPrecision(18, 4);
 				e.Property(x => x.BaseAmount).HasPrecision(18, 4);
+				e.Property(x => x.Rounding).HasPrecision(18, 4);   // sg99
 				e.HasOne<HospitalBill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.NoAction);
 				e.HasOne<HospitalCashierShift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.ReceiptNo }).IsUnique();

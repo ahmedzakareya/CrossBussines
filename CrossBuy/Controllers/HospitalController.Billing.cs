@@ -114,6 +114,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Services = await _billing.ServicesAsync(ctx, null, true, ct);
 			// SQL-122: the company's country, to name its legal cash limit when one is known
 			ViewBag.Country = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => new[] { c.Country.CountryName, c.Country.CountryNameAr }).FirstOrDefaultAsync(ct);
+			ViewBag.CashStep = await _billing.FacilityCashStepAsync(ctx, ct);   // sg99: the currency's smallest coin, or null
 			return View(await _billing.SettingsAsync(ctx, ct));
 		}
 
@@ -205,6 +206,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currency = await _facility.CurrencyAsync(ctx, ct);
 			ViewBag.CanBill = await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);
 			ViewBag.MyShift = ctx.EmployeeId is int me ? await _billing.OpenShiftOfAsync(ctx, me, ct) : null;
+			ViewBag.CashStep = v.Foreign ? null : await _billing.CashStepAsync(ctx, ct);   // sg99: cash on this bill is taken in whole coins of this
 			var (charity, charityReady) = await CharitySvc.ForBillAsync(ctx, v.Bill.ID, ct);   // H63
 			ViewBag.Charity = charity; ViewBag.CharityReady = charityReady;
 			ViewBag.CreditNotes = await _billing.CreditNotesAsync(ctx, v.Bill.ID, ct);   // H148

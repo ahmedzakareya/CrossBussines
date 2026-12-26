@@ -53,7 +53,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("v('f_id',t.id);", v);
 			Assert.Contains("@await Html.PartialAsync(\"_FormRefusalReopen\", (\"currency\", \"mNew\"))", v);
 			var c = File.ReadAllText(Path.Combine(d.FullName, "CrossBuy", "Controllers", "CurrencyController.cs"));
-			Assert.Contains("var typed = new { id, code, symbol, name, nameEn, decimalPlaces };", c);
+			Assert.Contains("var typed = new { id, code, symbol, name, nameEn, decimalPlaces, cashStep };", c);   // sg99: the smallest coin comes back too
 		}
 	}
 }

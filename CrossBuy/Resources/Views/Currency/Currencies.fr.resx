@@ -94,4 +94,10 @@
   <data name="Edit currency" xml:space="preserve">
     <value>Modifier la devise</value>
   </data>
+  <data name="Smallest coin" xml:space="preserve">
+    <value>Plus petite pièce</value>
+  </data>
+  <data name="Cash is rounded to this coin where a module turns cash rounding on (KWD 0.005). Empty: cash is taken exact." xml:space="preserve">
+    <value>Les espèces sont arrondies à cette pièce là où un module active l'arrondi des espèces (KWD 0,005). Vide : les espèces sont prises au montant exact.</value>
+  </data>
 </root>

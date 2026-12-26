@@ -143,6 +143,24 @@
                         }
                     </div>
                 </div>
+                @* sg99: cash rounded to the smallest coin of the facility's currency (Currencies.CashStep) - off by default *@
+                @{ var coin = ViewBag.CashStep as decimal?; }
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cash rounding"]</span></h3>
+                        <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-dollar fs-2 text-primary"></i></span></div></div>
+                    </div>
+                    <div class="card-body pt-2 fv-row">
+                        <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="roundCash" @(Model.RoundCash ? "checked" : "") /><span class="form-check-label fw-semibold text-gray-700">@T["Round cash to the smallest coin"]</span></label>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-2">@T["On: cash that settles a bill pays what is due rounded to the smallest coin, and the difference posts to the account below; cash is otherwise taken in whole coins. Card and transfer stay exact. Off: cash is taken exact."]</div>
+                        <div class="fs-7 text-gray-700 mt-3" data-coin>@(coin is decimal cn ? T["The smallest coin of {0}: {1}", currency?.Code ?? "", cn.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)] : T["The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting"])</div>
+                        <label class="fs-6 fw-semibold mb-2 mt-5">@T["Cash rounding account"]</label>
+                        <select name="cashRoundingAccountId" class="form-select form-select-solid"><option value="">—</option>
+                            @foreach (var a in accounts) { <option value="@a.Id" selected="@(a.Id == Model.CashRoundingAccountId)">@a.Label · @HospitalUi.Name(a.Name, a.NameEn)</option> }
+                        </select>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-2">@T["Its own account, not the cash over/short account: what rounding gives or takes"]</div>
+                    </div>
+                </div>
                 @* SQL-152: the stay's coded diagnosis, which the inpatient claim and the DRG coder read *@
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5">
@@ -329,13 +347,13 @@
                 form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked, erStatFromEsi: n('erStatFromEsi'), orderCancelBy: form.elements.orderCancelBy.value || null };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked, erStatFromEsi: n('erStatFromEsi'), orderCancelBy: form.elements.orderCancelBy.value || null, roundCash: form.elements.roundCash.checked, cashRoundingAccountId: n('cashRoundingAccountId') };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { b.disabled = false;
                         if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
                         // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
-                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit', 'Choose an ESI level from 1 to 5': 'erStatFromEsi', 'Choose who may cancel a test or a scan': 'orderCancelBy' }[res.key];
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit', 'Choose an ESI level from 1 to 5': 'erStatFromEsi', 'Choose who may cancel a test or a scan': 'orderCancelBy', 'Choose the cash rounding account to round cash': 'cashRoundingAccountId', 'Cash rounding has its own account, not the cash over/short account': 'cashRoundingAccountId', 'The facility\'s currency has no smallest coin yet; set it on the Currencies screen in Accounting': 'roundCash' }[res.key];
                         var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
                         var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
                         host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });

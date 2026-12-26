@@ -380,6 +380,7 @@ namespace CrossBuy.Tests
 			["CareGapDays"] = F8,
 			["CashAccountId"] = F10,
 			["CashOverShortAccountId"] = F10,
+			["CashRoundingAccountId"] = F10,   // sg99
 			["CategoryId"] = F1,
 			["ChairId"] = F4,
 			["ClaimAdjustmentAccountId"] = F10,

@@ -14416,4 +14416,49 @@
   <data name="A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays." xml:space="preserve">
     <value>Une analyse s’annule avant le prélèvement, un examen d’imagerie avant l’arrivée du patient, toujours avec un motif. Un montant déjà facturé est retiré d’une facture ouverte ; une facture close reçoit un avoir. Cela vaut pour les consultations comme pour les hospitalisations.</value>
   </data>
+  <data name="Choose the cash rounding account to round cash" xml:space="preserve">
+    <value>Choisissez le compte d'arrondi des espèces pour arrondir les espèces</value>
+  </data>
+  <data name="Cash rounding has its own account, not the cash over/short account" xml:space="preserve">
+    <value>L'arrondi des espèces a son propre compte, pas le compte d'écarts de caisse</value>
+  </data>
+  <data name="The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting" xml:space="preserve">
+    <value>La devise de l'établissement n'a pas encore de plus petite pièce ; définissez-la dans l'écran Devises de la comptabilité</value>
+  </data>
+  <data name="What is due ({0}) is less than half the smallest coin; take it by card or transfer" xml:space="preserve">
+    <value>Le montant dû ({0}) est inférieur à la moitié de la plus petite pièce ; prenez-le par carte ou par virement</value>
+  </data>
+  <data name="Cash is taken in whole coins of {0}; to settle the bill take {1}" xml:space="preserve">
+    <value>Les espèces sont prises en pièces entières de {0} ; pour solder la facture, prenez {1}</value>
+  </data>
+  <data name="Cash is taken in whole coins of {0}" xml:space="preserve">
+    <value>Les espèces sont prises en pièces entières de {0}</value>
+  </data>
+  <data name="Cash rounding" xml:space="preserve">
+    <value>Arrondi des espèces</value>
+  </data>
+  <data name="Cash due, rounded to the coin {0}: {1}" xml:space="preserve">
+    <value>Dû en espèces, arrondi à la pièce de {0} : {1}</value>
+  </data>
+  <data name="What is due is less than half the smallest coin; take it by card or transfer" xml:space="preserve">
+    <value>Le montant dû est inférieur à la moitié de la plus petite pièce ; prenez-le par carte ou par virement</value>
+  </data>
+  <data name="Round cash to the smallest coin" xml:space="preserve">
+    <value>Arrondir les espèces à la plus petite pièce</value>
+  </data>
+  <data name="On: cash that settles a bill pays what is due rounded to the smallest coin, and the difference posts to the account below; cash is otherwise taken in whole coins. Card and transfer stay exact. Off: cash is taken exact." xml:space="preserve">
+    <value>Activé : les espèces qui soldent une facture paient le montant dû arrondi à la plus petite pièce, et l'écart est passé sur le compte ci-dessous ; sinon les espèces sont prises en pièces entières. La carte et le virement restent exacts. Désactivé : les espèces sont prises au montant exact.</value>
+  </data>
+  <data name="The smallest coin of {0}: {1}" xml:space="preserve">
+    <value>La plus petite pièce de {0} : {1}</value>
+  </data>
+  <data name="Cash rounding account" xml:space="preserve">
+    <value>Compte d'arrondi des espèces</value>
+  </data>
+  <data name="Its own account, not the cash over/short account: what rounding gives or takes" xml:space="preserve">
+    <value>Un compte propre, pas le compte d'écarts de caisse : ce que l'arrondi donne ou prend</value>
+  </data>
+  <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
+    <value>Le compte d'arrondi des espèces n'est pas défini ou n'est plus actif ; définissez-le dans les paramètres de facturation</value>
+  </data>
 </root>

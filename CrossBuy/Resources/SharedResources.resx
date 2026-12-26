@@ -3020,4 +3020,13 @@
   <data name="Choose a file first" xml:space="preserve">
     <value>Choose a file first</value>
   </data>
+  <data name="The smallest coin is above zero" xml:space="preserve">
+    <value>The smallest coin is above zero</value>
+  </data>
+  <data name="The smallest coin is a whole number of the currency's units ({0})" xml:space="preserve">
+    <value>The smallest coin is a whole number of the currency's units ({0})</value>
+  </data>
+  <data name="The smallest coin is one of the coins the till is counted in: {0}" xml:space="preserve">
+    <value>The smallest coin is one of the coins the till is counted in: {0}</value>
+  </data>
 </root>

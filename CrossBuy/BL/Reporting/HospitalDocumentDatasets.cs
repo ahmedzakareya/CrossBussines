@@ -187,6 +187,8 @@ namespace CrossBuy.BL.Reporting
                 F("TotalVat", "الضريبة", "VAT", ReportFieldType.Money),
                 F("NetDue", "الصافي المستحق", "Net due", ReportFieldType.Money),
                 F("Paid", "المدفوع", "Paid", ReportFieldType.Money),
+                F("AmountTaken", "المبلغ المقبوض", "Amount taken", ReportFieldType.Money),   // sg99: the money received
+                F("CashRounding", "تقريب النقد", "Cash rounding", ReportFieldType.Money),   // sg99: settled besides the money (to the coin)
                 F("Waived", "الإعفاء الخيري", "Charity waiver", ReportFieldType.Money),   // H63
                 F("Remaining", "المتبقي", "Remaining", ReportFieldType.Money),
                 F("PaymentMethod", "طريقة الدفع", "Payment method"),

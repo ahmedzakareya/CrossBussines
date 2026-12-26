@@ -14536,4 +14536,49 @@
   <data name="A test is cancelled before its specimen is collected, a scan before the patient arrives, always with a reason. A charge already on the bill comes off an open bill; a closed bill gets a credit note. This applies to visits and to inpatient stays." xml:space="preserve">
     <value>يُلغى التحليل قبل سحب عينته، والأشعة قبل وصول المريض، ودائمًا مع ذكر السبب. والرسم المسجَّل في الفاتورة يُحذف من الفاتورة المفتوحة، وتُصدر للفاتورة المغلقة إشعار دائن. ويسري ذلك على الزيارات وعلى الإقامات الداخلية.</value>
   </data>
+  <data name="Choose the cash rounding account to round cash" xml:space="preserve">
+    <value>اختر حساب تقريب النقد ليُقرَّب النقد</value>
+  </data>
+  <data name="Cash rounding has its own account, not the cash over/short account" xml:space="preserve">
+    <value>لتقريب النقد حسابه الخاص، لا حساب فروقات الخزينة</value>
+  </data>
+  <data name="The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting" xml:space="preserve">
+    <value>لم تُحدَّد بعدُ أصغر عملة معدنية لعملة المنشأة؛ حدِّدها في شاشة العملات في المحاسبة</value>
+  </data>
+  <data name="What is due ({0}) is less than half the smallest coin; take it by card or transfer" xml:space="preserve">
+    <value>المستحق ({0}) أقل من نصف أصغر عملة معدنية؛ فخذه بالبطاقة أو بالتحويل</value>
+  </data>
+  <data name="Cash is taken in whole coins of {0}; to settle the bill take {1}" xml:space="preserve">
+    <value>يؤخذ النقد بعملات كاملة من فئة {0}؛ ولتسوية الفاتورة خذ {1}</value>
+  </data>
+  <data name="Cash is taken in whole coins of {0}" xml:space="preserve">
+    <value>يؤخذ النقد بعملات كاملة من فئة {0}</value>
+  </data>
+  <data name="Cash rounding" xml:space="preserve">
+    <value>تقريب النقد</value>
+  </data>
+  <data name="Cash due, rounded to the coin {0}: {1}" xml:space="preserve">
+    <value>المستحق نقدًا، مقرَّبًا إلى العملة {0}: {1}</value>
+  </data>
+  <data name="What is due is less than half the smallest coin; take it by card or transfer" xml:space="preserve">
+    <value>المستحق أقل من نصف أصغر عملة معدنية؛ فخذه بالبطاقة أو بالتحويل</value>
+  </data>
+  <data name="Round cash to the smallest coin" xml:space="preserve">
+    <value>قرِّب النقد إلى أصغر عملة معدنية</value>
+  </data>
+  <data name="On: cash that settles a bill pays what is due rounded to the smallest coin, and the difference posts to the account below; cash is otherwise taken in whole coins. Card and transfer stay exact. Off: cash is taken exact." xml:space="preserve">
+    <value>تشغيل: النقد الذي يسوّي الفاتورة يدفع المستحق مقرَّبًا إلى أصغر عملة معدنية، ويُرحَّل الفرق إلى الحساب أدناه؛ وفيما عدا ذلك يؤخذ النقد بعملات كاملة. وتبقى البطاقة والتحويل بالمبلغ الدقيق. إيقاف: يؤخذ النقد بمبلغه الدقيق.</value>
+  </data>
+  <data name="The smallest coin of {0}: {1}" xml:space="preserve">
+    <value>أصغر عملة معدنية في {0}: {1}</value>
+  </data>
+  <data name="Cash rounding account" xml:space="preserve">
+    <value>حساب تقريب النقد</value>
+  </data>
+  <data name="Its own account, not the cash over/short account: what rounding gives or takes" xml:space="preserve">
+    <value>حسابٌ خاص به، لا حساب فروقات الخزينة: ما يعطيه التقريب أو يأخذه</value>
+  </data>
+  <data name="The cash rounding account is not mapped or no longer active; map it in billing settings" xml:space="preserve">
+    <value>حساب تقريب النقد غير محدَّد أو لم يَعُد نشطًا؛ حدِّده في إعدادات الفوترة</value>
+  </data>
 </root>

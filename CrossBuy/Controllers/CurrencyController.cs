@@ -75,7 +75,7 @@ namespace CrossBuy.Controllers
 				.Select(c => new { c.ID, c.Code, c.Symbol, c.Name, c.NameEn, c.DecimalPlaces }).ToListAsync());
 
 		[HttpPost][ValidateAntiForgeryToken][AccPerm("manage")]
-		public async Task<IActionResult> SaveCurrency(int id, string code, string? symbol, string name, string? nameEn, byte decimalPlaces)
+		public async Task<IActionResult> SaveCurrency(int id, string code, string? symbol, string name, string? nameEn, byte decimalPlaces, decimal? cashStep = null)
 		{
 			if (!IsPlatformAdministrator())
 			{
@@ -85,10 +85,14 @@ namespace CrossBuy.Controllers
 			}
 			code = (code ?? "").Trim().ToUpperInvariant();
 			// sg62: what was typed wrong is red under its field in the reopened dialog, with what was typed
-			var typed = new { id, code, symbol, name, nameEn, decimalPlaces };
+			var typed = new { id, code, symbol, name, nameEn, decimalPlaces, cashStep };
 			if (code.Length < 2 || string.IsNullOrWhiteSpace(name))
 			{ FormRefusal.Write(TempData, "currency", code.Length < 2 ? "code" : "name", L["The code and name are required"].Value, typed); return RedirectToAction(nameof(Currencies)); }
 			if (decimalPlaces > 4) decimalPlaces = 4;
+			// sg99: the smallest coin a till holds (cash is rounded to it where a module turns rounding on): one of the coins the
+			// till is counted in, and a whole number of the currency's units. Empty: cash is taken exact.
+			if (CrossBuy.BL.CashRounding.StepRefusal(cashStep, code, decimalPlaces) is (string stepKey, object[] stepArgs))
+			{ FormRefusal.Write(TempData, "currency", "cashStep", L[stepKey, stepArgs].Value, typed); return RedirectToAction(nameof(Currencies)); }
 
 			if (id > 0)
 			{
@@ -103,13 +107,13 @@ namespace CrossBuy.Controllers
 						$"{c.Code} is in use in entries or settings, so its code and decimals cannot change; that would change how every amount recorded in it is rounded."), typed);
 					return RedirectToAction(nameof(Currencies));
 				}
-				c.Code = code; c.Symbol = symbol; c.Name = name; c.NameEn = nameEn; c.DecimalPlaces = decimalPlaces;
+				c.Code = code; c.Symbol = symbol; c.Name = name; c.NameEn = nameEn; c.DecimalPlaces = decimalPlaces; c.CashStep = cashStep;
 			}
 			else
 			{
 				if (await _context.Currencies.AnyAsync(x => x.Code == code))
 				{ FormRefusal.Write(TempData, "currency", "code", L["The currency code already exists"].Value, typed); return RedirectToAction(nameof(Currencies)); }
-				_context.Currencies.Add(new Currency { Code = code, Symbol = symbol, Name = name, NameEn = nameEn, DecimalPlaces = decimalPlaces });
+				_context.Currencies.Add(new Currency { Code = code, Symbol = symbol, Name = name, NameEn = nameEn, DecimalPlaces = decimalPlaces, CashStep = cashStep });
 			}
 			await _context.SaveChangesAsync();
 			TempData["AccMsg"] = id > 0 ? L["Currency updated"].Value : L["Currency added"].Value;

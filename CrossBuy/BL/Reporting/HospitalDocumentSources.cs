@@ -128,6 +128,8 @@ namespace CrossBuy.BL.Reporting
             header["TotalVat"] = t.Vat;
             header["NetDue"] = t.Patient + t.Vat;
             header["Paid"] = t.Paid;
+            header["AmountTaken"] = v.Payments.Sum(p => p.Amount);   // sg99
+            header["CashRounding"] = v.Payments.Sum(p => p.Rounding ?? 0m);   // sg99
             header["Waived"] = t.Waived;   // H63
             header["Remaining"] = t.Due;
             header["PaymentMethod"] = last?.Method;

@@ -1721,6 +1721,16 @@
       "gatesCorePath": "No: one nullable column on an existing table, one trusted foreign key, one trusted check (every existing row has DocumentId NULL, so it holds), one filtered index. No data written.",
       "requiredByPublishedCode": "HARD from D2 on: EF maps LibraryItem.DocumentId, read by every File Manager list, download and library attach (mail, site reports): without the slice those fail. Needs library.sql and comm_documents_001.sql first. TARGET: this slice goes live BEFORE (or with) the D2 code, never after.",
       "note": "LibraryItems + DocumentId bigint NULL; FK_LibraryItems_Document -> PlatformDocuments(Id); CK_LibraryItems_Document (DocumentId IS NULL OR (IsFolder = 0 AND StoredPath IS NULL)); IX_LibraryItems_Document filtered WHERE DocumentId IS NOT NULL. Guard THROW 53699; read-back THROW 53700."
+    },
+    {
+      "sliceId": "SQL-181",
+      "slice": "hospital_cash_rounding.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg99, Primary 2026-12-26: cash is taken in the coins a drawer holds - each currency names its smallest coin (Currencies.CashStep, edited on the Accounting currency screen, one of the coins the till is counted in and a whole number of the currency's units); where the hospital turns cash rounding on (billing settings RoundCash with its own account, never the cash over/short account), cash that settles a bill pays what is due rounded to the coin (PricingService.PriceRound, away from zero) and the difference posts in the same receipt entry through IHospitalLedger; cash otherwise, and cash deposits and refunds, are whole coins; card and transfer stay exact; the shift counts the coins only. The POS and hypermarket till keep their own gap: their owner wires the till to CashStep later)",
+      "appliedStatus": "Not yet applied anywhere: Primary applies it to local CrossBuyDB2 from the landing commit's blob and reads it back. NOT on live: held for TARGET (waits for the owner's word).",
+      "gatesCorePath": "No: four new columns on three existing tables (RoundCash NOT NULL with a default, so every company reads as off), one default and three trusted checks; no key, no index, no trigger. Data written: CashStep on KWD, JOD, SAR, AED and EGP where it is NULL, read by nothing until a module turns cash rounding on.",
+      "requiredByPublishedCode": "HARD from sg99 on: EF maps Currency.CashStep, HospitalBillingSettings.RoundCash and CashRoundingAccountId and HospitalPayment.Rounding, read on every read of a whole currency row (the currency screens, the facility and price-list currency), every billing settings read and save, every bill read and every payment: without the slice those fail. Needs hospital_h6_billing.sql first. TARGET: this slice goes live BEFORE (or with) the sg99 code, never after.",
+      "note": "Currencies + CashStep decimal(19,4) NULL; CK_Currencies_CashStep (NULL or > 0); seed KWD 0.005, JOD 0.05, SAR/AED/EGP 0.25 where NULL. HospitalBillingSettings + RoundCash bit NOT NULL DF_HospitalBillingSettings_RoundCash 0 + CashRoundingAccountId int NULL; CK_HospitalBillingSettings_RoundCash (RoundCash = 0 OR CashRoundingAccountId IS NOT NULL). HospitalPayments + Rounding decimal(18,4) NULL; CK_HospitalPayments_Rounding (NULL or <> 0). Guard THROW 53703; read-back THROW 53704."
     }
 
   ]

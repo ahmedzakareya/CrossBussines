@@ -51,6 +51,10 @@ namespace CrossBuy.Models.Context.Accounting
 		public string Name { get; set; } = "";
 		public string NameEn { get; set; } = "";
 		public byte DecimalPlaces { get; set; } = 2;
+		/// sg99 (SQL slice hospital_cash_rounding.sql): the smallest coin a till holds in this currency (KWD 0.005); cash that
+		/// settles what is due is rounded to it (CrossBuy.BL.CashRounding). NULL = cash is taken exact. One of CashRounding.Coins.
+		[Microsoft.EntityFrameworkCore.Precision(19, 4)]   // stated, as the slice creates it (the model's decimal default too)
+		public decimal? CashStep { get; set; }
 	}
 
 	/// سعر الصرف مقابل العملة الوظيفية — Exchange rate vs functional currency.
