@@ -109,7 +109,7 @@ namespace CrossBuy.Tests
 			var src = Src("CrossBuy/Controllers/HospitalInterfaceApiController.cs");
 			Assert.Matches(@"\[HttpPost\(""\{code\}/images""\)\][\s\S]{0,300}OpenAsync\(code, HospitalInterfaceKind\.ImagingWorklist, ct\)", src);
 			var inbound = Src("CrossBuy/BL/Hospital/HospitalImagingInbound.cs");
-			Assert.Contains("images.UploadAsync(ctx, order.ID", inbound);                     // the radiographer's own path and rights
+			Assert.Contains("images.UploadAsync(ctx, order.Id", inbound);                     // the radiographer's own path and rights (p142: the order is a projection with Id since p103)
 			Assert.Contains("HospitalImagingInboundRules.Open.Contains(o.Status)", inbound);    // never a signed report
 			Assert.DoesNotMatch(new Regex(@"\.Add\(|SaveChanges"), inbound);                      // it writes nothing itself
 		}

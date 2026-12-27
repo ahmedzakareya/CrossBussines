@@ -166,8 +166,7 @@ Every filed message writes one row to the interface's message log, `HospitalInte
 No message body is kept in this log. If the row cannot be written, the device still gets its ACK.
 
 These are not logged:
-- the HTTPS `images` and `worklist` calls;
-- DICOM worklist C-FIND;
+- worklist reads, over HTTPS (`worklist`) or DICOM (C-FIND): a broker polls them every minute or so, and each read already sets the interface's last-used time;
 - a message whose key opens no interface (no interface exists to log it on);
 - live waveform messages after the first of a stream.
 
@@ -909,6 +908,7 @@ Source: `HospitalDicomQuery.cs` (`HospitalDicomQueryRules`, `Request`); `Hospita
 - **Accession.** The accession comes from the query string, or from inside a DICOM file. A DICOM file's patient and accession must match the open order.
 - **Size.** At most 60 MiB.
 - **Response.** JSON `{ok:true, accession, image}`, or HTTP 422 with `{ok:false, accession, error}`.
+- **Log.** Each upload writes one line in the message log (§2.5): `AA` "Picture filed", or `AR` with the reason, under the accession number.
 
 Source: `HospitalInterfaceApiController.cs` (`Images`); `HospitalImagingInbound.cs` (`HospitalImagingInboundRules`).
 
@@ -1023,7 +1023,7 @@ Gaps found in the code, as a vendor might expect them:
 16. Adding a DICOM store device without restarting the application (§6.2).
 17. The "Test a message" tool for TherapyDevices and ImagingWorklist interfaces, and for OUL^R22, ORU^R40, waveform and QBP messages (§7.2).
 18. The silence alarm and health counters for TherapyDevices and ImagingWorklist interfaces (§7.3).
-19. Logging of HTTPS image uploads, HTTPS worklist reads and DICOM worklist queries in the interface message log (§2.5).
+19. (Closed in p142 for HTTPS image uploads. Worklist reads are deliberately not logged, §2.5.)
 
 ---
 

@@ -146,6 +146,10 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.ImagingWorklist, ct);
 			if (open == null) return Unauthorized();
 			var (ok, acc, image, error) = await HospitalImagingInbound.FileAsync(HttpContext.RequestServices, open.Value.Ctx, accession, name, Request.Body, DateTime.UtcNow, ct);
+			// p142: one line in the interface's message log, as the DICOM store writes for each picture (a worklist read is not
+			// logged: a broker polls every minute or so; opening the interface already marks it used)
+			await HospitalInterfaceInbound.LoggedAsync(HttpContext.RequestServices, open.Value.I, HospitalInterfaceChannel.Https, acc ?? accession ?? "",
+				ok ? "AA" : "AR", ok ? "Picture filed" + (image is int id ? " (" + id + ")" : "") : error, ct);
 			return ok ? Json(new { ok, accession = acc, image }) : StatusCode(422, new { ok, accession = acc, error });
 		}
 
