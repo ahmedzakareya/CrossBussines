@@ -14833,4 +14833,52 @@
 <data name="The doctor ticked that the caution was read" xml:space="preserve"><value>The doctor ticked that the caution was read</value></data>
 <data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>Nothing was recorded from the doctor about this allergy</value></data>
 <data name="Caution read — ticked by the doctor" xml:space="preserve"><value>Caution read — ticked by the doctor</value></data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2." xml:space="preserve">
+    <value>A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2.</value>
+  </data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team." xml:space="preserve">
+    <value>A home reading outside these limits makes one task a day for the patient's care team.</value>
+  </data>
+  <data name="Alert limits" xml:space="preserve">
+    <value>Alert limits</value>
+  </data>
+  <data name="Alerts to the care team" xml:space="preserve">
+    <value>Alerts to the care team</value>
+  </data>
+  <data name="An alert limit is {0} to {1}" xml:space="preserve">
+    <value>An alert limit is {0} to {1}</value>
+  </data>
+  <data name="Outside the alert limits" xml:space="preserve">
+    <value>Outside the alert limits</value>
+  </data>
+  <data name="Put this patient back on the hospital's default limits?" xml:space="preserve">
+    <value>Put this patient back on the hospital's default limits?</value>
+  </data>
+  <data name="Save the limits" xml:space="preserve">
+    <value>Save the limits</value>
+  </data>
+  <data name="Save this patient's alert limits?" xml:space="preserve">
+    <value>Save this patient's alert limits?</value>
+  </data>
+  <data name="Tell the care team" xml:space="preserve">
+    <value>Tell the care team</value>
+  </data>
+  <data name="The hospital's defaults" xml:space="preserve">
+    <value>The hospital's defaults</value>
+  </data>
+  <data name="The limits were saved" xml:space="preserve">
+    <value>The limits were saved</value>
+  </data>
+  <data name="This patient's own limits" xml:space="preserve">
+    <value>This patient's own limits</value>
+  </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk" xml:space="preserve">
+    <value>To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk</value>
+  </data>
+  <data name="Use the hospital's defaults" xml:space="preserve">
+    <value>Use the hospital's defaults</value>
+  </data>
+  <data name="Your medical team has been told" xml:space="preserve">
+    <value>Your medical team has been told</value>
+  </data>
 </root>

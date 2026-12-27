@@ -74,6 +74,9 @@ else
                         <input class="form-control form-control-solid" dir="ltr" name="measuredAt" data-hr-when value="@nowLocal.ToString("yyyy-MM-dd HH:mm", inv)" /></div>
 
                     <button type="button" class="btn btn-primary w-100" data-hr-save><i class="ki-outline ki-check fs-4"></i>@T["Send the reading"]</button>
+                    @* p137: a reading outside the patient's limits told the care team: the patient reads it here, it stays until the next reading *@
+                    <div class="d-flex align-items-center gap-3 bg-light-primary border border-primary border-dashed rounded p-4 mt-5 d-none" data-hr-told role="status">
+                        <i class="ki-outline ki-information-5 fs-2x text-primary"></i><span class="fw-semibold fs-6 text-gray-800" data-hr-told-text></span></div>
                     <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-6">
                         <i class="ki-outline ki-information fs-2x text-primary me-3"></i>
                         <div class="fs-7 text-gray-700 fw-semibold">@T["A home reading is not watched as it arrives. If you feel unwell, do not wait for a reply: call the emergency services."]</div>
@@ -171,6 +174,8 @@ else
                             btn.disabled = false;
                             if (!res.ok) { cbFieldError.refusal(form, res, { at: btn, failed: W.failed }); return; }   // in red under the field it is about
                             tok = token(); pp.toast('success', W.saved);
+                            var told = form.querySelector('[data-hr-told]');
+                            if (told) { told.querySelector('[data-hr-told-text]').textContent = res.told || ''; told.classList.toggle('d-none', !res.told); }
                             ['systolic', 'diastolic', 'pulse', 'glucose'].forEach(function (n) { var el = form.querySelector('[name="' + n + '"]'); if (el) el.value = ''; });
                             var meal = form.querySelector('input[name=mealTiming]:checked'); if (meal) meal.checked = false;
                             // in place, never a reload: the list and the band's figures

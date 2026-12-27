@@ -88,6 +88,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalPortalPolicy.SettingsRefusal(input) is string why) return HospitalResult.Fail(why);
 			if (HospitalPortalPayLink.Refusal(input.PayLinkTemplate) is string payWhy) return HospitalResult.Fail(payWhy);   // H251
 			if (HospitalHomeReadingRules.SettingsRefusal(input) is { } homeWhy) return homeWhy;   // p136: under its field
+			if (HospitalHomeAlertRules.SettingsRefusal(input) is { } alertWhy) return alertWhy;   // p137: under its field
 			if (HospitalAuthenticatorRules.SettingRefusal(input) is { } byWhy) return byWhy;   // sg109: under its field
 			try
 			{
@@ -104,6 +105,10 @@ namespace CrossBuy.BL.Hospital
 				row.HomeSysMin = input.HomeSysMin; row.HomeSysMax = input.HomeSysMax; row.HomeDiaMin = input.HomeDiaMin; row.HomeDiaMax = input.HomeDiaMax;
 				row.HomePulseMin = input.HomePulseMin; row.HomePulseMax = input.HomePulseMax; row.HomeGlucoseMin = input.HomeGlucoseMin; row.HomeGlucoseMax = input.HomeGlucoseMax;
 				row.HomeMaxAgeDays = input.HomeMaxAgeDays; row.HomeGlucoseUnit = input.HomeGlucoseUnit;
+				// p137: the alert and its default limits
+				row.HomeAlerts = input.HomeAlerts;
+				row.HomeAlertSysLow = input.HomeAlertSysLow; row.HomeAlertSysHigh = input.HomeAlertSysHigh; row.HomeAlertDiaLow = input.HomeAlertDiaLow; row.HomeAlertDiaHigh = input.HomeAlertDiaHigh;
+				row.HomeAlertPulseLow = input.HomeAlertPulseLow; row.HomeAlertPulseHigh = input.HomeAlertPulseHigh; row.HomeAlertGlucoseLow = input.HomeAlertGlucoseLow; row.HomeAlertGlucoseHigh = input.HomeAlertGlucoseHigh;
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}

@@ -13,9 +13,15 @@ namespace CrossBuy.BL.Hospital
 	/// A patient's latest charted vital signs (newest first, as the table reads) and the monitor behind each, by observation id.
 	/// p136: and, apart from them, the patient's own home readings from the portal (newest first). Those are never ward
 	/// observations: they are shown as their own section, labelled as home, and never counted in a NEWS2 score.
+	/// p137: and the limits the home readings are held to (null where home readings are off), and the patient, for the
+	/// doctor's limits form (0 where the trend is shown without one, as in the consultant's record).
 	public sealed record HospitalVitalTrend(IReadOnlyList<HospitalObservation> Observations, IReadOnlyDictionary<int, string> Devices,
 		IReadOnlyList<HospitalHomeReading>? Home = null)
 	{
+		public HospitalHomeLimits? HomeLimits { get; init; }
+		public int PatientId { get; init; }
+		/// What of a home reading is outside the limits (empty without limits).
+		public IReadOnlyList<string> OutsideOf(HospitalHomeReading r) => HomeLimits == null ? Array.Empty<string>() : HospitalHomeAlertRules.Outside(HomeLimits, r);
 		public static readonly HospitalVitalTrend Empty = new(Array.Empty<HospitalObservation>(), new Dictionary<int, string>());
 		public IReadOnlyList<HospitalHomeReading> HomeReadings => Home ?? Array.Empty<HospitalHomeReading>();
 		public int FromDevices => Observations.Count(o => Devices.ContainsKey(o.ID));
@@ -45,6 +51,12 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<HospitalVitalTrend> LoadAsync(CrossDbContext db, int companyId, int patientId, CancellationToken ct = default)
 		{
 			var home = await HospitalHomeReadingRules.LatestAsync(db, companyId, patientId, Take, ct);
+			var limits = await HospitalHomeAlertService.LimitsAsync(db, companyId, patientId, ct);   // p137
+			return (await LoadSetsAsync(db, companyId, patientId, home, ct)) with { HomeLimits = limits, PatientId = patientId };
+		}
+
+		private static async Task<HospitalVitalTrend> LoadSetsAsync(CrossDbContext db, int companyId, int patientId, IReadOnlyList<HospitalHomeReading> home, CancellationToken ct)
+		{
 			var obs = await db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == companyId && o.PatientId == patientId)
 				.OrderByDescending(o => o.TakenAt).ThenByDescending(o => o.ID).Take(Take).ToListAsync(ct);
 			if (obs.Count == 0) return home.Count == 0 ? HospitalVitalTrend.Empty : new(obs, new Dictionary<int, string>(), home);

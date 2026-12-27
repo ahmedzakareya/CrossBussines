@@ -279,6 +279,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var ctx = await _context.TryGetCurrentAsync(ct);
 			if (ctx == null) return null;
 
+			// p137: «آخر قراءات المريض المنزلية MRN-…» — a patient's home readings, from any hospital screen, under the trend's
+			// own gates (clinical read and the file's gate) and its access line.
+			if (await HospitalHomeReadingAnswers.AnswerAsync(_sp, ctx, question, ct) is PageAnswer home) return home;
+
 			// «في حاجة محتاجة مني؟» — ANSWERED FROM THE SCREEN'S OWN FINDINGS.
 			//
 			// It is the question a desk asks between patients, and the report already works out the

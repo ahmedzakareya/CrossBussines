@@ -14861,4 +14861,52 @@
 <data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>Rien n'a été enregistré par le médecin sur cette allergie</value></data>
 <data name="Caution read — ticked by the doctor" xml:space="preserve"><value>Mise en garde lue — cochée par le médecin</value></data>
 <data name="{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose" xml:space="preserve"><value>{0} est une céphalosporine et le patient est enregistré comme allergique à {1} : une réaction croisée est rare ; surveillez la première dose</value></data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2." xml:space="preserve">
+    <value>Une mesure à domicile hors de ces limites crée une tâche par jour pour l'équipe soignante du patient, et le patient en est informé. Un médecin peut fixer les limites propres d'un patient sur sa courbe. Jamais comptée dans le NEWS2.</value>
+  </data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team." xml:space="preserve">
+    <value>Une mesure à domicile hors de ces limites crée une tâche par jour pour l'équipe soignante du patient.</value>
+  </data>
+  <data name="Alert limits" xml:space="preserve">
+    <value>Limites d'alerte</value>
+  </data>
+  <data name="Alerts to the care team" xml:space="preserve">
+    <value>Alertes à l'équipe soignante</value>
+  </data>
+  <data name="An alert limit is {0} to {1}" xml:space="preserve">
+    <value>Une limite d'alerte est de {0} à {1}</value>
+  </data>
+  <data name="Outside the alert limits" xml:space="preserve">
+    <value>Hors des limites d'alerte</value>
+  </data>
+  <data name="Put this patient back on the hospital's default limits?" xml:space="preserve">
+    <value>Remettre ce patient sur les limites par défaut de l'hôpital ?</value>
+  </data>
+  <data name="Save the limits" xml:space="preserve">
+    <value>Enregistrer les limites</value>
+  </data>
+  <data name="Save this patient's alert limits?" xml:space="preserve">
+    <value>Enregistrer les limites d'alerte de ce patient ?</value>
+  </data>
+  <data name="Tell the care team" xml:space="preserve">
+    <value>Informer l'équipe soignante</value>
+  </data>
+  <data name="The hospital's defaults" xml:space="preserve">
+    <value>Les valeurs par défaut de l'hôpital</value>
+  </data>
+  <data name="The limits were saved" xml:space="preserve">
+    <value>Les limites ont été enregistrées</value>
+  </data>
+  <data name="This patient's own limits" xml:space="preserve">
+    <value>Limites propres à ce patient</value>
+  </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk" xml:space="preserve">
+    <value>Au médecin traitant d'un séjour en cours, sinon au médecin de la dernière consultation terminée, sinon à l'accueil de l'hôpital</value>
+  </data>
+  <data name="Use the hospital's defaults" xml:space="preserve">
+    <value>Utiliser les valeurs par défaut de l'hôpital</value>
+  </data>
+  <data name="Your medical team has been told" xml:space="preserve">
+    <value>Votre équipe médicale a été informée</value>
+  </data>
 </root>

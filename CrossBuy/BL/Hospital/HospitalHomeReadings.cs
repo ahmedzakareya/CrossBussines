@@ -146,7 +146,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed class HospitalHomeReadingService
 	{
 		private readonly CrossDbContext _db;
-		public HospitalHomeReadingService(CrossDbContext db) { _db = db; }
+		private readonly INotificationService? _notify;
+		public HospitalHomeReadingService(CrossDbContext db, INotificationService? notify = null) { _db = db; _notify = notify; }
 
 		/// Why this account cannot send home readings at all (a whole-page refusal), or null.
 		public static string? AccountRefusal(HospitalPortalSettings s, HospitalPortalAccount account)
@@ -174,7 +175,9 @@ namespace CrossBuy.BL.Hospital
 				var row = HospitalHomeReadingRules.Row(s, input, ctx.CompanyId, patientId, account.ID, nowUtc);
 				_db.Add(row);
 				await _db.SaveChangesAsync(ct);
-				return HospitalResult.Success(row.ID);
+				// p137: outside the patient's limits, the care team's one task of the day — and the patient is told so
+				bool told = await new HospitalHomeAlertService(_db, _notify).RaiseAsync(ctx.CompanyId, s, row, nowUtc, ct);
+				return HospitalResult.Success(row.ID) with { Notice = told ? HospitalHomeAlertRules.Told : null };
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalHomeReadingRules.NoTables); }
 			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(HospitalInsuranceService.ConcurrentChange); }

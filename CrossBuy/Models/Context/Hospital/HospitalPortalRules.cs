@@ -95,6 +95,18 @@ namespace CrossBuy.Models.Context.Hospital
 		public int HomeMaxAgeDays { get; set; } = 30;
 		/// the unit the patient types glucose in: mg/dL or mmol/L (stored as mg/dL either way)
 		public string HomeGlucoseUnit { get; set; } = HospitalGlucoseUnit.MgDl;
+		/// p137 (SQL-193): a home reading outside the patient's alert limits makes one task a day for their care team. On by
+		/// default, but it acts only where home readings are on.
+		public bool HomeAlerts { get; set; } = true;
+		/// p137: the default alert limits, for a patient whose doctor set none (glucose in mg/dL). Outside = an alert.
+		public int HomeAlertSysLow { get; set; } = 90;
+		public int HomeAlertSysHigh { get; set; } = 160;
+		public int HomeAlertDiaLow { get; set; } = 50;
+		public int HomeAlertDiaHigh { get; set; } = 100;
+		public int HomeAlertPulseLow { get; set; } = 45;
+		public int HomeAlertPulseHigh { get; set; } = 120;
+		public int HomeAlertGlucoseLow { get; set; } = 70;
+		public int HomeAlertGlucoseHigh { get; set; } = 300;
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

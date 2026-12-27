@@ -28,6 +28,14 @@
     if (homePts.Any(p => p.Pulse != null)) homeCharts.Add(("hr", T["Pulse"].Value));
     if (homePts.Any(p => p.GlucoseMgDl != null)) homeCharts.Add(("glu", T["Blood sugar"].Value + " (mg/dL)"));
     var homeWords = new { sys = T["Systolic"].Value, dia = T["Diastolic"].Value, source = T["hr:source"].Value, none = T["None."].Value };
+    // p137: the alert limits the home readings are held to, and the doctor's form to set this patient's own
+    var limits = Model.HomeLimits;
+    bool canLimits = ViewBag.CanHomeLimits == true && Model.PatientId > 0 && limits != null;
+    var limitRows = limits == null ? Array.Empty<(string Label, string Unit, string Low, int LowValue, string High, int HighValue, int Floor, int Ceiling)>() : new (string Label, string Unit, string Low, int LowValue, string High, int HighValue, int Floor, int Ceiling)[] {
+        (T["Upper (systolic)"].Value, "mmHg", "sysLow", limits.SysLow, "sysHigh", limits.SysHigh, HospitalHomeReadingRules.SysFloor, HospitalHomeReadingRules.SysCeiling),
+        (T["Lower (diastolic)"].Value, "mmHg", "diaLow", limits.DiaLow, "diaHigh", limits.DiaHigh, HospitalHomeReadingRules.DiaFloor, HospitalHomeReadingRules.DiaCeiling),
+        (T["Pulse"].Value, T["a minute"].Value, "pulseLow", limits.PulseLow, "pulseHigh", limits.PulseHigh, HospitalHomeReadingRules.PulseFloor, HospitalHomeReadingRules.PulseCeiling),
+        (T["Blood sugar"].Value, "mg/dL", "glucoseLow", limits.GlucoseLow, "glucoseHigh", limits.GlucoseHigh, HospitalHomeReadingRules.GlucoseFloor, HospitalHomeReadingRules.GlucoseCeiling) };
 }
 @if (pts.Count == 0)
 {
@@ -123,7 +131,7 @@ else
 }
 @* p136: the patient's own home readings from the portal, apart from the ward's sets: their own charts and table, each row
    labelled as home, a square point for every one (never a ward set's circle), and never counted in NEWS2. *@
-@if (homePts.Count > 0)
+@if (homePts.Count > 0 || canLimits)
 {
     <div data-vh class="mt-10">
         <div class="d-flex flex-wrap align-items-center gap-5 mb-2 fs-7 text-gray-700">
@@ -131,6 +139,46 @@ else
             <span class="d-inline-flex align-items-center gap-2"><span class="d-inline-block border border-2 border-primary" style="width:9px;height:9px"></span>@T["hr:source"]</span>
         </div>
         <div class="text-muted fs-7 mb-4">@T["Entered by the patient from a home device. Not checked by a nurse, and never counted in NEWS2."]</div>
+        @if (limits != null)
+        {
+            @* p137: the alert limits — the patient's own where a doctor set them, else the hospital's defaults *@
+            <div class="border border-dashed border-gray-300 rounded p-4 mb-6" data-hl>
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-1">
+                    <span class="fw-bold fs-6 text-gray-900">@T["Alert limits"]</span>
+                    <span class="badge badge-light-primary fs-8 @(limits.Own ? "" : "d-none")" data-hl-own>@T["This patient's own limits"]</span>
+                    <span class="badge badge-light fs-8 @(limits.Own ? "d-none" : "")" data-hl-default>@T["The hospital's defaults"]</span>
+                </div>
+                <div class="text-muted fs-7 mb-4">@T["A home reading outside these limits makes one task a day for the patient's care team."]</div>
+                <div class="row g-4">
+                    @foreach (var l in limitRows)
+                    {
+                        <div class="col-md-6 col-xl-3">
+                            <label class="fs-7 fw-semibold mb-2">@l.Label <span class="text-muted fs-8" dir="ltr">(@l.Unit)</span></label>
+                            @if (canLimits)
+                            {
+                                <div class="row g-2">
+                                    <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-sm form-control-solid hp-num" dir="ltr" name="@l.Low" value="@l.LowValue" aria-label="@T["From"].Value" />
+                                        <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["From"]</div></div>
+                                    <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-sm form-control-solid hp-num" dir="ltr" name="@l.High" value="@l.HighValue" aria-label="@T["To"].Value" />
+                                        <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["To"]</div></div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="fw-bold text-gray-800 hp-num" dir="ltr" style="text-align:start">@l.LowValue – @l.HighValue</div>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (canLimits)
+                {
+                    <div class="d-flex flex-wrap gap-3 mt-5">
+                        <button type="button" class="btn btn-sm btn-primary" data-hl-save>@T["Save the limits"]</button>
+                        <button type="button" class="btn btn-sm btn-light @(limits.Own ? "" : "d-none")" data-hl-reset>@T["Use the hospital's defaults"]</button>
+                    </div>
+                }
+            </div>
+        }
         <div class="row g-4 mb-6">
             @foreach (var (key, title) in homeCharts)
             {
@@ -148,7 +196,8 @@ else
                 @foreach (var h in Model.HomeReadings)
                 {
                     <tr><td class="text-nowrap"><div dir="ltr" style="text-align:start">@HospitalNursingService.UtcToWard(h.MeasuredAt).ToString("yyyy-MM-dd HH:mm", inv)</div>
-                            <span class="badge badge-light fs-9 mt-1"><i class="ki-outline ki-home-2 fs-8 me-1"></i>@T["hr:source"]</span></td>
+                            <span class="badge badge-light fs-9 mt-1"><i class="ki-outline ki-home-2 fs-8 me-1"></i>@T["hr:source"]</span>
+                            @if (Model.OutsideOf(h).Count > 0) {<span class="badge badge-light-danger fs-9 mt-1 ms-1">@T["Outside the alert limits"]</span>}</td>
                         <td dir="ltr">@(h.Systolic is int hs ? hs + "/" + I(h.Diastolic) : "—")</td><td>@I(h.Pulse)</td><td>@I(h.GlucoseMgDl)</td>
                         <td class="fs-8">@if (h.MealTiming != null) {@T["meal:" + h.MealTiming]} else {<span class="text-muted">—</span>}</td></tr>
                 }
@@ -196,4 +245,41 @@ else
             document.addEventListener('shown.bs.tab', all);
         })();
     </script>
+    @if (canLimits)
+    {
+        <script>
+            (function () {
+                var box = document.querySelector('[data-hl]'); if (!box) return;
+                var url = @Json.Serialize(Url.Action("SaveHomeLimits", "Hospital", new { id = Model.PatientId }));
+                var W = { ask: @Json.Serialize(T["Save this patient's alert limits?"].Value), reset: @Json.Serialize(T["Put this patient back on the hospital's default limits?"].Value),
+                    saved: @Json.Serialize(T["The limits were saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
+                var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
+                function post(b) {
+                    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tokenEl ? tokenEl.value : '' }, body: JSON.stringify(b) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }, function () { return { ok: false }; });
+                }
+                function own(on) { box.querySelector('[data-hl-own]').classList.toggle('d-none', !on); box.querySelector('[data-hl-default]').classList.toggle('d-none', on); box.querySelector('[data-hl-reset]').classList.toggle('d-none', !on); }
+                function send(btn, b, ask, after) {
+                    if (window.cbFieldError) cbFieldError.clear(box);
+                    cbConfirm(ask).then(function (ok) {
+                        if (!ok) return; btn.disabled = true;
+                        post(b).then(function (res) {
+                            btn.disabled = false;
+                            if (!res.ok) { if (window.cbFieldError) cbFieldError.refusal(box, res, { at: btn, failed: W.failed }); return; }   // in red under its field
+                            if (window.toastr) toastr.success(W.saved);
+                            after();
+                        });
+                    });
+                }
+                box.querySelector('[data-hl-save]').addEventListener('click', function (e) {
+                    var b = {}; box.querySelectorAll('input[type=number]').forEach(function (i) { b[i.name] = parseInt(i.value || '0', 10); });
+                    send(e.currentTarget, b, W.ask, function () { own(true); });
+                });
+                box.querySelector('[data-hl-reset]').addEventListener('click', function (e) {
+                    // the defaults' values come back with the page: reload on the trend
+                    send(e.currentTarget, { reset: true }, W.reset, function () { location.hash = 'pfVitals'; location.reload(); });
+                });
+            })();
+        </script>
+    }
 }

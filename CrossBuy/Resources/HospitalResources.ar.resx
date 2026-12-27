@@ -14980,4 +14980,52 @@
 <data name="The doctor ticked that the caution was read" xml:space="preserve"><value>وضع الطبيب علامةً على أنه اطّلع على التنبيه</value></data>
 <data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>لم يُسجَّل من الطبيب شيء عن هذه الحساسية</value></data>
 <data name="Caution read — ticked by the doctor" xml:space="preserve"><value>تنبيه مقروء — بعلامة من الطبيب</value></data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2." xml:space="preserve">
+    <value>القراءة المنزلية الخارجة عن هذه الحدود تُنشئ مهمة واحدة في اليوم لفريق المريض الطبي، ويُبلَّغ المريض بذلك. وللطبيب أن يضبط حدودًا خاصة بمريض من رسم قراءاته. ولا تُحتسب في NEWS2 أبدًا.</value>
+  </data>
+  <data name="A home reading outside these limits makes one task a day for the patient's care team." xml:space="preserve">
+    <value>القراءة المنزلية الخارجة عن هذه الحدود تُنشئ مهمة واحدة في اليوم لفريق المريض الطبي.</value>
+  </data>
+  <data name="Alert limits" xml:space="preserve">
+    <value>حدود التنبيه</value>
+  </data>
+  <data name="Alerts to the care team" xml:space="preserve">
+    <value>التنبيه إلى الفريق الطبي</value>
+  </data>
+  <data name="An alert limit is {0} to {1}" xml:space="preserve">
+    <value>حدّ التنبيه من {0} إلى {1}</value>
+  </data>
+  <data name="Outside the alert limits" xml:space="preserve">
+    <value>خارج حدود التنبيه</value>
+  </data>
+  <data name="Put this patient back on the hospital's default limits?" xml:space="preserve">
+    <value>هل تُعيد هذا المريض إلى حدود المستشفى الافتراضية؟</value>
+  </data>
+  <data name="Save the limits" xml:space="preserve">
+    <value>احفظ الحدود</value>
+  </data>
+  <data name="Save this patient's alert limits?" xml:space="preserve">
+    <value>هل تحفظ حدود التنبيه لهذا المريض؟</value>
+  </data>
+  <data name="Tell the care team" xml:space="preserve">
+    <value>إبلاغ الفريق الطبي</value>
+  </data>
+  <data name="The hospital's defaults" xml:space="preserve">
+    <value>حدود المستشفى الافتراضية</value>
+  </data>
+  <data name="The limits were saved" xml:space="preserve">
+    <value>حُفظت الحدود</value>
+  </data>
+  <data name="This patient's own limits" xml:space="preserve">
+    <value>حدود خاصة بهذا المريض</value>
+  </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk" xml:space="preserve">
+    <value>إلى الطبيب المعالج في الإقامة الحالية، وإلا إلى طبيب آخر زيارة منتهية، وإلا إلى مكتب المستشفى</value>
+  </data>
+  <data name="Use the hospital's defaults" xml:space="preserve">
+    <value>استخدم حدود المستشفى الافتراضية</value>
+  </data>
+  <data name="Your medical team has been told" xml:space="preserve">
+    <value>أُبلغ فريقك الطبي</value>
+  </data>
 </root>

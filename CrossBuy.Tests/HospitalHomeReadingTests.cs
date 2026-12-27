@@ -227,7 +227,8 @@ namespace CrossBuy.Tests
 		{
 			var sql = HospitalSliceParity.Slice("hospital_home_readings.sql");
 			var d = new HospitalPortalSettings();
-			var homes = typeof(HospitalPortalSettings).GetProperties().Where(p => p.Name.StartsWith("Home")).ToList();
+			// p137's alert columns (HomeAlert*) are SQL-193's: HospitalHomeAlertTests holds them to their own slice
+			var homes = typeof(HospitalPortalSettings).GetProperties().Where(p => p.Name.StartsWith("Home") && !p.Name.StartsWith("HomeAlert")).ToList();
 			Assert.Equal(11, homes.Count);
 			foreach (var p in homes)
 			{

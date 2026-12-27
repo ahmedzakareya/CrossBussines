@@ -10,7 +10,9 @@ namespace CrossBuy.Controllers
 	public partial class PatientPortalController
 	{
 		private HospitalHomeReadingService? _home;
-		private HospitalHomeReadingService Home => _home ??= new HospitalHomeReadingService(_db);
+		// p137: the alert's notice to the doctor goes through the platform's notifications (resolved on use)
+		private HospitalHomeReadingService Home => _home ??= new HospitalHomeReadingService(_db,
+			HttpContext?.RequestServices?.GetService(typeof(CrossBuy.BL.INotificationService)) as CrossBuy.BL.INotificationService);
 
 		[HttpGet("Readings")]
 		public async Task<IActionResult> Readings(CancellationToken ct = default)
@@ -29,7 +31,9 @@ namespace CrossBuy.Controllers
 			if (await MeAsync(ct) is not { } me || input == null) return Unauthorized();
 			var s = await Rules.SettingsAsync(me.Ctx, ct);
 			var r = await Home.SaveAsync(me.Ctx, me.Account, s, input, NowLocal, DateTime.UtcNow, ct);
-			if (r.Ok || r.Error == "not_found") return Json(r);
+			// p137: a reading outside the patient's limits tells the care team, and the patient reads «أُبلغ فريقك الطبي»
+			if (r.Ok) return base.Json(new { ok = true, id = r.Id, told = r.Notice == null ? null : _t[r.Notice].Value });
+			if (r.Error == "not_found") return Json(r);
 			// the portal's Json(HospitalResult) carries no field: a refusal names its field here, so it stands under it
 			return base.Json(new { ok = false, field = r.Field, error = _t[r.Error!, r.Args ?? Array.Empty<object>()].Value });
 		}

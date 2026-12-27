@@ -62,6 +62,26 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime CreatedAt { get; set; }
 	}
 
+	/// p137 (SQL-193): one patient's home-reading alert limits, set by a doctor on the patient's vital-sign trend. Without a
+	/// row the company's defaults (HospitalPortalSettings.HomeAlert*) apply. A home reading outside them makes one task a
+	/// day for the patient's care team. Blood sugar is in mg/dL, as the readings are kept.
+	public class HospitalHomeReadingLimit
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int PatientId { get; set; }
+		public int SysLow { get; set; }
+		public int SysHigh { get; set; }
+		public int DiaLow { get; set; }
+		public int DiaHigh { get; set; }
+		public int PulseLow { get; set; }
+		public int PulseHigh { get; set; }
+		public int GlucoseLow { get; set; }
+		public int GlucoseHigh { get; set; }
+		public int? SetByEmployeeId { get; set; }
+		public DateTime SetAt { get; set; }
+	}
+
 	public static class HospitalHomeReadingModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -76,6 +96,12 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.PatientId, x.ClientToken }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId, x.MeasuredAt });
 				e.HasIndex(x => x.AccountId);
+			});
+			b.Entity<HospitalHomeReadingLimit>(e =>
+			{
+				e.ToTable("HospitalHomeReadingLimits");   // p137 (hospital_home_alerts.sql)
+				e.HasIndex(x => new { x.CompanyId, x.PatientId }).IsUnique();
+				e.HasIndex(x => x.PatientId);
 			});
 		}
 	}

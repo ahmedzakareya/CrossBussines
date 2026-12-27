@@ -30,6 +30,12 @@
         (T["Lower (diastolic)"].Value, "mmHg", "homeDiaMin", s.HomeDiaMin, "homeDiaMax", s.HomeDiaMax, HospitalHomeReadingRules.DiaFloor, HospitalHomeReadingRules.DiaCeiling),
         (T["Pulse"].Value, T["a minute"].Value, "homePulseMin", s.HomePulseMin, "homePulseMax", s.HomePulseMax, HospitalHomeReadingRules.PulseFloor, HospitalHomeReadingRules.PulseCeiling),
         (T["Blood sugar"].Value, "mg/dL", "homeGlucoseMin", s.HomeGlucoseMin, "homeGlucoseMax", s.HomeGlucoseMax, HospitalHomeReadingRules.GlucoseFloor, HospitalHomeReadingRules.GlucoseCeiling) };
+    // p137: the default alert limits, for a patient whose doctor set none
+    var alertLimits = new (string Label, string Unit, string MinKey, int MinValue, string MaxKey, int MaxValue, int Floor, int Ceiling)[] {
+        (T["Upper (systolic)"].Value, "mmHg", "homeAlertSysLow", s.HomeAlertSysLow, "homeAlertSysHigh", s.HomeAlertSysHigh, HospitalHomeReadingRules.SysFloor, HospitalHomeReadingRules.SysCeiling),
+        (T["Lower (diastolic)"].Value, "mmHg", "homeAlertDiaLow", s.HomeAlertDiaLow, "homeAlertDiaHigh", s.HomeAlertDiaHigh, HospitalHomeReadingRules.DiaFloor, HospitalHomeReadingRules.DiaCeiling),
+        (T["Pulse"].Value, T["a minute"].Value, "homeAlertPulseLow", s.HomeAlertPulseLow, "homeAlertPulseHigh", s.HomeAlertPulseHigh, HospitalHomeReadingRules.PulseFloor, HospitalHomeReadingRules.PulseCeiling),
+        (T["Blood sugar"].Value, "mg/dL", "homeAlertGlucoseLow", s.HomeAlertGlucoseLow, "homeAlertGlucoseHigh", s.HomeAlertGlucoseHigh, HospitalHomeReadingRules.GlucoseFloor, HospitalHomeReadingRules.GlucoseCeiling) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -122,6 +128,28 @@
                 </div>
                 <div class="row g-6">
                     @foreach (var l in homeLimits)
+                    {
+                        <div class="col-md-6 col-xl-3"><div class="border border-gray-300 border-dashed rounded p-4 h-100">
+                            <label class="fs-6 fw-semibold mb-2">@l.Label <span class="text-muted fs-7" dir="ltr">(@l.Unit)</span></label>
+                            <div class="row g-3">
+                                <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-solid hp-num" dir="ltr" name="@l.MinKey" value="@l.MinValue" aria-label="@T["From"].Value" />
+                                    <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["From"]</div></div>
+                                <div class="col-6"><input type="number" min="@l.Floor" max="@l.Ceiling" class="form-control form-control-solid hp-num" dir="ltr" name="@l.MaxKey" value="@l.MaxValue" aria-label="@T["To"].Value" />
+                                    <div class="text-gray-500 fw-semibold fs-8 mt-1">@T["To"]</div></div>
+                            </div></div></div>
+                    }
+                </div>
+
+                @* p137: the alert — one task a day for the care team when a home reading is outside the patient's limits — and its default limits *@
+                <div class="mt-8 mb-5"><span class="fw-bold text-gray-800 fs-6 d-block">@T["Alerts to the care team"]</span>
+                    <span class="text-gray-500 fw-semibold fs-7">@T["A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2."]</span></div>
+                <div class="row g-6 mb-6">
+                    <div class="col-md-6"><label class="d-flex flex-stack border border-gray-300 border-dashed rounded p-4 h-100 cursor-pointer">
+                        <span class="d-flex align-items-start me-4"><span class="fw-semibold"><span class="text-gray-800 fw-bold fs-6 d-block">@T["Tell the care team"]</span><span class="text-gray-500 fs-7">@T["To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk"]</span></span></span>
+                        <span class="form-check form-switch form-check-custom form-check-solid flex-shrink-0"><input class="form-check-input" type="checkbox" name="homeAlerts" @(s.HomeAlerts ? "checked" : "") /></span></label></div>
+                </div>
+                <div class="row g-6">
+                    @foreach (var l in alertLimits)
                     {
                         <div class="col-md-6 col-xl-3"><div class="border border-gray-300 border-dashed rounded p-4 h-100">
                             <label class="fs-6 fw-semibold mb-2">@l.Label <span class="text-muted fs-7" dir="ltr">(@l.Unit)</span></label>

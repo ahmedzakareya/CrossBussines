@@ -169,6 +169,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalTherapyReading), "HospitalTherapyReadings"),       // a therapy device's readings
 			(typeof(HospitalTransfusionCheck), "HospitalTransfusionChecks"),   // SQL-125: the bedside transfusion checks
 			(typeof(HospitalHomeReading), "HospitalHomeReadings"),             // p136: the patient's home readings from the portal
+			(typeof(HospitalHomeReadingLimit), "HospitalHomeReadingLimits"),   // p137: one per patient — the survivor's is kept (MergeAsync)
 		};
 
 		/// Patient columns NOT named PatientId (a test holds this list to every such column too). The merge history and the
@@ -363,6 +364,9 @@ namespace CrossBuy.BL.Hospital
 				await _db.Database.ExecuteSqlInterpolatedAsync($@"IF OBJECT_ID('dbo.HospitalContactPreferences','U') IS NOT NULL
 					DELETE o FROM dbo.HospitalContactPreferences o WHERE o.CompanyId = {c} AND o.PatientId = {d.ID}
 					AND EXISTS (SELECT 1 FROM dbo.HospitalContactPreferences x WHERE x.CompanyId = {c} AND x.PatientId = {s.ID})", ct);
+				// p137: one set of home-reading alert limits per patient — the survivor's stays, the duplicate's goes
+				if (await _db.Set<HospitalHomeReadingLimit>().AnyAsync(x => x.CompanyId == c && x.PatientId == s.ID, ct))
+					await _db.Set<HospitalHomeReadingLimit>().Where(x => x.CompanyId == c && x.PatientId == d.ID).ExecuteDeleteAsync(ct);
 				foreach (var (_, table) in HospitalPatientMergeRules.PatientTables)
 				{
 					// the table name is from the constant list above, never from a request

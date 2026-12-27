@@ -132,6 +132,8 @@ namespace CrossBuy.BL.Platform
             nameof(CrmTicketMessage),
             // p136 (2026-12-26): a patient's home readings, entered on the patient portal
             nameof(CrossBuy.Models.Context.Hospital.HospitalHomeReading),
+            // p137 (2026-12-27): one patient's home-reading alert limits, set by a doctor
+            nameof(CrossBuy.Models.Context.Hospital.HospitalHomeReadingLimit),
             // sg108 (2026-12-27): the backup restore drills and the company's drill interval (one row per company)
             nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrill),
             nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings),
@@ -423,6 +425,9 @@ namespace CrossBuy.BL.Platform
             // in the employee's scope, so every read here already names one company; the services ALSO compare
             // CompanyId explicitly (layered guard).
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalHomeReading>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            // p137: the alert limits, read with the readings (the same scopes) and set on the doctor's trend
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalHomeReadingLimit>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's

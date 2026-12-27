@@ -1841,6 +1841,16 @@
       "gatesCorePath": "No: one column with a default and a check on HospitalPharmacySettings, one bit column with a default on HospitalAlertOverrides.",
       "requiredByPublishedCode": "HARD from sg110 on: the medication routing board and the override log read HospitalAlertOverrides.Acknowledged, the order check reads HospitalPharmacySettings.CrossAllergy when a cephalosporin meets a penicillin allergy, and the pharmacy settings save it. Without the slice those screens fail. Cut-over: stop :7183, apply the slice, start on the sg110 build.",
       "note": "HospitalPharmacySettings.CrossAllergy varchar(7) NOT NULL, DF_HospitalPharmacySettings_CrossAllergy 'reason', CK_HospitalPharmacySettings_CrossAllergy IN ('reason','caution'); HospitalAlertOverrides.Acknowledged bit NOT NULL, DF_HospitalAlertOverrides_Acknowledged 0. No data written. Guard THROW 53900; read-back THROW 53901."
+    },
+    {
+      "sliceId": "SQL-193",
+      "slice": "hospital_home_alerts.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p137 home readings, stage 3, Primary 2026-12-27): alert limits. A home reading outside the patient's limits (the doctor's for that patient, else the company's defaults) creates ONE task a day for the patient's care team through the Tasks system; the patient reads that their medical team was told. Never NEWS2, no outside service.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word).",
+      "gatesCorePath": "No: a new table and nine new settings columns with defaults. The alert acts only where home readings are on (HospitalPortalSettings.HomeReadings, off by default).",
+      "requiredByPublishedCode": "HARD from p137 on: HospitalPortalSettings is read by EF with the HomeAlert* columns, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Cut-over: stop :7183, apply the slice, start on the p137 build.",
+      "note": "CREATES HospitalHomeReadingLimits (ID identity PK, CompanyId, PatientId FK_HospitalHomeReadingLimits_Patient -> HospitalPatients, SysLow/SysHigh, DiaLow/DiaHigh, PulseLow/PulseHigh, GlucoseLow/GlucoseHigh int NOT NULL (mg/dL), SetByEmployeeId NULL, SetAt datetime2; CK_HospitalHomeReadingLimits_Order each low below its high; unique (CompanyId, PatientId), index on PatientId). ADDS HospitalPortalSettings.HomeAlerts bit DEFAULT 1, HomeAlertSysLow/High 90/160, HomeAlertDiaLow/High 50/100, HomeAlertPulseLow/High 45/120, HomeAlertGlucoseLow/High 70/300 (mg/dL), each NOT NULL with a named DF_. No data written. Guard THROW 53910; read-back THROW 53911."
     }
 
 
