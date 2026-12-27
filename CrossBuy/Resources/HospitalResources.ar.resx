@@ -15160,4 +15160,7 @@
   <data name="hr:meal timing" xml:space="preserve">
     <value>التوقيت بالنسبة إلى الوجبة</value>
   </data>
+  <data name="obx:RHYTHM" xml:space="preserve">
+    <value>النظم</value>
+  </data>
 </root>

@@ -55,8 +55,22 @@ namespace CrossBuy.BL.Hospital
 			if (c is "8633-0" or "148065" or "MDC_ECG_TIME_PD_QRS" or "QRS" || t is "QRS" or "QRS DURATION") return "QRS";
 			if (c is "8634-8" or "148064" or "MDC_ECG_TIME_PD_QT_GL" or "QT" || t is "QT" or "QT INTERVAL") return "QT";
 			if (c is "8632-2" or "147236" or "MDC_ECG_ANGLE_QRS_FRONT" or "AXIS" or "QRS AXIS" || t is "AXIS" or "QRS AXIS" or "R AXIS") return "AXIS";
+			// sg110c: the rhythm, by the names the Holter import reads (and LOINC 8884-9, heart rhythm)
+			if (c is "8884-9" or "RHYTHM" or "DOMINANT RHYTHM" or "BASIC RHYTHM" || t is "RHYTHM" or "HEART RHYTHM" or "DOMINANT RHYTHM" or "BASIC RHYTHM") return "RHYTHM";
 			if (c is "18844-1" or "11524-6" or "INTERP" or "INTERPRETATION" || t.Contains("INTERPRET") || t.Contains("STATEMENT") || t.Contains("DIAGNOSIS")) return "TEXT";
 			return null;   // QTc is never taken from a machine: the system calculates it
+		}
+
+		/// sg110c: the rhythm a machine's statement opens with ("Sinus rhythm. Normal ECG." → "Sinus rhythm"), as machines write
+		/// their first sentence; null when the first sentence names no rhythm. Only a prefill: the cardiologist confirms it.
+		public static string? RhythmOf(string? statement)
+		{
+			if (string.IsNullOrWhiteSpace(statement)) return null;
+			var first = statement.Trim().Split(new[] { '.', ';', '\n' }, 2)[0].Trim();
+			if (first.Length is < 3 or > 100) return null;
+			var u = first.ToUpperInvariant();
+			return u.EndsWith("RHYTHM") || u.Contains("FIBRILLATION") || u.Contains("FLUTTER") || u.StartsWith("SINUS ") || u.Contains("TACHYCARDIA") || u.Contains("BRADYCARDIA")
+				|| u.Contains("PACED") || u.Contains("HEART BLOCK") ? first : null;
 		}
 
 		/// One OBX line as the import files it: the measurement it carries, or why it is not taken. A value outside the
@@ -65,7 +79,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var f = FieldOf(o.Code, o.Text);
 			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
-			if (f == "TEXT") return new(f, null, null);
+			if (f is "TEXT" or "RHYTHM") return new(f, null, null);
 			var (lo, hi) = f switch { "HR" => (15, 300), "PR" => (40, 600), "QRS" => (40, 300), "QT" => (200, 700), _ => (-180, 180) };
 			return Int(o.Value) is int v && v >= lo && v <= hi ? new(f, v, null) : new(f, null, HospitalObxProblem.OutOfRange);
 		}
@@ -115,6 +129,16 @@ namespace CrossBuy.BL.Hospital
 			else if (i.EfPercent is not (>= 5 and <= 90)) return "Write the ejection fraction (5 to 90%)";
 			return (i.Interpretation.Trim().Length > 2000) ? "The text is too long" : null;
 		}
+
+		/// sg110c: the report form's field a refusal belongs to (the red line goes under it); null for one no field owns.
+		public static string? ReportField(string refusal) => refusal switch
+		{
+			"Write the rhythm" => "rhythm",
+			"Write the heart rate" => "heartRate",
+			"Write the interpretation" => "interpretation",
+			"Write the ejection fraction (5 to 90%)" => "efPercent",
+			_ => null,
+		};
 	}
 
 	/// sg103 (SQL-185): a cardiology study is charged once, when it is reported, as the service the hospital maps to its kind.
@@ -173,7 +197,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
 			var s = await Studies(ctx).FirstOrDefaultAsync(x => x.ID == id, ct);
 			if (s == null) return HospitalResult.Fail("not_found");
-			if (HospitalCardioRules.ReportRefusal(s, input) is string why) return HospitalResult.Fail(why);
+			if (HospitalCardioRules.ReportRefusal(s, input) is string why) return HospitalCardioRules.ReportField(why) is string field ? HospitalResult.FailAt(field, why) : HospitalResult.Fail(why);   // sg110c
 			var billing = await _db.HospitalBillingSettings.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId, ct);
 			if (HospitalCardioCharge.Refusal(s, billing) is string noService) return HospitalResult.Fail(noService, s.Kind);
 			if (s.Kind == HospitalCardioKind.Ecg)
@@ -250,9 +274,12 @@ namespace CrossBuy.BL.Hospital
 					case "QRS": s.QrsMs = n ?? s.QrsMs; break;
 					case "QT": s.QtMs = n ?? s.QtMs; break;
 					case "AXIS": s.Axis = n ?? s.Axis; break;
+					case "RHYTHM": if (!string.IsNullOrWhiteSpace(o.Value)) s.Rhythm = Clip(o.Value, 100); break;   // sg110c
 					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); break;
 				}
 			}
+			// sg110c: no rhythm line - the statement's first sentence when it names one, so the report opens with it filled
+			if (string.IsNullOrWhiteSpace(s.Rhythm) && HospitalEcgImportRules.RhythmOf(text.FirstOrDefault()) is string said) s.Rhythm = Clip(said, 100);
 			if (known == 0) return new("AE", "No ECG measurement in the message" + (unknown.Count > 0 ? ": " + string.Join(", ", unknown.Take(5)) : ""), s.ID);
 			s.QtcMs = HospitalCardioRules.Qtc(s.QtMs, s.HeartRate);
 			s.DeviceName = Clip(msg.Device, 60); s.DeviceInterpretation = Clip(string.Join(" · ", text), 1000); s.DeviceReadAt = nowUtc;

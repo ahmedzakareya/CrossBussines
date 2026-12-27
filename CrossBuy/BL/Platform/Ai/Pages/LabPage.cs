@@ -179,6 +179,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			var now = DateTime.UtcNow;
 
+			// p138b: «هل جهاز التحاليل متصل؟» names the lab but asks about the device ports - the interfaces screen's own answer,
+			// under its own right, tried first as the front desk does (it was answered with the orders list)
+			if (await HospitalListenerAnswers.AnswerAsync(_sp, ctx, question, ct) is PageAnswer ports) return ports;
+
 			bool Asked(string concept) =>
 				AskVocabulary.Of(concept).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 

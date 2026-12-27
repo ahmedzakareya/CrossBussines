@@ -219,8 +219,9 @@ namespace CrossBuy.BL.Hospital
 			var empIds = new[] { o.OrderedByEmployeeId, o.CollectedByEmployeeId, o.ReceivedByEmployeeId, o.ResultedByEmployeeId, o.VerifiedByEmployeeId, o.CriticalAcknowledgedByEmployeeId, o.CorrectedByEmployeeId }
 				.Concat(corrections.SelectMany(c => new[] { c.OldVerifiedByEmployeeId, c.CorrectedByEmployeeId })).Concat(acks.Select(a => a.AcknowledgedByEmployeeId))
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
-			var people = await _db.Employee.AsNoTracking().Where(e => empIds.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
-				.ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
+			// sg110c: through the faces - an employee named in Latin letters only reads by their own practitioner record's Arabic name
+			var people = (await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, empIds.Select(i => (int?)i), ct))
+				.ToDictionary(kv => kv.Key, kv => DisplayName.Of(kv.Value.Name ?? "", kv.Value.NameEn));
 			return new HospitalLabOrderView(o, p, setup, lines, people)
 			{
 				Corrections = corrections,

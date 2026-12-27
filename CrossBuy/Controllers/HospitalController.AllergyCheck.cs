@@ -86,7 +86,7 @@ namespace CrossBuy.Controllers
 				hits.Add(_t.GetString(MatchedByCode, byCode).Value);   // GetString(key, args): the indexer's .Value would show «{0}»
 			var cross = hits.Count > 0 ? new List<string>()
 				: HospitalAllergyMatch.CrossHits(text, allergies).Select(a => _t.GetString(HospitalAllergyMatch.CrossCaution, shown ?? "", a).Value).ToList();
-			return (hits, cross);
+			return (hits.Select(HospitalUi.LatinDigits).ToList(), cross.Select(HospitalUi.LatinDigits).ToList());   // sg110c: Latin digits, as every number on screen
 		}
 	}
 }

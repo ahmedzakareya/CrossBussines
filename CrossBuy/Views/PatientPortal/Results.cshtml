@@ -108,7 +108,7 @@
                         @* sg111: the lab corrected this result after verifying it - said plainly, with the reason *@
                         <div class="d-flex align-items-start gap-3 rounded bg-light-primary px-5 py-4 mt-4" data-corrected><i class="ki-outline ki-notepad-edit fs-2 text-primary"></i>
                             <div><div class="fw-bold text-gray-900 fs-7">@T["Corrected (lab)"] — @T["The laboratory corrected this result after it was issued; the earlier value is struck through."]</div>
-                                <div class="text-gray-700 fs-7"><span class="fw-semibold">@T["Reason"]:</span> <span dir="auto">@r.Corrections[^1].Reason</span></div></div></div>
+                                <div class="text-gray-700 fs-7"><span class="fw-semibold">@T["Reason for the correction"]:</span> <span dir="auto">@r.Corrections[^1].Reason</span></div></div></div>
                     }
                     @if (!string.IsNullOrWhiteSpace(r.Impression))
                     {

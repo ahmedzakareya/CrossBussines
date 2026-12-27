@@ -124,7 +124,7 @@
                                     @if (c.NewFlag != HospitalLabFlag.Normal) {<span class="hp-flag hp-flag-@c.NewFlag">@c.NewFlag</span>}
                                 </div>
                             }
-                            <div class="fs-7 text-gray-700"><span class="fw-semibold">@T["Reason"]:</span> <span dir="auto">@first.Reason</span></div>
+                            <div class="fs-7 text-gray-700"><span class="fw-semibold">@T["Reason for the correction"]:</span> <span dir="auto">@first.Reason</span></div>
                             <div class="fs-7 text-gray-500">@T["Corrected by {0}", Who(first.CorrectedByEmployeeId)] · <span class="hp-num" dir="ltr" data-fmt data-utc="@first.CorrectedAt.ToString("o")">@first.CorrectedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
                                 · @T["The earlier value was verified by {0}", Who(first.OldVerifiedByEmployeeId)]@if (first.OldVerifiedAt != null) {<text> · </text><span class="hp-num" dir="ltr" data-fmt data-utc="@first.OldVerifiedAt?.ToString("o")">@first.OldVerifiedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>}</div>
                         </div>
