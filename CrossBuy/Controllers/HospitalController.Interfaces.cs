@@ -29,6 +29,8 @@ namespace CrossBuy.Controllers
 			ViewBag.PumpGateways = await PumpSvc.GatewaysAsync(ctx, ct);   // SQL-141
 			ViewBag.Outbox = await IfSvc.OutboxCountsAsync(ctx, ct);   // p123 B2: orders waiting for an analyser, and those given up
 			ViewBag.AnalyserDevices = (await DeviceSvc.DevicesAsync(ctx, ct)).ToList();   // p123 B2: the analysers with codes
+			// p138: each listening port: open or not (and why), the last message and what the device was told
+			ViewBag.Listeners = await HospitalListenerHealth.ReadAsync(_db, Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<Microsoft.Extensions.Configuration.IConfiguration>(HttpContext.RequestServices), ctx.CompanyId, DateTime.UtcNow, ct);
 			return View(rows);
 		}
 

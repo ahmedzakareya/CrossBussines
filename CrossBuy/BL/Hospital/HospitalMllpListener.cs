@@ -67,6 +67,28 @@ namespace CrossBuy.BL.Hospital
 		public static void Down(string code, string problem, DateTime nowUtc) => _links.AddOrUpdate(code, new Status(false, nowUtc, problem), (_, o) => o.Connected ? new Status(false, nowUtc, problem) : o with { Problem = problem });
 	}
 
+	/// p138: whether each listening port opened when the listener started, and if not, why, in a form the screen can
+	/// say in plain words (never the exception). Kept in memory, by port (one application instance; a port listens once).
+	public static class HospitalListenState
+	{
+		public const string NotStarted = "not started", PortInUse = "the port is in use", NotOnThisServer = "the address is not on this server",
+			NoPermission = "no permission to open the port", Failed = "the port could not be opened";
+		public static readonly IReadOnlyList<string> Problems = new[] { NotStarted, PortInUse, NotOnThisServer, NoPermission, Failed };
+		public sealed record Status(bool Listening, DateTime SinceUtc, string? Problem);
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Status> _ports = new();
+		public static Status? Of(int port) => _ports.TryGetValue(port, out var s) ? s : null;
+		public static void Up(int port, DateTime nowUtc) => _ports[port] = new Status(true, nowUtc, null);
+		public static void Down(int port, string problem, DateTime nowUtc) => _ports[port] = new Status(false, nowUtc, problem);
+		/// Why a port did not open, from the socket's own error. Pure: exposed for the tests.
+		public static string ProblemOf(Exception ex) => ex is SocketException s ? s.SocketErrorCode switch
+		{
+			SocketError.AddressAlreadyInUse => PortInUse,
+			SocketError.AddressNotAvailable => NotOnThisServer,
+			SocketError.AccessDenied => NoPermission,
+			_ => Failed,
+		} : Failed;
+	}
+
 	public static class HospitalMllp
 	{
 		public const byte Start = 0x0B, End = 0x1C, Cr = 0x0D;
@@ -717,7 +739,8 @@ namespace CrossBuy.BL.Hospital
 		{
 			TcpListener tcp;
 			try { tcp = new TcpListener(IPAddress.Parse(l.Bind), l.Port); tcp.Start(); }
-			catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: port {Port} on {Bind} could not be opened.", l.Port, l.Bind); return; }
+			catch (Exception ex) { HospitalListenState.Down(l.Port, HospitalListenState.ProblemOf(ex), DateTime.UtcNow); _log.LogError(ex, "Hospital MLLP: port {Port} on {Bind} could not be opened.", l.Port, l.Bind); return; }
+			HospitalListenState.Up(l.Port, DateTime.UtcNow);   // p138: the interfaces screen shows it open since now
 			_log.LogInformation("Hospital MLLP: listening on {Bind}:{Port} for interface {Interface} ({Protocol}).", l.Bind, l.Port, l.Interface, HospitalMllp.ProtocolOf(l));
 			try
 			{

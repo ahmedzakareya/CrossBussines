@@ -24,6 +24,7 @@
     var gateways = ViewBag.PumpGateways as IReadOnlyDictionary<int, string> ?? new Dictionary<int, string>();   // SQL-141
     var outbox = ViewBag.Outbox as Dictionary<int, (int Waiting, int Stuck)> ?? new();   // p123 B2
     var analysers = ViewBag.AnalyserDevices as List<string> ?? new();
+    var listens = ViewBag.Listeners as IReadOnlyDictionary<string, HospitalListenerLine> ?? new Dictionary<string, HospitalListenerLine>();   // p138
     bool mohOn = moh is { IsEnabled: true } && HospitalMohGatewayRules.UrlRefusal(moh.Url) == null;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -157,6 +158,17 @@
                                             <span class="d-block fs-8 mt-1 @(st?.Connected == true ? "text-muted" : "text-danger")" data-dial="@i.Code">@T["The server dials the device at {0}", dl.Host + ":" + dl.Port]:
                                                 @if (st?.Connected == true) {<span class="fw-semibold text-gray-700">@T["connected since {0}", HospitalNursingService.UtcToWard(st.SinceUtc).ToString("HH:mm", inv)]</span>}
                                                 else {<span class="fw-semibold">@T["not connected since {0}", HospitalNursingService.UtcToWard(st?.SinceUtc ?? DateTime.UtcNow).ToString("HH:mm", inv)] — @T["dial:" + (st?.Problem ?? HospitalDialState.NotYet)]</span>}</span>
+                                        }
+                                        @* p138: the port this interface's machine connects to: open or not (and why), and the last message; the key only as configured *@
+                                        @if (listens.TryGetValue(i.Code, out var ln))
+                                        {
+                                            <span class="d-block fs-8 mt-1 @(ln.Listening ? "text-muted" : "text-danger")" data-listen="@i.Code">@T["Listening port"] <bdi class="hp-num" dir="ltr">@(ln.Bind + ":" + ln.Port)</bdi> ·
+                                                @if (ln.Listening) {<span class="fw-semibold text-gray-700">@T["listening since {0}", HospitalNursingService.UtcToWard(ln.SinceUtc ?? DateTime.UtcNow).ToString("yyyy-MM-dd HH:mm", inv)]</span>}
+                                                else {<span class="fw-semibold" data-listen-problem>@T["not listening"] — @T["listen:" + (ln.Problem ?? HospitalListenState.NotStarted)]</span>}
+                                                · @T["Key"]: @(ln.KeyConfigured ? T["configured"] : T["not set"])</span>
+                                            <span class="d-block fs-8 @(ln.Quiet ? "text-danger fw-semibold" : "text-muted")" data-listen-last="@i.Code">@if (ln.LastAt is DateTime la) {<span>@T["Last message {0} ({1})", HospitalNursingService.UtcToWard(la).ToString("yyyy-MM-dd HH:mm", inv), ln.LastAck ?? ""]</span>} else {<span>@T["No message yet"]</span>}
+                                                <span class="text-muted fw-normal" data-listen-span> · @(ln.DefaultSpan ? T["default {0} hours", ln.QuietHours] : T["Alarm after {0} h", ln.QuietHours])</span>
+                                                @if (ln.Quiet) {<span data-listen-quiet> · @T["No message since {0}", HospitalNursingService.UtcToWard(ln.LastAt ?? ln.SinceUtc ?? DateTime.UtcNow).ToString("yyyy-MM-dd HH:mm", inv)]</span>}</span>
                                         }
                                         @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<span class="d-block text-muted fs-8 mt-1">@T["Patient name to the analyser"]: <span class="fw-semibold text-gray-700">@(i.SendsPatientName != false ? T["is sent"] : T["is not sent"])</span></span>}
                                         @* p123 B2 (SQL-173): each order sent to the analyser unasked, at a step, with an analyser's codes *@

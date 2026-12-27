@@ -14705,4 +14705,40 @@
   <data name="Choose a member of the hospital's clinical staff" xml:space="preserve">
     <value>Choose a member of the hospital's clinical staff</value>
   </data>
+  <data name="Listening port" xml:space="preserve">
+    <value>Listening port</value>
+  </data>
+  <data name="listening since {0}" xml:space="preserve">
+    <value>listening since {0}</value>
+  </data>
+  <data name="not listening" xml:space="preserve">
+    <value>not listening</value>
+  </data>
+  <data name="configured" xml:space="preserve">
+    <value>configured</value>
+  </data>
+  <data name="Last message {0} ({1})" xml:space="preserve">
+    <value>Last message {0} ({1})</value>
+  </data>
+  <data name="No message since {0}" xml:space="preserve">
+    <value>No message since {0}</value>
+  </data>
+  <data name="listen:not started" xml:space="preserve">
+    <value>not started yet</value>
+  </data>
+  <data name="listen:the port is in use" xml:space="preserve">
+    <value>the port is in use</value>
+  </data>
+  <data name="listen:the address is not on this server" xml:space="preserve">
+    <value>the address is not on this server</value>
+  </data>
+  <data name="listen:no permission to open the port" xml:space="preserve">
+    <value>no permission to open the port</value>
+  </data>
+  <data name="listen:the port could not be opened" xml:space="preserve">
+    <value>the port could not be opened</value>
+  </data>
+  <data name="default {0} hours" xml:space="preserve">
+    <value>default {0} hours</value>
+  </data>
 </root>

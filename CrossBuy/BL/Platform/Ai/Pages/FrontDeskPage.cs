@@ -282,6 +282,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// p137: «آخر قراءات المريض المنزلية MRN-…» — a patient's home readings, from any hospital screen, under the trend's
 			// own gates (clinical read and the file's gate) and its access line.
 			if (await HospitalHomeReadingAnswers.AnswerAsync(_sp, ctx, question, ct) is PageAnswer home) return home;
+			// p138: «هل جهاز التحاليل متصل؟» — the device ports, the interfaces screen's own read under its own right
+			if (await HospitalListenerAnswers.AnswerAsync(_sp, ctx, question, ct) is PageAnswer ports) return ports;
 
 			// «في حاجة محتاجة مني؟» — ANSWERED FROM THE SCREEN'S OWN FINDINGS.
 			//

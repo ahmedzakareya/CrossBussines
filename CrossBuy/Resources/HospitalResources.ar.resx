@@ -15049,4 +15049,40 @@
   <data name="Choose a member of the hospital's clinical staff" xml:space="preserve">
     <value>اختر أحد أفراد الطاقم السريري في المستشفى</value>
   </data>
+  <data name="Listening port" xml:space="preserve">
+    <value>منفذ الاستماع</value>
+  </data>
+  <data name="listening since {0}" xml:space="preserve">
+    <value>يستمع منذ {0}</value>
+  </data>
+  <data name="not listening" xml:space="preserve">
+    <value>لا يستمع</value>
+  </data>
+  <data name="configured" xml:space="preserve">
+    <value>مضبوط</value>
+  </data>
+  <data name="Last message {0} ({1})" xml:space="preserve">
+    <value>آخر رسالة {0} ({1})</value>
+  </data>
+  <data name="No message since {0}" xml:space="preserve">
+    <value>لا رسائل منذ {0}</value>
+  </data>
+  <data name="listen:not started" xml:space="preserve">
+    <value>لم يبدأ الاستماع بعد</value>
+  </data>
+  <data name="listen:the port is in use" xml:space="preserve">
+    <value>المنفذ مستخدم</value>
+  </data>
+  <data name="listen:the address is not on this server" xml:space="preserve">
+    <value>العنوان غير موجود على هذا الخادم</value>
+  </data>
+  <data name="listen:no permission to open the port" xml:space="preserve">
+    <value>لا صلاحية لفتح المنفذ</value>
+  </data>
+  <data name="listen:the port could not be opened" xml:space="preserve">
+    <value>تعذّر فتح المنفذ</value>
+  </data>
+  <data name="default {0} hours" xml:space="preserve">
+    <value>افتراضي {0} ساعة</value>
+  </data>
 </root>
