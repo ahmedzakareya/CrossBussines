@@ -468,6 +468,10 @@ namespace CrossBuy.BL.Hospital
 		/// A result is filed only when final or a correction.
 		public static bool Files(HospitalHl7Obx o) => o.Status is "F" or "C";
 
+		/// p141: a cardiology or nerve device's reading is filed when final (F), a correction (C), or when the device sends no
+		/// status at all (many carts leave OBX-11 empty); a preliminary or any other status (P, R, I, X, D, W ...) is not.
+		public static bool FilesReading(HospitalHl7Obx o) => o.Status is "" or "F" or "C";
+
 		/// The acknowledgement the sender expects: AA accepted, AE an error (with the reason), AR a message refused.
 		public static string Ack(string? device, string? controlId, string code, string? text, DateTime nowUtc) =>
 			"MSH|^~\\&|CROSSBUSINESS|HOSPITAL|" + (device ?? "") + "||" + nowUtc.ToString("yyyyMMddHHmmss") + "||ACK^R01|ACK" + nowUtc.ToString("yyyyMMddHHmmssfff") + "|P|2.5\r" +

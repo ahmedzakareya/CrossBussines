@@ -64,7 +64,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Each_order_is_filed_in_turn_by_the_one_path_and_answered_once()
 		{
-			var l = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalMllpListener.cs"));
+			var l = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Hospital", "HospitalMllpListener.cs")).Replace("\r\n", "\n");   // a Windows checkout is CRLF
 			int lab = l.IndexOf("public static async Task<string> LabAsync(", StringComparison.Ordinal);
 			int oul = l.IndexOf("if (HospitalHl7.IsOul(raw)) return await OulAsync(", lab, StringComparison.Ordinal);
 			int split = l.IndexOf("if (HospitalHl7.SplitOru(raw) is { } orders) return await OrdersAsync(sp, i, ctx, raw, orders, ct, channel);", lab, StringComparison.Ordinal);

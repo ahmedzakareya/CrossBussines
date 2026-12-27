@@ -74,6 +74,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var f = FieldOf(o.Code, o.Text);
 			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
+			if (!HospitalHl7.FilesReading(o)) return new(f, null, HospitalObxProblem.NotFinal);   // p141
 			if (f is "TEXT" or "RHYTHM" or "REPORT") return new(f, null, null);
 			if (!decimal.TryParse(o.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var v)) return new(f, null, HospitalObxProblem.OutOfRange);
 			var u = (o.Units ?? "").Trim().ToLowerInvariant();

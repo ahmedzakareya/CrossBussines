@@ -110,6 +110,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var f = FieldOf(o.Code, o.Text);
 			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
+			if (!HospitalHl7.FilesReading(o)) return new(f, null, HospitalObxProblem.NotFinal);   // p141
 			if (f == "TEXT") return new(f, null, null);
 			var d = Dec(o.Value);
 			if (f == "CAN") return d is decimal r && r >= 0 && r <= 100 ? new(f, Math.Round(r, 0, MidpointRounding.AwayFromZero), null) : new(f, null, HospitalObxProblem.OutOfRange);
@@ -180,7 +181,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var o in msg.Results)
 			{
 				var r = HospitalNerveRules.Read(o);
-				if (r.Problem != null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				if (r.Problem != null) { unknown.Add((string.IsNullOrEmpty(o.Code) ? o.Text : o.Code) + (r.Problem == HospitalObxProblem.NotFinal ? " (not final)" : "")); continue; }
 				switch (r.Field)
 				{
 					case "HandLeft": s.HandLeft = r.Number; break;

@@ -79,6 +79,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var f = FieldOf(o.Code, o.Text);
 			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
+			if (!HospitalHl7.FilesReading(o)) return new(f, null, HospitalObxProblem.NotFinal);   // p141
 			if (f is "TEXT" or "RHYTHM") return new(f, null, null);
 			var (lo, hi) = f switch { "HR" => (15, 300), "PR" => (40, 600), "QRS" => (40, 300), "QT" => (200, 700), _ => (-180, 180) };
 			return Int(o.Value) is int v && v >= lo && v <= hi ? new(f, v, null) : new(f, null, HospitalObxProblem.OutOfRange);
@@ -267,7 +268,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var o in msg.Results)
 			{
 				var r = HospitalEcgImportRules.Read(o);
-				if (r.Field == null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				if (r.Field == null || r.Problem == HospitalObxProblem.NotFinal) { unknown.Add((string.IsNullOrEmpty(o.Code) ? o.Text : o.Code) + (r.Problem == HospitalObxProblem.NotFinal ? " (not final)" : "")); continue; }
 				known++;
 				int? n = r.Number is decimal d ? (int)d : null;
 				switch (r.Field)
@@ -299,7 +300,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var o in msg.Results)
 			{
 				var r = HospitalHolterRules.Read(o);
-				if (r.Field == null || r.Problem != null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				if (r.Field == null || r.Problem != null) { unknown.Add((string.IsNullOrEmpty(o.Code) ? o.Text : o.Code) + (r.Problem == HospitalObxProblem.NotFinal ? " (not final)" : "")); continue; }
 				int? n = r.Number is decimal d ? (int)d : null;
 				switch (r.Field)
 				{

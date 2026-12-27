@@ -16,7 +16,7 @@ namespace CrossBuy.Tests
 			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
 			return d?.FullName ?? throw new InvalidOperationException("repo root not found");
 		}
-		private static string Src(string p) => File.ReadAllText(Path.Combine(Root(), p));
+		private static string Src(string p) => File.ReadAllText(Path.Combine(Root(), p)).Replace("\r\n", "\n");   // a Windows checkout is CRLF
 
 		[Theory]
 		[InlineData(null, null)]
