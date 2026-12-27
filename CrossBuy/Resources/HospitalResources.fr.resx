@@ -15038,4 +15038,7 @@
   <data name="What you did or will do; it is kept on the order." xml:space="preserve">
     <value>Ce que vous avez fait ou ferez ; elle est conservée sur la demande.</value>
   </data>
+  <data name="hr:meal timing" xml:space="preserve">
+    <value>Repas</value>
+  </data>
 </root>

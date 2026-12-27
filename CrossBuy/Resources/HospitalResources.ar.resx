@@ -15157,4 +15157,7 @@
   <data name="What you did or will do; it is kept on the order." xml:space="preserve">
     <value>ما فعلته أو ستفعله؛ تُحفظ على الطلب.</value>
   </data>
+  <data name="hr:meal timing" xml:space="preserve">
+    <value>التوقيت بالنسبة إلى الوجبة</value>
+  </data>
 </root>

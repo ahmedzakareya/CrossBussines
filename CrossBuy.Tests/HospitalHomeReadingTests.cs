@@ -202,6 +202,23 @@ namespace CrossBuy.Tests
 			Assert.Equal("Home · from the portal", Value(""));
 		}
 
+		[Fact]
+		public void The_meal_column_header_is_short_enough_not_to_be_clipped()
+		{
+			// p136c: the English header «When against a meal?» ran past the card's edge; the table says «Meal timing», the
+			// Arabic keeps its words, and the portal's own question is unchanged
+			var partial = Src(Path.Combine("Views", "Shared", "_HospitalVitalTrend.cshtml"));
+			Assert.Contains("<th>@T[\"hr:meal timing\"]</th>", partial);
+			Assert.DoesNotContain("When against a meal?", partial);
+			string Value(string suffix) => Regex.Match(Src(Path.Combine("Resources", $"HospitalResources{suffix}.resx")),
+				@"<data name=""hr:meal timing"" xml:space=""preserve"">\s*<value>([^<]*)</value>").Groups[1].Value;
+			Assert.Equal("Meal timing", Value(".en"));
+			Assert.Equal("Meal timing", Value(""));
+			Assert.Equal("التوقيت بالنسبة إلى الوجبة", Value(".ar"));
+			Assert.Equal("Repas", Value(".fr"));
+			Assert.Contains("@T[\"When against a meal?\"]", Src(Path.Combine("Views", "PatientPortal", "Readings.cshtml")));
+		}
+
 		// ---------------- the hospital's settings ----------------
 
 		[Fact]

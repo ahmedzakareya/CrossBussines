@@ -14741,4 +14741,7 @@
   <data name="default {0} hours" xml:space="preserve">
     <value>default {0} hours</value>
   </data>
+  <data name="hr:meal timing" xml:space="preserve">
+    <value>Meal timing</value>
+  </data>
 </root>

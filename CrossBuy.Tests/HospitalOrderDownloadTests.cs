@@ -202,8 +202,16 @@ namespace CrossBuy.Tests
 			var l = Src("BL", "Hospital", "HospitalMllpListener.cs");
 			Assert.Contains("AstmDownloadAsync(scope.ServiceProvider, l, stop)", l, StringComparison.Ordinal);
 			Assert.Contains("AstmDownloadDoneAsync(scope.ServiceProvider, l, sent, outcome == HospitalAstmSender.State.Done, stop)", l, StringComparison.Ordinal);
-			// both outbox reads open the interface without touching LastUsedAt (the silence alarm reads it)
-			Assert.Equal(2, Regex.Matches(l, @"new\[\] \{ HospitalInterfaceKind\.LabResults \}, ct, touch: false\)").Count);
+			// every outbox read opens the interface without touching LastUsedAt (the silence alarm reads it): the order
+			// download, its outcome, and (p124 B3) the outcome of an order an HL7 analyser asked for — three, each named
+			Assert.Equal(3, Regex.Matches(l, @"new\[\] \{ HospitalInterfaceKind\.LabResults \}, ct, touch: false\)").Count);
+			foreach (var method in new[] { "int OutboxId)> NextDownloadAsync(", "private static async Task DownloadDoneAsync(", "public static async Task Hl7QueryOrderDoneAsync(" })
+			{
+				int at = l.IndexOf(method, StringComparison.Ordinal);
+				Assert.True(at > 0, method);
+				int next = l.IndexOf("touch: false)", at, StringComparison.Ordinal), end = l.IndexOf("\n\t\t}", at, StringComparison.Ordinal);
+				Assert.True(next > 0 && next < end, method + " opens its interface without touching it");
+			}
 			// every outbox read names the interface's company
 			foreach (Match m in Regex.Matches(l, @"Set<HospitalInterfaceOutboxRow>\(\)[^;]*;"))
 				Assert.Contains("CompanyId == co", m.Value, StringComparison.Ordinal);

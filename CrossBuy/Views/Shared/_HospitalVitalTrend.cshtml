@@ -191,7 +191,7 @@ else
         <script type="application/json" data-vh-data>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { points = homeData, words = homeWords }))</script>
         <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
             <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
-                <th>@T["Time"]</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Blood sugar"] (mg/dL)</th><th>@T["When against a meal?"]</th></tr></thead>
+                <th>@T["Time"]</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Blood sugar"] (mg/dL)</th><th>@T["hr:meal timing"]</th></tr></thead>
             <tbody class="hp-num pp-num">
                 @foreach (var h in Model.HomeReadings)
                 {
