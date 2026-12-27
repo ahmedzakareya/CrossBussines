@@ -199,7 +199,8 @@ namespace CrossBuy.Tests
 			{
 				Assert.DoesNotContain(v, StillToasting);
 				var s = File.ReadAllText(Path.Combine(Views, v + ".cshtml"));
-				Assert.Contains("function refuse(btn, r, root) { cbFieldError.refusal(", s);
+				// the helper opens refuse(btn, r, root) and reaches cbFieldError.refusal before its body closes (Interfaces first finds the row's menu toggle, p138c)
+				Assert.Matches(@"function refuse\(btn, r, root\) \{[^}]*cbFieldError\.refusal\(", s);
 				Assert.Contains("refuse(", s.Replace("function refuse(", ""));
 			}
 			Assert.Equal(2, Regex.Matches(File.ReadAllText(Path.Combine(Views, "ClaimBatch.cshtml")), "function refuse\\(").Count);   // two script scopes
