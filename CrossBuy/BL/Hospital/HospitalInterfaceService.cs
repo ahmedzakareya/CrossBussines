@@ -50,6 +50,12 @@ namespace CrossBuy.BL.Hospital
 	{
 		public const int MaxQuietHours = 720;
 
+		/// p143: the kinds whose messages are logged, so the screen can say their health and keep their silence alarm: the
+		/// results kinds, the pumps and ventilators, and imaging (DICOM and picture uploads; a worklist read is not logged).
+		/// ClinicalRead is left out: another system reading the record logs nothing here.
+		public static bool Watched(string? kind) =>
+			HospitalHl7TesterRules.Takes(kind) || kind is HospitalInterfaceKind.TherapyDevices or HospitalInterfaceKind.ImagingWorklist;
+
 		/// Off: switched off. Silent: the alarm is set and nothing came within it (or never). Waiting: nothing yet, no alarm.
 		/// Failing: everything today was refused. Working: otherwise.
 		public static string State(bool active, DateTime? lastAt, int? quietAfterHours, int today, int todayRefused, DateTime nowUtc) =>
@@ -209,13 +215,13 @@ namespace CrossBuy.BL.Hospital
 				int total = await query.CountAsync(ct);
 				var rows = await query.OrderBy(x => x.Code).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(r => (int?)r.ActsAsEmployeeId), ct);
-				var health = await HealthAsync(ctx.CompanyId, rows.Where(r => HospitalHl7TesterRules.Takes(r.Kind)).ToList(), DateTime.UtcNow, ct);
+				var health = await HealthAsync(ctx.CompanyId, rows.Where(r => HospitalInterfaceHealthRules.Watched(r.Kind)).ToList(), DateTime.UtcNow, ct);
 				return (rows.Select(r => new HospitalInterfaceRow(r, faces.GetValueOrDefault(r.ActsAsEmployeeId), health.GetValueOrDefault(r.ID))).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalInterfaceRow>(), 0, false); }
 		}
 
-		/// SQL-120: each results interface's health from its message log (none when the slice is not applied: the list
+		/// SQL-120: each watched interface's health (p143: also pumps and imaging) from its message log (none when the slice is not applied: the list
 		/// still shows, without the health column's figures).
 		private async Task<Dictionary<int, HospitalInterfaceHealth>> HealthAsync(int co, IReadOnlyList<HospitalInterface> rows, DateTime nowUtc, CancellationToken ct)
 		{
@@ -256,7 +262,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			if (HospitalInterfaceHealthRules.QuietRefusal(hours) is string why) return HospitalResult.Fail(why);
 			var i = await Interfaces(ctx.CompanyId).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
-			if (i == null || !HospitalHl7TesterRules.Takes(i.Kind)) return HospitalResult.Fail("not_found");
+			if (i == null || !HospitalInterfaceHealthRules.Watched(i.Kind)) return HospitalResult.Fail("not_found");
 			var w = await _db.Set<HospitalInterfaceWatch>().FirstOrDefaultAsync(x => x.InterfaceId == id && x.CompanyId == ctx.CompanyId, ct);
 			if (hours == 0) { if (w != null) _db.Remove(w); }
 			else if (w == null) _db.Add(new HospitalInterfaceWatch { InterfaceId = id, CompanyId = ctx.CompanyId, QuietAfterHours = hours!.Value, UpdatedAt = nowUtc, UpdatedByEmployeeId = employeeId });

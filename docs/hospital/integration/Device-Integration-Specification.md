@@ -952,7 +952,7 @@ Source: `HospitalHl7Tester.cs` (`HospitalHl7TesterRules.Takes/RawRefusal/MaxLeng
 
 ### 7.3 Message log and interface health
 
-**Health of each interface.** For each results interface (lab, ECG, nerve, vitals), the Interfaces screen shows:
+**Health of each interface.** For each results interface (lab, ECG, nerve, vitals), each pump or ventilator interface (`TherapyDevices`) and each imaging interface (`ImagingWorklist`: DICOM messages and picture uploads), the Interfaces screen shows:
 - the time of the last message;
 - today's counts of AA, AE and AR, counted from the ward's midnight;
 - the last problem (the latest non-AA line, with what the device was told);
@@ -966,7 +966,7 @@ Source: `HospitalHl7Tester.cs` (`HospitalHl7TesterRules.Takes/RawRefusal/MaxLeng
 | **Failing** | Every message today was refused |
 | **Working** | Otherwise |
 
-The silence alarm is set per interface to 1–720 hours; 0 switches it off. It is not available for TherapyDevices or ImagingWorklist interfaces (**Not yet supported**).
+The silence alarm is set per interface to 1–720 hours; 0 switches it off. On an imaging interface, worklist reads are not logged, so a broker that only reads the worklist counts as silent; set the alarm only where the interface also receives images or DICOM messages. `ClinicalRead` interfaces have no health line.
 
 **Listener health.** For each configured listening port, the screen shows:
 - whether the port is open, with the reason if it is not: *port in use*, *address not on this server*, *no permission*, *could not be opened* or *not started*;
@@ -1022,7 +1022,7 @@ Gaps found in the code, as a vendor might expect them:
 15. Storage Commitment N-EVENT-REPORT on the original association (§6.7).
 16. Adding a DICOM store device without restarting the application (§6.2).
 17. The "Test a message" tool for TherapyDevices and ImagingWorklist interfaces, and for OUL^R22, ORU^R40, waveform and QBP messages (§7.2).
-18. The silence alarm and health counters for TherapyDevices and ImagingWorklist interfaces (§7.3).
+18. (Closed in p143: the health line and silence alarm cover TherapyDevices and ImagingWorklist interfaces, §7.3.)
 19. (Closed in p142 for HTTPS image uploads. Worklist reads are deliberately not logged, §2.5.)
 
 ---
