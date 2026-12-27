@@ -459,7 +459,8 @@ Source: `BL/Hospital/HospitalPoct.cs` (`Parse`, `ControlId`, `PickService`, `ToH
   - AE "Not read: …" when some codes were not recognised;
   - AE "No ECG measurement in the message" when nothing was recognised;
   - AR for no study, a study that is not an ECG, an already-reported study, or a missing right.
-- OBX-11 status is not checked. There is no duplicate check by control ID: a resend while the study is still *requested* overwrites the values.
+- OBX-11 status is not checked.
+- **Duplicates.** A message whose control ID (MSH-10, first 60 characters) this interface already received and did not refuse (logged AA or AE) is answered **AA** with "Already received: nothing changed", and the study is not touched. The check runs after the rights check and before the study is read. A message without a control ID is never a duplicate. A refused message may be sent again with the same control ID. To retry after an AE, send a new control ID. A study that is already reported is never changed by a device.
 - **ECG waveforms in DICOM** (12-lead or general ECG waveform storage) are accepted only by staff upload on the Cardiology screen. A device-channel upload of an ECG waveform is **Not yet supported**.
 
 Source: `BL/Hospital/HospitalCardiologyService.cs` (`ImportAsync`, `HospitalEcgImportRules.FieldOf/Read`); `HospitalMllpListener.cs` (`EcgAsync`); `BL/Hospital/HospitalEcgWaveform.cs` (`SopClasses`); `Controllers/HospitalController.Cardiology.cs` (`Cardiology/{id}/Tracing`).
@@ -501,7 +502,7 @@ Source: `BL/Hospital/HospitalHolter.cs` (`HospitalHolterRules.FieldOf/Read/Embed
 | Autonomic score | CAN or AUTONOMIC | 0–100 |
 | Statement | INTERP, CONCLUSION, COMMENT or STATEMENT | Text |
 
-- ACK codes and the lack of a duplicate check are as in §4.1.
+- ACK codes and the duplicate check are as in §4.1.
 
 Source: `BL/Hospital/HospitalNerveService.cs` (`HospitalNerveRules.FieldOf/Read`, `MaxEsc`, `ImportAsync`); `HospitalMllpListener.cs` (`NerveAsync`).
 
@@ -1010,7 +1011,7 @@ Gaps found in the code, as a vendor might expect them:
 6. Reading more than one order (OBR) per ORU^R01 message for laboratory results (§3.1).
 7. Retrying query-driven orders (OML^O33 after QBP); the analyser must ask again (§3.3).
 8. POCT1-A `DST.R01` status handling, directives and operator lists; using the observation time as the result time (§3.6).
-9. Duplicate detection by control ID for ECG, Holter and nerve messages, and checking OBX-11 result status for them (§4.1, §4.3).
+9. Checking OBX-11 result status for ECG, Holter and nerve messages (§4.1, §4.3). Duplicate detection by control ID for them was added in p139.
 10. Receiving DICOM ECG waveforms on a device channel; today it is staff upload only (§4.1).
 11. A private-address restriction and TLS on the infusion-pump gateway (§5.5).
 12. Sending anything back to monitors or ventilators (alarm acknowledgement, control) (§5.2, §5.4).

@@ -297,7 +297,7 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<string> EcgAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
-			var r = await ActivatorUtilities.CreateInstance<HospitalCardiologyService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
+			var r = await ActivatorUtilities.CreateInstance<HospitalCardiologyService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct, c => ReceivedBeforeAsync(sp, i, HospitalInterfaceRules.ControlId(raw), c));
 			if (r.Report != null && r.StudyId is int sid && r.Ack != "AR")
 			{
 				// SQL-139: the Holter station's report (PDF) inside the message, kept on the patient's record with its study
@@ -311,7 +311,7 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<string> NerveAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
-			var r = await ActivatorUtilities.CreateInstance<HospitalNerveService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
+			var r = await ActivatorUtilities.CreateInstance<HospitalNerveService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct, c => ReceivedBeforeAsync(sp, i, HospitalInterfaceRules.ControlId(raw), c));
 			return await LoggedAsync(sp, i, channel, HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, ct);
 		}
 
@@ -377,6 +377,18 @@ namespace CrossBuy.BL.Hospital
 			}
 			var (code, text) = HospitalTherapyRules.Ack(status, detail);
 			return await LoggedAsync(sp, i, channel, control, code, text, ct, detail);   // the device reads English; the log keeps the key and its values
+		}
+
+		/// p139: what a resend is answered and logged with, as the laboratory's own duplicate (AA, nothing changed).
+		public const string AlreadyReceived = "Already received: nothing changed";
+
+		/// p139: this interface already took a message with this control id (MSH-10) and did not refuse it (AA or AE in its
+		/// message log), so a resend is answered without filing it again. No control id: never a duplicate.
+		public static async Task<bool> ReceivedBeforeAsync(IServiceProvider sp, HospitalInterface i, string? control, CancellationToken ct)
+		{
+			if (HospitalInterfaceHealthRules.LoggedId(control) is not string id) return false;
+			return await sp.GetRequiredService<CrossDbContext>().Set<HospitalInterfaceMessage>().AsNoTracking()
+				.AnyAsync(x => x.CompanyId == i.CompanyId && x.InterfaceId == i.ID && x.MessageId == id && x.Ack != "AR", ct);
 		}
 
 		/// SQL-120: the acknowledgement, after one line in the interface's message log (what came, when, what it was told).

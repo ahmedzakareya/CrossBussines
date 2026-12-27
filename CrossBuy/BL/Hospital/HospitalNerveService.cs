@@ -165,11 +165,13 @@ namespace CrossBuy.BL.Hospital
 
 		/// The device's ORU^R01 filed on the requested study it names, as the device reading (the doctor still confirms
 		/// and signs). Checked with the rights of the employee the interface acts for.
-		public async Task<HospitalNerveImport> ImportAsync(BusinessContext ctx, string? raw, DateTime nowUtc, CancellationToken ct = default)
+		/// p139: receivedBefore as on the ECG import: a resend of a message already taken is answered AA with nothing changed.
+		public async Task<HospitalNerveImport> ImportAsync(BusinessContext ctx, string? raw, DateTime nowUtc, CancellationToken ct = default, Func<CancellationToken, Task<bool>>? receivedBefore = null)
 		{
 			var (msg, refusal) = HospitalHl7.ParseOru(raw);
 			if (msg == null) return new("AR", refusal, null);
 			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return new("AR", "forbidden", null);
+			if (receivedBefore != null && await receivedBefore(ct)) return new("AA", HospitalInterfaceInbound.AlreadyReceived, null);
 			var nos = new[] { msg.Placer, msg.Filler }.Where(x => !string.IsNullOrEmpty(x)).ToList();
 			var s = await Studies(ctx.CompanyId).FirstOrDefaultAsync(x => nos.Contains(x.StudyNo), ct);
 			if (s == null) return new("AR", "No nerve function test has this number", null);

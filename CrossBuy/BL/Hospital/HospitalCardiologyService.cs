@@ -249,11 +249,14 @@ namespace CrossBuy.BL.Hospital
 
 		/// H221: an ECG machine's ORU^R01 filed on the requested ECG study it names (as the device reading; the cardiologist
 		/// still confirms and signs). Checked with the rights of the employee the interface acts for.
-		public async Task<HospitalEcgImport> ImportAsync(BusinessContext ctx, string? raw, DateTime nowUtc, CancellationToken ct = default)
+		/// p139: receivedBefore says the interface already took this message (its control id, not refused): it is answered
+		/// AA with nothing changed, as the laboratory answers a resend, so a resend never rewrites the study.
+		public async Task<HospitalEcgImport> ImportAsync(BusinessContext ctx, string? raw, DateTime nowUtc, CancellationToken ct = default, Func<CancellationToken, Task<bool>>? receivedBefore = null)
 		{
 			var (msg, why) = HospitalHl7.ParseOru(raw);
 			if (msg == null) return new("AR", why, null);
 			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return new("AR", "forbidden", null);
+			if (receivedBefore != null && await receivedBefore(ct)) return new("AA", HospitalInterfaceInbound.AlreadyReceived, null);
 			var nos = new[] { msg.Placer, msg.Filler }.Where(x => !string.IsNullOrEmpty(x)).ToList();
 			var s = await Studies(ctx).FirstOrDefaultAsync(x => nos.Contains(x.StudyNo), ct);
 			if (s == null) return new("AR", "No ECG study has this number", null);

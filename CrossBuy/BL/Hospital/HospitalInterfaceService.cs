@@ -70,13 +70,17 @@ namespace CrossBuy.BL.Hospital
 		public static string? QuietRefusal(int? hours) =>
 			hours is null or < 0 or > MaxQuietHours ? "Enter a number of hours from 0 to 720 (0 switches the alarm off)" : null;
 
+		/// p139: the control id as the message log keeps it (its first 60 characters), or null when there is none; the resend
+		/// check looks it up the same way.
+		public static string? LoggedId(string? control) => string.IsNullOrEmpty(control) ? null : control.Length <= 60 ? control : control[..60];
+
 		public static HospitalInterfaceMessage LogRow(HospitalInterface i, string channel, string? control, string ack, string? detail, DateTime nowUtc) => new()
 		{
 			CompanyId = i.CompanyId, InterfaceId = i.ID, ReceivedAt = nowUtc,
 			// the channel the table allows (SQL-126 SIM, SQL-130 ASTM, SQL-132 POCT, SQL-146 DICOM); anything else is logged as HTTPS rather than refused
 			Channel = channel is HospitalInterfaceChannel.Mllp or HospitalInterfaceChannel.Simulated or HospitalInterfaceChannel.Astm or HospitalInterfaceChannel.Poct or HospitalInterfaceChannel.Dicom ? channel : HospitalInterfaceChannel.Https,
 			Ack = ack is "AA" or "AE" or "AR" ? ack : "AR",
-			MessageId = string.IsNullOrEmpty(control) ? null : control.Length <= 60 ? control : control[..60],
+			MessageId = LoggedId(control),
 			Detail = string.IsNullOrEmpty(detail) ? null : detail.Length <= 500 ? detail : detail[..500],
 		};
 	}
