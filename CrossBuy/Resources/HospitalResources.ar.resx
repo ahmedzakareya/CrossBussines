@@ -15085,4 +15085,76 @@
   <data name="default {0} hours" xml:space="preserve">
     <value>افتراضي {0} ساعة</value>
   </data>
+  <data name="Only a verified result is corrected; before verifying, change it in the result entry" xml:space="preserve">
+    <value>لا تُصحَّح إلا نتيجة معتمدة؛ قبل الاعتماد عدِّلها في إدخال النتائج</value>
+  </data>
+  <data name="Write why the result is corrected" xml:space="preserve">
+    <value>اكتب سبب تصحيح النتيجة</value>
+  </data>
+  <data name="The reason is at most {0} characters" xml:space="preserve">
+    <value>السبب {0} حرفًا على الأكثر</value>
+  </data>
+  <data name="Change at least one value to correct the result" xml:space="preserve">
+    <value>غيِّر قيمة واحدة على الأقل لتصحيح النتيجة</value>
+  </data>
+  <data name="Corrected. The visit names no doctor with a user to tell: tell the doctor yourself" xml:space="preserve">
+    <value>صُحِّحت النتيجة. لا تذكر الزيارة طبيبًا له حساب مستخدم ليُبلَّغ: أبلِغ الطبيب بنفسك</value>
+  </data>
+  <data name="Correct the result" xml:space="preserve">
+    <value>تصحيح النتيجة</value>
+  </data>
+  <data name="Corrected result" xml:space="preserve">
+    <value>نتيجة مصحَّحة</value>
+  </data>
+  <data name="Corrected (lab)" xml:space="preserve">
+    <value>مصحَّح</value>
+  </data>
+  <data name="Corrected by {0}" xml:space="preserve">
+    <value>صحَّحها {0}</value>
+  </data>
+  <data name="The earlier value was verified by {0}" xml:space="preserve">
+    <value>القيمة السابقة اعتمدها {0}</value>
+  </data>
+  <data name="The doctor&#x27;s notes on the alert" xml:space="preserve">
+    <value>ملاحظات الطبيب على التنبيه</value>
+  </data>
+  <data name="Type the new value only where it was wrong; an empty box keeps its value. The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>اكتب القيمة الجديدة حيث كان الخطأ فقط؛ الخانة الفارغة تُبقي قيمتها. تبقى القيم القديمة في السجل بجانب الجديدة، ويُبلَّغ الطبيب الطالب.</value>
+  </data>
+  <data name="Current value" xml:space="preserve">
+    <value>القيمة الحالية</value>
+  </data>
+  <data name="New value" xml:space="preserve">
+    <value>القيمة الجديدة</value>
+  </data>
+  <data name="Reason for the correction" xml:space="preserve">
+    <value>سبب التصحيح</value>
+  </data>
+  <data name="Save the correction" xml:space="preserve">
+    <value>حفظ التصحيح</value>
+  </data>
+  <data name="Correct {0}: {1}? The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>تصحيح {0}: {1}؟ تبقى القيم القديمة في السجل بجانب الجديدة، ويُبلَّغ الطبيب الطالب.</value>
+  </data>
+  <data name="Before the correction" xml:space="preserve">
+    <value>قبل التصحيح</value>
+  </data>
+  <data name="The laboratory corrected this result after it was issued; the earlier value is struck through." xml:space="preserve">
+    <value>صحَّح المختبر هذه النتيجة بعد صدورها؛ القيمة السابقة مشطوبة.</value>
+  </data>
+  <data name="Corrected result — read the new value" xml:space="preserve">
+    <value>نتيجة مصحَّحة — اقرأ القيمة الجديدة</value>
+  </data>
+  <data name="The laboratory corrected a result it had verified" xml:space="preserve">
+    <value>صحَّح المختبر نتيجة كان قد اعتمدها</value>
+  </data>
+  <data name="Confirm that you read the corrected result of {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve">
+    <value>هل تؤكد أنك قرأت النتيجة المصحَّحة لـ{0} للمريض {1}؟ يُسجَّل ذلك باسمك ووقته في ملف المريض.</value>
+  </data>
+  <data name="Your note (optional)" xml:space="preserve">
+    <value>ملاحظتك (اختيارية)</value>
+  </data>
+  <data name="What you did or will do; it is kept on the order." xml:space="preserve">
+    <value>ما فعلته أو ستفعله؛ تُحفظ على الطلب.</value>
+  </data>
 </root>

@@ -28,7 +28,11 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalLabAlertView(int Id, string Level, string Reason, int OrderId, string AccessionNo, string Test, string TestEn, string Priority,
 		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? Photo, string? Room, string? Bed, string? Value,
 		IReadOnlyList<HospitalLabAlertLine> Lines, DateTime SentAt, string? SentBy, string? EscalatedFrom, DateTime? SeenAt, DateTime? RemindedAt,
-		string Source = HospitalAlertSource.Lab, string? Impression = null, string? ImpressionCategory = null);
+		string Source = HospitalAlertSource.Lab, string? Impression = null, string? ImpressionCategory = null,
+		IReadOnlyList<HospitalLabAlertCorrection>? Corrections = null);
+
+	/// sg111: one corrected value as the alert shows it - the old value struck beside the new, and why.
+	public sealed record HospitalLabAlertCorrection(string Name, string NameEn, string? Unit, string Old, string OldFlag, string New, string NewFlag, string Reason);
 
 	public sealed record HospitalLabAlertTrail(HospitalLabCriticalAlert Alert, string To, string? ToPhoto, string? SentBy, string? AcknowledgedBy, string? EscalateTo);
 
@@ -255,6 +259,25 @@ namespace CrossBuy.BL.Hospital
 			catch (DbUpdateConcurrencyException) { _db.ChangeTracker.Clear(); }
 		}
 
+		/// sg111: a verified result was corrected - the ordering doctor is told again. A result critical after the correction is a
+		/// critical alert (the new value read back); otherwise an alert he acknowledges on screen. False when the visit names
+		/// no doctor with a user (the lab then tells the doctor itself).
+		public async Task<bool> NotifyCorrectedAsync(BusinessContext ctx, int labOrderId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var s = await SubjectAsync(ctx, HospitalAlertSource.Lab, labOrderId, ct);
+			if (s == null || !s.Final) return false;
+			var doc = await OrderingDoctorAsync(ctx, s.EncounterId, ct);
+			if (doc?.EmployeeId is not int to) return false;
+			_db.HospitalLabCriticalAlerts.Add(new HospitalLabCriticalAlert
+			{
+				CompanyId = ctx.CompanyId, LabOrderId = labOrderId, Level = s.IsCritical ? HospitalLabAlertLevel.Critical : HospitalLabAlertLevel.Abnormal,
+				Reason = HospitalLabAlertReason.Corrected, ToEmployeeId = to, ToPractitionerId = doc.ID,
+				Value = s.IsCritical ? await ValueOfAsync(ctx, HospitalAlertSource.Lab, labOrderId, ct) : null, SentAt = nowUtc, SentByEmployeeId = employeeId,
+			});
+			await _db.SaveChangesAsync(ct);
+			return true;
+		}
+
 		/// A final urgent/STAT result that is out of range but not critical: a notice to the ordering doctor.
 		public async Task<bool> NotifyAbnormalAsync(BusinessContext ctx, string source, int id, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
@@ -330,8 +353,19 @@ namespace CrossBuy.BL.Hospital
 				var fromEmp = await _db.HospitalLabCriticalAlerts.AsNoTracking().Where(x => x.ID == fromId && x.CompanyId == ctx.CompanyId).Select(x => (int?)x.ToEmployeeId).FirstOrDefaultAsync(ct);
 				escalatedFrom = fromEmp == null ? null : await _db.Employee.AsNoTracking().Where(e => e.ID == fromEmp && e.EmpCompanyID == ctx.CompanyId).Select(e => DisplayName.Of(e.FullName ?? "", e.FullNameEn)).FirstOrDefaultAsync(ct);
 			}
+			// sg111: an alert sent after a correction shows the last correction (old value, new value, why)
+			List<HospitalLabAlertCorrection>? corrected = null;
+			if (!IsRad(source))
+			{
+				var at = await _db.HospitalLabCorrections.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.LabOrderId == s.Id && c.CorrectedAt <= a.SentAt)
+					.MaxAsync(c => (DateTime?)c.CorrectedAt, ct);
+				if (at != null)
+					corrected = (await _db.HospitalLabCorrections.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.LabOrderId == s.Id && c.CorrectedAt == at).OrderBy(c => c.ID).ToListAsync(ct))
+						.Select(c => new HospitalLabAlertCorrection(c.Name, c.NameEn, c.Unit, c.OldValue != null ? HospitalUi.LabNum(c.OldValue, c.Decimals) : c.OldTextValue ?? "",
+							c.OldFlag, c.NewValue != null ? HospitalUi.LabNum(c.NewValue, c.Decimals) : c.NewTextValue ?? "", c.NewFlag, c.Reason)).ToList();
+			}
 			return new HospitalLabAlertView(a.ID, a.Level, a.Reason, s.Id, s.AccessionNo, s.Name, s.NameEn, s.Priority, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath,
-				stay?.Number, stay?.Code, a.Value, lines, a.SentAt, sentBy, escalatedFrom, a.SeenAt, a.RemindedAt, source, s.Impression, s.ImpressionCategory);
+				stay?.Number, stay?.Code, a.Value, lines, a.SentAt, sentBy, escalatedFrom, a.SeenAt, a.RemindedAt, source, s.Impression, s.ImpressionCategory, corrected);
 		}
 
 		public async Task<HospitalResult> SeenAsync(BusinessContext ctx, int id, DateTime nowUtc, CancellationToken ct = default)
@@ -344,32 +378,41 @@ namespace CrossBuy.BL.Hospital
 
 		/// The doctor acknowledges. A critical lab value must be read back (an imaging report has no number);
 		/// acknowledging closes every open alert of the order and records it on the order.
-		public async Task<HospitalResult> AcknowledgeAsync(BusinessContext ctx, int id, string? readBack, DateTime nowUtc, CancellationToken ct = default)
+		public Task<HospitalResult> AcknowledgeAsync(BusinessContext ctx, int id, string? readBack, DateTime nowUtc, CancellationToken ct = default)
+			=> AcknowledgeAsync(ctx, id, readBack, null, nowUtc, ct);
+
+		public const int AckNoteMax = 400;
+
+		/// sg111: the same, with the doctor's own note (optional: the read-back alone is enough). The note stays on the alert
+		/// and the order's page shows it.
+		public async Task<HospitalResult> AcknowledgeAsync(BusinessContext ctx, int id, string? readBack, string? note, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var a = await _db.HospitalLabCriticalAlerts.FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId && x.ToEmployeeId == ctx.EmployeeId, ct);
 			if (a == null) return HospitalResult.Fail("not_found");
 			if (a.AcknowledgedAt != null) return HospitalResult.Success(a.ID);
 			bool critical = a.Level == HospitalLabAlertLevel.Critical;
 			bool needsReadBack = critical && a.Value != null;
-			if (needsReadBack && !ReadBackMatches(a.Value, readBack)) return HospitalResult.Fail("The value you typed is not the value sent. Read it again");
+			if (needsReadBack && !ReadBackMatches(a.Value, readBack)) return HospitalResult.FailAt("value", "The value you typed is not the value sent. Read it again");
+			var ackNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+			if (ackNote?.Length > AckNoteMax) return HospitalResult.FailAt("note", "The note is at most {0} characters", AckNoteMax);
 			var open = await SiblingsOf(ctx, a).Where(x => x.Level == a.Level && x.AcknowledgedAt == null).ToListAsync(ct);
 			foreach (var x in open)
 			{
 				x.AcknowledgedAt = nowUtc; x.AcknowledgedByEmployeeId = ctx.EmployeeId; x.SeenAt ??= nowUtc;
-				if (x.ID == a.ID) x.ReadBack = needsReadBack ? readBack!.Trim() : null;
+				if (x.ID == a.ID) { x.ReadBack = needsReadBack ? readBack!.Trim() : null; x.AckNote = ackNote; }
 			}
 			if (critical)
 			{
-				var note = ReadBackNotePrefix + (needsReadBack ? readBack!.Trim() : "");   // the views say "acknowledged on screen" in the reader's language
+				var orderNote = ReadBackNotePrefix + (needsReadBack ? readBack!.Trim() : "");   // the views say "acknowledged on screen" in the reader's language
 				if (a.RadOrderId is int rid)
 				{
 					var o = await _db.HospitalRadOrders.FirstAsync(r => r.ID == rid && r.CompanyId == ctx.CompanyId, ct);
-					if (o.CriticalAcknowledgedAt == null) { o.CriticalAcknowledgedAt = nowUtc; o.CriticalAcknowledgedByEmployeeId = ctx.EmployeeId; o.CriticalNote = note; }
+					if (o.CriticalAcknowledgedAt == null) { o.CriticalAcknowledgedAt = nowUtc; o.CriticalAcknowledgedByEmployeeId = ctx.EmployeeId; o.CriticalNote = orderNote; }
 				}
 				else
 				{
 					var o = await _db.HospitalLabOrders.FirstAsync(l => l.ID == a.LabOrderId && l.CompanyId == ctx.CompanyId, ct);
-					if (o.CriticalAcknowledgedAt == null) { o.CriticalAcknowledgedAt = nowUtc; o.CriticalAcknowledgedByEmployeeId = ctx.EmployeeId; o.CriticalNote = note; }
+					if (o.CriticalAcknowledgedAt == null) { o.CriticalAcknowledgedAt = nowUtc; o.CriticalAcknowledgedByEmployeeId = ctx.EmployeeId; o.CriticalNote = orderNote; }
 				}
 			}
 			await _db.SaveChangesAsync(ct);

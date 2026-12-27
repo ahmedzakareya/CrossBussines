@@ -14966,4 +14966,76 @@
   <data name="default {0} hours" xml:space="preserve">
     <value>par défaut {0} heures</value>
   </data>
+  <data name="Only a verified result is corrected; before verifying, change it in the result entry" xml:space="preserve">
+    <value>Seul un résultat validé se corrige ; avant validation, modifiez-le dans la saisie des résultats</value>
+  </data>
+  <data name="Write why the result is corrected" xml:space="preserve">
+    <value>Indiquez pourquoi le résultat est corrigé</value>
+  </data>
+  <data name="The reason is at most {0} characters" xml:space="preserve">
+    <value>Le motif compte au plus {0} caractères</value>
+  </data>
+  <data name="Change at least one value to correct the result" xml:space="preserve">
+    <value>Modifiez au moins une valeur pour corriger le résultat</value>
+  </data>
+  <data name="Corrected. The visit names no doctor with a user to tell: tell the doctor yourself" xml:space="preserve">
+    <value>Corrigé. La visite ne désigne aucun médecin disposant d'un compte : prévenez vous-même le médecin</value>
+  </data>
+  <data name="Correct the result" xml:space="preserve">
+    <value>Corriger le résultat</value>
+  </data>
+  <data name="Corrected result" xml:space="preserve">
+    <value>Résultat corrigé</value>
+  </data>
+  <data name="Corrected (lab)" xml:space="preserve">
+    <value>Corrigé</value>
+  </data>
+  <data name="Corrected by {0}" xml:space="preserve">
+    <value>Corrigé par {0}</value>
+  </data>
+  <data name="The earlier value was verified by {0}" xml:space="preserve">
+    <value>La valeur précédente avait été validée par {0}</value>
+  </data>
+  <data name="The doctor&#x27;s notes on the alert" xml:space="preserve">
+    <value>Notes du médecin sur l'alerte</value>
+  </data>
+  <data name="Type the new value only where it was wrong; an empty box keeps its value. The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>Saisissez la nouvelle valeur uniquement là où elle était erronée ; une case vide garde sa valeur. Les anciennes valeurs restent au dossier à côté des nouvelles, et le médecin prescripteur est prévenu.</value>
+  </data>
+  <data name="Current value" xml:space="preserve">
+    <value>Valeur actuelle</value>
+  </data>
+  <data name="New value" xml:space="preserve">
+    <value>Nouvelle valeur</value>
+  </data>
+  <data name="Reason for the correction" xml:space="preserve">
+    <value>Motif de la correction</value>
+  </data>
+  <data name="Save the correction" xml:space="preserve">
+    <value>Enregistrer la correction</value>
+  </data>
+  <data name="Correct {0}: {1}? The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>Corriger {0} : {1} ? Les anciennes valeurs restent au dossier à côté des nouvelles, et le médecin prescripteur est prévenu.</value>
+  </data>
+  <data name="Before the correction" xml:space="preserve">
+    <value>Avant la correction</value>
+  </data>
+  <data name="The laboratory corrected this result after it was issued; the earlier value is struck through." xml:space="preserve">
+    <value>Le laboratoire a corrigé ce résultat après sa publication ; la valeur précédente est barrée.</value>
+  </data>
+  <data name="Corrected result — read the new value" xml:space="preserve">
+    <value>Résultat corrigé — lisez la nouvelle valeur</value>
+  </data>
+  <data name="The laboratory corrected a result it had verified" xml:space="preserve">
+    <value>Le laboratoire a corrigé un résultat qu'il avait validé</value>
+  </data>
+  <data name="Confirm that you read the corrected result of {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve">
+    <value>Confirmez-vous avoir lu le résultat corrigé de {0} pour {1} ? C'est enregistré avec votre nom et l'heure dans le dossier du patient.</value>
+  </data>
+  <data name="Your note (optional)" xml:space="preserve">
+    <value>Votre note (facultative)</value>
+  </data>
+  <data name="What you did or will do; it is kept on the order." xml:space="preserve">
+    <value>Ce que vous avez fait ou ferez ; elle est conservée sur la demande.</value>
+  </data>
 </root>

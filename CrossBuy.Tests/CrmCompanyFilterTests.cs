@@ -133,6 +133,7 @@ namespace CrossBuy.Tests
             "HospitalHomeReading",   // p136: a patient's home readings, filtered in CompanyQueryFilters.Apply
             "HospitalHomeReadingLimit",   // p137: a patient's home-reading alert limits, the same
             "HospitalRestoreDrill", "HospitalRestoreDrillSettings",   // sg108: restore drills and the drill interval, the same
+            "HospitalLabCorrection",   // sg111: the corrections of a verified lab result, the same
         };
 
         [Fact]

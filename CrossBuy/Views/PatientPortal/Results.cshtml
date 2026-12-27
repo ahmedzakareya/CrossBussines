@@ -92,15 +92,23 @@
                                 @foreach (var v in r.Values)
                                 {
                                     var shown = v.Value != null ? HospitalUi.LabNum(v.Value, v.Decimals) : v.TextValue;
+                                    var was = r.Corrections.LastOrDefault(c => c.AnalyteId == v.AnalyteId);   // sg111
                                     <tr>
                                         <td>@DisplayName.Of(v.Name, v.NameEn)</td>
-                                        <td class="text-end text-nowrap"><bdi dir="ltr" class="pp-num fw-bold @(v.Flag != HospitalLabFlag.Normal ? "text-danger" : "text-gray-900")">@shown</bdi> @if (v.Unit != null) {<span class="text-muted fs-8" dir="ltr">@v.Unit</span>}
+                                        <td class="text-end text-nowrap">@if (was != null) {<bdi dir="ltr" class="pp-num text-gray-500 text-decoration-line-through fs-8 me-2" title="@T["Before the correction"]">@(was.OldValue != null ? HospitalUi.LabNum(was.OldValue, was.Decimals) : was.OldTextValue ?? "—")</bdi>}<bdi dir="ltr" class="pp-num fw-bold @(v.Flag != HospitalLabFlag.Normal ? "text-danger" : "text-gray-900")">@shown</bdi> @if (v.Unit != null) {<span class="text-muted fs-8" dir="ltr">@v.Unit</span>}
                                             @if (v.Flag is HospitalLabFlag.High or HospitalLabFlag.CriticalHigh) {<i class="ki-outline ki-arrow-up fs-6 text-danger" title="@T["Above range"]"></i>} else if (v.Flag is HospitalLabFlag.Low or HospitalLabFlag.CriticalLow) {<i class="ki-outline ki-arrow-down fs-6 text-danger" title="@T["Below range"]"></i>}</td>
                                         <td class="text-muted text-nowrap"><bdi dir="ltr" class="pp-num">@HospitalUi.LabRange(v.RefLow, v.RefHigh, v.Decimals)</bdi></td>
                                     </tr>
                                 }
                             </tbody>
                         </table></div>
+                    }
+                    @if (r.Corrections.Count > 0)
+                    {
+                        @* sg111: the lab corrected this result after verifying it - said plainly, with the reason *@
+                        <div class="d-flex align-items-start gap-3 rounded bg-light-primary px-5 py-4 mt-4" data-corrected><i class="ki-outline ki-notepad-edit fs-2 text-primary"></i>
+                            <div><div class="fw-bold text-gray-900 fs-7">@T["Corrected (lab)"] — @T["The laboratory corrected this result after it was issued; the earlier value is struck through."]</div>
+                                <div class="text-gray-700 fs-7"><span class="fw-semibold">@T["Reason"]:</span> <span dir="auto">@r.Corrections[^1].Reason</span></div></div></div>
                     }
                     @if (!string.IsNullOrWhiteSpace(r.Impression))
                     {

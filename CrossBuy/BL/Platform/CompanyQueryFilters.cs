@@ -137,6 +137,8 @@ namespace CrossBuy.BL.Platform
             // sg108 (2026-12-27): the backup restore drills and the company's drill interval (one row per company)
             nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrill),
             nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings),
+            // sg111 (2026-12-27): the corrections of a verified lab result
+            nameof(CrossBuy.Models.Context.Hospital.HospitalLabCorrection),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -435,6 +437,12 @@ namespace CrossBuy.BL.Platform
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrill>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+
+            // sg111: the corrections of a verified lab result. Written on the lab order screen (the employee's scope), read
+            // there, in the patient file and the consultation, and on the patient portal (which pins the company scope);
+            // every read ALSO compares CompanyId.
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalLabCorrection>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
         }
     }

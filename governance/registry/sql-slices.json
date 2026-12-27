@@ -1861,6 +1861,16 @@
       "gatesCorePath": "No: one nullable settings column with its key; NULL keeps p137's behaviour (unassigned).",
       "requiredByPublishedCode": "HARD from p137b on: HospitalPortalSettings is read by EF with HomeAlertEmployeeId, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Cut-over: stop :7183, apply the slice, start on the p137b build.",
       "note": "ADDS HospitalPortalSettings.HomeAlertEmployeeId int NULL, FK_HospitalPortalSettings_HomeAlertEmployee -> Employee(ID). No data written. Guard THROW 53912 (needs SQL-193); read-back THROW 53913 (nullable int and its key)."
+    },
+    {
+      "sliceId": "SQL-195",
+      "slice": "hospital_lab_corrected_report.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg111, Primary 2026-12-27): the corrected lab report. A verified result was locked for good, so a value entered in the wrong unit stayed on the record, the patient file and the portal. A lab verifier now corrects a verified value with a written reason; the old value, its flag and who verified it stay beside the new one, the record and the portal show it as corrected, and the ordering doctor is told again. The doctor's acknowledgement of an alert also takes an optional note.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2 with the slice run twice: the table, the three columns and the checks as written and trusted; existing alert rows pass the widened reason check; 'Corrected' accepted, 'Other' refused with 547; a blank reason refused with 547; nothing left after the rollback.",
+      "gatesCorePath": "No: one new table, two nullable columns on HospitalLabOrders, one nullable column on HospitalLabCriticalAlerts, and one check widened.",
+      "requiredByPublishedCode": "HARD from sg111 on: every lab order read maps HospitalLabOrders.CorrectedAt/CorrectedByEmployeeId and every alert read maps HospitalLabCriticalAlerts.AckNote, and the lab order page, the patient file, the consultation and the portal read HospitalLabCorrections. Without the slice the lab screens fail. Cut-over: stop :7183, apply the slice, start on the sg111 build.",
+      "note": "HospitalLabCorrections (ID, CompanyId, LabOrderId FK HospitalLabOrders, AnalyteId, Name/NameEn nvarchar(150), Unit nvarchar(30), Decimals int, OldValue/NewValue decimal(18,4), OldTextValue/NewTextValue nvarchar(200), OldFlag/NewFlag nvarchar(2) CHECK N/L/H/LL/HH, Reason nvarchar(400) NOT NULL CHECK not blank, OldVerifiedAt, OldVerifiedByEmployeeId, CorrectedAt, CorrectedByEmployeeId; IX (CompanyId, LabOrderId)); HospitalLabOrders + CorrectedAt datetime2 NULL, CorrectedByEmployeeId int NULL; HospitalLabCriticalAlerts + AckNote nvarchar(400) NULL; CK_HospitalLabCriticalAlerts_Reason dropped and recreated WITH CHECK with 'Corrected'. No data written. Guard THROW 54000; read-back THROW 54001."
     }
 
 

@@ -885,6 +885,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Hospital.HospitalDispense> HospitalDispenses { get; set; }
         public DbSet<Hospital.HospitalDispenseLine> HospitalDispenseLines { get; set; }
         public DbSet<Hospital.HospitalLabResult> HospitalLabResults { get; set; }
+        public DbSet<Hospital.HospitalLabCorrection> HospitalLabCorrections { get; set; }   // sg111: a verified value corrected
         public DbSet<Hospital.HospitalPayment> HospitalPayments { get; set; }
         public DbSet<Library.LibraryItem> LibraryItems { get; set; }
         public DbSet<Comm.Announcement> Announcements { get; set; }

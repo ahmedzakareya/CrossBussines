@@ -71,11 +71,24 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalLabLine(HospitalLabAnalyte Analyte, HospitalLabResult? Result, decimal? Previous);
 
 	public sealed record HospitalLabOrderView(HospitalLabOrder Order, HospitalPatient Patient, HospitalLabTest? Setup, IReadOnlyList<HospitalLabLine> Lines,
-		IReadOnlyDictionary<int, string> People);
+		IReadOnlyDictionary<int, string> People)
+	{
+		/// sg111: every correction of this verified result, oldest first (People names who verified and who corrected).
+		public IReadOnlyList<HospitalLabCorrection> Corrections { get; init; } = Array.Empty<HospitalLabCorrection>();
+		/// sg111: the notes doctors wrote on acknowledging an alert about this order, oldest first.
+		public IReadOnlyList<HospitalLabAckNote> AckNotes { get; init; } = Array.Empty<HospitalLabAckNote>();
+	}
+
+	/// sg111: a doctor's note on acknowledging an alert - who, when, and what they wrote.
+	public sealed record HospitalLabAckNote(DateTime At, string? By, string Note);
 
 	/// A patient's lab results for the file and the consultation: the verified orders (only these reach a doctor)
 	/// and how many are still on the bench.
-	public sealed record HospitalLabHistory(IReadOnlyList<(HospitalLabOrder Order, IReadOnlyList<HospitalLabResult> Results)> Verified, int Pending, bool Compact);
+	public sealed record HospitalLabHistory(IReadOnlyList<(HospitalLabOrder Order, IReadOnlyList<HospitalLabResult> Results)> Verified, int Pending, bool Compact)
+	{
+		/// sg111: the corrections of the orders shown, by order id (an order never corrected has none).
+		public IReadOnlyDictionary<int, IReadOnlyList<HospitalLabCorrection>> Corrections { get; init; } = new Dictionary<int, IReadOnlyList<HospitalLabCorrection>>();
+	}
 
 	public sealed record HospitalLabSetupRow(HospitalService Service, HospitalLabTest? Setup, IReadOnlyList<HospitalLabAnalyte> Analytes);
 
@@ -199,11 +212,20 @@ namespace CrossBuy.BL.Hospital
 							  orderby l.VerifiedAt descending
 							  select new { r.AnalyteId, r.Value }).ToListAsync(ct);
 			var lines = analytes.Select(a => new HospitalLabLine(a, results.FirstOrDefault(r => r.AnalyteId == a.ID), prev.FirstOrDefault(x => x.AnalyteId == a.ID)?.Value)).ToList();
-			var empIds = new[] { o.OrderedByEmployeeId, o.CollectedByEmployeeId, o.ReceivedByEmployeeId, o.ResultedByEmployeeId, o.VerifiedByEmployeeId, o.CriticalAcknowledgedByEmployeeId }
+			// sg111: the corrections and the doctors' acknowledgement notes, with the people they name
+			var corrections = await _db.HospitalLabCorrections.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.LabOrderId == o.ID).OrderBy(c => c.ID).ToListAsync(ct);
+			var acks = await _db.HospitalLabCriticalAlerts.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.LabOrderId == o.ID && a.AckNote != null && a.AcknowledgedAt != null)
+				.OrderBy(a => a.AcknowledgedAt).Select(a => new { At = a.AcknowledgedAt!.Value, a.AcknowledgedByEmployeeId, a.AckNote }).ToListAsync(ct);
+			var empIds = new[] { o.OrderedByEmployeeId, o.CollectedByEmployeeId, o.ReceivedByEmployeeId, o.ResultedByEmployeeId, o.VerifiedByEmployeeId, o.CriticalAcknowledgedByEmployeeId, o.CorrectedByEmployeeId }
+				.Concat(corrections.SelectMany(c => new[] { c.OldVerifiedByEmployeeId, c.CorrectedByEmployeeId })).Concat(acks.Select(a => a.AcknowledgedByEmployeeId))
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => empIds.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
-			return new HospitalLabOrderView(o, p, setup, lines, people);
+			return new HospitalLabOrderView(o, p, setup, lines, people)
+			{
+				Corrections = corrections,
+				AckNotes = acks.Select(a => new HospitalLabAckNote(a.At, a.AcknowledgedByEmployeeId is int b ? people.GetValueOrDefault(b) : null, a.AckNote!)).ToList(),
+			};
 		}
 
 		/// A patient's verified lab orders, newest first (the patient file and the consultation).
@@ -221,7 +243,8 @@ namespace CrossBuy.BL.Hospital
 		{
 			var verified = await VerifiedForPatientAsync(ctx, patientId, null, ct);
 			int pending = await _db.HospitalLabOrders.CountAsync(l => l.CompanyId == ctx.CompanyId && l.PatientId == patientId && l.Status != HospitalLabStatus.Verified, ct);
-			return new HospitalLabHistory(compact ? verified.Take(5).ToList() : verified, pending, compact);
+			var shown = compact ? verified.Take(5).ToList() : verified;
+			return new HospitalLabHistory(shown, pending, compact) { Corrections = await CorrectionsOfAsync(ctx, shown.Select(x => x.Order.ID).ToList(), ct) };
 		}
 
 		// ====================================================================================
@@ -418,6 +441,83 @@ namespace CrossBuy.BL.Hospital
 			await HospitalSmsService.QueueLabReadyAsync(_db, ctx.CompanyId, o.ID, employeeId, nowUtc, ct);   // H70: "your results are ready"
 			return HospitalResult.Success(o.ID);
 		}
+
+		// ---- sg111: the corrected report ----
+		public const int CorrectionReasonMax = 400;
+
+		/// The corrections of these orders, by order id, oldest first (the patient file, the consultation and the portal).
+		public async Task<IReadOnlyDictionary<int, IReadOnlyList<HospitalLabCorrection>>> CorrectionsOfAsync(BusinessContext ctx, IReadOnlyCollection<int> orderIds, CancellationToken ct = default)
+		{
+			if (orderIds.Count == 0) return new Dictionary<int, IReadOnlyList<HospitalLabCorrection>>();
+			var rows = await _db.HospitalLabCorrections.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && orderIds.Contains(c.LabOrderId)).OrderBy(c => c.ID).ToListAsync(ct);
+			return rows.GroupBy(c => c.LabOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<HospitalLabCorrection>)g.ToList());
+		}
+
+		/// Corrects values of a VERIFIED result (a lab-verify right). Values are keyed by analyte id; an empty box or the same
+		/// value leaves it as it is, and at least one must change. The reason is required. Every changed value keeps a row
+		/// with the old value, its flag and who had verified it; the result takes the new value with its flag computed
+		/// as at entry (the patient's own range, the critical limits). A value that becomes critical raises the flag again
+		/// and clears the earlier acknowledgement, so the doctor reads the new value back; none critical lowers it (who was
+		/// told before stays on the order). The controller then tells the ordering doctor (HospitalLabAlertService.NotifyCorrectedAsync).
+		public async Task<HospitalResult> CorrectAsync(BusinessContext ctx, int id, IReadOnlyDictionary<int, string?> values, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var (o, fail) = await LoadAsync(ctx, id, HospitalActions.LabVerify, ct); if (fail != null) return fail;
+			if (o!.Status != HospitalLabStatus.Verified) return HospitalResult.Fail("Only a verified result is corrected; before verifying, change it in the result entry");
+			if (await HospitalMicroService.IsCultureAsync(_db, ctx.CompanyId, o.ServiceId, ct)) return HospitalResult.Fail("A culture is reported from its microbiology panel");
+			var rows = await _db.HospitalLabResults.Where(r => r.CompanyId == ctx.CompanyId && r.LabOrderId == o.ID).ToListAsync(ct);
+			if (values.Keys.Any(k => rows.All(r => r.AnalyteId != k))) return HospitalResult.Fail("not_found");
+			var why = reason?.Trim();
+			if (string.IsNullOrEmpty(why)) return HospitalResult.FailAt("reason", "Write why the result is corrected");
+			if (why.Length > CorrectionReasonMax) return HospitalResult.FailAt("reason", "The reason is at most {0} characters", CorrectionReasonMax);
+
+			var aIds = rows.Select(r => r.AnalyteId).ToList();
+			var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && aIds.Contains(a.ID)).ToListAsync(ct);
+			var pat = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == o.PatientId && p.CompanyId == ctx.CompanyId).Select(p => new { p.Sex, p.BirthDate }).FirstOrDefaultAsync(ct);
+			int? ageDays = HospitalLabAutoRules.AgeDays(pat?.BirthDate, (o.CollectedAt ?? nowUtc).ToLocalTime());
+			List<HospitalLabRefRange> ranges;
+			try { ranges = await _db.Set<HospitalLabRefRange>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && aIds.Contains(r.AnalyteId)).ToListAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { ranges = new(); }
+
+			var changes = new List<(HospitalLabResult Row, decimal? Value, string? Text, string Flag, HospitalLabLimits Limits)>();
+			foreach (var row in rows.OrderBy(r => r.SortOrder))
+			{
+				var raw = HospitalFormRules.Latin(values.GetValueOrDefault(row.AnalyteId))?.Trim();   // typed on an Arabic keyboard too
+				if (string.IsNullOrEmpty(raw)) continue;   // an empty box leaves the value as it is
+				var a = analytes.FirstOrDefault(x => x.ID == row.AnalyteId);
+				decimal? num = decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Round(d, row.Decimals) : null;
+				if (num == null && (row.Value != null || (a?.Unit != null && (a.RefLow != null || a.RefHigh != null))))
+					return HospitalResult.FailAt(CorrectionField(row.AnalyteId), "{0} needs a number", DisplayName.Of(row.Name, row.NameEn));
+				string? text = num == null ? raw[..Math.Min(200, raw.Length)] : null;
+				if (num != null ? num == row.Value : row.Value == null && text == row.TextValue) continue;   // the same value
+				var lim = a == null ? new HospitalLabLimits(row.RefLow, row.RefHigh, null, null) : HospitalLabAutoRules.Limits(a, ranges.Where(r => r.AnalyteId == a.ID), pat?.Sex, ageDays);
+				changes.Add((row, num, text, Flag(num, lim.RefLow, lim.RefHigh, lim.CriticalLow, lim.CriticalHigh), lim));
+			}
+			if (changes.Count == 0)
+				return HospitalResult.FailAt(CorrectionField(values.Count > 0 ? values.Keys.First() : rows.OrderBy(r => r.SortOrder).Select(r => r.AnalyteId).FirstOrDefault()), "Change at least one value to correct the result");
+
+			DateTime? oldAt = o.CorrectedAt ?? o.VerifiedAt;
+			int? oldBy = o.CorrectedAt != null ? o.CorrectedByEmployeeId : o.VerifiedByEmployeeId;
+			foreach (var c in changes)
+			{
+				_db.HospitalLabCorrections.Add(new HospitalLabCorrection
+				{
+					CompanyId = ctx.CompanyId, LabOrderId = o.ID, AnalyteId = c.Row.AnalyteId, Name = c.Row.Name, NameEn = c.Row.NameEn, Unit = c.Row.Unit, Decimals = c.Row.Decimals,
+					OldValue = c.Row.Value, OldTextValue = c.Row.TextValue, OldFlag = c.Row.Flag, NewValue = c.Value, NewTextValue = c.Text, NewFlag = c.Flag,
+					Reason = why, OldVerifiedAt = oldAt, OldVerifiedByEmployeeId = oldBy, CorrectedAt = nowUtc, CorrectedByEmployeeId = employeeId,
+				});
+				c.Row.Value = c.Value; c.Row.TextValue = c.Text; c.Row.Flag = c.Flag; c.Row.RefLow = c.Limits.RefLow; c.Row.RefHigh = c.Limits.RefHigh;
+			}
+			bool critical = rows.Any(r => IsCriticalFlag(r.Flag));
+			if (critical && (!o.IsCritical || changes.Any(c => IsCriticalFlag(c.Flag))))
+			{ o.IsCritical = true; o.CriticalAcknowledgedAt = null; o.CriticalAcknowledgedByEmployeeId = null; o.CriticalNote = null; }
+			else if (!critical) o.IsCritical = false;
+			o.CorrectedAt = nowUtc; o.CorrectedByEmployeeId = employeeId; o.AutoVerified = false;
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(o.ID);
+		}
+
+		/// The correction form's name for one analyte's new value (the refusal goes under it).
+		public static string CorrectionField(int analyteId) => "cv-" + analyteId;
 
 		/// Records that the doctor was told of a critical value — who called, when, and a note (whom they spoke to).
 		public async Task<HospitalResult> AcknowledgeCriticalAsync(BusinessContext ctx, int id, string? note, int? employeeId, DateTime nowUtc, CancellationToken ct = default)

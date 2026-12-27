@@ -14938,4 +14938,76 @@
   <data name="default {0} hours" xml:space="preserve">
     <value>default {0} hours</value>
   </data>
+  <data name="Only a verified result is corrected; before verifying, change it in the result entry" xml:space="preserve">
+    <value>Only a verified result is corrected; before verifying, change it in the result entry</value>
+  </data>
+  <data name="Write why the result is corrected" xml:space="preserve">
+    <value>Write why the result is corrected</value>
+  </data>
+  <data name="The reason is at most {0} characters" xml:space="preserve">
+    <value>The reason is at most {0} characters</value>
+  </data>
+  <data name="Change at least one value to correct the result" xml:space="preserve">
+    <value>Change at least one value to correct the result</value>
+  </data>
+  <data name="Corrected. The visit names no doctor with a user to tell: tell the doctor yourself" xml:space="preserve">
+    <value>Corrected. The visit names no doctor with a user to tell: tell the doctor yourself</value>
+  </data>
+  <data name="Correct the result" xml:space="preserve">
+    <value>Correct the result</value>
+  </data>
+  <data name="Corrected result" xml:space="preserve">
+    <value>Corrected result</value>
+  </data>
+  <data name="Corrected (lab)" xml:space="preserve">
+    <value>Corrected</value>
+  </data>
+  <data name="Corrected by {0}" xml:space="preserve">
+    <value>Corrected by {0}</value>
+  </data>
+  <data name="The earlier value was verified by {0}" xml:space="preserve">
+    <value>The earlier value was verified by {0}</value>
+  </data>
+  <data name="The doctor&#x27;s notes on the alert" xml:space="preserve">
+    <value>The doctor's notes on the alert</value>
+  </data>
+  <data name="Type the new value only where it was wrong; an empty box keeps its value. The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>Type the new value only where it was wrong; an empty box keeps its value. The old values stay on the record beside the new ones, and the ordering doctor is told.</value>
+  </data>
+  <data name="Current value" xml:space="preserve">
+    <value>Current value</value>
+  </data>
+  <data name="New value" xml:space="preserve">
+    <value>New value</value>
+  </data>
+  <data name="Reason for the correction" xml:space="preserve">
+    <value>Reason for the correction</value>
+  </data>
+  <data name="Save the correction" xml:space="preserve">
+    <value>Save the correction</value>
+  </data>
+  <data name="Correct {0}: {1}? The old values stay on the record beside the new ones, and the ordering doctor is told." xml:space="preserve">
+    <value>Correct {0}: {1}? The old values stay on the record beside the new ones, and the ordering doctor is told.</value>
+  </data>
+  <data name="Before the correction" xml:space="preserve">
+    <value>Before the correction</value>
+  </data>
+  <data name="The laboratory corrected this result after it was issued; the earlier value is struck through." xml:space="preserve">
+    <value>The laboratory corrected this result after it was issued; the earlier value is struck through.</value>
+  </data>
+  <data name="Corrected result — read the new value" xml:space="preserve">
+    <value>Corrected result — read the new value</value>
+  </data>
+  <data name="The laboratory corrected a result it had verified" xml:space="preserve">
+    <value>The laboratory corrected a result it had verified</value>
+  </data>
+  <data name="Confirm that you read the corrected result of {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve">
+    <value>Confirm that you read the corrected result of {0} for {1}? It is recorded with your name and time in the patient file.</value>
+  </data>
+  <data name="Your note (optional)" xml:space="preserve">
+    <value>Your note (optional)</value>
+  </data>
+  <data name="What you did or will do; it is kept on the order." xml:space="preserve">
+    <value>What you did or will do; it is kept on the order.</value>
+  </data>
 </root>

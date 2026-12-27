@@ -112,6 +112,34 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime? CriticalAcknowledgedAt { get; set; }
 		public int? CriticalAcknowledgedByEmployeeId { get; set; }
 		public string? CriticalNote { get; set; }
+		/// sg111: the last correction of a verified result (the rows are HospitalLabCorrection); null when never corrected.
+		public DateTime? CorrectedAt { get; set; }
+		public int? CorrectedByEmployeeId { get; set; }
+	}
+
+	/// sg111: one value of a verified result corrected - the old value and flag beside the new, the written reason, who had
+	/// verified the old value and who corrected it. Only added, never changed: the record and the portal show every one.
+	public class HospitalLabCorrection
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int LabOrderId { get; set; }
+		public int AnalyteId { get; set; }
+		public string Name { get; set; } = "";
+		public string NameEn { get; set; } = "";
+		public string? Unit { get; set; }
+		public int Decimals { get; set; } = 1;
+		public decimal? OldValue { get; set; }
+		public string? OldTextValue { get; set; }
+		public string OldFlag { get; set; } = HospitalLabFlag.Normal;
+		public decimal? NewValue { get; set; }
+		public string? NewTextValue { get; set; }
+		public string NewFlag { get; set; } = HospitalLabFlag.Normal;
+		public string Reason { get; set; } = "";
+		public DateTime? OldVerifiedAt { get; set; }
+		public int? OldVerifiedByEmployeeId { get; set; }
+		public DateTime CorrectedAt { get; set; }
+		public int? CorrectedByEmployeeId { get; set; }
 	}
 
 	/// A result value — a snapshot of the analyte's name, unit and limits as they were when entered.
@@ -149,6 +177,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Ordering = "Ordering";
 		public const string Chosen = "Chosen";
 		public const string Escalation = "Escalation";
+		/// sg111: a verified value was corrected - the ordering doctor is told again.
+		public const string Corrected = "Corrected";
 	}
 
 	/// Where an alert comes from: a lab order or an imaging order (exactly one of the two ids is set).
@@ -185,6 +215,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime? EscalatedAt { get; set; }
 		/// On an escalation: the alert that was not acknowledged.
 		public int? EscalatedFromAlertId { get; set; }
+		/// sg111: the doctor's own note on acknowledging (optional; the read-back alone is enough).
+		public string? AckNote { get; set; }
 	}
 
 	public static class HospitalLabModel
@@ -227,6 +259,23 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.LabOrderId });
 				e.HasOne<HospitalRadOrder>().WithMany().HasForeignKey(x => x.RadOrderId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.RadOrderId });
+				e.Property(x => x.AckNote).HasMaxLength(400);   // sg111
+			});
+			b.Entity<HospitalLabCorrection>(e =>   // sg111
+			{
+				e.ToTable("HospitalLabCorrections");
+				e.Property(x => x.OldValue).HasPrecision(18, 4);
+				e.Property(x => x.NewValue).HasPrecision(18, 4);
+				e.Property(x => x.Name).HasMaxLength(150);
+				e.Property(x => x.NameEn).HasMaxLength(150);
+				e.Property(x => x.Unit).HasMaxLength(30);
+				e.Property(x => x.OldTextValue).HasMaxLength(200);
+				e.Property(x => x.NewTextValue).HasMaxLength(200);
+				e.Property(x => x.OldFlag).HasMaxLength(2);
+				e.Property(x => x.NewFlag).HasMaxLength(2);
+				e.Property(x => x.Reason).HasMaxLength(400);
+				e.HasOne<HospitalLabOrder>().WithMany().HasForeignKey(x => x.LabOrderId).OnDelete(DeleteBehavior.NoAction);
+				e.HasIndex(x => new { x.CompanyId, x.LabOrderId });
 			});
 		}
 	}

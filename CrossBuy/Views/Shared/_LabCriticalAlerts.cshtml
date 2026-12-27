@@ -63,7 +63,15 @@
         open: @Json.Serialize(HT["Open the result"].Value),
         urgent: @Json.Serialize(HT["Urgent"].Value),
         preview: @Json.Serialize(HT["Preview — this is what the doctor sees"].Value),
-        failed: @Json.Serialize(HT["The change could not be saved"].Value)
+        failed: @Json.Serialize(HT["The change could not be saved"].Value),
+        // sg111: a corrected result, the doctor's note, a refusal in red under its field
+        corrTitle: @Json.Serialize(HT["Corrected result — read the new value"].Value),
+        corrected: @Json.Serialize(HT["The laboratory corrected a result it had verified"].Value),
+        before: @Json.Serialize(HT["Before the correction"].Value),
+        reason: @Json.Serialize(HT["Reason"].Value),
+        confirmCorr: @Json.Serialize(HT["Confirm that you read the corrected result of {0} for {1}? It is recorded with your name and time in the patient file."].Value),
+        noteLabel: @Json.Serialize(HT["Your note (optional)"].Value),
+        noteHint: @Json.Serialize(HT["What you did or will do; it is kept on the order."].Value)
     };
     var mineUrl = @Json.Serialize(Url.Action("LabAlertsMine", "Hospital"));
     var URL = { mine: mineUrl, base: mineUrl.replace(/Mine$/, '') };
@@ -105,19 +113,26 @@
         // Each number sits in its own isolated cell (bdi), so an Arabic label never reorders it.
         function num(v, unit) { return '<bdi dir="ltr" class="cbla-num">' + esc(v) + (unit ? ' <span class="cbla-unit">' + esc(unit) + '</span>' : '') + '</bdi>'; }
         function fact(label, value) { return '<div class="cbla-fact"><div class="cbla-lbl">' + esc(label) + '</div><div class="cbla-val">' + value + '</div></div>'; }
+        var corr = a.corrections || [];
+        var readBack = !rad && a.level === 'Critical' && !!a.value;   // the server's rule: a critical lab value is read back
+        var corrBox = corr.length ? '<div class="cbla-box mb-5" data-cbla-corr><div class="fw-bold text-gray-800 mb-2">' + esc(W.corrected) + '</div>' + corr.map(function (c) {
+            return '<div class="cbla-row"><span class="text-gray-800">' + esc(c.name) + '</span><span><bdi dir="ltr" class="cbla-num text-gray-500 text-decoration-line-through me-2" title="' + esc(W.before) + '">' + esc(c.old) + '</bdi>' +
+                '<span class="' + (c.flag !== 'N' ? 'cbla-out' : 'fw-bold text-gray-900') + '">' + num(c.value, c.unit) + '</span></span>' + (c.flag !== 'N' ? '<span class="badge badge-danger fs-9">' + esc(c.flag) + '</span>' : '<span></span>') + '</div>';
+        }).join('') + '<div class="fs-7 text-gray-700 mt-2"><span class="fw-semibold">' + esc(W.reason) + ':</span> <span dir="auto">' + esc(corr[0].reason) + '</span></div></div>' : '';
         var more = a.lines.slice(1).map(function (l) {
             return '<div class="cbla-row"><span class="text-gray-800">' + esc(l.name) + '</span><span class="cbla-out">' + num(l.value, l.unit) + '</span><span class="badge badge-danger fs-9">' + esc(l.flag) + '</span></div>';
         }).join('');
         return '<div class="cbla-card">' +
             '<div class="cbla-band"><span class="cbla-bell"><i class="ki-outline ki-notification-status fs-2x text-white"></i></span>' +
-                '<div class="flex-grow-1"><div class="fs-3 fw-bolder">' + esc(rad ? W.titleRad : W.title) + '</div><div class="fs-7" style="opacity:.8">' + esc(sub) + '</div></div></div>' +
+                '<div class="flex-grow-1"><div class="fs-3 fw-bolder">' + esc(corr.length ? W.corrTitle : rad ? W.titleRad : W.title) + '</div><div class="fs-7" style="opacity:.8">' + esc(sub) + '</div></div></div>' +
             (a.escalatedFrom ? '<div class="px-6 pt-4 fs-7 fw-semibold text-danger">' + esc(fmt(W.escalated, a.escalatedFrom)) + '</div>' : a.reminded ? '<div class="px-6 pt-4 fs-7 fw-semibold text-danger">' + esc(W.reminder) + '</div>' : '') +
             '<div class="p-6">' +
                 '<div class="d-flex align-items-center gap-4 mb-5">' + face + '<div class="flex-grow-1 min-w-0"><div class="fs-4 fw-bold text-gray-900">' + esc(a.patient) + '</div>' +
                     '<div class="text-muted fs-7">' + num(a.mrn) + ' · ' + (a.room ? esc(W.room) + ' ' + num(a.room) + ' · ' + esc(W.bed) + ' ' + num(a.bed) : esc(W.outpatient)) + '</div></div>' + prio + '</div>' +
                 (rad ? '<div class="cbla-box mb-5"><div class="d-flex flex-stack gap-3 mb-3"><span class="fw-bold text-gray-800">' + esc(a.test) + '</span><span class="cbla-chip">' + num(a.accession) + '</span></div>' +
                     '<div class="text-gray-900 fs-5 fw-bold" style="white-space:pre-line">' + esc(a.impression || '') + '</div></div>' : '') +
-                (rad ? '' : '<div class="cbla-box mb-5">' +
+                corrBox +
+                (rad || (corr.length && !readBack) ? '' : '<div class="cbla-box mb-5">' +
                     '<div class="d-flex flex-stack gap-3 mb-3"><span class="fw-bold text-gray-800">' + esc(first.name || a.test) + '</span><span class="cbla-chip">' + num(a.accession) + '</span></div>' +
                     '<div class="d-flex align-items-center gap-3 mb-4"><bdi dir="ltr" class="cbla-value">' + esc(first.value) + (first.unit ? ' <span class="cbla-big-unit">' + esc(first.unit) + '</span>' : '') + '</bdi><span class="badge badge-danger fs-7 ms-auto">' + esc(first.flag) + '</span></div>' +
                     '<div class="cbla-facts">' +
@@ -126,12 +141,30 @@
                         fact(W.previous, first.previous ? num(first.previous) : '—') + '</div>' +
                     (more ? '<div class="cbla-more">' + esc(W.others) + '</div>' + more : '') +
                 '</div>') +
-                (rad ? '' : '<label class="form-label fw-semibold text-gray-800">' + esc(W.readLabel) + '</label>' +
-                '<input class="form-control form-control-lg form-control-solid cbla-num mb-2" dir="ltr" inputmode="decimal" placeholder="0.00" autocomplete="off" data-cbla-read />' +
+                (!readBack ? '' : '<label class="form-label fw-semibold text-gray-800">' + esc(W.readLabel) + '</label>' +
+                '<input class="form-control form-control-lg form-control-solid cbla-num mb-2" dir="ltr" inputmode="decimal" placeholder="0.00" autocomplete="off" name="value" data-cbla-read />' +
                 '<div class="text-muted fs-8 mb-6">' + esc(W.readHint) + '</div>') +
-                '<div class="d-flex gap-3"><button type="button" class="btn btn-danger flex-grow-1" data-cbla-ack' + (rad ? '' : ' disabled') + '><i class="ki-outline ki-check-circle fs-3"></i>' + esc(W.ack) + '</button>' +
+                (preview ? '' : '<label class="form-label fw-semibold text-gray-800">' + esc(W.noteLabel) + '</label>' +
+                '<textarea class="form-control form-control-solid mb-2" rows="2" maxlength="400" dir="auto" name="note" data-cbla-note></textarea>' +
+                '<div class="text-muted fs-8 mb-6">' + esc(W.noteHint) + '</div>') +
+                '<div class="d-flex gap-3" data-cbla-actions><button type="button" class="btn btn-danger flex-grow-1" data-cbla-ack' + (readBack ? ' disabled' : '') + '><i class="ki-outline ki-check-circle fs-3"></i>' + esc(W.ack) + '</button>' +
                 '<a href="' + esc(a.fileUrl) + '" class="btn btn-light" data-cbla-file>' + esc(W.file) + '</a></div>' +
             '</div></div>';
+    }
+
+    // sg111: a refusal of the acknowledgement in red under the field it is about (the read-back, the note), else under the
+    // buttons - never a toast. The shared helper when the layout loads it, else the same red line written here.
+    function refused(r) {
+        if (!current) return;
+        var card = current.el.querySelector('.cbla-card');
+        if (window.cbFieldError) { cbFieldError.clear(card); if (r) cbFieldError.refusal(card, r, { at: card.querySelector('[data-cbla-actions]'), failed: W.failed }); return; }
+        card.querySelectorAll('[data-cbla-err]').forEach(function (x) { x.remove(); });
+        card.querySelectorAll('.is-invalid').forEach(function (x) { x.classList.remove('is-invalid'); });
+        if (!r) return;
+        var at = (r.field && card.querySelector('[name="' + r.field + '"]')) || card.querySelector('[data-cbla-actions]');
+        if (at.matches('input, textarea')) at.classList.add('is-invalid');
+        var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-1 mb-3'; d.setAttribute('data-cbla-err', ''); d.textContent = r.error || W.failed;
+        at.insertAdjacentElement('afterend', d);
     }
 
     function close() { if (current) { current.el.remove(); current = null; } if (beepTimer) { clearInterval(beepTimer); beepTimer = null; } }
@@ -144,19 +177,20 @@
         el.innerHTML = render(a, preview);
         document.body.appendChild(el);
         current = { el: el, alert: a, preview: !!preview };
-        var inp = el.querySelector('[data-cbla-read]'), ack = el.querySelector('[data-cbla-ack]');
+        var inp = el.querySelector('[data-cbla-read]'), ack = el.querySelector('[data-cbla-ack]'), note = el.querySelector('[data-cbla-note]');
+        var rad = a.source === 'Radiology', corr = (a.corrections || []).length > 0;
         if (inp) {
             inp.addEventListener('input', function () { ack.disabled = !same(a.value, inp.value); });
             inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !ack.disabled) ack.click(); });
         }
         ack.addEventListener('click', function () {
             if (preview) { close(); return; }
-            cbConfirm('', { kind: 'danger', title: inp ? W.title : W.titleRad, html: inp ? esc(W.confirmAck).replace('{0}', '<bdi dir="ltr"><b>' + esc(inp.value.trim()) + '</b></bdi>').replace('{1}', '<bdi><b>' + esc(a.patient) + '</b></bdi>')
-                : esc(W.confirmAckRad).replace('{0}', '<bdi><b>' + esc(a.test) + '</b></bdi>').replace('{1}', '<bdi><b>' + esc(a.patient) + '</b></bdi>') }).then(function (yes) {
+            cbConfirm('', { kind: 'danger', title: corr ? W.corrTitle : inp ? W.title : W.titleRad, html: inp ? esc(W.confirmAck).replace('{0}', '<bdi dir="ltr"><b>' + esc(inp.value.trim()) + '</b></bdi>').replace('{1}', '<bdi><b>' + esc(a.patient) + '</b></bdi>')
+                : esc(rad ? W.confirmAckRad : W.confirmCorr).replace('{0}', '<bdi><b>' + esc(a.test) + '</b></bdi>').replace('{1}', '<bdi><b>' + esc(a.patient) + '</b></bdi>') }).then(function (yes) {
                 if (!yes) return;
-                ack.disabled = true;
-                post(URL.base + a.id + '/Acknowledge', { value: inp ? inp.value : null }).then(function (r) {
-                    if (!r.ok) { ack.disabled = false; if (window.toastr) toastr.error(r.error || W.failed); return; }
+                ack.disabled = true; refused(null);
+                post(URL.base + a.id + '/Acknowledge', { value: inp ? inp.value : null, note: note ? note.value : null }).then(function (r) {
+                    if (!r.ok) { ack.disabled = false; refused(r); return; }
                     close(); if (window.toastr) toastr.success(W.done); poll();
                 });
             });
@@ -191,10 +225,10 @@
             .then(function (r) { return (r.headers.get('content-type') || '').indexOf('json') >= 0 ? r.json() : null; })
             .then(function (res) {
                 if (!res || !res.ok) return;
-                var crit = res.alerts.filter(function (a) { return a.level === 'Critical'; });
+                var crit = res.alerts.filter(function (a) { return a.level === 'Critical' || a.reason === 'Corrected'; });   // sg111: a corrected result is read on screen
                 if (crit.length && (!current || current.preview || current.alert.id !== crit[0].id || current.alert.reminded !== crit[0].reminded)) show(crit[0], false);
                 else if (!crit.length && current && !current.preview) close();   // acknowledged elsewhere (another tab, or the lab recorded a call)
-                res.alerts.filter(function (a) { return a.level === 'Abnormal'; }).forEach(notice);
+                res.alerts.filter(function (a) { return a.level === 'Abnormal' && a.reason !== 'Corrected'; }).forEach(notice);
             }).catch(function () { });
     }
 

@@ -18,6 +18,8 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalLabResultsInput { public Dictionary<string, string?> Values { get; set; } = new(); public string? Comment { get; set; } }
 		public sealed class HospitalLabNoteInput { public string? Note { get; set; } }
 		public sealed class HospitalLabPriorityInput { public string Priority { get; set; } = ""; }
+		/// sg111: the corrected values (analyte id → new value) and why.
+		public sealed class HospitalLabCorrectInput { public Dictionary<string, string?> Values { get; set; } = new(); public string? Reason { get; set; } }
 
 		[HttpGet("Lab")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -113,6 +115,22 @@ namespace CrossBuy.Controllers
 			return Result(r);
 		}
 
+		/// sg111: a lab verifier corrects a verified result with a reason; the ordering doctor is told again.
+		[HttpPost("Lab/{id:int}/Correct"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.LabVerify)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
+		public async Task<IActionResult> LabCorrect(int id, [FromBody] HospitalLabCorrectInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var values = new Dictionary<int, string?>();
+			foreach (var kv in input?.Values ?? new()) if (int.TryParse(kv.Key, out var aid)) values[aid] = kv.Value;
+			var now = DateTime.UtcNow;
+			var r = await _lab.CorrectAsync(ctx, id, values, input?.Reason, ctx.EmployeeId, now, ct);
+			if (r.Ok && !await _labAlerts.NotifyCorrectedAsync(ctx, id, ctx.EmployeeId, now, ct))
+				r = r with { Notice = "Corrected. The visit names no doctor with a user to tell: tell the doctor yourself" };
+			return Result(r);
+		}
+
 		[HttpPost("Lab/{id:int}/Critical"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
 		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabCritical(int id, [FromBody] HospitalLabNoteInput input, CancellationToken ct = default)
@@ -125,7 +143,7 @@ namespace CrossBuy.Controllers
 		// ---------------- critical values: the lab tells a doctor, the doctor acknowledges anywhere ----------------
 
 		public sealed class HospitalLabSendInput { public int PractitionerId { get; set; } public bool ViaSms { get; set; } public string? PhoneNote { get; set; } }
-		public sealed class HospitalLabReadBackInput { public string? Value { get; set; } }
+		public sealed class HospitalLabReadBackInput { public string? Value { get; set; } public string? Note { get; set; } }   // sg111: the doctor's optional note
 
 		[HttpGet("Lab/{id:int}/Critical")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -188,6 +206,7 @@ namespace CrossBuy.Controllers
 			lines = a.Lines.Select(l => new { name = DisplayName.Of(l.Name, l.NameEn), unit = l.Unit, value = l.Shown, flag = l.Flag, critical = l.Critical, range = l.Range, previous = l.Previous }),
 			fileUrl = Url.Action("Patient", new { id = a.PatientId }), orderUrl = Url.Action(a.Source == HospitalAlertSource.Radiology ? "RadOrder" : "LabOrder", new { id = a.OrderId }),
 			source = a.Source, impression = a.Impression, impressionCategory = a.ImpressionCategory,
+			corrections = (a.Corrections ?? Array.Empty<HospitalLabAlertCorrection>()).Select(c => new { name = DisplayName.Of(c.Name, c.NameEn), unit = c.Unit, old = c.Old, oldFlag = c.OldFlag, value = c.New, flag = c.NewFlag, reason = c.Reason }),   // sg111
 		};
 
 		[HttpPost("Alerts/{id:int}/Seen"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
@@ -205,7 +224,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _labAlerts.AcknowledgeAsync(ctx, id, input?.Value, DateTime.UtcNow, ct));
+			return Result(await _labAlerts.AcknowledgeAsync(ctx, id, input?.Value, input?.Note, DateTime.UtcNow, ct));
 		}
 
 		// ---------------- setup ----------------

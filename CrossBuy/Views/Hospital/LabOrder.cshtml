@@ -29,6 +29,10 @@
         (T["Verified"].Value, o.VerifiedAt, o.VerifiedByEmployeeId, "ki-shield-tick") };
     var specimen = Model.Setup == null ? null : HospitalUi.Name(Model.Setup.Specimen, Model.Setup.SpecimenEn);
     var labSection = Model.Setup == null ? null : HospitalUi.Name(Model.Setup.Section, Model.Setup.SectionEn);
+    // sg111: a verified result is corrected by a lab verifier, with a reason; every correction stays on the record
+    bool canCorrect = locked && canVerify && micro is not { IsCulture: true } && Model.Lines.Any(l => l.Result != null);
+    var correctedIds = Model.Corrections.Select(c => c.AnalyteId).ToHashSet();
+    string Shown(decimal? v, string? text, int dec) => v != null ? Num(v, dec) : text ?? "—";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -52,6 +56,7 @@
             @if (canLab && o.Status == HospitalLabStatus.Collected) { <button type="button" class="btn btn-sm btn-primary" data-step="Receive" data-confirm="@string.Format(T["Receive the specimen of {0} for {1} ({2}) in the lab?"].Value, o.AccessionNo, name, HospitalUi.Name(o.Name, o.NameEn))"><i class="ki-outline ki-entrance-left fs-4"></i>@T["Receive"]</button> }
             @if (canEnter) { <button type="button" class="btn btn-sm btn-light" data-save><i class="ki-outline ki-save-2 fs-4"></i>@T["Save"]</button> }
             @if (canVerify && o.Status == HospitalLabStatus.Resulted) { <button type="button" class="btn btn-sm btn-primary" data-step="Verify" data-confirm="@T["Verify these results? Once verified they reach the doctor and the patient file and can no longer be changed."]"><i class="ki-outline ki-check-circle fs-4"></i>@T["Verify result"]</button> }
+            @if (canCorrect) { <button type="button" class="btn btn-sm btn-light-primary" data-correct-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Correct the result"]</button> }
             @if (locked) { <span class="badge badge-light-primary fs-7 px-4 py-3"><i class="ki-outline ki-shield-tick fs-5 text-primary me-1"></i>@T["Verified"] <span class="hp-num ms-1" data-fmt data-utc="@o.VerifiedAt?.ToString("o")">@o.VerifiedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></span> }
             <partial name="_HospitalPortalRelease" model="@((HospitalPortalResultSource.Lab, o.ID, locked, ViewBag.PortalRelease as HospitalPortalRelease, (bool)(ViewBag.CanConsult == true)))" />
         </div>
@@ -96,6 +101,47 @@
                     </div>
                 </div>
             }
+        }
+
+        @if (Model.Corrections.Count > 0)
+        {
+            @* sg111: the corrected report - every correction, the old value beside the new, why, and who *@
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5 bg-light-primary border-primary" data-corrections>
+                <i class="ki-outline ki-notepad-edit fs-2tx text-primary me-4"></i>
+                <div class="flex-grow-1 min-w-0">
+                    <h4 class="text-gray-900 fw-bold mb-3">@T["Corrected result"] <span class="badge badge-primary fs-8 ms-1">@T["Corrected (lab)"]</span></h4>
+                    @foreach (var batch in Model.Corrections.GroupBy(c => c.CorrectedAt).OrderByDescending(g => g.Key))
+                    {
+                        var first = batch.First();
+                        <div class="mb-4">
+                            @foreach (var c in batch)
+                            {
+                                <div class="d-flex flex-wrap align-items-center gap-2 fs-6 mb-1">
+                                    <span class="fw-bold text-gray-800">@HospitalUi.Name(c.Name, c.NameEn)</span>
+                                    <bdi dir="ltr" class="hp-num text-gray-500 text-decoration-line-through">@Shown(c.OldValue, c.OldTextValue, c.Decimals)@if (c.OldFlag != HospitalLabFlag.Normal) {<text> @c.OldFlag</text>}</bdi>
+                                    <i class="ki-outline @(System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "ki-arrow-left" : "ki-arrow-right") fs-6 text-gray-500"></i>
+                                    <bdi dir="ltr" class="hp-num fw-bold @(c.NewFlag != HospitalLabFlag.Normal ? "hp-result-out" : "text-gray-900")">@Shown(c.NewValue, c.NewTextValue, c.Decimals)@if (c.Unit != null) {<text> </text><span class="text-muted fs-7">@c.Unit</span>}</bdi>
+                                    @if (c.NewFlag != HospitalLabFlag.Normal) {<span class="hp-flag hp-flag-@c.NewFlag">@c.NewFlag</span>}
+                                </div>
+                            }
+                            <div class="fs-7 text-gray-700"><span class="fw-semibold">@T["Reason"]:</span> <span dir="auto">@first.Reason</span></div>
+                            <div class="fs-7 text-gray-500">@T["Corrected by {0}", Who(first.CorrectedByEmployeeId)] · <span class="hp-num" dir="ltr" data-fmt data-utc="@first.CorrectedAt.ToString("o")">@first.CorrectedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                                · @T["The earlier value was verified by {0}", Who(first.OldVerifiedByEmployeeId)]@if (first.OldVerifiedAt != null) {<text> · </text><span class="hp-num" dir="ltr" data-fmt data-utc="@first.OldVerifiedAt?.ToString("o")">@first.OldVerifiedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>}</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.AckNotes.Count > 0)
+        {
+            @* sg111: what the doctor wrote on acknowledging an alert about this order *@
+            <div class="card card-flush mb-5" data-ack-notes><div class="card-body py-5">
+                <div class="fw-bold text-gray-800 fs-6 mb-3"><i class="ki-outline ki-message-text fs-4 text-primary me-2"></i>@T["The doctor's notes on the alert"]</div>
+                @foreach (var n in Model.AckNotes)
+                {
+                    <div class="fs-6 text-gray-800 mb-1"><span dir="auto">@n.Note</span> <span class="text-gray-500 fs-7">— @(n.By ?? "—") · <span class="hp-num" dir="ltr" data-fmt data-utc="@n.At.ToString("o")">@n.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></span></div>
+                }
+            </div></div>
         }
 
         <div class="row g-5 g-xl-8">
@@ -154,6 +200,7 @@
                                                 else
                                                 {
                                                     <span class="hp-num fs-5 @(flag != HospitalLabFlag.Normal ? "hp-result-out" : "text-gray-900")" dir="ltr">@(shown == "" ? "—" : shown)</span>
+                                                    @if (correctedIds.Contains(a.ID)) {<span class="badge badge-light-primary fs-8 ms-1" data-corrected>@T["Corrected (lab)"]</span>}
                                                 }
                                             </td>
                                             <td class="text-muted fs-7"><bdi dir="ltr">@(r?.Unit ?? a.Unit)</bdi></td>
@@ -170,6 +217,31 @@
                                 @if (canEnter) { <textarea class="form-control form-control-solid" rows="2" maxlength="1000" data-comment>@o.Comment</textarea> }
                                 else { <div class="text-gray-700 fs-6" dir="auto">@(string.IsNullOrWhiteSpace(o.Comment) ? "—" : o.Comment)</div> }
                             </div>
+                            @if (canCorrect)
+                            {
+                                @* sg111: the correction - a new value for what was wrong, and why; the old values stay on the record *@
+                                <div class="d-none mt-6 rounded border border-dashed border-primary p-5" data-correct-panel>
+                                    <h4 class="fw-bold text-gray-900 mb-1">@T["Correct the result"]</h4>
+                                    <div class="text-gray-600 fs-7 mb-4">@T["Type the new value only where it was wrong; an empty box keeps its value. The old values stay on the record beside the new ones, and the ordering doctor is told."]</div>
+                                    @foreach (var l in Model.Lines.Where(l => l.Result != null))
+                                    {
+                                        var r = l.Result!;
+                                        <div class="row align-items-center mb-3">
+                                            <div class="col-sm-5 fw-semibold text-gray-800">@HospitalUi.Name(l.Analyte.Name, l.Analyte.NameEn)
+                                                <span class="text-gray-500 fs-7 d-block">@T["Current value"]: <bdi dir="ltr" class="hp-num">@Shown(r.Value, r.TextValue, r.Decimals)@if (r.Unit != null) {<text> @r.Unit</text>}</bdi></span></div>
+                                            <div class="col-sm-7"><input type="text" class="form-control form-control-sm form-control-solid hp-num w-175px" dir="ltr" autocomplete="off"
+                                                inputmode="@(r.Value != null ? "decimal" : "text")" data-f="@HospitalLabService.CorrectionField(l.Analyte.ID)" data-cv="@l.Analyte.ID"
+                                                data-name="@HospitalUi.Name(l.Analyte.Name, l.Analyte.NameEn)" data-old="@Shown(r.Value, r.TextValue, r.Decimals)" data-unit="@r.Unit" placeholder="@T["New value"]" /></div>
+                                        </div>
+                                    }
+                                    <label class="form-label fw-semibold mt-2 required">@T["Reason for the correction"]</label>
+                                    <textarea class="form-control form-control-solid" rows="2" maxlength="@HospitalLabService.CorrectionReasonMax" name="reason" data-correct-reason></textarea>
+                                    <div class="d-flex gap-3 mt-4">
+                                        <button type="button" class="btn btn-sm btn-primary" data-correct-save><i class="ki-outline ki-check-circle fs-4"></i>@T["Save the correction"]</button>
+                                        <button type="button" class="btn btn-sm btn-light" data-correct-cancel>@T["Cancel"]</button>
+                                    </div>
+                                </div>
+                            }
                         }
                     </div>
                 </div>
@@ -349,6 +421,40 @@
                     : { growth: v('growth'), comment: v('comment') };
                 var mAsk = a === 'Start' ? fill(MW.Start, RS.test, shown('source')) : a === 'Isolates' ? fill(MW.Isolates, RS.test, shown('organism')) : fill(MW[a] || MW.Complete, RS.test);
                 cbConfirm(mAsk).then(function (ok) { if (!ok) return; t.disabled = true; post('Micro/' + a, body).then(done(t, null, null, field(a))); });
+            });
+            // sg111: the correction of a verified result - checked under its fields, confirmed with what changes, refused in red
+            var CW = { ask: @Json.Serialize(T["Correct {0}: {1}? The old values stay on the record beside the new ones, and the ordering doctor is told."].Value),
+                reason: @Json.Serialize(T["Write why the result is corrected"].Value), none: @Json.Serialize(T["Change at least one value to correct the result"].Value) };
+            function cvRed(panel, name, text) { if (window.cbFieldError) cbFieldError.error(panel, name, text); }
+            document.addEventListener('click', function (e) {
+                var open = e.target.closest('[data-correct-open]'), cancel = e.target.closest('[data-correct-cancel]'), save = e.target.closest('[data-correct-save]');
+                var panel = document.querySelector('[data-correct-panel]'); if (!panel || !(open || cancel || save)) return;
+                if (open || cancel) { panel.classList.toggle('d-none', !!cancel); if (window.cbFieldError) cbFieldError.clear(panel); if (open) { panel.scrollIntoView({ block: 'center' }); var f = panel.querySelector('[data-cv]'); if (f) f.focus(); } return; }
+                if (window.cbFieldError) cbFieldError.clear(panel);
+                var values = {}, said = [], bad = false;
+                panel.querySelectorAll('[data-cv]').forEach(function (i) {
+                    var v = latin(i.value).trim(); if (v !== i.value) i.value = v; if (!v || bad) return;
+                    if (i.getAttribute('inputmode') === 'decimal' && isNaN(Number(v))) { cvRed(panel, i.getAttribute('data-f'), RS.num.replace('{0}', i.getAttribute('data-name'))); bad = true; return; }
+                    values[i.getAttribute('data-cv')] = v;
+                    said.push(i.getAttribute('data-name') + ': ' + i.getAttribute('data-old') + (document.documentElement.dir === 'rtl' ? ' ← ' : ' → ') + v + (i.getAttribute('data-unit') ? ' ' + i.getAttribute('data-unit') : ''));
+                });
+                if (bad) return;
+                var first = panel.querySelector('[data-cv]');
+                if (!said.length) { cvRed(panel, first.getAttribute('data-f'), CW.none); return; }
+                var why = panel.querySelector('[data-correct-reason]').value.trim();
+                if (!why) { cvRed(panel, 'reason', CW.reason); return; }
+                cbConfirm(CW.ask.replace('{0}', RS.test).replace('{1}', said.join(' · ')), { kind: 'primary' }).then(function (ok) {
+                    if (!ok) return; save.disabled = true;
+                    post('Correct', { values: values, reason: why }).then(function (res) {
+                        save.disabled = false;
+                        if (!res.ok) { if (window.cbFieldError) cbFieldError.refusal(panel, res, { at: save, failed: W.failed }); else under(save, res.error || W.failed); return; }
+                        swap().then(function () {
+                            if (!res.notice) return;
+                            var n = document.createElement('div'); n.className = 'notice d-flex rounded border border-dashed border-primary bg-light-primary p-4 mb-5 fs-6 fw-semibold text-gray-800';
+                            n.textContent = res.notice; var c = document.querySelector('#kt_app_content .app-container'); if (c) c.prepend(n);
+                        });
+                    });
+                });
             });
             // H272: the results are checked under their fields, then confirmed with what will be saved (the owner: a
             // confirmation before every save); a number typed on an Arabic keyboard is read as the number meant

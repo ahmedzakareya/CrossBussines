@@ -23,7 +23,11 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalPortalDoctorRef(int Id, string Name, string NameEn, string? Title, string? TitleEn, string? Photo);
 
 	public sealed record HospitalPortalResult(string Source, int OrderId, HospitalPortalPerson Person, string AccessionNo, string Name, string NameEn, DateTime At,
-		HospitalPortalDoctorRef? Doctor, bool Released, string? Note, IReadOnlyList<HospitalLabResult> Values, string? Impression, string? Findings, bool Abnormal);
+		HospitalPortalDoctorRef? Doctor, bool Released, string? Note, IReadOnlyList<HospitalLabResult> Values, string? Impression, string? Findings, bool Abnormal)
+	{
+		/// sg111: a released lab result that was corrected after verifying - the old values beside the new and why.
+		public IReadOnlyList<HospitalLabCorrection> Corrections { get; init; } = Array.Empty<HospitalLabCorrection>();
+	}
 
 	public sealed record HospitalPortalBill(HospitalPortalPerson Person, int BillId, string BillNo, DateTime OpenedAt, string Status, decimal Gross, decimal Insurer,
 		decimal YourShare, decimal Paid, decimal Due, string? Payer, string? PayerEn, decimal? CopayPct, HospitalPriceCurrency Currency);
@@ -145,6 +149,8 @@ namespace CrossBuy.BL.Hospital
 			var releasedLabIds = labs.Where(o => labRel.ContainsKey(o.ID)).Select(o => o.ID).ToList();
 			var values = (await _db.HospitalLabResults.AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && releasedLabIds.Contains(r.LabOrderId)).ToListAsync(ct))
 				.GroupBy(r => r.LabOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<HospitalLabResult>)g.OrderBy(r => r.SortOrder).ToList());
+			var fixes = (await _db.HospitalLabCorrections.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && releasedLabIds.Contains(c.LabOrderId)).OrderBy(c => c.ID).ToListAsync(ct))
+				.GroupBy(c => c.LabOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<HospitalLabCorrection>)g.ToList());   // sg111: a corrected report says so
 			var docs = await DoctorsOfEncountersAsync(ctx, labs.Select(o => o.EncounterId).Concat(rads.Select(o => o.EncounterId)), ct);
 			HospitalPortalDoctorRef? Doc(int? enc) => enc is int e ? docs.GetValueOrDefault(e) : null;
 
@@ -154,7 +160,8 @@ namespace CrossBuy.BL.Hospital
 				var rel = labRel.GetValueOrDefault(o.ID);
 				var v = rel == null ? Array.Empty<HospitalLabResult>() : values.GetValueOrDefault(o.ID) ?? Array.Empty<HospitalLabResult>();
 				list.Add(new HospitalPortalResult(HospitalPortalResultSource.Lab, o.ID, people[o.PatientId], o.AccessionNo, o.Name, o.NameEn, o.VerifiedAt ?? o.OrderedAt, Doc(o.EncounterId),
-					rel != null, Words(rel?.Note, rel?.NoteEn), v, null, null, rel != null && HospitalPortalRecordsRules.Abnormal(v)));
+					rel != null, Words(rel?.Note, rel?.NoteEn), v, null, null, rel != null && HospitalPortalRecordsRules.Abnormal(v))
+					{ Corrections = rel == null ? Array.Empty<HospitalLabCorrection>() : fixes.GetValueOrDefault(o.ID) ?? Array.Empty<HospitalLabCorrection>() });
 			}
 			foreach (var o in rads)
 			{
