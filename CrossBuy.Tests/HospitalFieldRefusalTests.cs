@@ -156,8 +156,9 @@ namespace CrossBuy.Tests
 			Assert.Contains("{ error: W.choose }", File.ReadAllText(Path.Combine(Views, "Stewardship.cshtml")));
 			var consult = File.ReadAllText(Path.Combine(Views, "Consult.cshtml"));
 			Assert.Contains("refuse(btn, { error: res.code === 'not_available' ? W.off", consult);
-			// an allergy hit is a clinical alert, not a refusal: it stays loud
-			Assert.Contains("toast('error', W.allergyHit", consult);
+			// an allergy hit is a clinical alert, not a refusal. sg110b: it is the red note under the drug, never a pop-up that vanishes
+			Assert.DoesNotContain("toast('error', W.allergyHit", consult);
+			Assert.Contains("data-rx-allergy", consult);
 		}
 
 		[Fact]

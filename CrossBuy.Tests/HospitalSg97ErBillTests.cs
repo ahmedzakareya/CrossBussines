@@ -68,7 +68,11 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_emergency_dose_uses_the_same_opener()
 		{
-			var b = Body(Routing, "private async Task<HospitalResult?> AdministerAsync(");
+			// sg101 moved the charge into ChargeAsync, which both doors call: the bedside step and the chart link. sg110b: the
+			// test read AdministerAsync alone and failed from then on, though the charge itself never changed.
+			Has(Body(Routing, "private async Task<HospitalResult?> AdministerAsync("), "return await ChargeAsync(ctx, row, o, employeeId, nowUtc, ct);");
+			Has(Routing, "if (await ChargeAsync(ctx, row, o, employeeId, nowUtc, ct) is { } refused)");
+			var b = Body(Routing, "private async Task<HospitalResult?> ChargeAsync(");
 			Has(b, "await _billing.EncounterBillAsync(ctx, noteRow, employeeId, nowUtc, ct)");
 			// the old path charged by the note through H10, which fell back to an unkeyed bill before the signature
 			Assert.DoesNotMatch(@"BillForDispenseAsync\(ctx, row\.PatientId, note,", b);

@@ -23,7 +23,6 @@ namespace CrossBuy.Tests
 			("ControlledRegister.cshtml", "toastr.error(W.gap)", "a count discrepancy was recorded; the page moves to the open counts"),
 			("LabQc.cshtml", "(res.status === 'Rejected' ? toastr.error", "the result of a QC run (Westgard), not a refusal"),
 			("SpecialtyVisit.cshtml", "toastr.error(@Json.Serialize(T[\"Nobody is on call", "a sticky operational alert: nobody is on call, tell a doctor yourself"),
-			("Consult.cshtml", "toast('error', W.allergyHit", "a clinical alert: the patient is allergic to what was entered"),
 		};
 
 		[Fact]

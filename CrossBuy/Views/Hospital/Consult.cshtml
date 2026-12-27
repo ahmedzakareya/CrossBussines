@@ -388,14 +388,16 @@
             // ---- prescription ---------------------------------------------------------------
             var rxBody = document.querySelector('[data-rx-body]');
             // H269: each drug is checked against the patient's recorded allergies (by family: penicillin meets amoxicillin)
-            function hitNote(r) { return r.hits && r.hits.length ? '<div class="d-flex align-items-center gap-1 text-danger fs-8 fw-bold mt-2" data-rx-allergy><i class="ki-outline ki-shield-cross fs-6 text-danger"></i><span dir="auto">' + esc(W.allergyHit.replace('{0}', r.hits.join(', '))) + '</span></div>' : ''; }
-            function checkRx(r, loud) {
-                if (!(r.drug || '').trim() && !r.itemId) { r.hits = []; drawRx(); return Promise.resolve(); }
+            // sg110b: the warning is the note under the drug, never a pop-up; a cephalosporin for a penicillin allergy is a
+            // caution in the primary colour (the order form then asks for the reason or the tick, as the pharmacy set it)
+            function crossNote(r) { return r.cross && r.cross.length ? r.cross.map(function (c) { return '<div class="d-flex align-items-center gap-1 text-primary fs-8 fw-bold mt-2" data-rx-cross><i class="ki-outline ki-information-5 fs-6 text-primary"></i><span dir="auto">' + esc(c) + '</span></div>'; }).join('') : ''; }
+            function hitNote(r) { return crossNote(r) + (r.hits && r.hits.length ? '<div class="d-flex align-items-center gap-1 text-danger fs-8 fw-bold mt-2" data-rx-allergy><i class="ki-outline ki-shield-cross fs-6 text-danger"></i><span dir="auto">' + esc(W.allergyHit.replace('{0}', r.hits.join(', '))) + '</span></div>' : ''); }
+            function checkRx(r) {
+                if (!(r.drug || '').trim() && !r.itemId) { r.hits = []; r.cross = []; drawRx(); return Promise.resolve(); }
                 var q = '?drug=' + encodeURIComponent(r.drug || '') + (r.itemId ? '&itemId=' + r.itemId : '');
                 return fetch(urls.allergy + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (x) { return x.json(); }).then(function (res) {
-                    var had = (r.hits || []).length; r.hits = res && res.ok ? res.hits : [];
-                    if (loud && r.hits.length) toast('error', W.allergyHit.replace('{0}', r.hits.join(', ')));
-                    if (had || r.hits.length) drawRx();
+                    var had = (r.hits || []).length + (r.cross || []).length; r.hits = res && res.ok ? res.hits : []; r.cross = res && res.ok ? res.cross || [] : [];
+                    if (had || r.hits.length || r.cross.length) drawRx();
                 }).catch(function () { });
             }
             function drawRx() {
@@ -436,7 +438,7 @@
                         var r = rx[+$s.attr('data-i')], v = $s.val() || '';
                         if (/^i:/.test(v)) { var f = formulary.filter(function (x) { return 'i:' + x.id === v; })[0]; r.itemId = f ? f.id : null; r.drug = f ? f.raw : ''; }   // sg77: Western digits are for the eye only; the line keeps the item's name as stored
                         else { r.itemId = null; r.drug = v.replace(/^t:/, ''); }
-                        checkRx(r, true);
+                        checkRx(r);
                       })
                       // H270: a drug typed and left without Enter (a click on the dose) is kept — the stocked item when the
                       // words are exactly its name, otherwise the typed name (owner's walk-through: Amlodipine vanished)
@@ -617,7 +619,7 @@
             });
             document.querySelectorAll('[data-utc]').forEach(function (el) { var d = new Date(el.getAttribute('data-utc').replace(/Z?$/, 'Z')); if (!isNaN(d)) el.textContent = d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5); });
             drawDx(); drawRx(); drawOrders();
-            rx.forEach(function (r) { if ((r.drug || '').trim()) checkRx(r, false); });
+            rx.forEach(function (r) { if ((r.drug || '').trim()) checkRx(r); });
         })();
     </script>
 }
