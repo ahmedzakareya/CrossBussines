@@ -149,6 +149,44 @@ namespace CrossBuy.BL.Hospital
 			return (list, device, control, null);
 		}
 
+		/// p140: an ORU^R01 that names more than one order (OBR) as one ORU^R01 per order, so each order's results are filed on
+		/// that order and not all on the first: the header (MSH with MSH-10 «control-n», PID, PV1 ...) then that OBR and what
+		/// follows it up to the next OBR (an ORC is left out: the laboratory reads none). Null for one order or none, no
+		/// control id, or another message type: the message is filed whole, as before (and refused there when it must be).
+		public static IReadOnlyList<HospitalOulSpecimen>? SplitOru(string? raw)
+		{
+			if (string.IsNullOrWhiteSpace(raw)) return null;
+			var segments = raw.Trim('\uFEFF', '\u000B', '\u001C', ' ', '\t', '\r', '\n').Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
+			var msh = segments.FirstOrDefault();
+			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return null;
+			char fs = msh[3], cs = msh[4];
+			string Id(string s) => s.Split(fs)[0];
+			if (segments.Count(s => Id(s) == "OBR") < 2) return null;
+			var m = msh.Split(fs);
+			if (m.Length < 10 || m[9].Trim().Length == 0 || !m[8].Trim().StartsWith("ORU" + cs + "R01", StringComparison.OrdinalIgnoreCase)) return null;
+			string control = m[9].Trim();
+			string Comp(string field, int n) { var c = field.Split(cs); return c.Length > n - 1 ? c[n - 1].Trim() : ""; }
+			var header = new List<string>(); var groups = new List<List<string>>();
+			foreach (var s in segments.Skip(1))
+			{
+				string id = Id(s);
+				if (id == "OBR") { groups.Add(new List<string> { s }); continue; }
+				if (id == "ORC") continue;
+				if (groups.Count == 0) header.Add(s); else groups[^1].Add(s);
+			}
+			var list = new List<HospitalOulSpecimen>();
+			for (int k = 0; k < groups.Count; k++)
+			{
+				var of = groups[k][0].Split(fs);
+				string acc = (of.Length > 2 ? Comp(of[2], 1) : "") is { Length: > 0 } p ? p : of.Length > 3 ? Comp(of[3], 1) : "";
+				var mm = (string[])m.Clone();
+				mm[9] = control + "-" + (k + 1);
+				var oru = string.Join(fs, mm) + "\r" + string.Concat(header.Select(x => x + "\r")) + string.Concat(groups[k].Select(x => x + "\r"));
+				list.Add(new HospitalOulSpecimen(k + 1, acc, oru));
+			}
+			return list;
+		}
+
 		/// The ACK^R22 code: AA when every specimen was taken (or had been already), AR when none was, AE otherwise.
 		public static string OulCode(IReadOnlyList<string> acks) =>
 			acks.Count > 0 && acks.All(a => a == "AA") ? "AA" : acks.Count == 0 || acks.All(a => a == "AR") ? "AR" : "AE";

@@ -251,12 +251,43 @@ namespace CrossBuy.BL.Hospital
 		{
 			raw = Unframe(raw);
 			if (HospitalHl7.IsOul(raw)) return await OulAsync(sp, i, ctx, raw, ct, channel);   // p124 B1: an analyser speaking IHE LAW
+			if (HospitalHl7.SplitOru(raw) is { } orders) return await OrdersAsync(sp, i, ctx, raw, orders, ct, channel);   // p140: several orders in one message
 			var r = await ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
 			var m = await sp.GetRequiredService<CrossDbContext>().Set<HospitalDeviceMessage>().AsNoTracking()
 				.Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
 			return await LoggedAsync(sp, i, channel, control, HospitalInterfaceRules.AckCode(m?.Status ?? ""), m?.Detail, ct);
+		}
+
+		/// p140: an ORU^R01 naming several orders, order by order: each filed as its own ORU^R01 (MSH-10 «control-n») through the
+		/// laboratory's one receive path, in its own transaction, before the next, with its duplicate check, code maps and patient
+		/// check. One ACK after all of them: AA every order taken (or already), AE some, AR none; the text names each order not
+		/// taken whole. One log line, under the message's own control id.
+		public static async Task<string> OrdersAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, IReadOnlyList<HospitalOulSpecimen> orders, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
+		{
+			var nowUtc = DateTime.UtcNow;
+			var svc = ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp);
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var acks = new List<string>(); var said = new List<string>(); var notTaken = new List<string>();
+			foreach (var o in orders)
+			{
+				var r = await svc.ReceiveAsync(ctx, o.Oru, i.ActsAsEmployeeId, nowUtc, ct);   // its own transaction, committed before the next; its own PID checked there
+				string status = "", detail = r.Ok ? "" : r.Error ?? "";
+				if (r.Ok)
+				{
+					var m = await db.Set<HospitalDeviceMessage>().AsNoTracking().Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
+					status = m?.Status ?? ""; detail = m?.Detail ?? "";
+				}
+				var ack = r.Ok ? HospitalInterfaceRules.AckCode(status) : "AR";
+				acks.Add(ack);
+				string line = (o.Accession.Length > 0 ? o.Accession : "?") + ": " + ack + (ack == "AA" ? "" : " (" + (string.IsNullOrEmpty(detail) ? status : detail) + ")");
+				said.Add(line);
+				if (ack != "AA") notTaken.Add(line);
+			}
+			string code = HospitalHl7.OulCode(acks), control = HospitalInterfaceRules.ControlId(raw) ?? "";
+			await LoggedAsync(sp, i, channel, control, code, "Orders " + orders.Count + ": " + string.Join("; ", said), ct);
+			return HospitalInterfaceRules.Ack(control, code, notTaken.Count == 0 ? null : string.Join("; ", notTaken), nowUtc);
 		}
 
 		/// p124 B1: an OUL^R22, specimen by specimen. Each specimen is filed as its own ORU^R01 through the laboratory's one

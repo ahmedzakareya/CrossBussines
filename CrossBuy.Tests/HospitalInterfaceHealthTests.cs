@@ -74,7 +74,7 @@ namespace CrossBuy.Tests
 			Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);
 			// and the callers name the right channel: the device port MLLP, ASTM and POCT theirs, the HTTPS address the default;
 			// the DICOM store (SQL-146) logs each picture on DICOM
-			// p124 B1: OulAsync (OUL^R22) is the seventh entry; it logs once, after every specimen, so the returns above stay 11
+			// p124 B1: OulAsync (OUL^R22) is the seventh entry; it logs once, after every specimen, so the returns above stay 11; p140 OrdersAsync (several orders in one ORU^R01) the same
 			Assert.Contains("var mllp = HospitalInterfaceChannel.Mllp;", inbound);
 			Assert.Contains("ct, HospitalInterfaceChannel.Astm));", inbound);
 			Assert.Contains("const string poct = HospitalInterfaceChannel.Poct;", inbound);

@@ -187,13 +187,15 @@ Source: `HospitalMllpListener.cs` (`LoggedAsync`); `HospitalInterfaceService.cs`
 | MSH-9 | Must start `ORU^R01`. An `OUL^R22` is routed to §3.2. Anything else gets AR. |
 | MSH-10 | Control ID, used for the duplicate check and the ACK. |
 | PID-3.1 (every repetition) | Checked against the order's patient file number (MRN). A file number merged into that patient (merges of merges, up to 5 steps) also counts. If no PID-3 is sent, no check is made. |
-| OBR-2.1, else OBR-3.1 | The accession number of the lab order. **Only the first OBR** is read: all OBX in the message are filed on that one order. |
+| OBR-2.1, else OBR-3.1 | The accession number of the lab order. Each OBR's results (the OBX that follow it, up to the next OBR) are filed on that OBR's order. |
 | OBX-3.1 / OBX-3.2 | Result code and text |
 | OBX-5 | Value, with escapes decoded (§2.3) |
 | OBX-6.1 | Units |
 | OBX-11 | Result status: `F` (final) and `C` (corrected) are filed. Every other value is skipped. |
 
 OBX-7 (reference range) and OBX-8 (abnormal flags) are not read. The hospital system computes its own flags.
+
+**Several orders in one message.** A message with more than one OBR is split into one message per order. Each copy keeps MSH (with MSH-10 `<control>-<n>`), PID and PV1, then that OBR and its OBX; ORC segments are ignored. The copies are filed one after another, each with its own duplicate check, patient check and transaction. One ACK comes back under your MSH-10: **AA** if every order was taken (or had been already), **AE** if some were, **AR** if none was. For AE and AR, MSA-3 names the orders not taken whole, with the reason (cut to 80 characters; the message log keeps the full line). A resend of the same message is answered AA, and nothing changes.
 
 **How the order is matched and filed**
 1. **Find the order.** The order is the lab order of the interface's company whose accession number equals OBR-2 or OBR-3. The message is refused if any of these apply:
@@ -1008,7 +1010,7 @@ Gaps found in the code, as a vendor might expect them:
 3. HL7 host query (QBP^Q11) and order download over HTTPS (§2.1).
 4. Honouring the MSH-18 character set. MLLP is always decoded as UTF-8 (§2.2).
 5. Echoing MSH-3/MSH-4 into the receiving fields of the ACK, and answering in the sender's HL7 version (§2.4).
-6. Reading more than one order (OBR) per ORU^R01 message for laboratory results (§3.1).
+6. (Closed in p140: an ORU^R01 with several orders is filed order by order, §3.1.)
 7. Retrying query-driven orders (OML^O33 after QBP); the analyser must ask again (§3.3).
 8. POCT1-A `DST.R01` status handling, directives and operator lists; using the observation time as the result time (§3.6).
 9. Checking OBX-11 result status for ECG, Holter and nerve messages (§4.1, §4.3). Duplicate detection by control ID for them was added in p139.

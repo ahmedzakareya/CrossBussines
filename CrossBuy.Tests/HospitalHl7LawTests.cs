@@ -144,13 +144,14 @@ namespace CrossBuy.Tests
 			Assert.True(loop > 0 && recv > loop && ack > recv, "each specimen is received (and committed) in turn, the answer after all of them");
 			Assert.DoesNotContain("BeginOrJoinAsync", body, StringComparison.Ordinal);   // no transaction around the loop: each specimen has its own
 			Assert.DoesNotContain("SaveResultsAsync", body, StringComparison.Ordinal);   // no second filing path
-			// the ORU^R01 path: the same lines as before, only the OUL turn added in front
+			// the ORU^R01 path: the same lines as before, only the OUL turn and (p140) the several-orders turn added in front
 			int la = l.IndexOf("public static async Task<string> LabAsync(", StringComparison.Ordinal);
 			var lab = l[la..l.IndexOf("\n\t\t}\n", la, StringComparison.Ordinal)];
 			Assert.Equal(
 				"public static async Task<string> LabAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)\n\t\t{\n" +
 				"\t\t\traw = Unframe(raw);\n" +
 				"\t\t\tif (HospitalHl7.IsOul(raw)) return await OulAsync(sp, i, ctx, raw, ct, channel);   // p124 B1: an analyser speaking IHE LAW\n" +
+				"\t\t\tif (HospitalHl7.SplitOru(raw) is { } orders) return await OrdersAsync(sp, i, ctx, raw, orders, ct, channel);   // p140: several orders in one message\n" +
 				"\t\t\tvar r = await ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);\n" +
 				"\t\t\tstring control = HospitalInterfaceRules.ControlId(raw) ?? \"\";\n" +
 				"\t\t\tif (!r.Ok) return await LoggedAsync(sp, i, channel, control, \"AR\", r.Error, ct);\n" +
