@@ -49,6 +49,8 @@ namespace CrossBuy.BL.Hospital
 		public int AdmissionId { get; set; }
 		public List<int> ItemIds { get; set; } = new();
 		public string? OverrideReason { get; set; }
+		/// sg110: the doctor's tick that the cautions to be read were read (HospitalDrugAlert.Acknowledge).
+		public bool Acknowledged { get; set; }
 	}
 
 	public sealed record HospitalOrderSetRow(HospitalOrderSet Set, int Items, int Uses, string? Department, string? DepartmentEn);
@@ -274,7 +276,8 @@ namespace CrossBuy.BL.Hospital
 				foreach (var a in await safety.CheckOrderAsync(ctx, adm.ID, m.Drug!, m.Dose, m.Route!, m.Hours, m.AsNeeded, ct, meds.Take(k).Select(x => x.Drug!)))
 					alerts.Add(new(m.ID, m.Drug!, a));
 			}
-			if (alerts.Any(a => a.Alert.Blocks) && string.IsNullOrWhiteSpace(input.OverrideReason)) return (HospitalResult.Fail(MeetsAlert), alerts);
+			if (HospitalDrugSafetyService.Unanswered(alerts.Select(a => a.Alert).ToList(), input.OverrideReason, input.Acknowledged) is string asks)
+				return (HospitalResult.Fail(asks == HospitalDrugSafetyService.NeedsReason ? MeetsAlert : HospitalDrugSafetyService.TickRefusal), alerts);   // sg110
 
 			int placed = 0;
 			foreach (var m in meds)
@@ -284,6 +287,7 @@ namespace CrossBuy.BL.Hospital
 				placed++;
 				var mine = alerts.Where(a => a.ItemId == m.ID && a.Alert.Blocks).Select(a => a.Alert).ToList();
 				if (mine.Count > 0) await safety.RecordOverridesAsync(ctx, adm.PatientId, adm.ID, "MedOrder", r.Id!.Value, mine, input.OverrideReason!, employeeId, nowUtc, ct);
+				await safety.RecordAcknowledgedAsync(ctx, adm.PatientId, adm.ID, "MedOrder", r.Id!.Value, alerts.Where(a => a.ItemId == m.ID).Select(a => a.Alert), employeeId, nowUtc, ct);   // sg110
 			}
 			try
 			{

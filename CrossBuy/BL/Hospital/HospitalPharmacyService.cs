@@ -115,6 +115,11 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 		public const string WarnInteraction = "interaction";
 		/// SNOMED step 3: the drug's substance meets a recorded allergy BY CODE that its words did not name (CodedAllergies).
 		public const string WarnAllergyCode = "allergy-code";
+		/// sg110: a cephalosporin for a patient recorded as allergic to penicillin (HospitalAllergyMatch.CrossHits). The
+		/// pharmacy's screens checked the words and the codes only, so order 1061 was verified with nothing shown.
+		public const string WarnAllergyCross = "allergy-cross";
+		/// sg110: the settings refusal under the penicillin/cephalosporin choice.
+		public const string CrossAllergyRefusal = "Choose what a penicillin allergy asks before a cephalosporin";
 		/// H133, from the drug master: a high-alert medicine (a second check before it leaves), one confused with another
 		/// name, a restricted or non-formulary one, one withdrawn from the formulary (refused at dispensing).
 		public const string WarnHighAlert = "high-alert", WarnLasa = "lasa", WarnRestricted = "restricted", WarnNonFormulary = "non-formulary", WarnUnavailable = "unavailable";
@@ -152,13 +157,14 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 
 		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, int? warehouseId, int nearExpiryDays, CancellationToken ct = default, int? quarantineWarehouseId = null,
 			bool? verbalOrders = null, int? verbalSignHours = null, bool? lateReasonOn = null, int? lateReasonMinutes = null, int? bagHangHours = null, bool? infusionFillWholeBags = null, bool? wardAsksNextBag = null,
-			bool? dischargeReturnsDeliveries = null)
+			bool? dischargeReturnsDeliveries = null, string? crossAllergy = null)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			if (nearExpiryDays is < 1 or > 365) return HospitalResult.Fail("Near expiry is 1 to 365 days");
 			if (verbalSignHours is int vh && HospitalVerbalOrderRules.HoursRefusal(vh) is string hw) return HospitalResult.Fail(hw);   // SQL-129
 			if (lateReasonOn == true && (lateReasonMinutes == null || HospitalNursingRules.LateMinutesRefusal(lateReasonMinutes) != null)) return HospitalResult.Fail(HospitalNursingRules.LateMinutesRange);   // SQL-135
 			if (HospitalInfusionRules.HangHoursRefusal(bagHangHours) is string bw) return HospitalResult.Fail(bw);   // SQL-150
+			if (crossAllergy != null && !HospitalCrossAllergyRule.All.Contains(crossAllergy)) return HospitalResult.Fail(CrossAllergyRefusal);   // sg110
 			if (warehouseId is int w && !await _db.Warehouses.AnyAsync(x => x.ID == w && x.CompanyID == ctx.CompanyId && x.IsActive, ct)) return HospitalResult.Fail("not_found");
 			// H134: the quarantine store holds what must not be dispensed, so it is never the store that dispenses
 			if (quarantineWarehouseId is int q && q == warehouseId) return HospitalResult.Fail("The quarantine store must be another store than the pharmacy's");
@@ -173,6 +179,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			if (infusionFillWholeBags is bool wb) s.InfusionFillWholeBags = wb;   // SQL-151: likewise
 			if (wardAsksNextBag is bool wn) s.WardAsksNextBag = wn;   // SQL-156: likewise
 			if (dischargeReturnsDeliveries is bool dr) s.DischargeReturnsDeliveries = dr;   // SQL-183 (sg101): likewise
+			if (crossAllergy != null) s.CrossAllergy = crossAllergy;   // sg110: likewise
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(s.ID);
 		}
 
@@ -255,7 +262,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			return rows.Select(x =>
 			{
 				var ls = lines.Where(l => l.DispenseId == x.d.ID).ToList();
-				bool warn = ls.Any(l => AllergiesIn(l.Drug, x.p.Allergies).Count > 0 || CodedWarn(x.p.ID, l)) || ls.Where(l => l.ItemId != null).GroupBy(l => l.ItemId).Any(g => g.Count() > 1);
+				bool warn = ls.Any(l => AllergiesIn(l.Drug, x.p.Allergies).Count > 0 || HospitalAllergyMatch.CrossHits(l.Drug, x.p.Allergies).Count > 0 || CodedWarn(x.p.ID, l)) || ls.Where(l => l.ItemId != null).GroupBy(l => l.ItemId).Any(g => g.Count() > 1);
 				return new HospitalRxRow(x.d.ID, x.d.RxNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.d.Source, ls.Count, x.r?.Name, x.r?.NameEn,
 					x.r?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null, x.d.Status, x.d.PrescribedAt, warn,
 					HospitalRxPriority.Effective(x.d.Priority, x.d.Source), x.d.VerifiedAt ?? x.d.RejectedAt);
@@ -320,6 +327,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				if (wordAllergies.Count > 0) w.Add(WarnAllergy);
 				var byCode = HospitalAllergyMatch.ByCodeOnly(wordAllergies, HospitalAllergyMatch.CodedHits(m?.SnomedSubstance, codedAllergies, codeMembers));
 				if (byCode.Count > 0) w.Add(WarnAllergyCode);
+				if (HospitalAllergyMatch.CrossHits(words, p.Allergies).Count > 0) w.Add(WarnAllergyCross);   // sg110
 				if (l.ItemId != null && lines.Count(x => x.ItemId == l.ItemId) > 1) w.Add(WarnDuplicate);
 				if (kbPairs.Count > 0 && HospitalDrugSafetyRules.Interactions(words, lines.Where(x => x.ID != l.ID).Select(Words).Concat(running), kbPairs).Count > 0) w.Add(WarnInteraction);
 				if (m?.FormularyStatus == HospitalFormularyStatus.Unavailable) w.Add(WarnUnavailable);

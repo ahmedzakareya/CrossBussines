@@ -115,6 +115,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Reason { get; set; } = "";
 		public DateTime At { get; set; }
 		public int? ByEmployeeId { get; set; }
+		/// sg110: not an override but a caution the doctor ticked as read before the order went (Reason is then empty), so
+		/// "did the doctor see it" has a recorded answer. The governance counts leave these out: nothing was gone past.
+		public bool Acknowledged { get; set; }
 	}
 
 	public static class HospitalDrugSafetyModel

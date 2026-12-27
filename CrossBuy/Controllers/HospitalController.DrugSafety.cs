@@ -101,7 +101,7 @@ namespace CrossBuy.Controllers
 			bool ar = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
 			return new
 			{
-				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, severityText = _t["sev:" + a.Severity].Value, unapproved = a.Unapproved,
+				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, acknowledge = a.Acknowledge, severityText = _t["sev:" + a.Severity].Value, unapproved = a.Unapproved,
 				text = string.Format(_t[a.Key].Value, HospitalDrugAlertText.Shown(a, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : "") + (a.Unapproved ? " (" + _t["Awaiting pharmacist approval"].Value + ")" : ""),   // SQL-143
 			};
 		}

@@ -824,6 +824,7 @@
 @section Scripts {
     <script src="~/js/hospital/hospital-device-alarms.js" asp-append-version="true"></script>
     <script src="~/js/hospital/hospital-obs-entry.js" asp-append-version="true"></script>
+    <partial name="_OrderAlerts" />
     <partial name="_PersonSelect" />
     <partial name="_OrderCancel" />
     <script>
@@ -1038,6 +1039,7 @@
                     oEl.querySelector('[data-o-who]').textContent = orderFor.who;
                     oEl.querySelectorAll('[data-k]').forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else if (i.tagName !== 'SELECT') i.value = ''; });
                     if (window.__orderReset) window.__orderReset();
+                    HospOrderAlerts.clear(oEl);   // sg110: the alerts of an earlier order are not this one's
                     var vr = oEl.querySelector('[data-o-readback]'); if (vr) { vr.checked = false; jQuery(oEl.querySelector('[data-o-prescriber]')).val(null).trigger('change'); }
                     var first = oEl.querySelector('[name=o-mode]'); if (first) { first.checked = true; verbalShown(); }
                     prnHours(); ivReset(t);
@@ -1163,8 +1165,9 @@
             }
             // H73: an order that meets a stopping alert (a contraindication, a major interaction, a dose above its limit)
             // comes back; the doctor reads the alerts and writes why it is still right, and the order goes again with it.
-            // A moderate interaction comes back with the saved order and is shown, never stopping it.
-            var WA = { why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value) };
+            // sg110: they are shown in the form under the drug (hospital-order-alerts.js), with the reason box, and a caution to
+            // be read with its tick; a moderate interaction comes back with the saved order and is shown there, never in a toast.
+            function oAnchor() { return oEl.querySelector(oEl.querySelector('[data-o-outside]').checked ? '[data-o-outside-name]' : '[data-o-drug]'); }
             // SQL-129: a refusal about the verbal part in red under its field
             var verbalField = { 'Choose the doctor who gave the order': '[data-o-prescriber]', 'The doctor who gives the order does not take it: write it as your own order': '[data-o-prescriber]',
                 'Read the order back to the doctor and tick that they confirmed it': '[data-o-readback]', 'Choose how the order was given': '[data-o-mode-wrap]' };
@@ -1174,14 +1177,8 @@
                 post(root + (body.mode ? '/VerbalOrder' : '/Order'), body).then(function (res) {
                     if (!res.ok && res.key && verbalField[res.key] && oUnder(verbalField[res.key], res.error)) { btn.disabled = false; return; }
                     if (!res.ok && res.key && ivField[res.key] && oUnder(ivField[res.key], res.error)) { btn.disabled = false; return; }   // SQL-148
-                    if (!res.ok && res.code === 'clinical_alert') {
-                        btn.disabled = false;
-                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
-                        cbPrompt(list + '\n\n' + WA.why, { kind: 'danger', textarea: true, title: res.error, ok: WA.go }).then(function (why) {
-                            if (why == null) return; body.overrideReason = why; btn.disabled = true; placeOrder(body, btn); });
-                        return;
-                    }
-                    if (res.ok && res.warnings && res.warnings.length) res.warnings.forEach(function (a) { toast('info', '[' + a.severityText + '] ' + a.text); });
+                    if (!res.ok && HospOrderAlerts.show(oEl, oAnchor(), res)) { btn.disabled = false; return; }
+                    if (res.ok) { HospOrderAlerts.saved(oEl, oAnchor(), res.warnings, btn, function () { done(btn, oEl)(res); }); return; }
                     done(btn, oEl)(res);
                 });
             }
@@ -1226,6 +1223,7 @@
                 }
                 // a «continuous» bag that runs through in under an hour looks like an intermittent dose: asked, never refused
                 if (body.infusion) { var bagMl = body.vtbiMl || body.concVolumeMl, mlh = ivMlh(); if (bagMl > 0 && mlh > 0 && bagMl / mlh < IVW.shortHours) ask += ' ' + IVW.shortBag; }
+                if (!HospOrderAlerts.take(oEl, body)) return;   // sg110: the reason and the tick the shown alerts ask, said in red when missing
                 cbConfirm(ask).then(function (ok) { if (!ok) return; btn.disabled = true; placeOrder(body, btn); });
             });
         })();
@@ -1316,7 +1314,6 @@
             function countForm(n) { var h = n % 100; return n >= 100 && h <= 2 ? 'hundred' : n === 1 ? 'one' : n === 2 ? 'two' : (h >= 3 && h <= 10) || n === 0 ? 'few' : 'many'; }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Place {0} lines of this set for {1}?"].Value), askF: { one: @Json.Serialize(T["setask:one"].Value), two: @Json.Serialize(T["setask:two"].Value), few: @Json.Serialize(T["setask:few"].Value), many: @Json.Serialize(T["setask:many"].Value), hundred: @Json.Serialize(T["setask:hundred"].Value) },
                 placed: @Json.Serialize(CrossBuy.BL.Hospital.HospitalUi.CountForms(k => T[k].Value, "setPlaced")), none: @Json.Serialize(T["No order sets yet: the administrator writes them under Pharmacy."].Value),
-                why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value),
                 med: @Json.Serialize(T["Medicine"].Value), task: @Json.Serialize(T["Nursing task"].Value) };
             var sets = [], cur = null;
             function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -1334,7 +1331,7 @@
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-set-order]'); if (!t) return;
                 cur = { admissionId: Number(t.getAttribute('data-set-order')), who: t.getAttribute('data-who') };
-                sEl.querySelector('[data-set-who]').textContent = cur.who; sEl.querySelector('[data-set-lines]').innerHTML = '';
+                sEl.querySelector('[data-set-who]').textContent = cur.who; sEl.querySelector('[data-set-lines]').innerHTML = ''; HospOrderAlerts.clear(sEl);
                 fetch(base + 'Active', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (list) {
                     sets = list || []; var pick = sEl.querySelector('[data-set-pick]');
                     pick.innerHTML = '<option value="">' + esc(pick.options[0].text) + '</option>' + sets.map(function (x) { return '<option value="' + x.id + '">' + esc(x.code + ' — ' + x.name) + '</option>'; }).join('');
@@ -1345,24 +1342,25 @@
             function place(id, body, btn) {
                 post(base + id + '/Apply', body).then(function (res) {
                     btn.disabled = false;
-                    if (!res.ok && res.code === 'clinical_alert') {
-                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
-                        cbPrompt(list + '\n\n' + W.why, { kind: 'danger', textarea: true, title: res.error, ok: W.go }).then(function (why) { if (why == null) return; body.overrideReason = why; btn.disabled = true; place(id, body, btn); });
-                        return;
-                    }
+                    // sg110: the set's alerts under its lines, with the reason box and the tick (hospital-order-alerts.js), never a toast
+                    if (!res.ok && HospOrderAlerts.show(sEl, sEl.querySelector('[data-set-lines]'), res)) return;
                     if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
-                    (res.warnings || []).forEach(function (a) { toastr.info('[' + a.severityText + '] ' + a.text); });
-                    toastr.success(cbCountForm(res.placed, W.placed));
-                    bootstrap.Modal.getOrCreateInstance(sEl).hide();
-                    fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
-                        var f = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content'); if (f) { document.getElementById('kt_app_content').innerHTML = f.innerHTML; if (window.__themeTaskForm) window.__themeTaskForm(); } });
+                    HospOrderAlerts.saved(sEl, sEl.querySelector('[data-set-lines]'), res.warnings, btn, function () { setPlaced(res); });
                 });
+            }
+            function setPlaced(res) {
+                toastr.success(cbCountForm(res.placed, W.placed));
+                bootstrap.Modal.getOrCreateInstance(sEl).hide();
+                fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
+                    var f = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content'); if (f) { document.getElementById('kt_app_content').innerHTML = f.innerHTML; if (window.__themeTaskForm) window.__themeTaskForm(); } });
             }
             sEl.querySelector('[data-set-place]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, id = Number(sEl.querySelector('[data-set-pick]').value);
                 var ids = Array.prototype.map.call(sEl.querySelectorAll('[data-line]:checked'), function (c) { return Number(c.getAttribute('data-line')); });
                 if (!id || !ids.length) return;
-                cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; place(id, { admissionId: cur.admissionId, itemIds: ids }, btn); });
+                var body = { admissionId: cur.admissionId, itemIds: ids };
+                if (!HospOrderAlerts.take(sEl, body)) return;   // sg110
+                cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; place(id, body, btn); });
             });
         })();
     </script>
@@ -1411,7 +1409,7 @@
                 var t = e.target.closest('[data-diag-order],[data-prio],[data-diag-place]'); if (!t) return;
                 if (t.hasAttribute('data-diag-order')) {
                     cur = { id: Number(t.getAttribute('data-diag-order')), who: t.getAttribute('data-who') }; prio = 'Routine';
-                    dEl.querySelector('[data-diag-who]').textContent = cur.who; dEl.querySelector('[data-diag-find]').value = ''; dEl.querySelector('[data-diag-note]').value = '';
+                    dEl.querySelector('[data-diag-who]').textContent = cur.who; dEl.querySelector('[data-diag-find]').value = ''; dEl.querySelector('[data-diag-note]').value = ''; HospOrderAlerts.clear(dEl);
                     dEl.querySelectorAll('[data-prio]').forEach(function (b) { b.classList.toggle('btn-primary', b.getAttribute('data-prio') === 'Routine'); b.classList.toggle('btn-light', b.getAttribute('data-prio') !== 'Routine'); });
                     load().then(function () { bootstrap.Modal.getOrCreateInstance(dEl).show(); });
                     return;
@@ -1423,7 +1421,8 @@
                     post(base + 'Diagnostics', { admissionId: cur.id, serviceIds: ids, priority: prio, note: dEl.querySelector('[data-diag-note]').value.trim() || null }).then(function (res) {
                         t.disabled = false; if (!res.ok) { nsRed(t, res.error || W.failed); return; }
                         toastr.success(W.placed.replace('{0}', res.placed));
-                        (res.contrast || []).forEach(function (c) { toastr.info(W.contrast.replace('{0}', c)); });
+                        // sg110: a contrast exam for a contrast allergy is said in the form, under the search, never in a toast
+                        HospOrderAlerts.notice(dEl, dEl.querySelector('[data-diag-find]'), (res.contrast || []).map(function (c) { return W.contrast.replace('{0}', c); }));
                         load(); }); });
             });
         })();

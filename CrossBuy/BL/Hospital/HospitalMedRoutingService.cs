@@ -50,7 +50,23 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalMedDeliveryRow(HospitalMedDelivery Delivery, string Drug, string Dose, string Route, bool Controlled, bool Stocked,
 		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string? Bed, IReadOnlyList<HospitalMedStep> Steps, bool Late,
 		string? DrugEn = null,   // batch 2d: the stocked item's English name, for the English screen (the order keeps the text as written)
-		HospitalMedChartEntry? ChartEntry = null);   // sg101: a dose the chart already holds that this received delivery may be closed on
+		HospitalMedChartEntry? ChartEntry = null,   // sg101: a dose the chart already holds that this received delivery may be closed on
+		HospitalMedAllergy? Allergy = null);   // sg110: the recorded allergies the drug meets, and what the doctor answered when ordering
+
+	/// sg110: what the pharmacist verifying a delivery reads about allergies. The board showed none: order 1061 (ceftriaxone
+	/// for a patient recorded allergic to penicillin) was verified with nothing on the screen. `Direct` - allergies the drug
+	/// itself meets (by its words, its family); `Cross` - penicillin allergies a cephalosporin meets; `Reason` the doctor's
+	/// reason for ordering past it, `Ticked` the doctor's tick that the caution was read (both from HospitalAlertOverrides).
+	public sealed record HospitalMedAllergy(IReadOnlyList<string> Direct, IReadOnlyList<string> Cross, string? Reason, bool Ticked)
+	{
+		public static HospitalMedAllergy? Of(string words, string? allergies, IEnumerable<(string Reason, bool Ticked)> answers)
+		{
+			var direct = HospitalAllergyMatch.Hits(words, allergies); var cross = HospitalAllergyMatch.CrossHits(words, allergies);
+			if (direct.Count == 0 && cross.Count == 0) return null;
+			var a = answers.ToList();
+			return new(direct, cross, a.Select(x => x.Reason).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r)), a.Any(x => x.Ticked));
+		}
+	}
 
 	/// sg101: a chart entry (a dose given straight from the nursing chart) a received delivery of the same order may be closed on.
 	public sealed record HospitalMedChartEntry(int Id, DateTime RecordedAt);
@@ -141,7 +157,7 @@ namespace CrossBuy.BL.Hospital
 			// the medication delivery board: a restricted file keeps its bed and number (masked as each row is read)
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patientIds.Contains(p.ID))
-				.ToDictionaryAsync(p => p.ID, p => new { Name = mask.Name(p.ID, p.Name), NameEn = mask.NameEn(p.ID, p.NameEn!), p.Mrn, PhotoPath = mask.Detail(p.ID, p.PhotoPath) }, ct);
+				.ToDictionaryAsync(p => p.ID, p => new { Name = mask.Name(p.ID, p.Name), NameEn = mask.NameEn(p.ID, p.NameEn!), p.Mrn, PhotoPath = mask.Detail(p.ID, p.PhotoPath), p.Allergies }, ct);
 			var place = await PlacesAsync(ctx, orders.Values, ct);
 			var people = await PeopleAsync(ctx, rows.SelectMany(r => new[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId }), ct);
 
@@ -149,6 +165,12 @@ namespace CrossBuy.BL.Hospital
 			var itemIds = orders.Values.Concat(choices).Where(o => o.ItemId != null).Select(o => o.ItemId!.Value).Distinct().ToList();
 			var itemEn = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID) && i.CompanyID == ctx.CompanyId).ToDictionaryAsync(i => i.ID, i => i.NameEn, ct);
 			var chart = await ChartEntriesAsync(ctx, rows, ct);
+			// sg110: the allergies each delivery's drug meets (its words with the drug record's generic names and class, as the
+			// pharmacy's own screen reads them), and the doctor's answer kept when it was ordered
+			var masters = await HospitalDrugMasterService.LookupAsync(_db, ctx.CompanyId, itemIds, ct);
+			var answers = (await _db.Set<HospitalAlertOverride>().AsNoTracking()
+				.Where(a => a.CompanyId == ctx.CompanyId && a.SourceType == "MedOrder" && orderIds.Contains(a.SourceId) && a.Kind == HospitalAlertKind.Allergy)
+				.Select(a => new { a.SourceId, a.Reason, a.Acknowledged }).ToListAsync(ct)).ToLookup(a => a.SourceId, a => (a.Reason, a.Acknowledged));
 			var list = rows.Select(r =>
 			{
 				var o = orders[r.MedOrderId]; var p = patients[r.PatientId];
@@ -157,7 +179,8 @@ namespace CrossBuy.BL.Hospital
 				var steps = Enumerable.Range(0, 6).Select(i => new HospitalMedStep((byte)i, at[i], by[i] is int e ? people.GetValueOrDefault(e) : null, HospitalMedRoutingRules.Skips(r.Via, (byte)i))).ToList();
 				return new HospitalMedDeliveryRow(r, o.Drug, o.Dose, o.Route, o.Controlled, o.ItemId != null, r.PatientId, p.Name, p.NameEn, p.Mrn, p.PhotoPath, place(r.AdmissionId, r.ErVisitId), steps,
 					HospitalMedRoutingRules.IsLate(r.Priority, r.PrescribedAt, r.AdministeredAt, r.CancelledAt, nowUtc), o.ItemId is int it ? itemEn.GetValueOrDefault(it) : null,
-					chart.GetValueOrDefault(r.ID));
+					chart.GetValueOrDefault(r.ID),
+					HospitalMedAllergy.Of(HospitalDrugRules.MatchText(o.Drug, o.ItemId is int mi ? masters.GetValueOrDefault(mi) : null), p.Allergies, answers[o.ID]));
 			}).ToList();
 			var counts = new int[6];
 			foreach (var r in rows) counts[r.Stage]++;

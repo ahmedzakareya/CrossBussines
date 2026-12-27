@@ -14847,4 +14847,18 @@
   <data name="sb:email" xml:space="preserve">
     <value>Par e-mail</value>
   </data>
+<data name="Tick that you read the caution before the order goes" xml:space="preserve"><value>Cochez que vous avez lu la mise en garde avant que l'ordre parte</value></data>
+<data name="Choose what a penicillin allergy asks before a cephalosporin" xml:space="preserve"><value>Choisissez ce que demande une allergie à la pénicilline avant une céphalosporine</value></data>
+<data name="A penicillin allergy and a cephalosporin" xml:space="preserve"><value>Allergie à la pénicilline et céphalosporine</value></data>
+<data name="xa:reason" xml:space="preserve"><value>L'ordre s'arrête jusqu'à ce que le médecin écrive une raison</value></data>
+<data name="xa:caution" xml:space="preserve"><value>Une mise en garde que le médecin coche comme lue</value></data>
+<data name="Before: the order went and the doctor only saw a short note after it. The tick is that caution, read and recorded before the order goes." xml:space="preserve"><value>Avant : l'ordre partait et le médecin ne voyait qu'une courte note après. La case à cocher est cette mise en garde, lue et enregistrée avant que l'ordre parte.</value></data>
+<data name="Write the reason before the order goes" xml:space="preserve"><value>Écrivez la raison avant que l'ordre parte</value></data>
+<data name="I have read the caution" xml:space="preserve"><value>J'ai lu la mise en garde</value></data>
+<data name="The order is saved. Read these before you close the form:" xml:space="preserve"><value>L'ordre est enregistré. Lisez ceci avant de fermer le formulaire :</value></data>
+<data name="The doctor's reason:" xml:space="preserve"><value>La raison du médecin :</value></data>
+<data name="The doctor ticked that the caution was read" xml:space="preserve"><value>Le médecin a coché avoir lu la mise en garde</value></data>
+<data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>Rien n'a été enregistré par le médecin sur cette allergie</value></data>
+<data name="Caution read — ticked by the doctor" xml:space="preserve"><value>Mise en garde lue — cochée par le médecin</value></data>
+<data name="{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose" xml:space="preserve"><value>{0} est une céphalosporine et le patient est enregistré comme allergique à {1} : une réaction croisée est rare ; surveillez la première dose</value></data>
 </root>

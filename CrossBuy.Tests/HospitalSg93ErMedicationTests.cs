@@ -203,7 +203,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("<partial name=\"_HospitalScanPair\" />", view, StringComparison.Ordinal);
 			Assert.Contains("id=\"erMedModal\"", view, StringComparison.Ordinal);
 			Assert.Contains("hpScanPair(Object.assign({}, SP,", view, StringComparison.Ordinal);
-			Assert.Contains("res.code === 'clinical_alert'", view, StringComparison.Ordinal);
+			Assert.Contains("HospOrderAlerts.show(mEl, ", view, StringComparison.Ordinal);   // sg110: the alerts in the form, under the drug
 			Assert.Contains("cbConfirm(MW.ask", view, StringComparison.Ordinal);
 			Assert.DoesNotContain("alert(", Regex.Replace(view, @"clinical_alert|cbFieldError|\.alerts", ""), StringComparison.Ordinal);
 			var panel = Read("CrossBuy", "Views", "Hospital", "_ErMedication.cshtml");

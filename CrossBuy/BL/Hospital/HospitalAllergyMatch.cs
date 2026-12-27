@@ -18,8 +18,9 @@ namespace CrossBuy.BL.Hospital
 		private static readonly char[] Separators = { '\n', ',', '،', ';', '؛', '·' };
 
 		/// A family: the words that name it, and the members a drug's words are searched for. Each word 4+ letters, so a
-		/// fragment cannot match by accident. Cross-family reactions (penicillin ↔ cephalosporin) are deliberately left out:
-		/// they are a low, debated risk, and a warning on every cephalosporin would teach doctors to ignore the warning.
+		/// fragment cannot match by accident. Cross-family reactions (penicillin ↔ cephalosporin) are deliberately left out of
+		/// the families: they are a low, debated risk, so CrossHits finds them apart and the pharmacy's setting (sg110,
+		/// HospitalPharmacySettings.CrossAllergy) says whether they stop the order for a reason or ask the doctor's tick.
 		public static readonly (string Key, string[] Names, string[] Members)[] Families =
 		{
 			("penicillins",
@@ -80,9 +81,9 @@ namespace CrossBuy.BL.Hospital
 			return hits;
 		}
 
-		/// Batch 2a: the penicillin allergies a cephalosporin meets — a CAUTION, never a stop and never a reason to write.
-		/// Families above leave the cross-reaction out on purpose (a low, debated risk); the prescriber still sees it
-		/// once, beside the saved order, so the first dose is watched. Empty when the drug already meets the allergy itself.
+		/// Batch 2a: the penicillin allergies a cephalosporin meets. sg110: what they ask is the pharmacy's setting - a reason
+		/// (the default, a stop like any major alert) or the doctor's tick that the caution was read, both kept with the
+		/// order and shown to the pharmacist. Empty when the drug already meets the allergy itself.
 		public static IReadOnlyList<string> CrossHits(string? drugWords, string? allergies)
 		{
 			if (string.IsNullOrWhiteSpace(allergies) || string.IsNullOrWhiteSpace(drugWords) || Hits(drugWords, allergies).Count > 0) return Array.Empty<string>();

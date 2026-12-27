@@ -337,6 +337,7 @@
 @section Scripts {
     <partial name="_PersonSelect" />
     <script src="~/js/hospital/hospital-obs-entry.js" asp-append-version="true"></script>
+    <partial name="_OrderAlerts" />
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -468,7 +469,7 @@
             // ---------------- sg93: emergency doses ----------------
             var mEl = document.getElementById('erMedModal'), mReopen = false;
             var MW = { ask: @Json.Serialize(T["Order {0} for {1} now? It is one dose."].Value), pickMed: @Json.Serialize(T["Choose a medicine of the pharmacy's list"].Value),
-                dose: @Json.Serialize(T["Enter the dose"].Value), why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value) };
+                dose: @Json.Serialize(T["Enter the dose"].Value) };
             // a refusal the server names goes under its field
             var MF = { 'Enter the drug': '[data-m-drug]', "Choose a medicine of the pharmacy's list": '[data-m-drug]', 'Enter the dose': '[data-m-dose]', 'Choose the route': '[data-m-route]' };
             function loadMed() {
@@ -488,22 +489,17 @@
                     mEl.querySelector('[data-m-who]').textContent = cur.who;
                     if (window.jQuery) jQuery(mEl.querySelector('[data-m-drug]')).val(null).trigger('change');
                     mEl.querySelector('[data-m-dose]').value = ''; mEl.querySelector('[data-m-note]').value = ''; mEl.querySelector('[data-m-route]').selectedIndex = 0;
-                    mEl.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); }); mEl.querySelector('[data-m-save]').disabled = false;
+                    mEl.querySelectorAll('[data-m-err]').forEach(function (x) { x.remove(); }); mEl.querySelector('[data-m-save]').disabled = false; HospOrderAlerts.clear(mEl);
                     mReopen = true; bootstrap.Modal.getOrCreateInstance(vEl).hide(); bootstrap.Modal.getOrCreateInstance(mEl).show();
                 });
                 function placeDose(body, btn) {
                     post(root + '/' + cur.id + '/Medication', body).then(function (res) {
                         btn.disabled = false;
-                        if (!res.ok && res.code === 'clinical_alert') {
-                            // the safety alerts the ward meets: the doctor goes on only with the reason, kept with the order
-                            var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
-                            cbPrompt(list + '\n\n' + MW.why, { kind: 'danger', textarea: true, title: res.error, ok: MW.go }).then(function (why) {
-                                if (why == null) return; body.overrideReason = why; btn.disabled = true; placeDose(body, btn); });
-                            return;
-                        }
+                        // the safety alerts the ward meets: in the form under the drug (sg110, hospital-order-alerts.js) - the doctor goes
+                        // on only with the reason, or the tick for a caution to be read, both kept with the order
+                        if (!res.ok && HospOrderAlerts.show(mEl, mEl.querySelector('[data-m-drug]'), res)) return;
                         if (!res.ok) { if (!(MF[res.key] && mUnder(MF[res.key], res.error))) refuse(btn, res, mEl.querySelector('.modal-content')); return; }
-                        if (res.warnings && res.warnings.length) res.warnings.forEach(function (a) { toast('info', '[' + a.severityText + '] ' + a.text); });
-                        bootstrap.Modal.getOrCreateInstance(mEl).hide(); loadMed();
+                        HospOrderAlerts.saved(mEl, mEl.querySelector('[data-m-drug]'), res.warnings, btn, function () { bootstrap.Modal.getOrCreateInstance(mEl).hide(); loadMed(); });
                     });
                 }
                 mEl.querySelector('[data-m-save]').addEventListener('click', function (e) {
@@ -516,6 +512,7 @@
                     if (!body.itemId) bad = mUnder('[data-m-drug]', MW.pickMed);
                     if (!body.dose) bad = mUnder('[data-m-dose]', MW.dose) || bad;
                     if (bad) return;
+                    if (!HospOrderAlerts.take(mEl, body)) return;   // sg110
                     cbConfirm(MW.ask.replace('{0}', body.drug + ' ' + body.dose).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; placeDose(body, btn); });
                 });
             }

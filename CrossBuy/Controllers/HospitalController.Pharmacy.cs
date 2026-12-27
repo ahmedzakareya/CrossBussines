@@ -27,7 +27,9 @@ namespace CrossBuy.Controllers
 			/// SQL-156: the ward may ask the pharmacy for an infusion's next bag (off = the pharmacy's right only).
 			public bool? WardAsksNextBag { get; set; }
 			/// SQL-183 (sg101): a discharge cancels a medicine delivery not yet given, the dose back to the pharmacy (off = it refuses).
-			public bool? DischargeReturnsDeliveries { get; set; } }
+			public bool? DischargeReturnsDeliveries { get; set; }
+			/// sg110: a penicillin allergy meeting a cephalosporin - 'reason' or 'caution' (HospitalCrossAllergyRule); null leaves it as it is.
+			public string? CrossAllergy { get; set; } }
 
 		[HttpGet("Pharmacy")]
 		[HospitalPerm(HospitalActions.Read)]
@@ -94,7 +96,7 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await _pharmacy.SaveSettingsAsync(ctx, input?.WarehouseId, input?.NearExpiryDays ?? 60, ct, input?.QuarantineWarehouseId, input?.VerbalOrders, input?.VerbalSignHours, input?.LateReasonOn, input?.LateReasonMinutes, input?.BagHangHours, input?.InfusionFillWholeBags, input?.WardAsksNextBag,
-				input?.DischargeReturnsDeliveries));
+				input?.DischargeReturnsDeliveries, input?.CrossAllergy));
 		}
 	}
 }

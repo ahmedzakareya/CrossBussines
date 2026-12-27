@@ -14967,4 +14967,17 @@
   <data name="sb:email" xml:space="preserve">
     <value>بالبريد الإلكتروني</value>
   </data>
+<data name="Tick that you read the caution before the order goes" xml:space="preserve"><value>ضع علامة على أنك اطّلعت على التنبيه قبل أن يُرسَل الأمر</value></data>
+<data name="Choose what a penicillin allergy asks before a cephalosporin" xml:space="preserve"><value>اختر ما تطلبه حساسية البنسلين قبل وصف دواء من السيفالوسبورينات</value></data>
+<data name="A penicillin allergy and a cephalosporin" xml:space="preserve"><value>حساسية البنسلين مع دواء من السيفالوسبورينات</value></data>
+<data name="xa:reason" xml:space="preserve"><value>يتوقف الأمر حتى يكتب الطبيب سببه</value></data>
+<data name="xa:caution" xml:space="preserve"><value>تنبيه يضع الطبيب علامةً على أنه اطّلع عليه</value></data>
+<data name="Before: the order went and the doctor only saw a short note after it. The tick is that caution, read and recorded before the order goes." xml:space="preserve"><value>سابقًا: كان الأمر يُرسَل ولا يرى الطبيب إلا ملاحظة قصيرة بعده. وخيار التنبيه هو تلك الملاحظة نفسها، يقرؤها الطبيب ويُسجَّل اطّلاعه قبل أن يُرسَل الأمر.</value></data>
+<data name="Write the reason before the order goes" xml:space="preserve"><value>اكتب السبب قبل أن يُرسَل الأمر</value></data>
+<data name="I have read the caution" xml:space="preserve"><value>اطّلعتُ على التنبيه</value></data>
+<data name="The order is saved. Read these before you close the form:" xml:space="preserve"><value>حُفظ الأمر. اقرأ ما يلي قبل أن تغلق النموذج:</value></data>
+<data name="The doctor's reason:" xml:space="preserve"><value>سبب الطبيب:</value></data>
+<data name="The doctor ticked that the caution was read" xml:space="preserve"><value>وضع الطبيب علامةً على أنه اطّلع على التنبيه</value></data>
+<data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>لم يُسجَّل من الطبيب شيء عن هذه الحساسية</value></data>
+<data name="Caution read — ticked by the doctor" xml:space="preserve"><value>تنبيه مقروء — بعلامة من الطبيب</value></data>
 </root>

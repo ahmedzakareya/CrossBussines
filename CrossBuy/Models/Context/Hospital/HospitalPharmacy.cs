@@ -66,6 +66,20 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-183 (sg101): what a discharge does with a medicine delivery not yet given. NULL or false (the default): it
 		/// refuses and names the delivery, to be given or cancelled first; true: it cancels it, the dose back to the pharmacy store.
 		public bool? DischargeReturnsDeliveries { get; set; }
+		/// sg110: what a cephalosporin ordered for a patient recorded as allergic to penicillin asks of the doctor
+		/// (HospitalCrossAllergyRule): 'reason' (the default) stops the order until the doctor writes why it is still right;
+		/// 'caution' lets it go once the doctor ticks that the caution was read, and that tick is kept like a reason.
+		public string CrossAllergy { get; set; } = HospitalCrossAllergyRule.Reason;
+	}
+
+	/// sg110: the two answers to a penicillin allergy meeting a cephalosporin (HospitalPharmacySettings.CrossAllergy).
+	public static class HospitalCrossAllergyRule
+	{
+		public const string Reason = "reason";
+		public const string Caution = "caution";
+		public static readonly IReadOnlyList<string> All = new[] { Reason, Caution };
+		/// The setting as the order check reads it: anything but 'caution' asks for the reason.
+		public static bool Stops(string? rule) => rule != Caution;
 	}
 
 	public class HospitalDispense
@@ -119,7 +133,7 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public static void Configure(ModelBuilder b)
 		{
-			b.Entity<HospitalPharmacySettings>(e => e.HasIndex(x => x.CompanyId).IsUnique());
+			b.Entity<HospitalPharmacySettings>(e => { e.HasIndex(x => x.CompanyId).IsUnique(); e.Property(x => x.CrossAllergy).HasMaxLength(7).IsUnicode(false); });
 			HospitalDrugModel.Configure(b);   // H133: the drug master hangs off the pharmacy
 			HospitalLotRecallModel.Configure(b);   // H134: batch recalls and their quarantine
 			HospitalStockDisposalModel.Configure(b);   // H135: what is destroyed or returned to the supplier

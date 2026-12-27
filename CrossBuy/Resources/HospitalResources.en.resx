@@ -14820,4 +14820,17 @@
   <data name="sb:email" xml:space="preserve">
     <value>By email</value>
   </data>
+<data name="Tick that you read the caution before the order goes" xml:space="preserve"><value>Tick that you read the caution before the order goes</value></data>
+<data name="Choose what a penicillin allergy asks before a cephalosporin" xml:space="preserve"><value>Choose what a penicillin allergy asks before a cephalosporin</value></data>
+<data name="A penicillin allergy and a cephalosporin" xml:space="preserve"><value>A penicillin allergy and a cephalosporin</value></data>
+<data name="xa:reason" xml:space="preserve"><value>The order stops until the doctor writes a reason</value></data>
+<data name="xa:caution" xml:space="preserve"><value>A caution the doctor ticks as read</value></data>
+<data name="Before: the order went and the doctor only saw a short note after it. The tick is that caution, read and recorded before the order goes." xml:space="preserve"><value>Before: the order went and the doctor only saw a short note after it. The tick is that caution, read and recorded before the order goes.</value></data>
+<data name="Write the reason before the order goes" xml:space="preserve"><value>Write the reason before the order goes</value></data>
+<data name="I have read the caution" xml:space="preserve"><value>I have read the caution</value></data>
+<data name="The order is saved. Read these before you close the form:" xml:space="preserve"><value>The order is saved. Read these before you close the form:</value></data>
+<data name="The doctor's reason:" xml:space="preserve"><value>The doctor's reason:</value></data>
+<data name="The doctor ticked that the caution was read" xml:space="preserve"><value>The doctor ticked that the caution was read</value></data>
+<data name="Nothing was recorded from the doctor about this allergy" xml:space="preserve"><value>Nothing was recorded from the doctor about this allergy</value></data>
+<data name="Caution read — ticked by the doctor" xml:space="preserve"><value>Caution read — ticked by the doctor</value></data>
 </root>

@@ -122,10 +122,11 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 						var (r, alerts) = await OrderSetSvc.ApplyAsync(ctx, id, input, NursingSvc, DrugSafetySvc, ctx.EmployeeId, DateTime.UtcNow, ct, InpatientOrderSvc);
-			if (!r.Ok && r.Error == HospitalOrderSetService.MeetsAlert)
-				return Json(new { ok = false, code = "clinical_alert", error = _t[HospitalOrderSetService.MeetsAlert].Value, alerts = alerts.Select(a => AlertJson(a.Alert)) });
+			if (!r.Ok && r.Error is HospitalOrderSetService.MeetsAlert or HospitalDrugSafetyService.TickRefusal)   // sg110: the tick a caution asks, like the reason
+				return Json(new { ok = false, code = r.Error == HospitalOrderSetService.MeetsAlert ? HospitalDrugSafetyService.NeedsReason : HospitalDrugSafetyService.NeedsTick, error = _t[r.Error].Value,
+					alerts = alerts.Where(a => a.Alert.Blocks || a.Alert.Acknowledge).Select(a => AlertJson(a.Alert)) });
 			if (!r.Ok) return Result(r);
-			return Json(new { ok = true, placed = r.Id, warnings = alerts.Where(a => !a.Alert.Blocks).Select(a => AlertJson(a.Alert)) });
+			return Json(new { ok = true, placed = r.Id, warnings = alerts.Where(a => !a.Alert.Blocks && !a.Alert.Acknowledge).Select(a => AlertJson(a.Alert)) });
 		}
 	}
 }

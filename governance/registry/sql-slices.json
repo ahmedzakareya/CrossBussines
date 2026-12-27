@@ -1831,6 +1831,16 @@
       "gatesCorePath": "No: one column with a default and a check on HospitalPortalSettings. The app's key and the set-up flag are ASP.NET Identity's own (AspNetUserTokens, AspNetUsers.TwoFactorEnabled), not touched here.",
       "requiredByPublishedCode": "SOFT from sg109 on: the portal settings save and read the column. Without the slice the settings screen cannot save (the column is missing) and the sign-in reads no app choice, so every account gets the emailed code as before; nothing else fails. Cut-over: stop :7183, apply the slice, start on the sg109 build.",
       "note": "HospitalPortalSettings.SignInCodeBy varchar(5) NOT NULL, DF_HospitalPortalSettings_SignInCodeBy 'email', CK_HospitalPortalSettings_SignInCodeBy IN ('email','app'). No data written. Guard THROW 53890; read-back THROW 53891."
+    },
+    {
+      "sliceId": "SQL-192",
+      "slice": "hospital_cross_allergy_rule.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg110, Primary 2026-12-27): a penicillin allergy meeting a cephalosporin. A ceftriaxone order for a patient recorded as allergic to penicillin went through with its caution in a toast after the save, nothing kept, and the pharmacy's screens did not check it. The pharmacy chooses what the order asks (a reason, the default; or the doctor's tick that the caution was read), and a tick is kept beside the overrides.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2 with the slice run twice: both columns as written and the check trusted; the settings row reads 'reason', the 3 override rows read 0; 'caution' and 'reason' accepted, 'never' refused with 547; nothing left after the rollback.",
+      "gatesCorePath": "No: one column with a default and a check on HospitalPharmacySettings, one bit column with a default on HospitalAlertOverrides.",
+      "requiredByPublishedCode": "HARD from sg110 on: the medication routing board and the override log read HospitalAlertOverrides.Acknowledged, the order check reads HospitalPharmacySettings.CrossAllergy when a cephalosporin meets a penicillin allergy, and the pharmacy settings save it. Without the slice those screens fail. Cut-over: stop :7183, apply the slice, start on the sg110 build.",
+      "note": "HospitalPharmacySettings.CrossAllergy varchar(7) NOT NULL, DF_HospitalPharmacySettings_CrossAllergy 'reason', CK_HospitalPharmacySettings_CrossAllergy IN ('reason','caution'); HospitalAlertOverrides.Acknowledged bit NOT NULL, DF_HospitalAlertOverrides_Acknowledged 0. No data written. Guard THROW 53900; read-back THROW 53901."
     }
 
 

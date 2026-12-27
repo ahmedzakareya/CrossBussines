@@ -17,7 +17,9 @@ namespace CrossBuy.BL.Hospital
 	/// An alert: its kind, how severe, whether it stops the order, and what to say — as a resource key with values
 	/// (the screen says it in the reader's language); an interaction carries its effect in both languages.
 	/// SQL-143: `Unapproved` = the interaction comes from a pair no pharmacist has approved yet; it warns all the same.
-	public sealed record HospitalDrugAlert(string Kind, string Severity, bool Blocks, string Key, IReadOnlyList<string> Args, string? EffectAr, string? EffectEn, string Detail, bool Unapproved = false);
+	/// sg110: `Acknowledge` - a caution that does not stop the order but goes only once the doctor ticks that it was read; the
+	/// tick is kept (HospitalAlertOverride.Acknowledged). Only the penicillin/cephalosporin caution in the 'caution' setting.
+	public sealed record HospitalDrugAlert(string Kind, string Severity, bool Blocks, string Key, IReadOnlyList<string> Args, string? EffectAr, string? EffectEn, string Detail, bool Unapproved = false, bool Acknowledge = false);
 
 	/// SQL-143 (owner's second hospital review, 2026-12-24): the starter list. The most serious and best-known interacting
 	/// pairs, so a new hospital's table is not empty. They come in awaiting a pharmacist's approval: they warn and stop an
@@ -411,9 +413,18 @@ namespace CrossBuy.BL.Hospital
 			// text says it matched by code, so the doctor and the pharmacist see why a name that shares nothing was stopped
 			foreach (var allergy in await HospitalSnomedAllergyReader.CodeOnlyHitsAsync(_db, ctx.CompanyId, patient?.ID, me.Master?.SnomedSubstance, wordHits, ct))
 				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Major, true, AllergyByCode, new[] { drug, allergy }, null, null, "allergy-code " + allergy));
-			// batch 2a: a cephalosporin for a penicillin allergy is a caution shown with the saved order, never a stop
-			foreach (var allergy in HospitalAllergyMatch.CrossHits(me.Text, patient?.Allergies))
-				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Moderate, false, HospitalAllergyMatch.CrossCaution, new[] { drug, allergy }, null, null, "allergy-cross " + allergy));
+			// sg110: a cephalosporin for a penicillin allergy. Batch 2a made it a caution shown after the save, and order 1061
+			// (ceftriaxone for a patient recorded allergic to penicillin) went through with nothing on record. The pharmacy's
+			// setting now says what it asks: 'reason' (the default) stops the order like any major alert; 'caution' lets it go
+			// once the doctor ticks that it was read - before the save, and the tick is kept.
+			var crossHits = HospitalAllergyMatch.CrossHits(me.Text, patient?.Allergies);
+			if (crossHits.Count > 0)
+			{
+				bool crossStops = HospitalCrossAllergyRule.Stops(await _db.HospitalPharmacySettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.CrossAllergy).FirstOrDefaultAsync(ct));
+				foreach (var allergy in crossHits)
+					alerts.Add(new(HospitalAlertKind.Allergy, crossStops ? HospitalInteractionSeverity.Major : HospitalInteractionSeverity.Moderate, crossStops, HospitalAllergyMatch.CrossCaution, new[] { drug, allergy }, null, null,
+						"allergy-cross " + allergy, Acknowledge: !crossStops));
+			}
 			foreach (var other in running)
 				foreach (var (_, hit) in HospitalDrugSafetyRules.Interactions(me.Text, new[] { other.Text }, pairs))
 					alerts.Add(new(HospitalAlertKind.Interaction, hit.Severity, HospitalInteractionSeverity.Blocks(hit.Severity), "{0} with {1}", new[] { drug, other.Display }, hit.EffectAr, hit.EffectEn,
@@ -581,6 +592,34 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { }
 		}
 
+		/// sg110: the cautions the doctor ticked as read before the order went - kept beside the overrides, marked
+		/// Acknowledged and with no reason, so the pharmacist and the committee can see that the caution was seen.
+		public async Task RecordAcknowledgedAsync(BusinessContext ctx, int patientId, int? admissionId, string sourceType, int sourceId, IEnumerable<HospitalDrugAlert> alerts, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var seen = alerts.Where(a => a.Acknowledge && !a.Blocks).ToList();
+			if (seen.Count == 0) return;
+			try
+			{
+				foreach (var a in seen)
+					_db.Add(new HospitalAlertOverride
+					{
+						CompanyId = ctx.CompanyId, PatientId = patientId, AdmissionId = admissionId, SourceType = sourceType, SourceId = sourceId, Kind = a.Kind,
+						Detail = Clip(a.Detail, 300)!, Reason = "", Acknowledged = true, At = nowUtc, ByEmployeeId = employeeId,
+					});
+				await _db.SaveChangesAsync(ct);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { }
+		}
+
+		/// sg110: what an order's alerts still ask before it is saved: a reason for a stopping alert, a tick for a caution
+		/// that must be read. Null when the order may go.
+		public static string? Unanswered(IReadOnlyCollection<HospitalDrugAlert> alerts, string? overrideReason, bool acknowledged)
+			=> alerts.Any(a => a.Blocks) && string.IsNullOrWhiteSpace(overrideReason) ? NeedsReason
+				: alerts.Any(a => a.Acknowledge) && !acknowledged ? NeedsTick : null;
+		public const string NeedsReason = "clinical_alert", NeedsTick = "clinical_caution";
+		/// The words beside a caution that must be read, and the refusal under the tick when it is missing.
+		public const string TickRefusal = "Tick that you read the caution before the order goes";
+
 		// ---------------- the knowledge base (the pharmacy keeps it) ----------------
 
 		private Task<bool> CanKeepAsync(BusinessContext ctx, CancellationToken ct) => _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
@@ -714,7 +753,7 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var from = nowUtc.AddDays(-days);
-				var rows = await _db.Set<HospitalAlertOverride>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.At >= from)
+				var rows = await _db.Set<HospitalAlertOverride>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.At >= from && !o.Acknowledged)   // sg110: a ticked caution went past nothing
 					.Select(o => new { o.Kind, o.Detail, o.ByEmployeeId, o.At }).ToListAsync(ct);
 				var byKind = rows.GroupBy(r => r.Kind).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
 				var top = rows.GroupBy(r => r.Detail).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ThenBy(x => x.Key).Take(8).ToList();

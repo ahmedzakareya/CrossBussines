@@ -128,18 +128,21 @@ namespace CrossBuy.Controllers
 			if (input.ItemId is int pick && !(await _pharmacy.MedicineItemIdsAsync(ctx, ct)).Contains(pick)) return Result(HospitalResult.Fail("Choose a medicine of the pharmacy's list"));
 			if (input.ItemId == null && string.IsNullOrWhiteSpace(input.Note)) return Result(HospitalResult.Fail("A drug outside the pharmacy's list needs its reason"));
 			var alerts = await DrugSafetySvc.CheckOrderAsync(ctx, input.AdmissionId, input.Drug ?? "", input.Dose, input.Route, input.Hours, input.AsNeeded, ct, itemId: input.ItemId, erVisitId: erVisitId);
-			bool stops = alerts.Any(a => a.Blocks);
-			if (stops && string.IsNullOrWhiteSpace(input.OverrideReason))
-				return Json(new { ok = false, code = "clinical_alert", error = _t["This order meets a safety alert"].Value, alerts = alerts.Select(AlertJson) });
+			bool stops = alerts.Any(a => a.Blocks), seen = alerts.Any(a => a.Acknowledge);
+			// sg110: a stopping alert needs its reason, a caution to be read needs the tick - both shown in the form, before the save
+			if (HospitalDrugSafetyService.Unanswered(alerts, input.OverrideReason, input.Acknowledged) is string asks)
+				return Json(new { ok = false, code = asks, error = _t[asks == HospitalDrugSafetyService.NeedsReason ? "This order meets a safety alert" : HospitalDrugSafetyService.TickRefusal].Value,
+					alerts = alerts.Where(a => a.Blocks || a.Acknowledge).Select(AlertJson) });
 			var placed = await NursingSvc.AddOrderAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct, erVisitId);
 			if (!placed.Ok || alerts.Count == 0) return Result(placed);
-			if (stops)
+			if (stops || seen)
 			{
 				// the order just placed names its patient and its owner (a stay, or sg93's emergency visit: no admission)
 				var owner = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstAsync(_db.Set<HospitalMedOrder>().Where(o => o.ID == placed.Id!.Value && o.CompanyId == ctx.CompanyId).Select(o => new { o.PatientId, o.AdmissionId }), ct);
-				await DrugSafetySvc.RecordOverridesAsync(ctx, owner.PatientId, owner.AdmissionId, "MedOrder", placed.Id!.Value, alerts, input.OverrideReason!, ctx.EmployeeId, DateTime.UtcNow, ct);
+				if (stops) await DrugSafetySvc.RecordOverridesAsync(ctx, owner.PatientId, owner.AdmissionId, "MedOrder", placed.Id!.Value, alerts, input.OverrideReason!, ctx.EmployeeId, DateTime.UtcNow, ct);
+				if (seen) await DrugSafetySvc.RecordAcknowledgedAsync(ctx, owner.PatientId, owner.AdmissionId, "MedOrder", placed.Id!.Value, alerts, ctx.EmployeeId, DateTime.UtcNow, ct);
 			}
-			return Json(new { ok = true, id = placed.Id, warnings = alerts.Where(a => !a.Blocks).Select(AlertJson) });
+			return Json(new { ok = true, id = placed.Id, warnings = alerts.Where(a => !a.Blocks && !a.Acknowledge).Select(AlertJson) });
 		}
 
 		[HttpPost("Nursing/Order/{id:int}/Stop"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

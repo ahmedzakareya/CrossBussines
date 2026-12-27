@@ -1,0 +1,14 @@
+@* sg110: the words of a medication order's safety alerts and the script that shows them in the order form, under the drug
+   field (hospital-order-alerts.js). Shared by the ward (Nursing) and the emergency department (Emergency). *@
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+<script>
+    window.HospOrderAlertWords = {
+        stops: @Json.Serialize(T["This order meets a safety alert"].Value),
+        why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value),
+        whyRule: @Json.Serialize(T["Write the reason before the order goes"].Value),
+        tick: @Json.Serialize(T["I have read the caution"].Value),
+        tickRule: @Json.Serialize(T[CrossBuy.BL.Hospital.HospitalDrugSafetyService.TickRefusal].Value),
+        saved: @Json.Serialize(T["The order is saved. Read these before you close the form:"].Value)
+    };
+</script>
+<script src="~/js/hospital/hospital-order-alerts.js" asp-append-version="true"></script>

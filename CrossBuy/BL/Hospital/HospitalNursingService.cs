@@ -43,6 +43,8 @@ namespace CrossBuy.BL.Hospital
 		public string? Note { get; set; }
 		/// H73: why the order is still right past a stopping alert (an interaction or a dose above its limit).
 		public string? OverrideReason { get; set; }
+		/// sg110: the doctor's tick that the cautions to be read were read (HospitalDrugAlert.Acknowledge); kept with the order.
+		public bool Acknowledged { get; set; }
 		/// SQL-148: a continuous infusion (intravenous, on a pump): its rate and unit, the dosing weight (mcg/kg/min), the bag's
 		/// strength (a dose rate), the volume to be infused and the duration. Ignored unless Infusion is set; the pump rate in
 		/// mL/h is worked out by the server, never taken from the screen.
