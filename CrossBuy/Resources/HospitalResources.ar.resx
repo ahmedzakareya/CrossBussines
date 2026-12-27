@@ -15028,4 +15028,25 @@
   <data name="Your medical team has been told" xml:space="preserve">
     <value>أُبلغ فريقك الطبي</value>
   </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the person named here" xml:space="preserve">
+    <value>إلى الطبيب المعالج في الإقامة الحالية، وإلا إلى طبيب آخر زيارة منتهية، وإلا إلى المسؤول المحدد هنا</value>
+  </data>
+  <data name="Home-reading alerts with no doctor known go to" xml:space="preserve">
+    <value>تُسند تنبيهات القراءات المنزلية عند غياب الطبيب إلى</value>
+  </data>
+  <data name="No one chosen" xml:space="preserve">
+    <value>لم يُحدَّد أحد</value>
+  </data>
+  <data name="A member of the clinical staff. They still need access to the patient's file to see the values." xml:space="preserve">
+    <value>أحد أفراد الطاقم السريري، ويظل بحاجة إلى صلاحية فتح ملف المريض ليرى القيم.</value>
+  </data>
+  <data name="No one is named for home-reading alerts" xml:space="preserve">
+    <value>لم يُحدَّد مسؤول لتنبيهات القراءات المنزلية</value>
+  </data>
+  <data name="The person named no longer holds a clinical hospital role" xml:space="preserve">
+    <value>المسؤول المحدد لم يعد يحمل دورًا سريريًا في المستشفى</value>
+  </data>
+  <data name="Choose a member of the hospital's clinical staff" xml:space="preserve">
+    <value>اختر أحد أفراد الطاقم السريري في المستشفى</value>
+  </data>
 </root>

@@ -107,6 +107,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int HomeAlertPulseHigh { get; set; } = 120;
 		public int HomeAlertGlucoseLow { get; set; } = 70;
 		public int HomeAlertGlucoseHigh { get; set; } = 300;
+		/// p137b (SQL-194): who gets the alert when the patient has no attending doctor and no finished visit: a member of the
+		/// clinical staff the hospital names. Empty: the task stays unassigned and the settings card says so in red.
+		public int? HomeAlertEmployeeId { get; set; }
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

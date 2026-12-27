@@ -1,6 +1,7 @@
 using CrossBuy.BL.Platform;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Context.Platform;
 using CrossBuy.Models.Context.Tasks;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,10 @@ namespace CrossBuy.BL.Hospital
 	//       1. the attending doctor of an open admission;
 	//       2. the patient's registered primary doctor — the patient file has no such field yet, so this step never fires;
 	//       3. the doctor of the patient's latest finished visit;
-	//       4. nobody: the task waits unassigned, for the hospital desk to route.
+	//       4. the member of the clinical staff the portal settings name (p137b, Primary 2026-12-27: an unassigned task shares
+	//          a queue with HR's follow-ups, so a clinical alert must not wait there);
+	//       5. nobody named, or the one named no longer holds a clinical hospital role: unassigned, the task says so, and the
+	//          settings card says so in red.
 	//   · PRIVACY: tasks are read more widely than clinical records. The task and its notification carry the file number,
 	//     «قراءة منزلية خارج الحدود» and the link, never a value, a field or a diagnosis. The values stay on the trend,
 	//     behind the record's own gate, so whoever holds the task later still needs access to the file to see them.
@@ -50,8 +54,11 @@ namespace CrossBuy.BL.Hospital
 		public const string Attending = "attending";
 		public const string PrimaryDoctor = "primary-doctor";
 		public const string LastVisit = "last-visit";
+		/// p137b: the person the portal settings name, when no doctor is known
+		public const string Settings = "settings";
+		/// nobody named, or the one named no longer qualifies: unassigned
 		public const string Desk = "desk";
-		public static readonly IReadOnlyList<string> All = new[] { Attending, PrimaryDoctor, LastVisit, Desk };
+		public static readonly IReadOnlyList<string> All = new[] { Attending, PrimaryDoctor, LastVisit, Settings, Desk };
 	}
 
 	public static class HospitalHomeAlertRules
@@ -114,19 +121,30 @@ namespace CrossBuy.BL.Hospital
 		public static HospitalResult? SettingsRefusal(HospitalPortalSettings s) =>
 			Refusal(s.HomeAlertSysLow, s.HomeAlertSysHigh, s.HomeAlertDiaLow, s.HomeAlertDiaHigh, s.HomeAlertPulseLow, s.HomeAlertPulseHigh, s.HomeAlertGlucoseLow, s.HomeAlertGlucoseHigh, "homeAlert");
 
-		/// Who gets the task, and why: the first of the four steps that applies (an employee id of 0 = unassigned).
-		public static (int EmployeeId, string Why) Assignee(int? attending, int? primaryDoctor, int? lastVisitDoctor) =>
+		/// Who gets the task, and why: the first of the steps that applies (an employee id of 0 = unassigned). `named` is the
+		/// portal settings' person, already checked to hold a clinical hospital role today (null when not).
+		public static (int EmployeeId, string Why) Assignee(int? attending, int? primaryDoctor, int? lastVisitDoctor, int? named = null) =>
 			attending is int a and > 0 ? (a, HospitalHomeAlertAssign.Attending)
 			: primaryDoctor is int p and > 0 ? (p, HospitalHomeAlertAssign.PrimaryDoctor)
 			: lastVisitDoctor is int v and > 0 ? (v, HospitalHomeAlertAssign.LastVisit)
+			: named is int n and > 0 ? (n, HospitalHomeAlertAssign.Settings)
 			: (0, HospitalHomeAlertAssign.Desk);
+
+		/// p137b: the hospital roles that read the clinical file (HospitalAccessService's `clinical`): reception and the
+		/// cashier read the administrative file only, so an alert about values never goes to them.
+		public static readonly IReadOnlyList<string> ClinicalRoles = HospitalRoles.All
+			.Where(r => r != HospitalRoles.HospitalReception && r != HospitalRoles.HospitalCashier).ToList();
+
+		public const string OwnerField = "homeAlertEmployeeId";
+		public const string OwnerRefused = "Choose a member of the hospital's clinical staff";
 
 		public static (string Ar, string En) Why(string why) => why switch
 		{
 			HospitalHomeAlertAssign.Attending => ("الطبيب المعالج في إقامة المريض الحالية", "the attending doctor of the patient's open admission"),
 			HospitalHomeAlertAssign.PrimaryDoctor => ("الطبيب المسجَّل للمريض", "the patient's registered doctor"),
 			HospitalHomeAlertAssign.LastVisit => ("طبيب آخر زيارة أنهاها المريض", "the doctor of the patient's latest finished visit"),
-			_ => ("لا طبيب معروف للمريض، فهي في انتظار مكتب المستشفى ليوجّهها", "no doctor is known for the patient, so it waits for the hospital desk to route it"),
+			HospitalHomeAlertAssign.Settings => ("لا طبيب معالج ولا زيارة؛ المسؤول المحدد في الإعدادات", "no attending doctor and no visit; the person named in the settings"),
+			_ => ("لا طبيب معالج ولا زيارة، ولم يُحدَّد في الإعدادات مسؤول لتنبيهات القراءات المنزلية", "no attending doctor and no visit, and the settings name no one for home-reading alerts"),
 		};
 
 		/// The task's words: the file number, the fixed line and the link. No value, no field, no diagnosis, no name.
@@ -134,8 +152,11 @@ namespace CrossBuy.BL.Hospital
 		{
 			var (ar, en) = Why(why);
 			string link = Link(patientId);
+			string head = why == HospitalHomeAlertAssign.Desk
+				? $"لم تُسند لأحد لأن: {ar}.\nNot assigned to anyone, because: {en}."
+				: $"أُسندت لأن: {ar}.\nAssigned because: {en}.";
 			return ($"{mrn} · {TitleAr}", $"{mrn} · {TitleEn}",
-				$"أُسندت لأن: {ar}.\nAssigned because: {en}.\nالقراءات في ملف المريض / The readings are on the patient's file: {link}");
+				$"{head}\nالقراءات في ملف المريض / The readings are on the patient's file: {link}");
 		}
 	}
 
@@ -200,12 +221,13 @@ namespace CrossBuy.BL.Hospital
 				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == reading.PatientId && p.CompanyId == companyId).Select(p => p.Mrn).FirstOrDefaultAsync(ct);
 				if (mrn == null) return false;
 				var (emp, why) = HospitalHomeAlertRules.Assignee(await AttendingAsync(companyId, reading.PatientId, ct), null /* no primary-doctor field on the file yet */,
-					await LastVisitDoctorAsync(companyId, reading.PatientId, ct));
+					await LastVisitDoctorAsync(companyId, reading.PatientId, ct),
+					s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, companyId, named, nowUtc, ct) ? named : null);   // p137b, step 4
 				var (titleAr, titleEn, description) = HospitalHomeAlertRules.TaskText(mrn, reading.PatientId, why);
 				var task = new TaskItem
 				{
 					CompanyId = companyId, Title = titleAr, TitleEn = titleEn, Description = description,
-					AssigneeEmployeeId = emp,   // 0 = unassigned, for the hospital desk to route
+					AssigneeEmployeeId = emp,   // 0 = unassigned: no doctor, and the settings name no one who qualifies
 					CreatedByEmployeeId = 0, Priority = "High", DueDate = day, Status = "New", ActualHours = 0m,
 					EntityType = EntityRegistry.HospitalPatient, EntityId = reading.PatientId,   // its Open goes through the file's own gate
 					CreatedAt = nowUtc, Origin = TaskOrigins.Rule,
@@ -236,6 +258,21 @@ namespace CrossBuy.BL.Hospital
 				return await _db.TaskAutoLogs.AsNoTracking().AnyAsync(l => l.CompanyId == companyId && l.RuleKey == HospitalHomeAlertRules.Key(reading.PatientId, HospitalNursingService.UtcToWard(nowUtc).Date), ct);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { _db.ChangeTracker.Clear(); return false; }   // the slice not applied
+		}
+
+		/// p137b: an active employee of this company who holds, today, a hospital role that reads the clinical file.
+		public static Task<bool> QualifiesAsync(CrossDbContext db, int companyId, int employeeId, DateTime nowUtc, CancellationToken ct = default) =>
+			ClinicalStaff(db, companyId, nowUtc).AnyAsync(id => id == employeeId, ct);
+
+		/// p137b: the people the settings may name - active employees of the company with a current clinical hospital role.
+		public static IQueryable<int> ClinicalStaff(CrossDbContext db, int companyId, DateTime nowUtc)
+		{
+			var roles = HospitalHomeAlertRules.ClinicalRoles.ToList();
+			return from e in db.Employee.AsNoTracking()
+				   where e.EmpCompanyID == companyId && e.IsActive
+					  && db.Set<PlatformRoleAssignment>().Any(a => a.PrincipalId == e.ID && a.CompanyID == companyId && a.Scope == EntityRegistry.ScopeHospital
+						  && a.PrincipalType == PlatformPrincipalTypes.Employee && a.IsActive && (a.ValidTo == null || a.ValidTo > nowUtc) && roles.Contains(a.Role))
+				   select e.ID;
 		}
 
 		/// Step 1: the attending doctor of the patient's open admission, if they still work here.

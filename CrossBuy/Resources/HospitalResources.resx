@@ -14684,4 +14684,25 @@
   <data name="Your medical team has been told" xml:space="preserve">
     <value>Your medical team has been told</value>
   </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the person named here" xml:space="preserve">
+    <value>To the attending doctor of an open stay, else the doctor of the latest finished visit, else the person named here</value>
+  </data>
+  <data name="Home-reading alerts with no doctor known go to" xml:space="preserve">
+    <value>Home-reading alerts with no doctor known go to</value>
+  </data>
+  <data name="No one chosen" xml:space="preserve">
+    <value>No one chosen</value>
+  </data>
+  <data name="A member of the clinical staff. They still need access to the patient's file to see the values." xml:space="preserve">
+    <value>A member of the clinical staff. They still need access to the patient's file to see the values.</value>
+  </data>
+  <data name="No one is named for home-reading alerts" xml:space="preserve">
+    <value>No one is named for home-reading alerts</value>
+  </data>
+  <data name="The person named no longer holds a clinical hospital role" xml:space="preserve">
+    <value>The person named no longer holds a clinical hospital role</value>
+  </data>
+  <data name="Choose a member of the hospital's clinical staff" xml:space="preserve">
+    <value>Choose a member of the hospital's clinical staff</value>
+  </data>
 </root>

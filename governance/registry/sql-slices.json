@@ -1851,6 +1851,16 @@
       "gatesCorePath": "No: a new table and nine new settings columns with defaults. The alert acts only where home readings are on (HospitalPortalSettings.HomeReadings, off by default).",
       "requiredByPublishedCode": "HARD from p137 on: HospitalPortalSettings is read by EF with the HomeAlert* columns, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Cut-over: stop :7183, apply the slice, start on the p137 build.",
       "note": "CREATES HospitalHomeReadingLimits (ID identity PK, CompanyId, PatientId FK_HospitalHomeReadingLimits_Patient -> HospitalPatients, SysLow/SysHigh, DiaLow/DiaHigh, PulseLow/PulseHigh, GlucoseLow/GlucoseHigh int NOT NULL (mg/dL), SetByEmployeeId NULL, SetAt datetime2; CK_HospitalHomeReadingLimits_Order each low below its high; unique (CompanyId, PatientId), index on PatientId). ADDS HospitalPortalSettings.HomeAlerts bit DEFAULT 1, HomeAlertSysLow/High 90/160, HomeAlertDiaLow/High 50/100, HomeAlertPulseLow/High 45/120, HomeAlertGlucoseLow/High 70/300 (mg/dL), each NOT NULL with a named DF_. No data written. Guard THROW 53910; read-back THROW 53911."
+    },
+    {
+      "sliceId": "SQL-194",
+      "slice": "hospital_home_alert_owner.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (p137b, Primary 2026-12-27): who gets a home-reading alert when the patient has no attending doctor and no finished visit - the member of the clinical staff the portal settings name. Empty: the task stays unassigned, says so, and the settings card says so in red (an unassigned task shares a queue with HR's follow-ups).",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word).",
+      "gatesCorePath": "No: one nullable settings column with its key; NULL keeps p137's behaviour (unassigned).",
+      "requiredByPublishedCode": "HARD from p137b on: HospitalPortalSettings is read by EF with HomeAlertEmployeeId, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Cut-over: stop :7183, apply the slice, start on the p137b build.",
+      "note": "ADDS HospitalPortalSettings.HomeAlertEmployeeId int NULL, FK_HospitalPortalSettings_HomeAlertEmployee -> Employee(ID). No data written. Guard THROW 53912 (needs SQL-193); read-back THROW 53913 (nullable int and its key)."
     }
 
 

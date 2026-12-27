@@ -22,6 +22,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Ready = await PortalRulesSvc.ReadyAsync(ct);
 			ViewBag.Clinics = await PortalRulesSvc.ClinicsAsync(ctx, ct);
 			ViewBag.Doctors = await PortalRulesSvc.DoctorsAsync(ctx, ct);
+			ViewBag.AlertOwners = await PortalRulesSvc.AlertOwnersAsync(ctx, DateTime.UtcNow, ct);   // p137b
 			return View(await PortalRulesSvc.SettingsAsync(ctx, ct));
 		}
 

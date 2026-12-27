@@ -10,6 +10,8 @@
     var clinics = (ViewBag.Clinics as IReadOnlyList<HospitalPortalClinic>) ?? Array.Empty<HospitalPortalClinic>();
     var doctors = (ViewBag.Doctors as IReadOnlyList<HospitalPortalDoctorRow>) ?? Array.Empty<HospitalPortalDoctorRow>();
     var s = Model;
+    var alertOwners = (ViewBag.AlertOwners as IReadOnlyList<(int Id, string Name)>) ?? Array.Empty<(int Id, string Name)>();   // p137b
+    bool ownerNamed = s.HomeAlertEmployeeId is int named && alertOwners.Any(o => o.Id == named);
     var numbers = new (string Key, string Label, string Hint, int Value, int Min, int Max)[] {
         ("windowDays", T["Booking window (days)"].Value, T["The furthest slot a patient can book"].Value, s.WindowDays, 1, 365),
         ("leadHours", T["Minimum notice (hours)"].Value, T["No slot sooner than this"].Value, s.LeadHours, 0, 72),
@@ -145,8 +147,19 @@
                     <span class="text-gray-500 fw-semibold fs-7">@T["A home reading outside these limits makes one task a day for the patient's care team, and the patient is told. A doctor may set a patient's own limits on the patient's trend. Never counted in NEWS2."]</span></div>
                 <div class="row g-6 mb-6">
                     <div class="col-md-6"><label class="d-flex flex-stack border border-gray-300 border-dashed rounded p-4 h-100 cursor-pointer">
-                        <span class="d-flex align-items-start me-4"><span class="fw-semibold"><span class="text-gray-800 fw-bold fs-6 d-block">@T["Tell the care team"]</span><span class="text-gray-500 fs-7">@T["To the attending doctor of an open stay, else the doctor of the latest finished visit, else the hospital desk"]</span></span></span>
+                        <span class="d-flex align-items-start me-4"><span class="fw-semibold"><span class="text-gray-800 fw-bold fs-6 d-block">@T["Tell the care team"]</span><span class="text-gray-500 fs-7">@T["To the attending doctor of an open stay, else the doctor of the latest finished visit, else the person named here"]</span></span></span>
                         <span class="form-check form-switch form-check-custom form-check-solid flex-shrink-0"><input class="form-check-input" type="checkbox" name="homeAlerts" @(s.HomeAlerts ? "checked" : "") /></span></label></div>
+                    @* p137b: the person who gets the alert when no doctor is known; empty = unassigned, said in red here *@
+                    <div class="col-md-6"><div class="border border-gray-300 border-dashed rounded p-4 h-100"><label class="fs-6 fw-semibold mb-2" for="homeAlertEmployeeId">@T["Home-reading alerts with no doctor known go to"]</label>
+                        <select class="form-select form-select-solid" name="homeAlertEmployeeId" id="homeAlertEmployeeId" data-portal-s2 data-portal-search>
+                            <option value="" selected="@(!ownerNamed)">@T["No one chosen"]</option>
+                            @foreach (var o in alertOwners) { <option value="@o.Id" selected="@(s.HomeAlertEmployeeId == o.Id)">@o.Name</option> }
+                        </select>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-1">@T["A member of the clinical staff. They still need access to the patient's file to see the values."]</div>
+                        @if (!ownerNamed)
+                        {
+                            <div class="text-danger fw-semibold fs-7 mt-2" data-alert-owner-missing>@(s.HomeAlertEmployeeId == null ? T["No one is named for home-reading alerts"] : T["The person named no longer holds a clinical hospital role"])</div>
+                        }</div></div>
                 </div>
                 <div class="row g-6">
                     @foreach (var l in alertLimits)
@@ -251,7 +264,7 @@
                 document.querySelectorAll('select[data-portal-s2]').forEach(function (el) {
                     var $el = jQuery(el);
                     if ($el.hasClass('select2-hidden-accessible')) $el.select2('destroy');
-                    $el.select2({ width: '100%', dir: rtl ? 'rtl' : 'ltr', minimumResultsForSearch: Infinity, dropdownParent: jQuery(document.body) });
+                    $el.select2({ width: '100%', dir: rtl ? 'rtl' : 'ltr', minimumResultsForSearch: el.hasAttribute('data-portal-search') ? 0 : Infinity, dropdownParent: jQuery(document.body) });
                     $el.on('change.relay', function () { if (el.__relaying) return; el.__relaying = true; el.dispatchEvent(new Event('change', { bubbles: true })); el.__relaying = false; });
                 });
             }
@@ -266,6 +279,7 @@
                 body.payment = g.querySelector('[name=payment]').value;
                 body.homeGlucoseUnit = g.querySelector('[name=homeGlucoseUnit]').value;   // p136
                 body.signInCodeBy = g.querySelector('[name=signInCodeBy]').value;   // sg109
+                body.homeAlertEmployeeId = parseInt(g.querySelector('[name=homeAlertEmployeeId]').value, 10) || null;   // p137b: empty = no one
                 body.payLinkTemplate = (g.querySelector('[name=payLinkTemplate]') || {}).value || null;
                 cbConfirm(@Json.Serialize(T["Save the portal's general rules?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r, b); }); });
             });

@@ -14909,4 +14909,25 @@
   <data name="Your medical team has been told" xml:space="preserve">
     <value>Votre équipe médicale a été informée</value>
   </data>
+  <data name="To the attending doctor of an open stay, else the doctor of the latest finished visit, else the person named here" xml:space="preserve">
+    <value>Au médecin traitant d'un séjour en cours, sinon au médecin de la dernière consultation terminée, sinon à la personne désignée ici</value>
+  </data>
+  <data name="Home-reading alerts with no doctor known go to" xml:space="preserve">
+    <value>Les alertes des mesures à domicile sans médecin connu vont à</value>
+  </data>
+  <data name="No one chosen" xml:space="preserve">
+    <value>Personne n'est choisi</value>
+  </data>
+  <data name="A member of the clinical staff. They still need access to the patient's file to see the values." xml:space="preserve">
+    <value>Un membre du personnel clinique. Il lui faut toujours l'accès au dossier du patient pour voir les valeurs.</value>
+  </data>
+  <data name="No one is named for home-reading alerts" xml:space="preserve">
+    <value>Personne n'est désigné pour les alertes des mesures à domicile</value>
+  </data>
+  <data name="The person named no longer holds a clinical hospital role" xml:space="preserve">
+    <value>La personne désignée n'a plus de rôle clinique à l'hôpital</value>
+  </data>
+  <data name="Choose a member of the hospital's clinical staff" xml:space="preserve">
+    <value>Choisissez un membre du personnel clinique de l'hôpital</value>
+  </data>
 </root>

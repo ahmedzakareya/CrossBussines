@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CrossBuy.BL;
 using CrossBuy.BL.Hospital;
 using CrossBuy.BL.Platform;
 using CrossBuy.BL.Platform.Ai.Pages;
@@ -93,17 +94,77 @@ namespace CrossBuy.Tests
 		}
 
 		[Theory]
-		[InlineData(7, null, 9, 7, HospitalHomeAlertAssign.Attending)]
-		[InlineData(null, 8, 9, 8, HospitalHomeAlertAssign.PrimaryDoctor)]
-		[InlineData(null, null, 9, 9, HospitalHomeAlertAssign.LastVisit)]
-		[InlineData(null, null, null, 0, HospitalHomeAlertAssign.Desk)]
-		[InlineData(0, 0, 0, 0, HospitalHomeAlertAssign.Desk)]
-		public void The_task_goes_to_the_first_step_that_applies(int? attending, int? primary, int? lastVisit, int emp, string why)
+		[InlineData(7, null, 9, 11, 7, HospitalHomeAlertAssign.Attending)]
+		[InlineData(null, 8, 9, 11, 8, HospitalHomeAlertAssign.PrimaryDoctor)]
+		[InlineData(null, null, 9, 11, 9, HospitalHomeAlertAssign.LastVisit)]
+		[InlineData(null, null, null, 11, 11, HospitalHomeAlertAssign.Settings)]   // p137b: the person the settings name
+		[InlineData(0, 0, 0, 11, 11, HospitalHomeAlertAssign.Settings)]
+		[InlineData(null, null, null, null, 0, HospitalHomeAlertAssign.Desk)]
+		[InlineData(0, 0, 0, 0, 0, HospitalHomeAlertAssign.Desk)]
+		public void The_task_goes_to_the_first_step_that_applies(int? attending, int? primary, int? lastVisit, int? named, int emp, string why)
 		{
-			Assert.Equal((emp, why), HospitalHomeAlertRules.Assignee(attending, primary, lastVisit));
+			Assert.Equal((emp, why), HospitalHomeAlertRules.Assignee(attending, primary, lastVisit, named));
 			var (_, _, d) = HospitalHomeAlertRules.TaskText("MRN-100042", 42, why);
-			Assert.Contains("أُسندت لأن: " + HospitalHomeAlertRules.Why(why).Ar, d);   // the step is on the task, so a wrong pick shows
-			Assert.Contains("Assigned because: " + HospitalHomeAlertRules.Why(why).En, d);
+			// the step is on the task, so a wrong pick shows; an unassigned task says it is unassigned
+			string ar = why == HospitalHomeAlertAssign.Desk ? "لم تُسند لأحد لأن: " : "أُسندت لأن: ", en = why == HospitalHomeAlertAssign.Desk ? "Not assigned to anyone, because: " : "Assigned because: ";
+			Assert.Contains(ar + HospitalHomeAlertRules.Why(why).Ar, d);
+			Assert.Contains(en + HospitalHomeAlertRules.Why(why).En, d);
+		}
+
+		[Fact]
+		public void The_settings_step_and_the_unassigned_task_say_what_Primary_wrote()
+		{
+			var (_, _, named) = HospitalHomeAlertRules.TaskText("MRN-100042", 42, HospitalHomeAlertAssign.Settings);
+			Assert.Contains("أُسندت لأن: لا طبيب معالج ولا زيارة؛ المسؤول المحدد في الإعدادات.", named);
+			var (_, _, none) = HospitalHomeAlertRules.TaskText("MRN-100042", 42, HospitalHomeAlertAssign.Desk);
+			Assert.StartsWith("لم تُسند لأحد لأن:", none);
+			Assert.Contains("Not assigned to anyone", none);
+			Assert.DoesNotContain("أُسندت لأن", none);
+			Assert.Contains("/Hospital/Patient/42#pfVitals", none);
+		}
+
+		[Fact]
+		public void Only_clinical_staff_may_be_named_and_the_one_named_is_checked_again_when_a_reading_arrives()
+		{
+			// reception and the cashier read the administrative file only: an alert about values never goes to them
+			Assert.DoesNotContain(HospitalRoles.HospitalReception, HospitalHomeAlertRules.ClinicalRoles);
+			Assert.DoesNotContain(HospitalRoles.HospitalCashier, HospitalHomeAlertRules.ClinicalRoles);
+			foreach (var r in new[] { HospitalRoles.HospitalDoctor, HospitalRoles.HospitalNurse, HospitalRoles.HospitalAdministrator, HospitalRoles.HospitalStaff })
+				Assert.Contains(r, HospitalHomeAlertRules.ClinicalRoles);
+			Assert.Equal(HospitalRoles.All.Count - 2, HospitalHomeAlertRules.ClinicalRoles.Count);
+			var src = Src(Path.Combine("BL", "Hospital", "HospitalHomeAlerts.cs"));
+			var raise = Body(src, "public async Task<bool> RaiseAsync(");
+			Assert.Contains("s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, companyId, named, nowUtc, ct) ? named : null", raise);   // a role taken away since: unassigned
+			var staff = Body(src, "public static IQueryable<int> ClinicalStaff(");
+			foreach (var v in new[] { "e.EmpCompanyID == companyId", "e.IsActive", "a.CompanyID == companyId", "a.Scope == EntityRegistry.ScopeHospital", "a.IsActive", "a.ValidTo == null || a.ValidTo > nowUtc", "roles.Contains(a.Role)" })
+				Assert.Contains(v, staff);
+			var save = Body(Src(Path.Combine("BL", "Hospital", "HospitalPortalRulesService.cs")), "public async Task<HospitalResult> SaveSettingsAsync(");
+			Assert.Contains("HospitalHomeAlertService.QualifiesAsync(_db, ctx.CompanyId, named, nowUtc, ct)", save);   // the save checks, not only the picker
+			Assert.Contains("HospitalResult.FailAt(HospitalHomeAlertRules.OwnerField, HospitalHomeAlertRules.OwnerRefused)", save);   // in red under the picker
+			Assert.Contains("row.HomeAlertEmployeeId = input.HomeAlertEmployeeId;", save);
+		}
+
+		[Fact]
+		public void The_settings_card_says_in_red_when_no_one_is_named()
+		{
+			var v = Src(Path.Combine("Views", "Hospital", "PortalSettings.cshtml"));
+			Assert.Contains("name=\"homeAlertEmployeeId\"", v);
+			Assert.Contains("<div class=\"text-danger fw-semibold fs-7 mt-2\" data-alert-owner-missing>", v);
+			Assert.Contains("T[\"No one is named for home-reading alerts\"]", v);
+			Assert.Contains("body.homeAlertEmployeeId = parseInt(", v);
+		}
+
+		[Fact]
+		public void The_named_persons_column_is_SQL_194s_nullable_key_to_Employee()
+		{
+			var sql = HospitalSliceParity.Slice("hospital_home_alert_owner.sql");
+			Assert.Contains("ALTER TABLE dbo.HospitalPortalSettings ADD HomeAlertEmployeeId int NULL CONSTRAINT FK_HospitalPortalSettings_HomeAlertEmployee REFERENCES dbo.Employee(ID);", sql);
+			Assert.Contains("THROW 53912", sql);
+			Assert.Contains("THROW 53913", sql);
+			Assert.Contains("COL_LENGTH('dbo.HospitalPortalSettings', 'HomeAlerts') IS NULL", sql);   // SQL-193 first
+			Assert.Equal(new[] { "Employee" }, HospitalSliceParity.CheckedPrerequisites(sql));
+			Assert.Equal(typeof(int?), typeof(HospitalPortalSettings).GetProperty(nameof(HospitalPortalSettings.HomeAlertEmployeeId))!.PropertyType);
+			Assert.Null(new HospitalPortalSettings().HomeAlertEmployeeId);   // no default: nobody is named until the hospital names someone
 		}
 
 		[Fact]
@@ -190,7 +251,8 @@ namespace CrossBuy.Tests
 		public void The_models_alert_defaults_are_the_slices_defaults()
 		{
 			var d = new HospitalPortalSettings();
-			var alerts = typeof(HospitalPortalSettings).GetProperties().Where(p => p.Name.StartsWith("HomeAlert")).ToList();
+			// p137b's HomeAlertEmployeeId is a nullable key with no default: its own test below holds it to SQL-194
+			var alerts = typeof(HospitalPortalSettings).GetProperties().Where(p => p.Name.StartsWith("HomeAlert") && p.Name != nameof(HospitalPortalSettings.HomeAlertEmployeeId)).ToList();
 			Assert.Equal(9, alerts.Count);
 			foreach (var p in alerts)
 			{

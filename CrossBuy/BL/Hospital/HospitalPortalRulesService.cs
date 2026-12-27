@@ -45,6 +45,17 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new HospitalPortalSettings { CompanyId = ctx.CompanyId }; }
 		}
 
+		/// p137b: who the settings may name for home-reading alerts (clinical staff of this company today), by name; and whether
+		/// the one named now still qualifies. The picker offers these only; the save checks again.
+		public async Task<IReadOnlyList<(int Id, string Name)>> AlertOwnersAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await CanManage(ctx, ct)) return Array.Empty<(int, string)>();
+			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			var ids = HospitalHomeAlertService.ClinicalStaff(_db, ctx.CompanyId, nowUtc);
+			var rows = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync(ct);
+			return rows.Select(r => (r.ID, DisplayName.Or(ar ? r.FullName : r.FullNameEn, ar ? r.FullNameEn : r.FullName))).OrderBy(r => r.Item2).ToList();
+		}
+
 		/// Whether the tables exist (the screen says so when they do not).
 		public async Task<bool> ReadyAsync(CancellationToken ct = default)
 		{
@@ -90,6 +101,9 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalHomeReadingRules.SettingsRefusal(input) is { } homeWhy) return homeWhy;   // p136: under its field
 			if (HospitalHomeAlertRules.SettingsRefusal(input) is { } alertWhy) return alertWhy;   // p137: under its field
 			if (HospitalAuthenticatorRules.SettingRefusal(input) is { } byWhy) return byWhy;   // sg109: under its field
+			// p137b: the person named for home-reading alerts must be clinical staff of this company today, else refused under the picker
+			if (input.HomeAlertEmployeeId is int named && !await HospitalHomeAlertService.QualifiesAsync(_db, ctx.CompanyId, named, nowUtc, ct))
+				return HospitalResult.FailAt(HospitalHomeAlertRules.OwnerField, HospitalHomeAlertRules.OwnerRefused);
 			try
 			{
 				var row = await _db.Set<HospitalPortalSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
@@ -109,6 +123,7 @@ namespace CrossBuy.BL.Hospital
 				row.HomeAlerts = input.HomeAlerts;
 				row.HomeAlertSysLow = input.HomeAlertSysLow; row.HomeAlertSysHigh = input.HomeAlertSysHigh; row.HomeAlertDiaLow = input.HomeAlertDiaLow; row.HomeAlertDiaHigh = input.HomeAlertDiaHigh;
 				row.HomeAlertPulseLow = input.HomeAlertPulseLow; row.HomeAlertPulseHigh = input.HomeAlertPulseHigh; row.HomeAlertGlucoseLow = input.HomeAlertGlucoseLow; row.HomeAlertGlucoseHigh = input.HomeAlertGlucoseHigh;
+				row.HomeAlertEmployeeId = input.HomeAlertEmployeeId;   // p137b
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}

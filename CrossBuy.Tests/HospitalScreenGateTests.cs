@@ -462,6 +462,7 @@ namespace CrossBuy.Tests
 			["HomeAlertPulseHigh"] = F2,   // p137: a default home-reading alert limit (portal settings)
 			["HomeAlertGlucoseLow"] = F2,   // p137: a default home-reading alert limit (portal settings)
 			["HomeAlertGlucoseHigh"] = F2,   // p137: a default home-reading alert limit (portal settings)
+			["HomeAlertEmployeeId"] = F3,   // p137b: who gets a home-reading alert with no doctor known (portal settings; checked to be clinical staff)
 			["SysLow"] = F2,   // p137: a patient's home-reading alert limit (the doctor's form on the trend)
 			["SysHigh"] = F2,   // p137: a patient's home-reading alert limit (the doctor's form on the trend)
 			["DiaLow"] = F2,   // p137: a patient's home-reading alert limit (the doctor's form on the trend)
