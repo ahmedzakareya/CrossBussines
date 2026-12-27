@@ -58,11 +58,15 @@ namespace CrossBuy.Tests
 			// the order's trail, corrections and doctors' notes: the same Arabic-name rule as every face
 			Assert.Contains("var people = (await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, empIds.Select(i => (int?)i), ct))", Src("BL", "Hospital", "HospitalLabService.cs"));
 			// «سبب التصحيح», never the refusal's «سبب الرفض» ("Reason"), wherever a correction's reason is shown
-			foreach (var v in new[] { Src("Views", "Hospital", "LabOrder.cshtml"), Src("Views", "PatientPortal", "Results.cshtml"), Src("Views", "Shared", "_LabCriticalAlerts.cshtml") })
+			foreach (var v in new[] { Src("Views", "Hospital", "LabOrder.cshtml"), Src("Views", "Shared", "_LabCriticalAlerts.cshtml") })
 			{
 				Assert.Contains("[\"Reason for the correction\"]", v);
 				Assert.DoesNotContain("[\"Reason\"]", v);
 			}
+			// sg111b: the portal says whose words the reason is (the laboratory's, kept as written)
+			var portal = Src("Views", "PatientPortal", "Results.cshtml");
+			Assert.Contains("[\"Reason for the correction, as the laboratory wrote it\"]", portal);
+			Assert.DoesNotContain("[\"Reason\"]", portal);
 		}
 
 		[Fact]

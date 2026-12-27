@@ -15163,4 +15163,7 @@
   <data name="obx:RHYTHM" xml:space="preserve">
     <value>النظم</value>
   </data>
+  <data name="Reason for the correction, as the laboratory wrote it" xml:space="preserve">
+    <value>سبب التصحيح كما كتبه المختبر</value>
+  </data>
 </root>

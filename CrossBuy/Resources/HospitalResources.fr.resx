@@ -15044,4 +15044,7 @@
   <data name="obx:RHYTHM" xml:space="preserve">
     <value>Rythme</value>
   </data>
+  <data name="Reason for the correction, as the laboratory wrote it" xml:space="preserve">
+    <value>Motif de la correction, tel que rédigé par le laboratoire</value>
+  </data>
 </root>

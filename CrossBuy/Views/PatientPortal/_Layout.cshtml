@@ -146,11 +146,16 @@
     </script>
     <script>
         // A photograph that cannot be served (no file, or not this person's) becomes the initials, never a broken image.
-        document.addEventListener('error', function (e) {
-            var img = e.target; if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-initials')) return;
-            var span = document.createElement('span'); span.className = 'symbol-label bg-light-primary text-primary fw-bold'; span.textContent = img.getAttribute('data-initials');
-            img.replaceWith(span);
-        }, true);
+        (function () {
+            function swap(img) { var span = document.createElement('span'); span.className = 'symbol-label bg-light-primary text-primary fw-bold'; span.textContent = img.getAttribute('data-initials') || '?'; img.replaceWith(span); }
+            document.addEventListener('error', function (e) {
+                var img = e.target; if (img && img.tagName === 'IMG' && img.hasAttribute('data-initials')) swap(img);
+            }, true);
+            // sg111b: a photo that already failed while the page loaded - before this listener existed - is swept too
+            // (a doctor whose file is gone showed the broken-image icon on the results page)
+            function sweep() { document.querySelectorAll('img[data-initials]').forEach(function (img) { if (img.complete && img.naturalWidth === 0) swap(img); }); }
+            sweep(); window.addEventListener('load', sweep);
+        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
