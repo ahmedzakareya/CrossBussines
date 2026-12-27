@@ -21,8 +21,10 @@ namespace CrossBuy.BL.Hospital
 	//       2. the patient's registered primary doctor — the patient file has no such field yet, so this step never fires;
 	//       3. the doctor of the patient's latest finished visit;
 	//       4. the member of the clinical staff the portal settings name (p137b, Primary 2026-12-27: an unassigned task shares
-	//          a queue with HR's follow-ups, so a clinical alert must not wait there);
-	//       5. nobody named, or the one named no longer holds a clinical hospital role: unassigned, the task says so, and the
+	//          a queue with HR's follow-ups, so a clinical alert must not wait there). Clinical staff = a current clinical
+	//          hospital role; while the Hospital scope is bootstrap-open (no role configured, p137c) also an active
+	//          practitioner linked to the employee - never just any employee, so never a hypermarket cashier;
+	//       5. nobody named, or the one named no longer qualifies: unassigned, the task says so, and the
 	//          settings card says so in red.
 	//   · PRIVACY: tasks are read more widely than clinical records. The task and its notification carry the file number,
 	//     «قراءة منزلية خارج الحدود» and the link, never a value, a field or a diagnosis. The values stay on the trend,
@@ -138,6 +140,12 @@ namespace CrossBuy.BL.Hospital
 		public const string OwnerField = "homeAlertEmployeeId";
 		public const string OwnerRefused = "Choose a member of the hospital's clinical staff";
 
+		/// p137c: who may be named for the alert. An active employee of the company with a current clinical hospital role;
+		/// or, only while the Hospital scope is bootstrap-open (no role configured or required, so the module lets everyone
+		/// in), an active employee linked to an active practitioner record. Never "any employee": a cashier is refused.
+		public static bool Qualifies(bool activeEmployee, bool clinicalRole, bool hospitalOpen, bool activePractitioner) =>
+			activeEmployee && (clinicalRole || (hospitalOpen && activePractitioner));
+
 		public static (string Ar, string En) Why(string why) => why switch
 		{
 			HospitalHomeAlertAssign.Attending => ("الطبيب المعالج في إقامة المريض الحالية", "the attending doctor of the patient's open admission"),
@@ -165,7 +173,10 @@ namespace CrossBuy.BL.Hospital
 	{
 		private readonly CrossDbContext _db;
 		private readonly INotificationService? _notify;
-		public HospitalHomeAlertService(CrossDbContext db, INotificationService? notify = null) { _db = db; _notify = notify; }
+		private readonly IPlatformRoleDirectory? _roles;
+		/// `roles` reads whether the Hospital scope is bootstrap-open (p137c). Without it nobody qualifies through a
+		/// practitioner record: the alert falls to unassigned, never to someone the module would not let in.
+		public HospitalHomeAlertService(CrossDbContext db, INotificationService? notify = null, IPlatformRoleDirectory? roles = null) { _db = db; _notify = notify; _roles = roles; }
 
 		/// The limits this patient's readings are held to, or null where home readings are off or not set up.
 		public static async Task<HospitalHomeLimits?> LimitsAsync(CrossDbContext db, int companyId, int patientId, CancellationToken ct = default)
@@ -222,7 +233,7 @@ namespace CrossBuy.BL.Hospital
 				if (mrn == null) return false;
 				var (emp, why) = HospitalHomeAlertRules.Assignee(await AttendingAsync(companyId, reading.PatientId, ct), null /* no primary-doctor field on the file yet */,
 					await LastVisitDoctorAsync(companyId, reading.PatientId, ct),
-					s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, companyId, named, nowUtc, ct) ? named : null);   // p137b, step 4
+					s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, _roles, companyId, named, nowUtc, ct) ? named : null);   // p137b/c, step 4
 				var (titleAr, titleEn, description) = HospitalHomeAlertRules.TaskText(mrn, reading.PatientId, why);
 				var task = new TaskItem
 				{
@@ -260,9 +271,34 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { _db.ChangeTracker.Clear(); return false; }   // the slice not applied
 		}
 
-		/// p137b: an active employee of this company who holds, today, a hospital role that reads the clinical file.
-		public static Task<bool> QualifiesAsync(CrossDbContext db, int companyId, int employeeId, DateTime nowUtc, CancellationToken ct = default) =>
-			ClinicalStaff(db, companyId, nowUtc).AnyAsync(id => id == employeeId, ct);
+		/// p137c: whether the Hospital scope is bootstrap-open for the company: the platform role directory's own answer,
+		/// the same two reads ModuleAccessServiceBase makes. No directory = not open (fail closed).
+		public static async Task<bool> HospitalOpenAsync(IPlatformRoleDirectory? roles, int companyId, CancellationToken ct = default) =>
+			roles != null && !await roles.AnyConfiguredAsync(companyId, EntityRegistry.ScopeHospital, ct) && !await roles.EnforcedAsync(companyId, EntityRegistry.ScopeHospital, ct);
+
+		/// p137b/c: whether this employee may be named for the alert today (HospitalHomeAlertRules.Qualifies).
+		public static async Task<bool> QualifiesAsync(CrossDbContext db, IPlatformRoleDirectory? roles, int companyId, int employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			bool active = await db.Employee.AsNoTracking().AnyAsync(e => e.ID == employeeId && e.EmpCompanyID == companyId && e.IsActive, ct);
+			if (!active) return false;
+			bool clinical = await ClinicalStaff(db, companyId, nowUtc).AnyAsync(id => id == employeeId, ct);
+			bool open = !clinical && await HospitalOpenAsync(roles, companyId, ct);
+			bool practitioner = open && await db.HospitalPractitioners.AsNoTracking().OfEmployee(companyId, employeeId, activeOnly: true).AnyAsync(ct);   // the sg104 link
+			return HospitalHomeAlertRules.Qualifies(active, clinical, open, practitioner);
+		}
+
+		/// p137c: everyone who may be named, for the settings picker: the clinical-role holders, and while the Hospital scope
+		/// is bootstrap-open the active employees linked to an active practitioner (OfEmployee's link, read for all at once).
+		public static async Task<IReadOnlyList<int>> NamableAsync(CrossDbContext db, IPlatformRoleDirectory? roles, int companyId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var ids = await ClinicalStaff(db, companyId, nowUtc).ToListAsync(ct);
+			if (await HospitalOpenAsync(roles, companyId, ct))
+				ids.AddRange(await (from p in db.HospitalPractitioners.AsNoTracking()
+									join e in db.Employee.AsNoTracking() on p.EmployeeId equals (int?)e.ID
+									where p.CompanyId == companyId && p.IsActive && e.EmpCompanyID == companyId && e.IsActive
+									select e.ID).ToListAsync(ct));
+			return ids.Distinct().ToList();
+		}
 
 		/// p137b: the people the settings may name - active employees of the company with a current clinical hospital role.
 		public static IQueryable<int> ClinicalStaff(CrossDbContext db, int companyId, DateTime nowUtc)

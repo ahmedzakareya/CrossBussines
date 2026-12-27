@@ -12,7 +12,8 @@ namespace CrossBuy.Controllers
 		private HospitalHomeReadingService? _home;
 		// p137: the alert's notice to the doctor goes through the platform's notifications (resolved on use)
 		private HospitalHomeReadingService Home => _home ??= new HospitalHomeReadingService(_db,
-			HttpContext?.RequestServices?.GetService(typeof(CrossBuy.BL.INotificationService)) as CrossBuy.BL.INotificationService);
+			HttpContext?.RequestServices?.GetService(typeof(CrossBuy.BL.INotificationService)) as CrossBuy.BL.INotificationService,
+			HttpContext?.RequestServices?.GetService(typeof(CrossBuy.BL.Platform.IPlatformRoleDirectory)) as CrossBuy.BL.Platform.IPlatformRoleDirectory);   // p137c
 
 		[HttpGet("Readings")]
 		public async Task<IActionResult> Readings(CancellationToken ct = default)

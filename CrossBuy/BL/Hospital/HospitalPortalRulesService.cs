@@ -33,7 +33,8 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 
-		public HospitalPortalRulesService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IPlatformRoleDirectory? _roles;   // p137c: who may be named for home-reading alerts
+		public HospitalPortalRulesService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IPlatformRoleDirectory? roles = null) { _db = db; _access = access; _roles = roles; }
 
 		private Task<bool> CanManage(BusinessContext ctx, CancellationToken ct) => _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number == 208;
@@ -51,7 +52,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			if (!await CanManage(ctx, ct)) return Array.Empty<(int, string)>();
 			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-			var ids = HospitalHomeAlertService.ClinicalStaff(_db, ctx.CompanyId, nowUtc);
+			var ids = await HospitalHomeAlertService.NamableAsync(_db, _roles, ctx.CompanyId, nowUtc, ct);   // p137c
 			var rows = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync(ct);
 			return rows.Select(r => (r.ID, DisplayName.Or(ar ? r.FullName : r.FullNameEn, ar ? r.FullNameEn : r.FullName))).OrderBy(r => r.Item2).ToList();
 		}
@@ -102,7 +103,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalHomeAlertRules.SettingsRefusal(input) is { } alertWhy) return alertWhy;   // p137: under its field
 			if (HospitalAuthenticatorRules.SettingRefusal(input) is { } byWhy) return byWhy;   // sg109: under its field
 			// p137b: the person named for home-reading alerts must be clinical staff of this company today, else refused under the picker
-			if (input.HomeAlertEmployeeId is int named && !await HospitalHomeAlertService.QualifiesAsync(_db, ctx.CompanyId, named, nowUtc, ct))
+			if (input.HomeAlertEmployeeId is int named && !await HospitalHomeAlertService.QualifiesAsync(_db, _roles, ctx.CompanyId, named, nowUtc, ct))
 				return HospitalResult.FailAt(HospitalHomeAlertRules.OwnerField, HospitalHomeAlertRules.OwnerRefused);
 			try
 			{

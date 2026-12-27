@@ -134,14 +134,69 @@ namespace CrossBuy.Tests
 			Assert.Equal(HospitalRoles.All.Count - 2, HospitalHomeAlertRules.ClinicalRoles.Count);
 			var src = Src(Path.Combine("BL", "Hospital", "HospitalHomeAlerts.cs"));
 			var raise = Body(src, "public async Task<bool> RaiseAsync(");
-			Assert.Contains("s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, companyId, named, nowUtc, ct) ? named : null", raise);   // a role taken away since: unassigned
+			Assert.Contains("s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, _roles, companyId, named, nowUtc, ct) ? named : null", raise);   // a role taken away since: unassigned
 			var staff = Body(src, "public static IQueryable<int> ClinicalStaff(");
 			foreach (var v in new[] { "e.EmpCompanyID == companyId", "e.IsActive", "a.CompanyID == companyId", "a.Scope == EntityRegistry.ScopeHospital", "a.IsActive", "a.ValidTo == null || a.ValidTo > nowUtc", "roles.Contains(a.Role)" })
 				Assert.Contains(v, staff);
 			var save = Body(Src(Path.Combine("BL", "Hospital", "HospitalPortalRulesService.cs")), "public async Task<HospitalResult> SaveSettingsAsync(");
-			Assert.Contains("HospitalHomeAlertService.QualifiesAsync(_db, ctx.CompanyId, named, nowUtc, ct)", save);   // the save checks, not only the picker
+			Assert.Contains("HospitalHomeAlertService.QualifiesAsync(_db, _roles, ctx.CompanyId, named, nowUtc, ct)", save);   // the save checks, not only the picker
 			Assert.Contains("HospitalResult.FailAt(HospitalHomeAlertRules.OwnerField, HospitalHomeAlertRules.OwnerRefused)", save);   // in red under the picker
 			Assert.Contains("row.HomeAlertEmployeeId = input.HomeAlertEmployeeId;", save);
+		}
+
+		// ---------------- p137c: who may be named while the hospital has no roles configured ----------------
+
+		[Theory]
+		[InlineData(true, true, false, false, true)]    // a current clinical hospital role
+		[InlineData(true, true, true, false, true)]
+		[InlineData(true, false, true, true, true)]     // bootstrap-open, an active practitioner linked to the employee (cairo.staff, practitioner 4)
+		[InlineData(true, false, true, false, false)]   // bootstrap-open, a hypermarket cashier: active, no hospital role, no practitioner record
+		[InlineData(true, false, false, true, false)]   // roles configured: a practitioner record alone no longer qualifies
+		[InlineData(false, true, true, true, false)]    // an employee who left
+		public void A_practitioner_qualifies_only_while_the_hospital_is_open_and_a_cashier_never(bool active, bool clinical, bool open, bool practitioner, bool expected)
+			=> Assert.Equal(expected, HospitalHomeAlertRules.Qualifies(active, clinical, open, practitioner));
+
+		private sealed class FakeRoles : IPlatformRoleDirectory
+		{
+			private readonly bool _configured, _enforced;
+			public readonly List<string> Asked = new();
+			public FakeRoles(bool configured, bool enforced) { _configured = configured; _enforced = enforced; }
+			public Task<IReadOnlyList<RoleGrant>> RolesAsync(CrossBuy.Models.Platform.BusinessContext context, string scope, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<RoleGrant>>(Array.Empty<RoleGrant>());
+			public Task<IReadOnlyList<int>> EmployeeIdsForRoleAsync(int companyId, string scope, string role, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
+			public Task<bool> AnyConfiguredAsync(int companyId, string scope, CancellationToken cancellationToken = default) { Asked.Add("configured:" + scope); return Task.FromResult(_configured); }
+			public Task<bool> EnforcedAsync(int companyId, string scope, CancellationToken cancellationToken = default) { Asked.Add("enforced:" + scope); return Task.FromResult(_enforced); }
+		}
+
+		[Theory]
+		[InlineData(false, false, true)]   // nothing configured, nothing required: the module lets everyone in
+		[InlineData(true, false, false)]
+		[InlineData(false, true, false)]   // the administrator made roles required
+		[InlineData(true, true, false)]
+		public async Task Open_is_the_role_directorys_own_answer_for_the_hospital_scope(bool configured, bool enforced, bool open)
+		{
+			var d = new FakeRoles(configured, enforced);
+			Assert.Equal(open, await HospitalHomeAlertService.HospitalOpenAsync(d, 1));
+			Assert.Contains("configured:" + EntityRegistry.ScopeHospital, d.Asked);
+			Assert.False(await HospitalHomeAlertService.HospitalOpenAsync(null, 1));   // no directory: closed, so nobody qualifies by a practitioner record
+		}
+
+		[Fact]
+		public void The_practitioner_branch_is_the_sg104_link_and_the_directory_reaches_every_door()
+		{
+			var src = Src(Path.Combine("BL", "Hospital", "HospitalHomeAlerts.cs"));
+			var q = Body(src, "public static async Task<bool> QualifiesAsync(");
+			Assert.Contains("OfEmployee(companyId, employeeId, activeOnly: true)", q);
+			Assert.Contains("e.ID == employeeId && e.EmpCompanyID == companyId && e.IsActive", q);
+			Assert.Contains("HospitalHomeAlertRules.Qualifies(active, clinical, open, practitioner)", q);
+			var n = Body(src, "public static async Task<IReadOnlyList<int>> NamableAsync(");
+			Assert.Contains("if (await HospitalOpenAsync(roles, companyId, ct))", n);
+			foreach (var v in new[] { "from p in db.HospitalPractitioners", "p.CompanyId == companyId && p.IsActive", "e.EmpCompanyID == companyId && e.IsActive" }) Assert.Contains(v, n);   // never every employee
+			// the role directory reaches the save, the picker and the reading's alert
+			Assert.Contains("CrossBuy.BL.Platform.IPlatformRoleDirectory? roles = null) { _db = db; _access = access; _roles = roles; }", Src(Path.Combine("BL", "Hospital", "HospitalPortalRulesService.cs")));
+			Assert.Contains("HospitalHomeAlertService.NamableAsync(_db, _roles, ctx.CompanyId, nowUtc, ct)", Src(Path.Combine("BL", "Hospital", "HospitalPortalRulesService.cs")));
+			Assert.Contains("new HospitalHomeAlertService(_db, _notify, _roles).RaiseAsync(", Src(Path.Combine("BL", "Hospital", "HospitalHomeReadings.cs")));
+			Assert.Contains("GetService(typeof(CrossBuy.BL.Platform.IPlatformRoleDirectory))", Src(Path.Combine("Controllers", "PatientPortalController.Readings.cs")));
+			Assert.Contains("ActivatorUtilities.CreateInstance<HospitalPortalRulesService>(HttpContext.RequestServices)", Src(Path.Combine("Controllers", "HospitalController.PortalRules.cs")));   // the settings screen gets it from DI
 		}
 
 		[Fact]
