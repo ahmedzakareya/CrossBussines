@@ -190,7 +190,7 @@
                                     @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
                                     <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
-                                    <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num text-nowrap d-block" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8 text-nowrap">@T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
+                                    <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num text-nowrap d-block" dir="ltr" data-if-lastused>@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd", inv)</span><span class="hp-num text-nowrap d-block" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("HH:mm", inv)</span><span class="text-muted fs-8 text-nowrap">@T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
                                     <td class="fs-7">
                                         @if (row.Health is HospitalInterfaceHealth h)
                                         {
@@ -202,25 +202,28 @@
                                                 HospitalInterfaceHealthState.Off => ("badge-light", T["Off"].Value),
                                                 _ => ("badge-light-primary", T["Working"].Value)
                                             };
-                                            <div class="d-flex align-items-center gap-2 mb-1"><span class="badge @cls fs-8">@if (cls == "badge-light-danger") {<i class="ki-outline ki-information-5 fs-7 text-danger me-1"></i>}@label</span>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1"><span class="badge @cls fs-8">@if (cls == "badge-light-danger") {<i class="ki-outline ki-information-5 fs-7 text-danger me-1"></i>}@label</span>
                                                 <button type="button" class="btn btn-sm btn-icon btn-color-gray-500 btn-active-color-primary w-25px h-25px" title="@T["Silence alarm"]" data-bs-toggle="tooltip" data-if-quiet="@i.ID" data-hours="@(h.QuietAfterHours ?? 0)" data-name="@i.Name"><i class="ki-outline ki-notification-on fs-5"></i></button>
                                                 @if (h.QuietAfterHours is int qh) {<span class="text-muted fs-8">@T["Alarm after {0} h", qh]</span>}</div>
                                             <div class="text-muted fs-8 hp-num">@T["Today: {0} · partly read: {1} · refused: {2}", h.Today, h.TodayPartial, h.TodayRefused]</div>
                                             @if (h.Problem != null || h.ProblemAt != null)
                                             {
-                                                <div class="fs-8 text-danger text-truncate mw-250px" title="@string.Join("; ", HospitalHl7.SayLog(h.Problem, k => T[k].Value))"><span class="fw-bold" dir="ltr">@h.ProblemAck</span> · <span class="hp-num" dir="ltr">@(h.ProblemAt is DateTime pa ? HospitalNursingService.UtcToWard(pa).ToString("MM-dd HH:mm", inv) : "")</span> · @string.Join("; ", HospitalHl7.SayLog(h.Problem, k => T[k].Value))</div>
+                                                <div class="fs-8 text-danger text-truncate mw-175px" title="@string.Join("; ", HospitalHl7.SayLog(h.Problem, k => T[k].Value))"><span class="fw-bold" dir="ltr">@h.ProblemAck</span> · <span class="hp-num" dir="ltr">@(h.ProblemAt is DateTime pa ? HospitalNursingService.UtcToWard(pa).ToString("MM-dd HH:mm", inv) : "")</span> · @string.Join("; ", HospitalHl7.SayLog(h.Problem, k => T[k].Value))</div>
                                             }
                                         }
                                         else if (HospitalHl7TesterRules.Takes(i.Kind)) {<span class="text-muted">—</span>}
                                     </td>
                                     <td><bdi class="hp-num text-muted" dir="ltr">…@i.KeyHint</bdi></td>
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
-                                    <td class="pe-4"><div class="d-flex justify-content-end align-items-center gap-2"><div class="d-flex flex-column gap-1">
-                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
-                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-gw="@i.ID" data-name="@i.Name" data-gw="@(gateways.TryGetValue(i.ID, out var gv) ? gv : "")"><i class="ki-outline ki-send fs-4"></i>@T["Pump gateway"]</button>}
-                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-pname="@i.ID" data-name="@i.Name" data-on="@(i.SendsPatientName != false ? "1" : "0")"><i class="ki-outline ki-profile-user fs-4"></i>@(i.SendsPatientName != false ? T["Stop sending the name"] : T["Send the name"])</button>}
-                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-orders="@i.ID" data-name="@i.Name" data-step="@(i.SendsOrdersOn ?? "")" data-device="@(i.AnalyserDevice ?? "")"><i class="ki-outline ki-send fs-4"></i>@T["Orders to the analyser"]</button>}
-                                        <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button></div>
+                                    <td class="pe-4"><div class="d-flex justify-content-end align-items-center gap-2">
+                                        @* p138c: the row's actions in one menu (Bootstrap dropdown: Enter/Space open it, the arrows move, Esc closes), so the table fits its card *@
+                                        <div class="dropdown"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@T["Actions"]" title="@T["Actions"]" data-if-menu="@i.ID"><i class="ki-outline ki-dots-horizontal fs-3"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end fs-7 py-2" data-if-menu-list="@i.ID">
+                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button></li>}
+                                        @if (i.Kind == HospitalInterfaceKind.TherapyDevices && !i.IsSimulated) {<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-if-gw="@i.ID" data-name="@i.Name" data-gw="@(gateways.TryGetValue(i.ID, out var gv) ? gv : "")"><i class="ki-outline ki-send fs-4"></i>@T["Pump gateway"]</button></li>}
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<li><button type="button" class="dropdown-item d-flex align-items-center gap-2 @(i.SendsPatientName != false ? "text-danger" : "")" data-if-pname="@i.ID" data-name="@i.Name" data-on="@(i.SendsPatientName != false ? "1" : "0")"><i class="ki-outline ki-profile-user fs-4"></i>@(i.SendsPatientName != false ? T["Stop sending the name"] : T["Send the name"])</button></li>}
+                                        @if (i.Kind == HospitalInterfaceKind.LabResults && !i.IsSimulated) {<li><button type="button" class="dropdown-item d-flex align-items-center gap-2" data-if-orders="@i.ID" data-name="@i.Name" data-step="@(i.SendsOrdersOn ?? "")" data-device="@(i.AnalyserDevice ?? "")"><i class="ki-outline ki-send fs-4"></i>@T["Orders to the analyser"]</button></li>}
+                                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 text-danger" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4 text-danger"></i>@T["New key"]</button></li></ul></div>
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID" data-name="@i.Name" data-on="@(i.IsActive ? "1" : "0")"><i class="ki-outline ki-switch fs-3"></i></button></div>
                                     </td>
                                 </tr>
@@ -318,7 +321,7 @@
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces")), mn = document.getElementById('ifNew'), mk = document.getElementById('ifKey');
             // toast-to-red: a refusal in red under its field when the server names one, else under the button that was pressed
             // (in its window, form, card or row) - cbFieldError.refusal, never a toast
-            function refuse(btn, r, root) { cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: btn, failed: W.failed }); }
+            function refuse(btn, r, root) { var dd = btn && btn.closest('.dropdown'); var at = dd ? dd.querySelector('[data-bs-toggle="dropdown"]') : btn; cbFieldError.refusal(root || (btn && btn.closest('.modal-content, form, .card, tr')) || document.getElementById('kt_app_content'), r, { at: at, failed: W.failed }); }
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value),
                 renameTitle: @Json.Serialize(T["Rename"].Value), renameText: @Json.Serialize(T["The interface's new name (its code does not change):"].Value), renameAsk: @Json.Serialize(T["Rename {0} to {1}?"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
