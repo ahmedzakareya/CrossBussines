@@ -109,7 +109,8 @@
                 var b = e.target.closest('[data-re-open]'); if (!b) return;
                 cur = { order: +b.getAttribute('data-order'), due: b.getAttribute('data-due'), who: b.getAttribute('data-who'), drug: b.getAttribute('data-drug'), controlled: b.getAttribute('data-controlled') === '1' };
                 m.querySelector('[data-re-head]').textContent = cur.who + ' · ' + b.getAttribute('data-mrn') + ' — ' + cur.drug + ' · ' + b.getAttribute('data-due-local').replace('T', ' ');
-                st.value = @Json.Serialize(HospitalMarStatus.Given); m.querySelector('[name=givenAt]').value = b.getAttribute('data-due-local');
+                st.value = @Json.Serialize(HospitalMarStatus.Given); var gi = m.querySelector('[name=givenAt]'), dl = b.getAttribute('data-due-local');
+                if (gi._flatpickr) gi._flatpickr.setDate(dl.replace('T', ' '), false, 'Y-m-d H:i'); else gi.value = dl;
                 m.querySelector('[name=reason]').value = ''; m.querySelector('[name=witnessEmployeeId]').value = '';
                 if (window.cbFieldError && cbFieldError.clear) cbFieldError.clear(body);
                 shape(); bootstrap.Modal.getOrCreateInstance(m).show();
@@ -118,7 +119,7 @@
                 var save = this, g = st.value === @Json.Serialize(HospitalMarStatus.Given), at = m.querySelector('[name=givenAt]').value;
                 var ask = g ? W.askGiven.replace('{0}', cur.drug).replace('{1}', cur.who).replace('{2}', at.replace('T', ' ')) : W.askOther.replace('{0}', cur.drug).replace('{1}', cur.who).replace('{2}', st.options[st.selectedIndex].text);
                 var wv = m.querySelector('[name=witnessEmployeeId]').value;
-                var data = { orderId: cur.order, dueAt: cur.due, status: st.value, reason: m.querySelector('[name=reason]').value || null, givenAt: g && at ? at : null, witnessEmployeeId: g && wv ? +wv : null };
+                var data = { orderId: cur.order, dueAt: cur.due, status: st.value, reason: m.querySelector('[name=reason]').value || null, givenAt: g && at ? at.replace(' ', 'T') + (at.length === 16 ? ':00' : '') : null, witnessEmployeeId: g && wv ? +wv : null };
                 cbConfirm(ask).then(function (ok) {
                     if (!ok) return; save.disabled = true;
                     fetch(@Json.Serialize(Url.Action("NursingRecord")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(data) })

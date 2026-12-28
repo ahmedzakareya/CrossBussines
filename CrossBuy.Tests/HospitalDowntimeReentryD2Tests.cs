@@ -109,6 +109,27 @@ namespace CrossBuy.Tests
 			}
 		}
 
+		/// D2c: every literal of a T[...] in the two screens, a conditional one too, is a key in three languages; and the
+		/// picker's "yyyy-MM-dd HH:mm" is sent as an ISO time, or the JSON body binds to null and the post reads 404.
+		[Fact]
+		public void Every_screen_text_is_a_key_and_the_picker_time_posts_as_iso()
+		{
+			var views = new[] { "Downtime.cshtml", "DowntimeReentry.cshtml" }.Select(v => Repo("CrossBuy", "Views", "Hospital", v).Replace("\r\n", "\n")).ToArray();
+			var keys = views.SelectMany(v => System.Text.RegularExpressions.Regex.Matches(v, @"\bT\[([^\]]*)\]").Select(m => m.Groups[1].Value))
+				.SelectMany(e => System.Text.RegularExpressions.Regex.Matches(e, "\"((?:[^\"\\\\]|\\\\.)*)\"").Select(m => m.Groups[1].Value))
+				.Where(k => !k.EndsWith(':') && k != "yyyy-MM-dd HH:mm").Distinct().ToList();
+			Assert.Contains("Record an outage", keys);
+			foreach (var l in new[] { "ar", "en", "fr" })
+			{
+				var r = Repo("CrossBuy", "Resources", $"HospitalResources.{l}.resx");
+				var missing = keys.Where(k => !r.Contains($"<data name=\"{k}\" xml:space=\"preserve\">")).ToList();
+				Assert.True(missing.Count == 0, l + ": " + string.Join(" | ", missing));
+			}
+			Assert.Contains("var iso = at ? at.replace(' ', 'T') + (at.length === 16 ? ':00' : '') : null;", views[0]);
+			Assert.Contains("givenAt: g && at ? at.replace(' ', 'T') + (at.length === 16 ? ':00' : '') : null,", views[1]);
+			Assert.Contains("if (gi._flatpickr) gi._flatpickr.setDate(dl.replace('T', ' '), false, 'Y-m-d H:i'); else gi.value = dl;", views[1]);
+		}
+
 		private static string Repo(params string[] parts)
 		{
 			for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)

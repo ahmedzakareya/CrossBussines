@@ -299,7 +299,8 @@
                 cbConfirm(ask).then(function (ok) {
                     if (!ok) return;
                     b.disabled = true;
-                    post(root + 'Outages/' + kind, kind === 'Start' ? { at: at || null, note: note ? note.value : null } : { at: at || null })
+                    var iso = at ? at.replace(' ', 'T') + (at.length === 16 ? ':00' : '') : null;   // the picker writes "yyyy-MM-dd HH:mm"
+                    post(root + 'Outages/' + kind, kind === 'Start' ? { at: iso, note: note ? note.value : null } : { at: iso })
                         .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res, of); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
                 });
             });

@@ -15364,6 +15364,18 @@
   <data name="Only a scheduled ward dose given is entered with its time" xml:space="preserve">
     <value>Only a scheduled ward dose given is entered with its time</value>
   </data>
+  <data name="An outage is open: give the doses from the paper copy, and record the end when the system is back." xml:space="preserve">
+    <value>An outage is open: give the doses from the paper copy, and record the end when the system is back.</value>
+  </data>
+  <data name="Record an outage" xml:space="preserve">
+    <value>Record an outage</value>
+  </data>
+  <data name="Record the end of the outage" xml:space="preserve">
+    <value>Record the end of the outage</value>
+  </data>
+  <data name="When the system is back, every dose given from the paper copy is entered with the time it was given." xml:space="preserve">
+    <value>When the system is back, every dose given from the paper copy is entered with the time it was given.</value>
+  </data>
   <data name="Outage from {0} to {1}" xml:space="preserve">
     <value>Outage from {0} to {1}</value>
   </data>

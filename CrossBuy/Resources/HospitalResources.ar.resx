@@ -15511,6 +15511,18 @@
   <data name="Only a scheduled ward dose given is entered with its time" xml:space="preserve">
     <value>لا يُدخَل وقت الإعطاء إلا لجرعة مجدولة في الجناح أُعطيت</value>
   </data>
+  <data name="An outage is open: give the doses from the paper copy, and record the end when the system is back." xml:space="preserve">
+    <value>يوجد تعطل مفتوح: أعطِ الجرعات من النسخة الورقية، وسجّل نهايته عند عودة النظام.</value>
+  </data>
+  <data name="Record an outage" xml:space="preserve">
+    <value>تسجيل تعطل</value>
+  </data>
+  <data name="Record the end of the outage" xml:space="preserve">
+    <value>تسجيل نهاية التعطل</value>
+  </data>
+  <data name="When the system is back, every dose given from the paper copy is entered with the time it was given." xml:space="preserve">
+    <value>عند عودة النظام تُدخَل كل جرعة أُعطيت من النسخة الورقية مع وقت إعطائها.</value>
+  </data>
   <data name="Outage from {0} to {1}" xml:space="preserve">
     <value>تعطل من {0} إلى {1}</value>
   </data>
