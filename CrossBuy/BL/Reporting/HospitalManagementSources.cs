@@ -225,6 +225,14 @@ namespace CrossBuy.BL.Reporting
             var docIds = stays.Where(x => x.AttendingEmployeeId != null).Select(x => x.AttendingEmployeeId!.Value).Distinct().ToList();
             var docs = await Db.Employee.AsNoTracking().Where(e => docIds.Contains(e.ID) && e.EmpCompanyID == c).ToDictionaryAsync(e => e.ID, e => P(ar, e.FullName, e.FullNameEn), ct);
             var today = DateTime.Now;
+            // D2: what is still out (lab and imaging not yet resulted, by accession number) and the doses due in the next hours,
+            // so the paper copy can be followed through the outage
+            var nowUtc = DateTime.UtcNow;
+            var pids = stays.Select(x => x.PatientId).Distinct().ToList();
+            var labs = await Db.Set<HospitalLabOrder>().AsNoTracking().Where(o => o.CompanyId == c && pids.Contains(o.PatientId) && HospitalDowntimeCensusRules.LabPending.Contains(o.Status))
+                .OrderBy(o => o.OrderedAt).Select(o => new { o.PatientId, o.AccessionNo, o.Name, o.NameEn, o.OrderedAt }).ToListAsync(ct);
+            var rads = await Db.Set<HospitalRadOrder>().AsNoTracking().Where(o => o.CompanyId == c && pids.Contains(o.PatientId) && HospitalDowntimeCensusRules.RadPending.Contains(o.Status))
+                .OrderBy(o => o.OrderedAt).Select(o => new { o.PatientId, o.AccessionNo, o.Name, o.NameEn, o.OrderedAt }).ToListAsync(ct);
             return stays.OrderBy(x => x.WardId).ThenBy(x => x.Bed).Select(x =>
             {
                 var r = Row();
@@ -233,9 +241,45 @@ namespace CrossBuy.BL.Reporting
                 r["Allergies"] = string.IsNullOrWhiteSpace(x.Allergies) ? (ar ? "لا يوجد مسجل" : "None recorded") : x.Allergies.Replace("\n", "; ");
                 r["Diagnosis"] = x.Diagnosis; r["Attending"] = x.AttendingEmployeeId is int d ? docs.GetValueOrDefault(d) : null;
                 r["Medicines"] = string.Join(" | ", meds.Where(m => m.AdmissionId == x.AdmissionId).Select(m => m.Drug + " " + m.Dose + " " + m.Route + (m.AsNeeded ? " PRN" : string.IsNullOrWhiteSpace(m.Hours) ? "" : " @ " + m.Hours) + (m.Controlled ? " (CD)" : "")));
+                r["DosesDue"] = HospitalDowntimeCensusRules.DosesDueText(meds.Where(m => m.AdmissionId == x.AdmissionId), nowUtc, HospitalDowntimeCensusRules.DueHours, ar);
+                bool hide = hidden.Contains(x.PatientId);   // a restricted file prints its order numbers only, never what was ordered
+                r["Pending"] = string.Join(" | ", labs.Where(o => o.PatientId == x.PatientId && o.OrderedAt >= x.AdmittedAt).Select(o => hide ? o.AccessionNo : o.AccessionNo + " " + P(ar, o.Name, o.NameEn))
+                    .Concat(rads.Where(o => o.PatientId == x.PatientId && o.OrderedAt >= x.AdmittedAt).Select(o => hide ? o.AccessionNo : o.AccessionNo + " " + P(ar, o.Name, o.NameEn))));
                 r["AdmittedAt"] = Local(x.AdmittedAt);
                 return r;
             }).ToList();
+        }
+    }
+
+    /// D2: what the downtime census prints beside the running medicines — the scheduled doses due in the next hours (ward
+    /// clock, the same schedule the MAR keeps), and which lab and imaging orders still wait for a result.
+    public static class HospitalDowntimeCensusRules
+    {
+        public const int DueHours = 8;
+        public static readonly string[] LabPending = { HospitalLabStatus.Ordered, HospitalLabStatus.Collected, HospitalLabStatus.Received };
+        public static readonly string[] RadPending = { HospitalRadStatus.Scheduled, HospitalRadStatus.Arrived, HospitalRadStatus.Scanning, HospitalRadStatus.Reporting };
+
+        /// The scheduled doses after now and up to now + hours, earliest first (UTC); as-needed and continuous orders have none.
+        public static IReadOnlyList<(DateTime DueUtc, HospitalMedOrder Order)> DosesDue(IEnumerable<HospitalMedOrder> orders, DateTime nowUtc, int hours, Func<DateTime, DateTime> toUtc, Func<DateTime, DateTime> toWard)
+        {
+            var wardDay = toWard(nowUtc).Date;
+            var until = nowUtc.AddHours(hours);
+            return orders.Where(o => !o.AsNeeded && o.Status == HospitalMedOrderStatus.Active)
+                .SelectMany(o =>
+                {
+                    var h = HospitalNursingRules.DoseHours(o);
+                    return HospitalNursingRules.DosesOn(wardDay, h, o.StartAt, o.StoppedAt, toUtc).Concat(HospitalNursingRules.DosesOn(wardDay.AddDays(1), h, o.StartAt, o.StoppedAt, toUtc))
+                        .Where(t => t > nowUtc && t <= until).Select(t => (t, o));
+                })
+                .OrderBy(x => x.t).ThenBy(x => x.o.Drug).ToList();
+        }
+
+        /// «14:00 Ceftriaxone 1 g IV | 22:00 …» on the ward clock; «none due» when nothing is due.
+        public static string DosesDueText(IEnumerable<HospitalMedOrder> orders, DateTime nowUtc, int hours, bool ar)
+        {
+            var due = DosesDue(orders, nowUtc, hours, HospitalNursingService.WardToUtc, HospitalNursingService.UtcToWard);
+            return due.Count == 0 ? (ar ? "لا جرعات مستحقة" : "None due")
+                : string.Join(" | ", due.Select(d => HospitalNursingService.UtcToWard(d.DueUtc).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " " + d.Order.Drug + " " + d.Order.Dose + " " + d.Order.Route + (d.Order.Controlled ? " (CD)" : "")));
         }
     }
 

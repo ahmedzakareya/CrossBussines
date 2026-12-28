@@ -242,13 +242,14 @@ namespace CrossBuy.BL.Reporting
             // H256: the read-only downtime copy — printed on paper so the wards keep working when the system is down
             new HospitalManagementReport(HospitalReportGroups.Operational, D(HospitalReportCodes.DowntimeCensus, C,
                 "نسخة التعطل: المنوَّمون والأدوية الجارية", "Downtime copy: inpatients and running medicines",
-                "نسخة ورقية للعمل حين يتعطل النظام: كل منوَّم الآن بسريره وجناحه، والحساسية، والتشخيص، والطبيب المعالج، وكل دواء جارٍ بجرعته وطريقته ومواعيده. تُطبع في بداية كل مناوبة.",
-                "A paper copy to work from when the system is down: every inpatient now with bed and ward, allergies, diagnosis, attending doctor, and every running medicine with dose, route and times. Print at the start of each shift.",
+                "نسخة ورقية للعمل حين يتعطل النظام: كل منوَّم الآن بسريره وجناحه، والحساسية، والتشخيص، والطبيب المعالج، وكل دواء جارٍ بجرعته وطريقته ومواعيده، والجرعات المستحقة في الساعات الثماني القادمة، والتحاليل والأشعة التي لم تظهر نتيجتها بأرقام طلباتها. تُطبع في بداية كل مناوبة.",
+                "A paper copy to work from when the system is down: every inpatient now with bed and ward, allergies, diagnosis, attending doctor, every running medicine with dose, route and times, the doses due in the next 8 hours, and the lab and imaging orders still awaiting a result, by accession number. Print at the start of each shift.",
                 new[]
                 {
                     F("Ward", "الجناح", "Ward", width: 30), F("Bed", "السرير", "Bed", width: 16), F("PatientName", "المريض", "Patient", width: 45), F("Mrn", "رقم الملف", "MRN", width: 22),
                     F("AgeSex", "العمر والجنس", "Age / sex", width: 16), F("Allergies", "الحساسية", "Allergies", width: 40), F("Diagnosis", "التشخيص", "Diagnosis", width: 45),
                     F("Attending", "الطبيب المعالج", "Attending", width: 35), F("Medicines", "الأدوية الجارية", "Running medicines", width: 120),
+                    F("DosesDue", "الجرعات في الساعات الثماني القادمة", "Doses due in the next 8 hours", width: 90), F("Pending", "تحاليل وأشعة بلا نتيجة", "Lab and imaging awaiting a result", width: 80),
                     F("AdmittedAt", "الدخول", "Admitted", ReportFieldType.DateTime, 24),
                 }), "Ward"),
             new HospitalManagementReport(HospitalReportGroups.Operational, D(HospitalReportCodes.ErWaiting, C,
