@@ -60,7 +60,7 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.LabResults, ct);
 			if (open == null) return Unauthorized();
 			string raw;
-			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			raw = await HospitalMllp.ReadHl7Async(Request.Body, ct);   // p146: in the set MSH-18 names
 			return Content(await HospitalInterfaceInbound.LabAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);   // H227: the path an MLLP port shares
 		}
 
@@ -77,7 +77,7 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.CardioResults, ct);
 			if (open == null) return Unauthorized();
 			string raw;
-			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			raw = await HospitalMllp.ReadHl7Async(Request.Body, ct);   // p146: in the set MSH-18 names
 			return Content(await HospitalInterfaceInbound.EcgAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);   // H227: the path an MLLP port shares
 		}
 
@@ -94,7 +94,7 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.NerveResults, ct);
 			if (open == null) return Unauthorized();
 			string raw;
-			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			raw = await HospitalMllp.ReadHl7Async(Request.Body, ct);   // p146: in the set MSH-18 names
 			return Content(await HospitalInterfaceInbound.NerveAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
 		}
 
@@ -111,7 +111,7 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.VitalSigns, ct);
 			if (open == null) return Unauthorized();
 			string raw;
-			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			raw = await HospitalMllp.ReadHl7Async(Request.Body, ct);   // p146: in the set MSH-18 names
 			return Content(await HospitalInterfaceInbound.VitalsAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
 		}
 
@@ -128,7 +128,7 @@ namespace CrossBuy.Controllers
 			var open = await OpenAsync(code, HospitalInterfaceKind.TherapyDevices, ct);
 			if (open == null) return Unauthorized();
 			string raw;
-			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			raw = await HospitalMllp.ReadHl7Async(Request.Body, ct);   // p146: in the set MSH-18 names
 			return Content(await HospitalInterfaceInbound.TherapyAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
 		}
 

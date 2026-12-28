@@ -187,10 +187,46 @@ namespace CrossBuy.BL.Hospital
 				int e = -1;
 				for (int i = 1; i + 1 < buffer.Count; i++) if (buffer[i] == End && buffer[i + 1] == Cr) { e = i; break; }
 				if (e < 0) return buffer.Count <= MaxFrame;
-				messages.Add(Encoding.UTF8.GetString(buffer.GetRange(1, e - 1).ToArray()));
+				var body = buffer.GetRange(1, e - 1).ToArray();
+				messages.Add(CharsetOf(body).GetString(body));   // p146: in the character set MSH-18 names
 				buffer.RemoveRange(0, e + 2);
 			}
 		}
+
+		/// p146: the character set a frame's MSH-18 names (its first repetition), read from the bytes before any decoding:
+		/// ISO 8859 parts 1-9 and 15 (8859/6 is Arabic), else UTF-8 (empty, ASCII, UNICODE, UNICODE UTF-8, an unknown name,
+		/// or no MSH at all, as for ASTM and POCT1-A).
+		public static Encoding CharsetOf(byte[] frame)
+		{
+			var text = Encoding.Latin1.GetString(frame);   // one character per byte: MSH is ASCII in every set
+			var msh = text.Replace("\r\n", "\r").Replace('\n', '\r').Split('\r').FirstOrDefault(x => x.TrimStart().StartsWith("MSH", StringComparison.Ordinal))?.TrimStart();
+			if (msh == null || msh.Length < 8) return Encoding.UTF8;
+			var f = msh.Split(msh[3]);
+			if (f.Length <= 17) return Encoding.UTF8;
+			string cs = f[17];
+			int rep = cs.IndexOf(msh[5]);   // MSH-2 is ^~\& : its second character (MSH[5]) separates repetitions
+			if (rep >= 0) cs = cs[..rep];
+			return EncodingOf(cs.Trim().ToUpperInvariant());
+		}
+
+		/// p146: an HL7 body sent over HTTPS, read as bytes and decoded as an MLLP frame is (a UTF-8 byte order mark is UTF-8).
+		public static async Task<string> ReadHl7Async(Stream body, CancellationToken ct)
+		{
+			using var ms = new MemoryStream();
+			await body.CopyToAsync(ms, ct);
+			var b = ms.ToArray();
+			if (b.Length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return Encoding.UTF8.GetString(b, 3, b.Length - 3);
+			return CharsetOf(b).GetString(b);
+		}
+
+		public static Encoding EncodingOf(string msh18) => msh18 switch
+		{
+			"8859/1" => Encoding.Latin1,
+			"8859/15" => System.Text.CodePagesEncodingProvider.Instance.GetEncoding(28605) ?? Encoding.UTF8,
+			_ when msh18.StartsWith("8859/", StringComparison.Ordinal) && msh18.Length == 6 && msh18[5] is >= '2' and <= '9'
+				=> System.Text.CodePagesEncodingProvider.Instance.GetEncoding(28590 + (msh18[5] - '0')) ?? Encoding.UTF8,
+			_ => Encoding.UTF8,
+		};
 
 		public static byte[] Frame(string message)
 		{

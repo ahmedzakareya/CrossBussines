@@ -105,7 +105,7 @@ Source: `HospitalController.Interfaces.cs` (all actions); `HospitalInterfaceServ
 | `POST …/{code}/images?accession=&name=` | ImagingWorklist | 61 MiB request (files up to 60 MiB) | JSON `{ok, accession, image}` (200) or `{ok:false, accession, error}` (422) |
 | `GET …/{code}/worklist?modality=&format=` | ImagingWorklist | — | JSON array, or `format=hl7`: MLLP-framed ORM^O01 batch |
 
-- **Request body.** The body is the raw message, read as UTF-8. MLLP framing bytes around a pasted message are tolerated.
+- **Request body.** The body is the raw message, read in the character set its MSH-18 names (§2.2); UTF-8 when MSH-18 is empty or the body starts with a UTF-8 byte order mark. MLLP framing bytes around a pasted message are tolerated.
 - **Status codes.** A wrong key gets `401`. A form body gets `415`. Otherwise the HTTP status is `200`, and the HL7 ACK carries the outcome. The images endpoint is the exception: it returns `422` on refusal.
 - **Not available over HTTPS.**
   - ASTM and POCT1-A messages: **Not yet supported** (the `/hl7` path reads only HL7).
@@ -117,7 +117,7 @@ Source: `Controllers/HospitalInterfaceApiController.cs` (all actions); `Hospital
 
 - **Framing.** Each frame is `<VT 0x0B> message <FS 0x1C><CR 0x0D>`. Bytes before a start byte are dropped as line noise.
 - **Frame size.** The maximum frame size is 1,000,000 bytes. A larger unfinished frame closes the connection.
-- **Character set.** Frames are decoded and encoded as **UTF-8** always. MSH-18 is not read: **Not specified in code** beyond UTF-8.
+- **Character set.** An inbound frame (and an HL7 body over HTTPS) is decoded in the set its MSH-18 names (the first repetition): `8859/1` to `8859/9` and `8859/15` (use `8859/6` for Arabic); anything else, an empty MSH-18 included, is read as UTF-8 (`UNICODE UTF-8`). Our ACKs and outbound messages are always sent in UTF-8, and their text is ASCII.
 - **Connections.** At most 16 accepted connections at once, shared by all listening ports of the service. Dialled links are not counted. An extra client is closed.
 - **Idle timeout.** A connection with no inbound bytes for 5 minutes is closed.
 - **One ACK per message.** Each inbound message is answered with one framed ACK, in order, on the same connection.
@@ -125,7 +125,7 @@ Source: `Controllers/HospitalInterfaceApiController.cs` (all actions); `Hospital
 - **Dial-out.** The connect attempt times out after 10 s. After a failure, the system waits 5, 10, 20, 40, then 60 s (at most) before dialling again. After a session that worked and then ended, the wait restarts at 5 s. The host name is resolved again at each dial. One dialled link is allowed per interface, and an interface may not be both listened for and dialled.
 - **Same session code.** A dialled session behaves exactly like an accepted one: same protocol handling, same ACKs.
 
-Source: `HospitalMllpListener.cs` (`HospitalMllp.TryTake`, `Frame`, `MaxFrame`, `Backoff`, `Validate`; `HospitalMllpListenerService.ListenAsync`, `DialAsync`, `ServeAsync`, `_connections`, `Idle`).
+Source: `HospitalMllpListener.cs` (`HospitalMllp.TryTake`, `CharsetOf`, `EncodingOf`, `Frame`, `MaxFrame`, `Backoff`, `Validate`; `HospitalMllpListenerService.ListenAsync`, `DialAsync`, `ServeAsync`, `_connections`, `Idle`).
 
 ### 2.3 Parsing conventions (all HL7 readers)
 
@@ -1010,7 +1010,7 @@ Gaps found in the code, as a vendor might expect them:
 1. TLS on MLLP, ASTM, POCT1-A and DICOM links (§1.3, §6.1). Over HTTPS, whether TLS is enforced is **Not specified in code**.
 2. ASTM and POCT1-A messages over the HTTPS API (§2.1).
 3. HL7 host query (QBP^Q11) and order download over HTTPS (§2.1).
-4. Honouring the MSH-18 character set. MLLP is always decoded as UTF-8 (§2.2).
+4. (Closed in p146: MSH-18 is honoured for ISO 8859 parts 1-9 and 15, over MLLP and over the HTTPS HL7 endpoints alike, §2.2.)
 5. Echoing MSH-3/MSH-4 into the receiving fields of the ACK, and answering in the sender's HL7 version (§2.4).
 6. (Closed in p140: an ORU^R01 with several orders is filed order by order, §3.1.)
 7. Retrying query-driven orders (OML^O33 after QBP); the analyser must ask again (§3.3).
