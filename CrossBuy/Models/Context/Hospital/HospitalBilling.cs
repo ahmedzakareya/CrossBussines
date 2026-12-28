@@ -111,6 +111,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? CardioEchoServiceId { get; set; }
 		public int? CardioHolterServiceId { get; set; }
 		public bool CardioStudiesFree { get; set; }
+		/// SQL-196 (sg112): «مراجعة مجانية خلال N يومًا» - a visit signed within this many calendar days of a paid
+		/// consultation of the same patient, department and doctor (any doctor with FreeRevisitAnyDoctor) is charged its
+		/// consultation at 0, once per paid visit. 0 = off, the default: every visit is charged, as before.
+		public int FreeRevisitDays { get; set; }
+		public bool FreeRevisitAnyDoctor { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -127,6 +132,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public decimal Price { get; set; }
 		public bool Taxable { get; set; }
 		public int? RevenueAccountId { get; set; }
+		/// SQL-196 (sg112): this consultation's own free-revisit window in days; null = the billing settings' value,
+		/// 0 = never free for this service.
+		public int? FreeRevisitDays { get; set; }
 		public int SortOrder { get; set; }
 		public bool IsActive { get; set; } = true;
 		public DateTime CreatedAt { get; set; }
@@ -201,6 +209,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Source { get; set; } = HospitalBillLineSources.Manual;
 		/// H7: the list does not cover it, so it was priced from the main list.
 		public bool OutsideList { get; set; }
+		/// SQL-196 (sg112): a consultation charged at 0 as the free revisit of this paid bill. It is kept if that bill is
+		/// later refunded (no backward fixes); the paid bill's number stays on the line for a reviewer to see.
+		public int? FreeRevisitOfBillId { get; set; }
 		public DateTime AddedAt { get; set; }
 		public int? AddedByEmployeeId { get; set; }
 	}

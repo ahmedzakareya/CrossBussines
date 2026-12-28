@@ -153,7 +153,9 @@ namespace CrossBuy.BL.Reporting
                     ["InsurerShare"] = l.Insurer,
                     ["PatientShare"] = l.Patient,
                     ["Vat"] = l.Vat,
-                    ["Notes"] = l.Running ? (arabic ? "إقامة جارية" : "Stay in progress") : null,
+                    // sg112: a free revisit says so on the printed bill, with the paid bill it came from
+                    ["Notes"] = l.FreeRevisitOf is string paidBill ? (arabic ? "مراجعة مجانية — " + paidBill : "Free revisit — " + paidBill)
+                        : l.Running ? (arabic ? "إقامة جارية" : "Stay in progress") : null,
                 }));
             return builder.Build(truncated, truncated ? null : lines.Count, Array.Empty<ReportFilter>(), new[] { ReportSort.By("LineNo") });
         }

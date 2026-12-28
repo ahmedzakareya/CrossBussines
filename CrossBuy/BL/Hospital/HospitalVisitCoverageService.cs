@@ -102,6 +102,10 @@ namespace CrossBuy.BL.Hospital
 			fee ??= await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == cid && s.IsActive && s.Code == "CONS-GEN", ct);
 			var services = new List<HospitalService>(); if (fee != null) services.Add(fee);
 			var enc = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == cid && e.AppointmentId == a.ID).OrderByDescending(e => e.ID).FirstOrDefaultAsync(ct);
+			// sg112: a revisit inside the window of a paid consultation shows its consultation at 0, as the bill will charge it
+			// (this appointment's own visit, if already written, is never its own paid visit)
+			var freeOf = fee == null || doc == null ? null
+				: await _billing.FreeRevisitOfAsync(ctx, p.ID, doc.ID, enc?.ID, fee, await _billing.SettingsAsync(ctx, ct), nowUtc, ct);
 			if (enc != null)
 			{
 				var ids = await _db.Set<HospitalEncounterOrder>().AsNoTracking().Where(o => o.CompanyId == cid && o.EncounterId == enc.ID && o.CancelledAt == null).Select(o => o.ServiceId).ToListAsync(ct);
@@ -115,6 +119,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var s in services)
 			{
 				var q = await _pricing.QuoteServiceAsync(ctx, chosen?.py.PriceListId, s, ct);
+				if (freeOf != null && ReferenceEquals(s, fee)) q = q with { Price = 0 };   // sg112
 				decimals = (await _pricing.CurrencyOfAsync(ctx, q.CurrencyId, ct)).Decimals;
 				var ap = approvals.FirstOrDefault(x => x.ServiceId == s.ID);
 				lines.Add(new HospitalVisitService(s.ID, s.Code, s.Name, s.NameEn, s.Category, q.Price, q.OutsideList, needs.Contains(s.Category), ap?.Status, ap?.ApprovalRef));

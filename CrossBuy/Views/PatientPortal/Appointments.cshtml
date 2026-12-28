@@ -3,6 +3,8 @@
 @using CrossBuy.Models.Context.Hospital
 @model IReadOnlyList<HospitalPortalVisit>
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* sg112: a doctor whose photo file is gone is drawn as initials, with no request *@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment PhotoRoot
 @{
     Layout = "_Layout";
     var acc = (HospitalPortalAccount)ViewBag.Account;
@@ -53,7 +55,7 @@
                                 <div class="mt-2"><span class="badge badge-light-@Kind(v.Status)">@T["appt:" + v.Status]</span></div></div>
                         </div>
                         <div class="col-md-3"><div class="d-flex align-items-center gap-3">
-                            <div class="symbol symbol-40px symbol-circle flex-shrink-0">@if (v.DoctorPhoto != null) {<img src="@Url.Action("DoctorPhoto", new { id = v.PractitionerId })" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(v.DoctorEn)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold">@HospitalUi.Initials(v.DoctorEn)</span>}</div>
+                            <div class="symbol symbol-40px symbol-circle flex-shrink-0">@if (CrossBuy.BL.Platform.EmployeePhotos.OnDisk(v.DoctorPhoto, PhotoRoot.WebRootPath)) {<img src="@Url.Action("DoctorPhoto", new { id = v.PractitionerId })" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(v.DoctorEn)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold">@HospitalUi.Initials(v.DoctorEn)</span>}</div>
                             <div><div class="fw-bold text-gray-900 fs-7">@DisplayName.Of(v.Doctor, v.DoctorEn)</div><div class="text-muted fs-8">@DisplayName.Of(v.Person.Name, v.Person.NameEn)</div></div></div></div>
                         <div class="col-md-4 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
                             @* H214: a video visit opens from here, from 15 minutes before its time *@

@@ -67,6 +67,25 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// The same concepts AnswerAsync tests below - declared once, read by both.
 		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.BillsOpen, AskVocabulary.BillsSettled };
 
+		/// sg112: why a consultation was charged at 0 - each free revisit names the paid bill it came from and the window.
+		private async Task<PageAnswer> FreeRevisitAnswerAsync(CrossBuy.Models.Platform.BusinessContext ctx, string question, CancellationToken ct)
+		{
+			var billNo = System.Text.RegularExpressions.Regex.Match(question ?? "", @"BILL-\d+", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Value;
+			var lines = await Svc(_sp).FreeRevisitsAsync(ctx, billNo.Length == 0 ? null : billNo.ToUpperInvariant(), 5, ct);
+			if (lines.Count == 0)
+				return new PageAnswer { Answered = true, Spoken = AskText.Of("لا توجد مراجعة مجانية على الفواتير" + (billNo.Length == 0 ? "." : " " + billNo.ToUpperInvariant() + "."),
+					"No free revisit is on the bills" + (billNo.Length == 0 ? "." : " " + billNo.ToUpperInvariant() + ".")) };
+			string Ar(HospitalFreeRevisitLine l) => $"{l.BillNo} ({l.Patient}): الكشف مجاني لأنه مراجعة خلال {l.WindowDays} يومًا من كشف مدفوع على {l.PaidBillNo}.";
+			string En(HospitalFreeRevisitLine l) => $"{l.BillNo} ({(string.IsNullOrWhiteSpace(l.PatientEn) ? l.Patient : l.PatientEn)}): the consultation is free - a revisit within {l.WindowDays} days of a paid consultation on {l.PaidBillNo}.";
+			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = AskText.Of(Ar(lines[0]), En(lines[0])),
+				Facts = lines.Select(l => ar ? Ar(l) : En(l)).ToList(),
+			};
+		}
+
 		internal static HospitalBillingService Svc(IServiceProvider sp)
 			=> ActivatorUtilities.CreateInstance<HospitalBillingService>(sp);
 
@@ -180,6 +199,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// offered to every registered page in turn — so a page that loads its rows first and
 			// decides afterwards makes every unanswered question in the hospital pay for a full
 			// read of the bills. Nothing is fetched until the sentence is about money.
+			// sg112: «لماذا الكشف مجاني؟» - answered from the line: the paid bill it came from and the window. A bill number in
+			// the question narrows it to that bill; otherwise the latest free revisits are told.
+			if (AskVocabulary.Of(AskVocabulary.FreeRevisit).Any(p => ArabicLexicon.Weigh(said, p) > 0))
+				return await FreeRevisitAnswerAsync(ctx, question, ct);
+
 			bool asksBills = AskVocabulary.Of(AskVocabulary.BillsOpen).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			bool wantsSettled = AskVocabulary.Of(AskVocabulary.BillsSettled).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			if (!asksBills && !wantsSettled) return null;

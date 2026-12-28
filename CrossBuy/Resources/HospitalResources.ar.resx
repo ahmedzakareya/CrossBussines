@@ -15205,4 +15205,31 @@
   <data name="The unit is not read" xml:space="preserve">
     <value>الوحدة غير مقروءة</value>
   </data>
+  <data name="Free revisit" xml:space="preserve">
+    <value>مراجعة مجانية</value>
+  </data>
+  <data name="A visit within this many days of a paid consultation is not charged the consultation again, once per paid visit" xml:space="preserve">
+    <value>لا يُحاسَب على الكشف مرة أخرى في زيارة تقع خلال هذا العدد من الأيام بعد كشف مدفوع، مرة واحدة لكل كشف مدفوع</value>
+  </data>
+  <data name="Free revisit within (days)" xml:space="preserve">
+    <value>مراجعة مجانية خلال (يومًا)</value>
+  </data>
+  <data name="0 = off: every visit is charged. A consultation service can set its own number of days." xml:space="preserve">
+    <value>0 = معطّلة: تُحاسَب كل زيارة. ويمكن لخدمة الكشف أن تحدد عدد أيامها الخاص.</value>
+  </data>
+  <data name="Any doctor of the same department counts (off: only the same doctor)" xml:space="preserve">
+    <value>يُحتسب أي طبيب في القسم نفسه (عند الإيقاف: الطبيب نفسه فقط)</value>
+  </data>
+  <data name="As in the billing settings" xml:space="preserve">
+    <value>كما في إعدادات الفوترة</value>
+  </data>
+  <data name="For a consultation: empty follows the billing settings, 0 is never free." xml:space="preserve">
+    <value>لخدمة الكشف: الحقل الفارغ يتبع إعدادات الفوترة، و0 يعني أنها لا تكون مجانية أبدًا.</value>
+  </data>
+  <data name="Free revisit of {0}" xml:space="preserve">
+    <value>مراجعة مجانية للفاتورة {0}</value>
+  </data>
+  <data name="The free revisit window is 0 to 365 days" xml:space="preserve">
+    <value>مدة المراجعة المجانية من 0 إلى 365 يومًا</value>
+  </data>
 </root>

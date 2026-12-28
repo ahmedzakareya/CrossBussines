@@ -1871,6 +1871,16 @@
       "gatesCorePath": "No: one new table, two nullable columns on HospitalLabOrders, one nullable column on HospitalLabCriticalAlerts, and one check widened.",
       "requiredByPublishedCode": "HARD from sg111 on: every lab order read maps HospitalLabOrders.CorrectedAt/CorrectedByEmployeeId and every alert read maps HospitalLabCriticalAlerts.AckNote, and the lab order page, the patient file, the consultation and the portal read HospitalLabCorrections. Without the slice the lab screens fail. Cut-over: stop :7183, apply the slice, start on the sg111 build.",
       "note": "HospitalLabCorrections (ID, CompanyId, LabOrderId FK HospitalLabOrders, AnalyteId, Name/NameEn nvarchar(150), Unit nvarchar(30), Decimals int, OldValue/NewValue decimal(18,4), OldTextValue/NewTextValue nvarchar(200), OldFlag/NewFlag nvarchar(2) CHECK N/L/H/LL/HH, Reason nvarchar(400) NOT NULL CHECK not blank, OldVerifiedAt, OldVerifiedByEmployeeId, CorrectedAt, CorrectedByEmployeeId; IX (CompanyId, LabOrderId)); HospitalLabOrders + CorrectedAt datetime2 NULL, CorrectedByEmployeeId int NULL; HospitalLabCriticalAlerts + AckNote nvarchar(400) NULL; CK_HospitalLabCriticalAlerts_Reason dropped and recreated WITH CHECK with 'Corrected'. No data written. Guard THROW 54000; read-back THROW 54001."
+    },
+    {
+      "sliceId": "SQL-196",
+      "slice": "hospital_free_revisit.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg112, Primary 2026-12-27): the free revisit. A patient back three hours later for his results was charged the full consultation again. A company sets «مراجعة مجانية خلال N يومًا» (and whether any doctor of the department counts); a consultation service may set its own window. A visit signed within the window of a paid consultation is charged its consultation at 0, once per paid visit, and the line names the paid bill.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2 with the slice run twice: the columns, defaults, checks and key as written and trusted; existing settings rows read 0/0; 366 days refused with 547; a line naming a missing bill refused with 547; nothing left after the rollback.",
+      "gatesCorePath": "No: two NOT NULL settings columns with a default of 0 (off), one nullable service column and one nullable bill-line column with its key.",
+      "requiredByPublishedCode": "HARD from sg112 on: every read of HospitalBillingSettings, HospitalServices and HospitalBillLines maps the new columns (the bill, the cashier, the services, the settings and every visit's signing). Without the slice the billing screens fail. Cut-over: stop :7183, apply the slice, start on the sg112 build.",
+      "note": "ADDS HospitalBillingSettings.FreeRevisitDays int NOT NULL DF 0 (CK 0..365), FreeRevisitAnyDoctor bit NOT NULL DF 0; HospitalServices.FreeRevisitDays int NULL (CK NULL or 0..365); HospitalBillLines.FreeRevisitOfBillId int NULL, FK_HospitalBillLines_FreeRevisitOfBill -> HospitalBills(ID). No data written beyond the defaults. Guard THROW 54002; read-back THROW 54003."
     }
 
 

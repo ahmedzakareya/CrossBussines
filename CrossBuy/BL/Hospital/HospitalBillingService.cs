@@ -35,6 +35,7 @@ namespace CrossBuy.BL.Hospital
 		public bool Taxable { get; set; }
 		public int? RevenueAccountId { get; set; }
 		public bool IsActive { get; set; } = true;
+		public int? FreeRevisitDays { get; set; }   // SQL-196 (sg112): null = the company's window
 	}
 
 	public sealed class HospitalBillingSettingsInput
@@ -58,6 +59,8 @@ namespace CrossBuy.BL.Hospital
 		public bool RoundCash { get; set; }   // sg99
 		public int? CashRoundingAccountId { get; set; }   // sg99
 		public int? CardioEcgServiceId { get; set; }   // SQL-185 (sg103)
+		public int FreeRevisitDays { get; set; }   // SQL-196 (sg112): 0 = off
+		public bool FreeRevisitAnyDoctor { get; set; }   // SQL-196 (sg112)
 		public int? CardioEchoServiceId { get; set; }
 		public int? CardioHolterServiceId { get; set; }
 		public bool CardioStudiesFree { get; set; }
@@ -70,7 +73,12 @@ namespace CrossBuy.BL.Hospital
 	/// A bill line as the screen shows it, with its money worked out. Accommodation lines of an open
 	/// stay are "running": computed now, not yet stored.
 	public sealed record HospitalBillLineView(int? Id, string Code, string Description, string DescriptionEn, string Category, decimal Quantity,
-		decimal UnitPrice, decimal Gross, decimal Insurer, decimal Patient, decimal Vat, string Source, bool Running, int? RevenueAccountId, bool OutsideList = false);
+		decimal UnitPrice, decimal Gross, decimal Insurer, decimal Patient, decimal Vat, string Source, bool Running, int? RevenueAccountId, bool OutsideList = false,
+		string? FreeRevisitOf = null);   // sg112: the paid bill's number when this consultation is its free revisit
+
+	/// sg112: one free revisit as the assistant tells it - this bill, the paid bill it came from, the patient, and the window
+	/// that applies to its consultation today (the service's own, else the company's).
+	public sealed record HospitalFreeRevisitLine(string BillNo, string PaidBillNo, string Patient, string PatientEn, int WindowDays, DateTime AddedAt);
 
 	/// H63: `Waived` = approved charity waivers on the bill — what the patient no longer owes, never collected.
 	/// H148: `Credited` = credit notes issued on the bill after it closed (medicine brought back) — net + VAT.
@@ -139,6 +147,7 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalCashLimitRules.SwitchRefusal(input.CashLimit, input.NoCashAboveLimit) is string sw) return HospitalResult.Fail(sw);
 			if (HospitalErOrderRules.EsiRefusal(input.ErStatFromEsi) is string esi) return HospitalResult.Fail(esi);   // sg94b
 			if (HospitalOrderCancelRules.SettingRefusal(input.OrderCancelBy) is string who) return HospitalResult.Fail(who);   // sg94c
+			if (HospitalFreeRevisitRules.DaysRefusal(input.FreeRevisitDays) is string days) return HospitalResult.Fail(days);   // sg112
 			// sg99: rounding cash needs its own account (never the drawer's over/short) and a smallest coin on the facility's currency
 			if (input.RoundCash)
 			{
@@ -160,7 +169,10 @@ namespace CrossBuy.BL.Hospital
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
 			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.NoCashAboveLimit = input.NoCashAboveLimit; row.DischargeNeedsCode = input.DischargeNeedsCode; row.ErStatFromEsi = input.ErStatFromEsi; row.OrderCancelBy = input.OrderCancelBy; row.RoundCash = input.RoundCash; row.CashRoundingAccountId = input.CashRoundingAccountId;
-			row.CardioEcgServiceId = input.CardioEcgServiceId; row.CardioEchoServiceId = input.CardioEchoServiceId; row.CardioHolterServiceId = input.CardioHolterServiceId; row.CardioStudiesFree = input.CardioStudiesFree;   // SQL-185 row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			row.CardioEcgServiceId = input.CardioEcgServiceId; row.CardioEchoServiceId = input.CardioEchoServiceId; row.CardioHolterServiceId = input.CardioHolterServiceId; row.CardioStudiesFree = input.CardioStudiesFree;   // SQL-185
+			row.FreeRevisitDays = input.FreeRevisitDays; row.FreeRevisitAnyDoctor = input.FreeRevisitAnyDoctor;   // SQL-196 (sg112)
+			// sg112: the stamp had slid behind sg103's comment, so a saved setting never recorded when or by whom
+			row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}
@@ -186,6 +198,7 @@ namespace CrossBuy.BL.Hospital
 			if (string.IsNullOrWhiteSpace(input.NameEn)) return HospitalResult.Fail("Enter the English name");
 			if (!HospitalServiceCategories.IsKnown(input.Category)) return HospitalResult.Fail("Unknown service category");
 			if (input.Price < 0) return HospitalResult.Fail("A price cannot be negative");
+			if (HospitalFreeRevisitRules.DaysRefusal(input.FreeRevisitDays) is string days) return HospitalResult.FailAt("freeRevisitDays", days);   // sg112
 			int self = input.Id ?? 0;   // a local, not `input.Id ?? 0` inside the query: EF cannot translate that comparison
 			if (await _db.HospitalServices.AnyAsync(s => s.CompanyId == ctx.CompanyId && s.Code == code && s.ID != self, ct))
 				return HospitalResult.Fail("Another service already uses this code");
@@ -208,6 +221,7 @@ namespace CrossBuy.BL.Hospital
 			row.Code = code; row.Name = input.Name.Trim(); row.NameEn = input.NameEn.Trim(); row.Category = input.Category;
 			row.DepartmentId = input.DepartmentId; row.Price = Math.Round(input.Price, 4); row.Taxable = input.Taxable;
 			row.RevenueAccountId = input.RevenueAccountId; row.IsActive = input.IsActive;
+			row.FreeRevisitDays = input.FreeRevisitDays;   // SQL-196 (sg112)
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}
@@ -299,7 +313,14 @@ namespace CrossBuy.BL.Hospital
 				fee = await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.ID == sid && s.CompanyId == ctx.CompanyId, ct);
 			if (!er) fee ??= await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.IsActive && s.Category == HospitalServiceCategories.Consultation && s.DepartmentId == doc!.DepartmentId, ct);
 			fee ??= await _db.HospitalServices.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.IsActive && s.Code == "CONS-GEN", ct);
-			if (fee != null && !hasFee) _db.HospitalBillLines.Add(Line(bill.ID, fee, 1, settings, HospitalBillLineSources.Consultation, employeeId, now, await QuoteAsync(ctx, bill, fee, null, ct)));
+			if (fee != null && !hasFee)
+			{
+				var feeLine = Line(bill.ID, fee, 1, settings, HospitalBillLineSources.Consultation, employeeId, now, await QuoteAsync(ctx, bill, fee, null, ct));
+				// sg112: a revisit within the window of a paid consultation is charged at 0, naming the paid bill (never the ER fee)
+				if (!er && await FreeRevisitOfAsync(ctx, e.PatientId, e.PractitionerId, e.ID, fee, settings, now, ct) is { } paid)
+				{ feeLine.UnitPrice = 0; feeLine.FreeRevisitOfBillId = paid.BillId; }
+				_db.HospitalBillLines.Add(feeLine);
+			}
 			var ids = orders.Select(o => o.ServiceId).ToList();
 			var services = await _db.HospitalServices.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId && ids.Contains(s.ID)).ToDictionaryAsync(s => s.ID, ct);
 			foreach (var o in orders)
@@ -347,6 +368,63 @@ namespace CrossBuy.BL.Hospital
 				var other = await _db.HospitalBills.FirstOrDefaultAsync(b => b.CompanyId == ctx.CompanyId && b.EncounterId == e.ID, ct);
 				return other?.Status == HospitalBillStatus.Open ? other : null;
 			}
+		}
+
+		/// <summary>
+		/// sg112: the paid consultation this visit is a free revisit of, or null (charged as usual). The candidates are the
+		/// patient's consultation lines charged above 0 (a free one never grants another), of the fee's department, on a
+		/// signed visit of the same doctor (any doctor when the company says so), in the window; HospitalFreeRevisitRules
+		/// keeps the most recent one whose bill is paid in full and that no free revisit has used yet.
+		/// </summary>
+		public async Task<HospitalFreeRevisitRules.Candidate?> FreeRevisitOfAsync(BusinessContext ctx, int patientId, int practitionerId, int? encounterId, HospitalService fee, HospitalBillingSettings settings, DateTime atUtc, CancellationToken ct = default)
+		{
+			int n = HospitalFreeRevisitRules.Window(settings.FreeRevisitDays, fee.FreeRevisitDays);
+			if (n <= 0) return null;
+			var since = atUtc.AddDays(-(n + 2));   // a margin for the ward clock; Within decides the day exactly
+			bool anyDoctor = settings.FreeRevisitAnyDoctor; int? dept = fee.DepartmentId;
+			var rows = await (from l in _db.HospitalBillLines.AsNoTracking()
+							  join b in _db.HospitalBills.AsNoTracking() on l.BillId equals b.ID
+							  join v in _db.Set<HospitalEncounter>().AsNoTracking() on b.EncounterId equals (int?)v.ID
+							  where l.CompanyId == ctx.CompanyId && b.CompanyId == ctx.CompanyId && v.CompanyId == ctx.CompanyId
+								 && l.Source == HospitalBillLineSources.Consultation && l.UnitPrice > 0 && l.FreeRevisitOfBillId == null
+								 && l.DepartmentId == dept && b.PatientId == patientId && v.ID != encounterId
+								 && v.SignedAt != null && v.SignedAt >= since && (anyDoctor || v.PractitionerId == practitionerId)
+							  orderby v.SignedAt descending
+							  select new { b.ID, b.BillNo, v.SignedAt, v.PractitionerId }).Take(5).ToListAsync(ct);
+			if (rows.Count == 0) return null;
+			var ids = rows.Select(r => r.ID).ToList();
+			var used = await _db.HospitalBillLines.AsNoTracking()
+				.Where(l => l.CompanyId == ctx.CompanyId && l.FreeRevisitOfBillId != null && ids.Contains(l.FreeRevisitOfBillId.Value))
+				.Select(l => l.FreeRevisitOfBillId!.Value).Distinct().ToListAsync(ct);
+			var list = new List<HospitalFreeRevisitRules.Candidate>();
+			foreach (var r in rows)
+			{
+				bool spent = used.Contains(r.ID);
+				var paid = spent ? null : await BillAsync(ctx, r.ID, atUtc, ct);   // what is still due, as the bill screen computes it
+				list.Add(new(r.ID, r.BillNo, HospitalNursingService.UtcToWard(r.SignedAt!.Value), r.PractitionerId, paid?.Totals.Due ?? decimal.MaxValue, spent));
+			}
+			return HospitalFreeRevisitRules.Pick(list, practitionerId, anyDoctor, HospitalNursingService.UtcToWard(atUtc), n);
+		}
+
+		/// sg112: the free revisits charged at 0, the latest first (one bill when its number is given) - read from the lines
+		/// themselves, for «لماذا الكشف مجاني؟».
+		public async Task<IReadOnlyList<HospitalFreeRevisitLine>> FreeRevisitsAsync(BusinessContext ctx, string? billNo, int take, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Read, ct)) return Array.Empty<HospitalFreeRevisitLine>();
+			var settings = await SettingsAsync(ctx, ct);
+			var rows = await (from l in _db.HospitalBillLines.AsNoTracking()
+							  join b in _db.HospitalBills.AsNoTracking() on l.BillId equals b.ID
+							  join pb in _db.HospitalBills.AsNoTracking() on l.FreeRevisitOfBillId equals (int?)pb.ID
+							  join pt in _db.HospitalPatients.AsNoTracking() on b.PatientId equals pt.ID
+							  join sv in _db.HospitalServices.AsNoTracking() on l.ServiceId equals (int?)sv.ID into svs
+							  from sv in svs.DefaultIfEmpty()
+							  where l.CompanyId == ctx.CompanyId && b.CompanyId == ctx.CompanyId && pb.CompanyId == ctx.CompanyId && pt.CompanyId == ctx.CompanyId
+								 && l.FreeRevisitOfBillId != null && (billNo == null || b.BillNo == billNo)
+							  orderby l.AddedAt descending
+							  select new { b.BillNo, Paid = pb.BillNo, PatientId = pt.ID, pt.Name, pt.NameEn, Days = sv == null ? null : sv.FreeRevisitDays, l.AddedAt })
+							  .Take(Math.Clamp(take, 1, 50)).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // sg112: a restricted file the caller may not open shows by its number only
+			return rows.Select(r => new HospitalFreeRevisitLine(r.BillNo, r.Paid, mask.Name(r.PatientId, r.Name), mask.NameEn(r.PatientId, r.NameEn), HospitalFreeRevisitRules.Window(settings.FreeRevisitDays, r.Days), r.AddedAt)).ToList();
 		}
 
 		private HospitalBillLine Line(int billId, HospitalService s, decimal qty, HospitalBillingSettings settings, string source, int? employeeId, DateTime now, HospitalPriceQuote quote) => new()
@@ -549,7 +627,11 @@ namespace CrossBuy.BL.Hospital
 			if (patient == null) return null;
 			var settings = await SettingsAsync(ctx, ct);
 			var stored = await _db.HospitalBillLines.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.BillId == bill.ID).OrderBy(l => l.ID).ToListAsync(ct);
-			var lines = stored.Select(View).ToList();
+			// sg112: a free revisit names the paid bill it came from
+			var freeOf = stored.Where(l => l.FreeRevisitOfBillId != null).Select(l => l.FreeRevisitOfBillId!.Value).Distinct().ToList();
+			var freeNo = freeOf.Count == 0 ? new Dictionary<int, string>()
+				: await _db.HospitalBills.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && freeOf.Contains(b.ID)).ToDictionaryAsync(b => b.ID, b => b.BillNo, ct);
+			var lines = stored.Select(l => View(l) with { FreeRevisitOf = l.FreeRevisitOfBillId is int fb ? freeNo.GetValueOrDefault(fb) : null }).ToList();
 			// Accommodation is either running (computed now) or frozen (stored at closing) — never both,
 			// or a stay being closed would be charged twice.
 			if (!stored.Any(l => l.Source == HospitalBillLineSources.Accommodation))

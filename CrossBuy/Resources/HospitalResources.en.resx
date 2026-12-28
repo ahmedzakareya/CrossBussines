@@ -15058,4 +15058,31 @@
   <data name="The unit is not read" xml:space="preserve">
     <value>The unit is not read</value>
   </data>
+  <data name="Free revisit" xml:space="preserve">
+    <value>Free revisit</value>
+  </data>
+  <data name="A visit within this many days of a paid consultation is not charged the consultation again, once per paid visit" xml:space="preserve">
+    <value>A visit within this many days of a paid consultation is not charged the consultation again, once per paid visit</value>
+  </data>
+  <data name="Free revisit within (days)" xml:space="preserve">
+    <value>Free revisit within (days)</value>
+  </data>
+  <data name="0 = off: every visit is charged. A consultation service can set its own number of days." xml:space="preserve">
+    <value>0 = off: every visit is charged. A consultation service can set its own number of days.</value>
+  </data>
+  <data name="Any doctor of the same department counts (off: only the same doctor)" xml:space="preserve">
+    <value>Any doctor of the same department counts (off: only the same doctor)</value>
+  </data>
+  <data name="As in the billing settings" xml:space="preserve">
+    <value>As in the billing settings</value>
+  </data>
+  <data name="For a consultation: empty follows the billing settings, 0 is never free." xml:space="preserve">
+    <value>For a consultation: empty follows the billing settings, 0 is never free.</value>
+  </data>
+  <data name="Free revisit of {0}" xml:space="preserve">
+    <value>Free revisit of {0}</value>
+  </data>
+  <data name="The free revisit window is 0 to 365 days" xml:space="preserve">
+    <value>The free revisit window is 0 to 365 days</value>
+  </data>
 </root>

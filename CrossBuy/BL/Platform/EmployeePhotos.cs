@@ -70,6 +70,20 @@ namespace CrossBuy.BL.Platform
         // grid from one) would otherwise have to choose between a second round trip for photos it has
         // already read, or its own copy of this normalisation. The predicate is the part that must not
         // be duplicated — this is not it.
+        /// <summary>
+        /// sg112: whether a web path from <see cref="Web"/> names a file that is really under the site's web root - the
+        /// patient portal draws a doctor's initials straight away when it does not, instead of asking for a photo that
+        /// answers 404 (a broken image and a console error). The portal's photo action serves the same /uploads files.
+        /// </summary>
+        public static bool OnDisk(string? webPath, string? webRoot)
+        {
+            if (string.IsNullOrWhiteSpace(webPath) || string.IsNullOrWhiteSpace(webRoot)) return false;
+            if (!webPath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)) return false;
+            var root = System.IO.Path.GetFullPath(webRoot);
+            var full = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, webPath.TrimStart('/').Replace('/', System.IO.Path.DirectorySeparatorChar)));
+            return full.StartsWith(root + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(full);
+        }
+
         public static string? Web(string? stored)
         {
             if (string.IsNullOrWhiteSpace(stored)) return null;

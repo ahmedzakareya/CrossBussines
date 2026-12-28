@@ -3,6 +3,8 @@
 @using CrossBuy.Models.Context.Hospital
 @model IReadOnlyList<HospitalPortalVisit>
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* sg112: a doctor whose photo file is gone is drawn as initials, with no request *@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment PhotoRoot
 @{
     Layout = "_Layout";
     var acc = (HospitalPortalAccount)ViewBag.Account;
@@ -87,7 +89,7 @@
                         <div class="flex-grow-1"><div class="fs-3 fw-bold text-gray-900">@Day(next.Date) · <span class="pp-num">@Clock(next.StartMinute)</span></div>
                             <div class="text-muted fw-semibold fs-6">@DisplayName.Of(next.Clinic, next.ClinicEn) · @T["visit:" + next.VisitType] · @DisplayName.Of(next.Person.Name, next.Person.NameEn)</div></div>
                         <div class="d-flex align-items-center gap-4 border border-dashed border-gray-300 rounded px-5 py-3">
-                            <div class="symbol symbol-45px symbol-circle">@if (next.DoctorPhoto != null) {<img src="@Url.Action("DoctorPhoto", new { id = next.PractitionerId })" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(next.DoctorEn)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold">@HospitalUi.Initials(next.DoctorEn)</span>}</div>
+                            <div class="symbol symbol-45px symbol-circle">@if (CrossBuy.BL.Platform.EmployeePhotos.OnDisk(next.DoctorPhoto, PhotoRoot.WebRootPath)) {<img src="@Url.Action("DoctorPhoto", new { id = next.PractitionerId })" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(next.DoctorEn)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold">@HospitalUi.Initials(next.DoctorEn)</span>}</div>
                             <div><div class="fw-bold text-gray-900">@DisplayName.Of(next.Doctor, next.DoctorEn)</div><div class="text-muted fs-7">@DisplayName.Of(next.Title ?? "", next.TitleEn ?? next.Title ?? "")</div></div></div>
                     </div>
                 }

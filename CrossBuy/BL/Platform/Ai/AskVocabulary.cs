@@ -95,6 +95,9 @@ namespace CrossBuy.BL.Platform.Ai
 		/// asking for one of these two piles does not want the other, so they are two concepts.
 		public const string BillsSettled = "bills.settled";
 
+		/// sg112: «لماذا الكشف مجاني؟» - a consultation charged at 0 as the free revisit of a paid one.
+		public const string FreeRevisit = "bills.free-revisit";
+
 		/// The dental lab: cases at the labs, and the money owed to the labs that is not billed yet.
 		/// It shares the billing words with BillsOpen ON PURPOSE — so the lab screen keeps first refusal
 		/// on its own screen — and the page answers a billing question only when the sentence names a
@@ -617,6 +620,15 @@ namespace CrossBuy.BL.Platform.Ai
 				"مسددة", "المسددة", "مدفوعة", "المدفوعة", "سددت", "اتسددت", "تنتظر الاقفال",
 				"جاهزة للاقفال", "للاقفال", "اقفال",
 				"paid", "settled", "fully paid", "ready to close", "to close", "closable",
+			}, Asks: true),
+
+			// THE FREE REVISIT (sg112). Asked about one line of one bill: why the consultation costs nothing.
+			new(FreeRevisit, new[]
+			{
+				"مجاني", "مجانية", "مجانا", "مجانًا", "ببلاش", "بدون رسوم", "الكشف مجاني", "مراجعة مجانية", "لماذا الكشف مجاني",
+				"ليه الكشف ببلاش", "لم يحاسب على الكشف",
+				// never a bare "free" ("free beds", "free slots" are other screens') nor "no charge" (a two-letter word is dropped, leaving "charge")
+				"free revisit", "free consultation", "free visit", "why free", "why is it free", "not charged", "why is the consultation free",
 			}, Asks: true),
 
 			// THE EMERGENCY BOARD. «الحالات» and «المرضى» are the same word here as everywhere

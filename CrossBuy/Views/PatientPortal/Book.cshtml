@@ -2,6 +2,8 @@
 @using CrossBuy.BL.Hospital
 @using CrossBuy.Models.Context.Hospital
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* sg112: a doctor whose photo file is gone is drawn as initials, with no request *@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment PhotoRoot
 @*
     BOOKING (H25) — the approved prototype's vertical wizard (the theme's create-account stepper): the step list
     doubles as the running summary. Every rule is the server's: the doctors offered come from /Book/Doctors, the
@@ -32,7 +34,7 @@
         verified,
         people = people.Select(p => new { id = p.PatientId, name = DisplayName.Of(p.Name, p.NameEn), mrn = p.Mrn, rel = T["rel:" + p.Relation].Value, initials = HospitalUi.Initials(p.NameEn), photo = p.Photo == null ? null : Url.Action("PatientPhoto", new { id = p.PatientId }) }),
         clinics = clinics.Select(c => new { id = c.DepartmentId, icon = ClinicIcon(c.Code), name = DisplayName.Of(c.Name, c.NameEn), mode = c.Mode, modeLabel = T["pm:" + c.Mode].Value, referral = c.ReferralForNew, types = c.VisitTypes.Where(v => v != HospitalVisitTypes.Video || c.Video) }),
-        doctors = doctors.Select(d => new { id = d.PractitionerId, dept = d.DepartmentId, name = DisplayName.Of(d.Name, d.NameEn), title = DisplayName.Of(d.Title ?? "", d.TitleEn ?? d.Title ?? ""), initials = HospitalUi.Initials(d.NameEn), photo = d.Photo == null ? null : Url.Action("DoctorPhoto", new { id = d.PractitionerId }) }),
+        doctors = doctors.Select(d => new { id = d.PractitionerId, dept = d.DepartmentId, name = DisplayName.Of(d.Name, d.NameEn), title = DisplayName.Of(d.Title ?? "", d.TitleEn ?? d.Title ?? ""), initials = HospitalUi.Initials(d.NameEn), photo = !CrossBuy.BL.Platform.EmployeePhotos.OnDisk(d.Photo, PhotoRoot.WebRootPath) ? null : Url.Action("DoctorPhoto", new { id = d.PractitionerId }) }),
         types = HospitalVisitTypes.All.ToDictionary(v => v, v => T["visit:" + v].Value),
         days = ar ? new[] { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" } : new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" },
         months = ar ? new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" } : new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },

@@ -521,6 +521,7 @@ namespace CrossBuy.Tests
 			["Moulding"] = F2,
 			["NationalityId"] = F0,
 			["NearExpiryDays"] = F8,
+			["FreeRevisitDays"] = F8,   // sg112: the free-revisit window in days (billing settings, a consultation service)
 			["NodesExamined"] = F2,
 			["NodesPositive"] = F2,
 			["Nurses"] = F2,
