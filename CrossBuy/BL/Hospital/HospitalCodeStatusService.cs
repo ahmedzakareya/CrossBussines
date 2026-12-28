@@ -184,11 +184,10 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return new(); }
 		}
 
-		/// A doctor is an active practitioner of this company who is this employee.
+		/// A doctor is an active practitioner of this company who is this employee — through the one employee-to-practitioner
+		/// helper (sg104), like every other such lookup.
 		public Task<bool> IsDoctorAsync(int companyId, int? employeeId, CancellationToken ct = default) =>
-			employeeId is int me
-				? _db.HospitalPractitioners.AsNoTracking().AnyAsync(p => p.CompanyId == companyId && p.IsActive && p.EmployeeId == me, ct)
-				: Task.FromResult(false);
+			_db.HospitalPractitioners.AsNoTracking().OfEmployee(companyId, employeeId, activeOnly: true).AnyAsync(ct);
 
 		/// Records a decision. Doctors only; the patient's file must be this company's, open and alive.
 		public async Task<HospitalResult> SetAsync(BusinessContext ctx, int patientId, HospitalCodeStatusInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
