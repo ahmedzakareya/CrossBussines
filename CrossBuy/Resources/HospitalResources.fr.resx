@@ -15233,4 +15233,7 @@
   <data name="The code status is not set up on this database yet" xml:space="preserve">
     <value>Le statut de réanimation n'est pas encore installé sur cette base de données</value>
   </data>
+  <data name="Reason for the decision" xml:space="preserve">
+    <value>Motif de la décision</value>
+  </data>
 </root>

@@ -15352,4 +15352,7 @@
   <data name="The code status is not set up on this database yet" xml:space="preserve">
     <value>حالة الإنعاش غير مُعدّة في قاعدة البيانات هذه بعد</value>
   </data>
+  <data name="Reason for the decision" xml:space="preserve">
+    <value>سبب القرار</value>
+  </data>
 </root>

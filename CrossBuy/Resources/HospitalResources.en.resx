@@ -15205,4 +15205,7 @@
   <data name="The code status is not set up on this database yet" xml:space="preserve">
     <value>The code status is not set up on this database yet</value>
   </data>
+  <data name="Reason for the decision" xml:space="preserve">
+    <value>Reason for the decision</value>
+  </data>
 </root>
