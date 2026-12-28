@@ -16,6 +16,7 @@ namespace CrossBuy.BL.Hospital
 		public const string OutOfRange = "Outside the device's range";
 		public const string NotFinal = "Not a final result";
 		public const string UnitDiffers = "The unit differs from the test's";
+		public const string UnitNotRead = "The unit is not read";   // p148: a pump's or ventilator's value in a unit the import does not convert
 	}
 
 	/// A pasted line as read: the field it would fill (a reading code for nerve and ECG, the test's own name for a lab
@@ -36,7 +37,8 @@ namespace CrossBuy.BL.Hospital
 		public const int MaxLength = 20000;
 
 		public static bool Takes(string? kind) =>
-			kind is HospitalInterfaceKind.NerveResults or HospitalInterfaceKind.CardioResults or HospitalInterfaceKind.LabResults or HospitalInterfaceKind.VitalSigns;
+			kind is HospitalInterfaceKind.NerveResults or HospitalInterfaceKind.CardioResults or HospitalInterfaceKind.LabResults or HospitalInterfaceKind.VitalSigns
+				or HospitalInterfaceKind.TherapyDevices;   // p148
 
 		public static string? RawRefusal(string? raw) =>
 			string.IsNullOrWhiteSpace(raw) ? "Paste the device's message" : raw.Length > MaxLength ? "The message is too long" : null;
@@ -65,6 +67,20 @@ namespace CrossBuy.BL.Hospital
 			}).ToList();
 		}
 
+		/// p148: a pump's or ventilator's lines, each read as the therapy import reads it (HospitalTherapyRules): the parameter it
+		/// names, then its unit and the device's range; a cancelled, deleted or wrong line (X, D, W) is passed over.
+		public static IReadOnlyList<HospitalHl7TestLine> TherapyLines(IReadOnlyList<HospitalHl7Obx> results) =>
+			results.Select((o, i) =>
+			{
+				var p = HospitalTherapyRules.Parameter(o.Code, o.Text);
+				string? problem = p == null ? HospitalObxProblem.NotRecognised : o.Status is "X" or "D" or "W" ? HospitalObxProblem.NotFinal : null;
+				if (problem == null && p is not ("DRUG" or "STATE" or "MODE"))
+					problem = !decimal.TryParse(o.Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? HospitalObxProblem.NotRecognised
+						: HospitalTherapyRules.InUnit(p!, v, o.Units) is not decimal u ? HospitalObxProblem.UnitNotRead
+						: !HospitalTherapyRules.InRange(p!, u) ? HospitalObxProblem.OutOfRange : null;
+				return new HospitalHl7TestLine(i + 1, o.Code, o.Text, o.Value, o.Units, o.Status, p, null, problem);
+			}).ToList();
+
 		/// A lab analyser's line, as the lab import decides it: a final result, a known test (by the device's code map or
 		/// the test's own code), and the same unit.
 		public static string? LabProblem(HospitalHl7Obx o, HospitalLabAnalyte? a) =>
@@ -87,6 +103,7 @@ namespace CrossBuy.BL.Hospital
 			if (!HospitalHl7TesterRules.Takes(itf.Kind)) return new("This interface does not receive results", null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (HospitalHl7TesterRules.RawRefusal(raw) is string empty) return new(empty, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (itf.Kind == HospitalInterfaceKind.VitalSigns) return await VitalsAsync(ctx.CompanyId, raw!, ct);
+			if (itf.Kind == HospitalInterfaceKind.TherapyDevices) return await TherapyAsync(ctx.CompanyId, raw!, ct);
 			if (itf.Kind == HospitalInterfaceKind.LabResults && HospitalPoct.Looks(raw)) return await PoctAsync(ctx.CompanyId, raw!, arabic, ct);
 			if (itf.Kind == HospitalInterfaceKind.LabResults && HospitalAstm.Looks(raw))
 			{
@@ -164,10 +181,30 @@ namespace CrossBuy.BL.Hospital
 			if (set == null && results.Count == 0) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			var lines = HospitalHl7TesterRules.VitalLines(results, set);
 			if (set == null) return new(null, null, null, null, why, lines);
+			var (who, refuse) = await PlaceAsync(co, set.BedCode, set.Mrn, set.TakenAt, ct);
+			return new(null, set.Device, set.MessageId, who, refuse, lines);
+		}
+
+		/// p148: a pump's or ventilator's message, read line by line as the therapy import reads it, and placed by bed and file
+		/// number as a monitor's set is (the therapy import places it through the same rule).
+		private async Task<HospitalHl7Test> TherapyAsync(int co, string raw, CancellationToken ct)
+		{
+			var results = HospitalDeviceVitalRules.Results(raw);
+			var (msg, why) = HospitalTherapyRules.Parse(raw);
+			if (msg == null && results.Count == 0) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+			var lines = HospitalHl7TesterRules.TherapyLines(results);
+			if (msg == null) return new(null, null, null, null, why, lines);
+			var (who, refuse) = await PlaceAsync(co, msg.BedCode, msg.Mrn, msg.TakenAt, ct);
+			return new(null, msg.Device, msg.MessageId, who, refuse, lines);
+		}
+
+		// where a monitor's (or, p148, a pump's) message would be placed: by bed and file number, or why not
+		private async Task<(string Who, string? Refuse)> PlaceAsync(int co, string? bedCode, string? mrn, DateTime? takenAt, CancellationToken ct)
+		{
 			int? bedAdm = null, mrnAdm = null; bool bedKnown = false, mrnKnown = false;
-			if (set.BedCode != null)
+			if (bedCode != null)
 			{
-				var bed = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == co && b.Code == set.BedCode).Select(b => (int?)b.ID).FirstOrDefaultAsync(ct);
+				var bed = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == co && b.Code == bedCode).Select(b => (int?)b.ID).FirstOrDefaultAsync(ct);
 				bedKnown = bed != null;
 				if (bed != null)
 					bedAdm = await (from s in _db.HospitalBedStays.AsNoTracking()
@@ -175,18 +212,18 @@ namespace CrossBuy.BL.Hospital
 									where s.CompanyId == co && s.BedId == bed && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
 									select (int?)a.ID).FirstOrDefaultAsync(ct);
 			}
-			if (set.Mrn != null)
+			if (mrn != null)
 			{
-				var pid = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && p.Mrn == set.Mrn).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+				var pid = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && p.Mrn == mrn).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
 				mrnKnown = pid != null;
 				if (pid != null)
 					mrnAdm = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == co && a.PatientId == pid && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
 			}
-			string who = string.Join(" · ", new[] { set.BedCode, set.Mrn }.Where(x => !string.IsNullOrEmpty(x)));
-			string? refuse = HospitalDeviceVitalRules.WhoRefusal(set.BedCode, set.Mrn, bedAdm, bedKnown, mrnAdm, mrnKnown) is string w
-				? HospitalDeviceVitalRules.Pack(w, set.BedCode ?? "", set.Mrn ?? "")
-				: set.TakenAt is DateTime t && t > DateTime.UtcNow.AddMinutes(5) ? "The reading is dated in the future" : null;
-			return new(null, set.Device, set.MessageId, who, refuse, lines);
+			string who = string.Join(" · ", new[] { bedCode, mrn }.Where(x => !string.IsNullOrEmpty(x)));
+			string? refuse = HospitalDeviceVitalRules.WhoRefusal(bedCode, mrn, bedAdm, bedKnown, mrnAdm, mrnKnown) is string w
+				? HospitalDeviceVitalRules.Pack(w, bedCode ?? "", mrn ?? "")
+				: takenAt is DateTime t && t > DateTime.UtcNow.AddMinutes(5) ? "The reading is dated in the future" : null;
+			return (who, refuse);
 		}
 	}
 }

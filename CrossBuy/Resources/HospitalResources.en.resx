@@ -15025,4 +15025,37 @@
   <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
     <value>The pump gateway's name has no address: check it in Interfaces</value>
   </data>
+  <data name="obx:RATE" xml:space="preserve">
+    <value>Rate (mL/h)</value>
+  </data>
+  <data name="obx:VOL" xml:space="preserve">
+    <value>Volume infused (mL)</value>
+  </data>
+  <data name="obx:VTBI" xml:space="preserve">
+    <value>Volume to be infused (mL)</value>
+  </data>
+  <data name="obx:DRUG" xml:space="preserve">
+    <value>Drug</value>
+  </data>
+  <data name="obx:STATE" xml:space="preserve">
+    <value>Pump state</value>
+  </data>
+  <data name="obx:MODE" xml:space="preserve">
+    <value>Ventilation mode</value>
+  </data>
+  <data name="obx:VT" xml:space="preserve">
+    <value>Tidal volume (mL)</value>
+  </data>
+  <data name="obx:PEEP" xml:space="preserve">
+    <value>PEEP (cmH2O)</value>
+  </data>
+  <data name="obx:FIO2" xml:space="preserve">
+    <value>FiO2 (%)</value>
+  </data>
+  <data name="obx:PEAK" xml:space="preserve">
+    <value>Peak pressure (cmH2O)</value>
+  </data>
+  <data name="The unit is not read" xml:space="preserve">
+    <value>The unit is not read</value>
+  </data>
 </root>

@@ -15172,4 +15172,37 @@
   <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
     <value>اسم بوابة المضخات لا يقابله أي عنوان: راجعه في الواجهات</value>
   </data>
+  <data name="obx:RATE" xml:space="preserve">
+    <value>معدل التسريب (مل/ساعة)</value>
+  </data>
+  <data name="obx:VOL" xml:space="preserve">
+    <value>الحجم المُسرَّب (مل)</value>
+  </data>
+  <data name="obx:VTBI" xml:space="preserve">
+    <value>الحجم المتبقي للتسريب (مل)</value>
+  </data>
+  <data name="obx:DRUG" xml:space="preserve">
+    <value>الدواء</value>
+  </data>
+  <data name="obx:STATE" xml:space="preserve">
+    <value>حالة المضخة</value>
+  </data>
+  <data name="obx:MODE" xml:space="preserve">
+    <value>نمط التهوية</value>
+  </data>
+  <data name="obx:VT" xml:space="preserve">
+    <value>حجم النَّفَس (مل)</value>
+  </data>
+  <data name="obx:PEEP" xml:space="preserve">
+    <value>ضغط نهاية الزفير الإيجابي PEEP (سم ماء)</value>
+  </data>
+  <data name="obx:FIO2" xml:space="preserve">
+    <value>نسبة الأكسجين المستنشق FiO2 (%)</value>
+  </data>
+  <data name="obx:PEAK" xml:space="preserve">
+    <value>ذروة ضغط الشهيق (سم ماء)</value>
+  </data>
+  <data name="The unit is not read" xml:space="preserve">
+    <value>الوحدة غير مقروءة</value>
+  </data>
 </root>

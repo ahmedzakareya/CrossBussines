@@ -34,9 +34,9 @@ namespace CrossBuy.Tests
 		public void Others_are_not(string? kind) => Assert.False(HospitalInterfaceHealthRules.Watched(kind));
 
 		[Fact]
-		public void The_tester_still_takes_only_results()
+		public void The_tester_takes_results_and_pumps_not_imaging()
 		{
-			Assert.False(HospitalHl7TesterRules.Takes(HospitalInterfaceKind.TherapyDevices));
+			Assert.True(HospitalHl7TesterRules.Takes(HospitalInterfaceKind.TherapyDevices));   // p148
 			Assert.False(HospitalHl7TesterRules.Takes(HospitalInterfaceKind.ImagingWorklist));
 		}
 

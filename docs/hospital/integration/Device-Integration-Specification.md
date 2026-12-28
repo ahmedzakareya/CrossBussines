@@ -937,7 +937,7 @@ Source: `BL/Hospital/HospitalDeviceSimulator.cs` (`HospitalSimulatedKind`, `Devi
 
 A manager pastes a device message, of at most 20,000 characters, against one interface. The tool shows:
 - the device, the control ID, and the order or patient the message would be filed on (or why not);
-- each OBX line: the field it fills, or the problem (*not recognised*, *not final*, *unit differs*, *outside the device's range*).
+- each OBX line: the field it fills, or the problem (*not recognised*, *not final*, *unit differs*, *unit not read*, *outside the device's range*).
 
 **Nothing is saved.** The tool uses the same per-line rules as the live import.
 
@@ -946,11 +946,12 @@ A manager pastes a device message, of at most 20,000 characters, against one int
 | LabResults | HL7 ORU^R01, ASTM (its first order), POCT1-A (its first patient test) |
 | CardioResults, NerveResults | HL7 ORU^R01 |
 | VitalSigns | HL7 ORU^R01 vital-sign sets |
-| TherapyDevices, ImagingWorklist | Not supported (**Not yet supported**) |
+| TherapyDevices | HL7 ORU^R01 pump and ventilator readings: each line by the therapy import's parameter, unit and range rules; placed by bed and file number as a monitor's set is |
+| ImagingWorklist | Not supported (**Not yet supported**) |
 
 OUL^R22, ORU^R40 alarms, waveforms and QBP queries cannot be tested with the tool (**Not yet supported**).
 
-Source: `HospitalHl7Tester.cs` (`HospitalHl7TesterRules.Takes/RawRefusal/MaxLength`, `HospitalHl7TesterService.TestAsync`); `HospitalController.Interfaces.cs` (`InterfaceTest`).
+Source: `HospitalHl7Tester.cs` (`HospitalHl7TesterRules.Takes/RawRefusal/MaxLength/TherapyLines`, `HospitalHl7TesterService.TestAsync`); `HospitalController.Interfaces.cs` (`InterfaceTest`).
 
 ### 7.3 Message log and interface health
 
@@ -1023,7 +1024,7 @@ Gaps found in the code, as a vendor might expect them:
 14. MWL matching keys other than Modality, SPS Start Date and Patient ID; returning only the attributes the request asks for; Birth Date, Sex and physician attributes in worklist answers (§6.4).
 15. Storage Commitment N-EVENT-REPORT on the original association (§6.7).
 16. Adding a DICOM store device without restarting the application (§6.2).
-17. The "Test a message" tool for TherapyDevices and ImagingWorklist interfaces, and for OUL^R22, ORU^R40, waveform and QBP messages (§7.2).
+17. The "Test a message" tool for ImagingWorklist interfaces, and for OUL^R22, ORU^R40, waveform and QBP messages (§7.2). (TherapyDevices added in p148.)
 18. (Closed in p143: the health line and silence alarm cover TherapyDevices and ImagingWorklist interfaces, §7.3.)
 19. (Closed in p142 for HTTPS image uploads. Worklist reads are deliberately not logged, §2.5.)
 

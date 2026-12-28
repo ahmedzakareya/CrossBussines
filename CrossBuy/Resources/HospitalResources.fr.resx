@@ -15053,4 +15053,37 @@
   <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
     <value>Le nom de la passerelle de pompes n'a aucune adresse : vérifiez-le dans Interfaces</value>
   </data>
+  <data name="obx:RATE" xml:space="preserve">
+    <value>Débit (mL/h)</value>
+  </data>
+  <data name="obx:VOL" xml:space="preserve">
+    <value>Volume perfusé (mL)</value>
+  </data>
+  <data name="obx:VTBI" xml:space="preserve">
+    <value>Volume restant à perfuser (mL)</value>
+  </data>
+  <data name="obx:DRUG" xml:space="preserve">
+    <value>Médicament</value>
+  </data>
+  <data name="obx:STATE" xml:space="preserve">
+    <value>État de la pompe</value>
+  </data>
+  <data name="obx:MODE" xml:space="preserve">
+    <value>Mode de ventilation</value>
+  </data>
+  <data name="obx:VT" xml:space="preserve">
+    <value>Volume courant (mL)</value>
+  </data>
+  <data name="obx:PEEP" xml:space="preserve">
+    <value>PEP (cmH2O)</value>
+  </data>
+  <data name="obx:FIO2" xml:space="preserve">
+    <value>FiO2 (%)</value>
+  </data>
+  <data name="obx:PEAK" xml:space="preserve">
+    <value>Pression de crête (cmH2O)</value>
+  </data>
+  <data name="The unit is not read" xml:space="preserve">
+    <value>L'unité n'est pas lue</value>
+  </data>
 </root>
