@@ -63,7 +63,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// What this screen is about, so a question that names no screen reaches the right one.
 		/// The same concepts AnswerAsync tests below - declared once, read by both.
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.WardDoses, AskVocabulary.WardPatients, AskVocabulary.WardTasks };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.WardDoses, AskVocabulary.WardPatients, AskVocabulary.WardTasks, AskVocabulary.WardMilk };   // sg115: the mothers' milk
 
 		internal static HospitalNursingService Svc(IServiceProvider sp)
 			=> ActivatorUtilities.CreateInstance<HospitalNursingService>(sp);
@@ -267,6 +267,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				};
 			}
 
+			// sg115: the mothers' milk kept on the unit - the soonest use-by first, a bag past it said as one to discard
+			if (AskVocabulary.Of(AskVocabulary.WardMilk).Any(p => ArabicLexicon.Weigh(said, p) > 0))
+				return await MilkAnswerAsync(ctx, isAr, ct);
+
 			bool asksDoses = AskVocabulary.Of(AskVocabulary.WardDoses).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			bool asksTasks = AskVocabulary.Of(AskVocabulary.WardTasks).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			bool asksWard = AskVocabulary.Of(AskVocabulary.WardPatients).Any(p => ArabicLexicon.Weigh(said, p) > 0);
@@ -283,6 +287,32 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (asksTasks) return TaskRows(board, ward, now, isAr);
 			if (asksDoses) return DoseRows(board, ward, now, isAr);
 			return PatientRows(board, ward, now, isAr);
+		}
+
+		/// sg115: the bags of mothers' milk kept on the unit. Past its use-by comes first and says discard; then the hours left.
+		private async Task<PageAnswer?> MilkAnswerAsync(CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
+		{
+			var now = DateTime.UtcNow;
+			var unit = await ActivatorUtilities.CreateInstance<HospitalMilkService>(_sp).UnitAsync(ctx, now, ct);
+			if (unit == null) return null;
+			int past = unit.Kept.Count(k => k.Past), soon = unit.Kept.Count(k => !k.Past && k.HoursLeft <= 12);
+			string When(DateTime d) => d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+			string StorageAr(string s) => s == HospitalMilkStorage.Frozen ? "مجمّد" : s == HospitalMilkStorage.Thawed ? "مُذاب" : "مبرّد";
+			string StorageEn(string s) => s == HospitalMilkStorage.Frozen ? "frozen" : s == HospitalMilkStorage.Thawed ? "thawed" : "in the fridge";
+			var facts = unit.Kept.Take(10).Select(k => isAr
+				? $"{k.BagNo} — {k.Baby} ({k.BabyMrn}): {StorageAr(k.Storage)}، " + (k.Past ? $"انتهت صلاحيته {When(k.UseBy)}: يُتلف." : $"يُستعمل قبل {When(k.UseBy)}.")
+				: $"{k.BagNo} — {(string.IsNullOrWhiteSpace(k.BabyEn) ? k.Baby : k.BabyEn)} ({k.BabyMrn}): {StorageEn(k.Storage)}, " + (k.Past ? $"past its use-by {When(k.UseBy)}: discard it." : $"use by {When(k.UseBy)}.")).ToList();
+			if (unit.Overrides > 0)
+				facts.Add(isAr ? $"رضعات بلا مسح في آخر {HospitalMilkRules.OverrideDays} أيام: {unit.Overrides}." : $"Feeds without the scan in the last {HospitalMilkRules.OverrideDays} days: {unit.Overrides}.");
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = unit.Kept.Count == 0
+					? AskText.Of("لا يوجد كيس حليب أم محفوظ الآن.", "No bag of mothers' milk is kept right now.")
+					: AskText.Of($"أكياس حليب الأم المحفوظة: {unit.Kept.Count}؛ انتهت صلاحيتها: {past}؛ تنتهي خلال 12 ساعة: {soon}.",
+						$"Bags of mothers' milk kept: {unit.Kept.Count}; past their use-by: {past}; expiring within 12 hours: {soon}."),
+				Facts = facts,
+			};
 		}
 
 		private static PageAnswer DoseRows(HospitalNursingBoard board, HospitalWardOption ward, DateTime now, bool isAr)

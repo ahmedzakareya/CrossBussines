@@ -15397,4 +15397,61 @@
   <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
     <value>تقريب النقد (سُوِّي إلى جانب النقود، وليس في الدرج)</value>
   </data>
+  <data name="Milk storage hours" xml:space="preserve"><value>مدد حفظ حليب الأم</value></data>
+  <data name="Mother's milk" xml:space="preserve"><value>حليب الأم</value></data>
+  <data name="Register a bag" xml:space="preserve"><value>تسجيل كيس</value></data>
+  <data name="No bag of the mother's milk is kept." xml:space="preserve"><value>لا يوجد كيس محفوظ من حليب الأم.</value></data>
+  <data name="Past its use-by: discard" xml:space="preserve"><value>تجاوز موعد الاستعمال: يُتلف</value></data>
+  <data name="Use by" xml:space="preserve"><value>يُستعمل قبل</value></data>
+  <data name="Mother's file" xml:space="preserve"><value>ملف الأم</value></data>
+  <data name="Freeze" xml:space="preserve"><value>تجميد</value></data>
+  <data name="Thaw" xml:space="preserve"><value>إذابة</value></data>
+  <data name="Fed without the scan" xml:space="preserve"><value>رضعة بلا مسح</value></data>
+  <data name="Only the mother's own milk is registered. Donor milk is not supported yet." xml:space="preserve"><value>يُسجَّل حليب الأم لطفلها فقط. حليب المتبرعات غير مدعوم بعد.</value></data>
+  <data name="Expressed at" xml:space="preserve"><value>وقت الاعتصار</value></data>
+  <data name="Volume" xml:space="preserve"><value>الكمية</value></data>
+  <data name="Feed at the cot" xml:space="preserve"><value>الإرضاع عند السرير</value></data>
+  <data name="Milk bag label" xml:space="preserve"><value>ملصق كيس الحليب</value></data>
+  <data name="Volume fed" xml:space="preserve"><value>الكمية المعطاة</value></data>
+  <data name="Only when the band or the label cannot be scanned: the reason is kept with your name and the time." xml:space="preserve"><value>فقط إذا تعذّر مسح السوار أو الملصق: يُحفظ السبب مع اسمك والوقت.</value></data>
+  <data name="Why it is discarded" xml:space="preserve"><value>سبب الإتلاف</value></data>
+  <data name="A thawed bag's time starts again when it is thawed, and it is never frozen again." xml:space="preserve"><value>تبدأ مدة الكيس المُذاب من وقت إذابته، ولا يُجمَّد مرة أخرى أبدًا.</value></data>
+  <data name="Hours in the fridge" xml:space="preserve"><value>الساعات في الثلاجة</value></data>
+  <data name="Days in the freezer" xml:space="preserve"><value>الأيام في المجمِّد</value></data>
+  <data name="Hours after thawing" xml:space="preserve"><value>الساعات بعد الإذابة</value></data>
+  <data name="Register this bag of the mother's milk?" xml:space="preserve"><value>هل تسجّل هذا الكيس من حليب الأم؟</value></data>
+  <data name="Record this feed from bag {0}?" xml:space="preserve"><value>هل تسجّل هذه الرضعة من الكيس {0}؟</value></data>
+  <data name="Freeze bag {0}? Once thawed it is never frozen again." xml:space="preserve"><value>هل تجمّد الكيس {0}؟ إذا أُذيب لا يُجمَّد مرة أخرى.</value></data>
+  <data name="Thaw bag {0}? Its time starts again from now." xml:space="preserve"><value>هل تذيب الكيس {0}؟ تبدأ مدته من الآن.</value></data>
+  <data name="Discard bag {0}?" xml:space="preserve"><value>هل تتلف الكيس {0}؟</value></data>
+  <data name="Save the milk storage hours?" xml:space="preserve"><value>هل تحفظ مدد حفظ الحليب؟</value></data>
+  <data name="The breast-milk record is not set up on this database yet" xml:space="preserve"><value>سجل حليب الأم غير مُعَدّ في قاعدة البيانات هذه بعد</value></data>
+  <data name="Only a mother's own milk is registered here, and this baby has no mother in the record. Donor milk is not supported yet" xml:space="preserve"><value>يُسجَّل هنا حليب الأم لطفلها فقط، ولا أمَّ لهذا الرضيع في السجل. حليب المتبرعات غير مدعوم بعد</value></data>
+  <data name="Enter when the milk was expressed" xml:space="preserve"><value>أدخل وقت اعتصار الحليب</value></data>
+  <data name="The milk cannot be expressed in the future" xml:space="preserve"><value>لا يمكن أن يكون وقت الاعتصار في المستقبل</value></data>
+  <data name="The volume is 1 to {0} mL" xml:space="preserve"><value>الكمية من 1 إلى {0} مل</value></data>
+  <data name="Choose how the bag is kept" xml:space="preserve"><value>اختر طريقة حفظ الكيس</value></data>
+  <data name="This milk is already past its use-by ({0}): it is not registered" xml:space="preserve"><value>تجاوز هذا الحليب موعد استعماله ({0}): لا يُسجَّل</value></data>
+  <data name="This bag was already fed" xml:space="preserve"><value>أُعطي هذا الكيس من قبل</value></data>
+  <data name="This bag was discarded" xml:space="preserve"><value>أُتلف هذا الكيس</value></data>
+  <data name="A thawed bag is never frozen again" xml:space="preserve"><value>الكيس المُذاب لا يُجمَّد مرة أخرى أبدًا</value></data>
+  <data name="This bag is already frozen" xml:space="preserve"><value>هذا الكيس مجمَّد بالفعل</value></data>
+  <data name="Only a frozen bag is thawed" xml:space="preserve"><value>لا يُذاب إلا الكيس المجمَّد</value></data>
+  <data name="This milk passed its use-by at {0}: discard it" xml:space="preserve"><value>تجاوز هذا الحليب موعد استعماله في {0}: أتلِفه</value></data>
+  <data name="Thaw the bag before it is fed" xml:space="preserve"><value>أذِب الكيس قبل الإرضاع منه</value></data>
+  <data name="This milk passed its use-by at {0}: do not feed it" xml:space="preserve"><value>تجاوز هذا الحليب موعد استعماله في {0}: لا تُرضِع منه</value></data>
+  <data name="The volume fed is 1 to {0} mL, what the bag holds" xml:space="preserve"><value>الكمية المعطاة من 1 إلى {0} مل، أي ما في الكيس</value></data>
+  <data name="This milk is another mother's: stop and put it aside" xml:space="preserve"><value>هذا الحليب لأمٍّ أخرى: توقّف وضعه جانبًا</value></data>
+  <data name="This label is not the chosen bag: stop and check the label" xml:space="preserve"><value>هذا الملصق ليس للكيس المختار: توقّف وتحقّق من الملصق</value></data>
+  <data name="Scan the baby's band and the bag's label, or write why they cannot be scanned" xml:space="preserve"><value>امسح سوار الرضيع وملصق الكيس، أو اكتب سبب تعذّر مسحهما</value></data>
+  <data name="Write why the bag is discarded (5 to 300 characters)" xml:space="preserve"><value>اكتب سبب إتلاف الكيس (من 5 إلى 300 حرف)</value></data>
+  <data name="The fridge hours are {0} to {1}" xml:space="preserve"><value>ساعات الثلاجة من {0} إلى {1}</value></data>
+  <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>أيام المجمِّد من {0} إلى {1}</value></data>
+  <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>الساعات بعد الإذابة من {0} إلى {1}</value></data>
+  <data name="bsk:HumanMilk" xml:space="preserve"><value>حليب الأم</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>كيس الحليب</value></data>
+  <data name="emram-missing:HumanMilk" xml:space="preserve"><value>بلا مطابقة للكيس</value></data>
+  <data name="milk:Fridge" xml:space="preserve"><value>مبرَّد</value></data>
+  <data name="milk:Frozen" xml:space="preserve"><value>مجمَّد</value></data>
+  <data name="milk:Thawed" xml:space="preserve"><value>مُذاب</value></data>
 </root>

@@ -423,6 +423,35 @@ namespace CrossBuy.BL.Reporting
 			return OneBand(page, Math.Max(y, top + Qs) + 0.5, e);
 		}
 
+		/// sg115 — the BREAST-MILK BAG LABEL on the 100 × 60 mm label: the baby and file number, the bag number large with its
+		/// QR beside them (the code the cot scan reads), the mother and her file number; then across the label the volume and
+		/// how it is kept, when it was expressed and the use-by in red. Every field of the dataset is drawn.
+		public static ReportVisualLayout MilkLabel()
+		{
+			var page = new ReportPageSetup { PageSize = ReportPageSize.RxLabel, MarginTopMm = 1, MarginBottomMm = 1, MarginLeftMm = 2, MarginRightMm = 2, ShowHeader = false, ShowFooter = false, ShowPageNumbers = false };
+			const double W = 96, H = 58, Qs = 30, Lw = W - Qs - 2, Half = W / 2, L = 15;
+			double a = Need(7.5), b = Need(10), c = Need(14), d = Need(9), y = 0;
+			var e = new List<ReportElement>();
+			e.Add(Field("CompanyName", 0, y, W, a, S(7.5, true, Brand))); y += a + 0.4;
+			e.Add(Line(0, y, W)); y += 0.8;
+			double top = y;
+			e.Add(Field("PatientName", 0, y, Lw, b, S(10, true))); y += b;
+			e.Add(Field("PatientMrn", 0, y, Lw, b, S(10, true, Brand))); y += b;
+			e.Add(Field("DocumentNo", 0, y, Lw, c, S(14, true))); y += c;
+			e.Add(Field("Mother", 0, y, Lw * 0.6, a, S(7.5, color: Muted)));
+			e.Add(Field("MotherMrn", Lw * 0.6, y, Lw * 0.4, a, S(7.5, color: Muted))); y += a;
+			y = Math.Max(y, top + Qs) + 0.5;
+			e.Add(Field("Volume", 0, y, Half, d, S(9, true)));
+			e.Add(Field("Storage", Half, y, Half, d, S(9, true, Brand, ReportTextAlign.End))); y += d;
+			e.Add(Text("اعتُصر", "Expressed", 0, y, L, a, S(6.5, color: Muted)));
+			e.Add(Field("DocumentDate", L, y, Half - L, a, S(7.5, date: "yyyy-MM-dd HH:mm")));
+			e.Add(Text("يُستعمل قبل", "Use by", Half, y, L, a, S(6.5, color: Muted)));
+			e.Add(Field("UseBy", Half + L, y, Half - L, a, S(7.5, true, Alert, date: "yyyy-MM-dd HH:mm"))); y += a;
+			e.Add(Qr("DocumentNo", W - Qs, top, Qs));
+			if (y > H) throw new InvalidOperationException("The milk label no longer fits its label: " + y + " mm");
+			return OneBand(page, y + 0.5, e);
+		}
+
 		/// H208 — the SICK LEAVE CERTIFICATE, one A5 page: the letterhead; the certificate's number and date with its QR (the
 		/// public verification address) beside them; the patient; the period and its days large; the recommendation; the
 		/// diagnosis only when the doctor chose to print it; the notes; the doctor beside a box to sign and stamp; the
@@ -771,6 +800,7 @@ namespace CrossBuy.BL.Reporting
 			HospitalDocumentDatasetCodes.CardioReport => CardioReport(),   // H219
 			HospitalDocumentDatasetCodes.NerveReport => NerveReport(),   // SQL-117
 			HospitalDocumentDatasetCodes.PathLabels => PathLabel(),   // H222
+			HospitalDocumentDatasetCodes.MilkLabel => MilkLabel(),   // sg115
 			_ => null,
 		};
 	}

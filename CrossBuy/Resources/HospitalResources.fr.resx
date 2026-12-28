@@ -15278,4 +15278,61 @@
   <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
     <value>Arrondi des espèces (réglé en plus des pièces ; pas dans le tiroir)</value>
   </data>
+  <data name="Milk storage hours" xml:space="preserve"><value>Durées de conservation du lait</value></data>
+  <data name="Mother's milk" xml:space="preserve"><value>Lait maternel</value></data>
+  <data name="Register a bag" xml:space="preserve"><value>Enregistrer une poche</value></data>
+  <data name="No bag of the mother's milk is kept." xml:space="preserve"><value>Aucune poche de lait maternel n'est conservée.</value></data>
+  <data name="Past its use-by: discard" xml:space="preserve"><value>Date limite dépassée : à jeter</value></data>
+  <data name="Use by" xml:space="preserve"><value>À utiliser avant</value></data>
+  <data name="Mother's file" xml:space="preserve"><value>Dossier de la mère</value></data>
+  <data name="Freeze" xml:space="preserve"><value>Congeler</value></data>
+  <data name="Thaw" xml:space="preserve"><value>Décongeler</value></data>
+  <data name="Fed without the scan" xml:space="preserve"><value>Donné sans scan</value></data>
+  <data name="Only the mother's own milk is registered. Donor milk is not supported yet." xml:space="preserve"><value>Seul le lait de la mère est enregistré. Le lait de donneuse n'est pas encore pris en charge.</value></data>
+  <data name="Expressed at" xml:space="preserve"><value>Exprimé le</value></data>
+  <data name="Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Feed at the cot" xml:space="preserve"><value>Alimentation au berceau</value></data>
+  <data name="Milk bag label" xml:space="preserve"><value>Étiquette de la poche de lait</value></data>
+  <data name="Volume fed" xml:space="preserve"><value>Volume donné</value></data>
+  <data name="Only when the band or the label cannot be scanned: the reason is kept with your name and the time." xml:space="preserve"><value>Seulement si le bracelet ou l'étiquette ne peut être scanné : le motif est conservé avec votre nom et l'heure.</value></data>
+  <data name="Why it is discarded" xml:space="preserve"><value>Motif de la mise au rebut</value></data>
+  <data name="A thawed bag's time starts again when it is thawed, and it is never frozen again." xml:space="preserve"><value>Le délai d'une poche décongelée repart de sa décongélation, et elle n'est jamais recongelée.</value></data>
+  <data name="Hours in the fridge" xml:space="preserve"><value>Heures au réfrigérateur</value></data>
+  <data name="Days in the freezer" xml:space="preserve"><value>Jours au congélateur</value></data>
+  <data name="Hours after thawing" xml:space="preserve"><value>Heures après décongélation</value></data>
+  <data name="Register this bag of the mother's milk?" xml:space="preserve"><value>Enregistrer cette poche de lait maternel ?</value></data>
+  <data name="Record this feed from bag {0}?" xml:space="preserve"><value>Enregistrer cette tétée de la poche {0} ?</value></data>
+  <data name="Freeze bag {0}? Once thawed it is never frozen again." xml:space="preserve"><value>Congeler la poche {0} ? Une fois décongelée, elle n'est jamais recongelée.</value></data>
+  <data name="Thaw bag {0}? Its time starts again from now." xml:space="preserve"><value>Décongeler la poche {0} ? Son délai repart de maintenant.</value></data>
+  <data name="Discard bag {0}?" xml:space="preserve"><value>Jeter la poche {0} ?</value></data>
+  <data name="Save the milk storage hours?" xml:space="preserve"><value>Enregistrer les durées de conservation du lait ?</value></data>
+  <data name="The breast-milk record is not set up on this database yet" xml:space="preserve"><value>Le registre du lait maternel n'est pas encore installé sur cette base</value></data>
+  <data name="Only a mother's own milk is registered here, and this baby has no mother in the record. Donor milk is not supported yet" xml:space="preserve"><value>Seul le lait de la mère est enregistré ici, et ce bébé n'a pas de mère au dossier. Le lait de donneuse n'est pas encore pris en charge</value></data>
+  <data name="Enter when the milk was expressed" xml:space="preserve"><value>Saisissez quand le lait a été exprimé</value></data>
+  <data name="The milk cannot be expressed in the future" xml:space="preserve"><value>Le lait ne peut pas être exprimé dans le futur</value></data>
+  <data name="The volume is 1 to {0} mL" xml:space="preserve"><value>Le volume va de 1 à {0} mL</value></data>
+  <data name="Choose how the bag is kept" xml:space="preserve"><value>Choisissez comment la poche est conservée</value></data>
+  <data name="This milk is already past its use-by ({0}): it is not registered" xml:space="preserve"><value>Ce lait a déjà dépassé sa date limite ({0}) : il n'est pas enregistré</value></data>
+  <data name="This bag was already fed" xml:space="preserve"><value>Cette poche a déjà été donnée</value></data>
+  <data name="This bag was discarded" xml:space="preserve"><value>Cette poche a été jetée</value></data>
+  <data name="A thawed bag is never frozen again" xml:space="preserve"><value>Une poche décongelée n'est jamais recongelée</value></data>
+  <data name="This bag is already frozen" xml:space="preserve"><value>Cette poche est déjà congelée</value></data>
+  <data name="Only a frozen bag is thawed" xml:space="preserve"><value>Seule une poche congelée est décongelée</value></data>
+  <data name="This milk passed its use-by at {0}: discard it" xml:space="preserve"><value>Ce lait a dépassé sa date limite le {0} : jetez-le</value></data>
+  <data name="Thaw the bag before it is fed" xml:space="preserve"><value>Décongelez la poche avant de la donner</value></data>
+  <data name="This milk passed its use-by at {0}: do not feed it" xml:space="preserve"><value>Ce lait a dépassé sa date limite le {0} : ne le donnez pas</value></data>
+  <data name="The volume fed is 1 to {0} mL, what the bag holds" xml:space="preserve"><value>Le volume donné va de 1 à {0} mL, le contenu de la poche</value></data>
+  <data name="This milk is another mother's: stop and put it aside" xml:space="preserve"><value>Ce lait est celui d'une autre mère : arrêtez et mettez-le de côté</value></data>
+  <data name="This label is not the chosen bag: stop and check the label" xml:space="preserve"><value>Cette étiquette n'est pas celle de la poche choisie : arrêtez et vérifiez l'étiquette</value></data>
+  <data name="Scan the baby's band and the bag's label, or write why they cannot be scanned" xml:space="preserve"><value>Scannez le bracelet du bébé et l'étiquette de la poche, ou écrivez pourquoi c'est impossible</value></data>
+  <data name="Write why the bag is discarded (5 to 300 characters)" xml:space="preserve"><value>Écrivez pourquoi la poche est jetée (5 à 300 caractères)</value></data>
+  <data name="The fridge hours are {0} to {1}" xml:space="preserve"><value>Les heures au réfrigérateur vont de {0} à {1}</value></data>
+  <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>Les jours au congélateur vont de {0} à {1}</value></data>
+  <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>Les heures après décongélation vont de {0} à {1}</value></data>
+  <data name="bsk:HumanMilk" xml:space="preserve"><value>Lait maternel</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Poche de lait</value></data>
+  <data name="emram-missing:HumanMilk" xml:space="preserve"><value>Sans correspondance de poche</value></data>
+  <data name="milk:Fridge" xml:space="preserve"><value>Au réfrigérateur</value></data>
+  <data name="milk:Frozen" xml:space="preserve"><value>Congelé</value></data>
+  <data name="milk:Thawed" xml:space="preserve"><value>Décongelé</value></data>
 </root>

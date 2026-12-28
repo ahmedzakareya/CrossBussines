@@ -90,6 +90,7 @@ namespace CrossBuy.Tests
             HospitalDocumentDatasetCodes.CardioReport,       // H219
             HospitalDocumentDatasetCodes.NerveReport,        // SQL-117
             HospitalDocumentDatasetCodes.PathLabels,         // H222
+            HospitalDocumentDatasetCodes.MilkLabel,          // sg115
         };
 
         // ---- the datasets are declared, and declared legally ------------------------------------

@@ -96,6 +96,7 @@ namespace CrossBuy.BL.Reporting
         public const string HospitalNerveFunction = "Hospital.NerveFunction";   // SQL-117: a nerve function test report
         public const string HospitalPathLabels = "Hospital.PathLabels";         // H222: a case's block and slide labels
         public const string HospitalCompounding = "Hospital.Compounding";       // H153: a preparation's bag label
+        public const string HospitalMilkBag = "Hospital.MilkBag";               // sg115: a bag of breast milk's label
         public const string HospitalBirth = "Hospital.Birth";           // H58
         public const string HospitalDeath = "Hospital.Death";           // H59
         public const string HospitalConsent = "Hospital.Consent";       // H60
@@ -231,6 +232,7 @@ namespace CrossBuy.BL.Reporting
             new() { ScreenKey = ReportScreenKeys.HospitalNerveFunction, ReportCode = HospitalDocumentDatasetCodes.NerveReport, IdParameter = "NerveStudyId", SortOrder = 10 },   // SQL-117
             new() { ScreenKey = ReportScreenKeys.HospitalPathLabels, ReportCode = HospitalDocumentDatasetCodes.PathLabels, IdParameter = "PathCaseId", SortOrder = 10 },   // H222
             new() { ScreenKey = ReportScreenKeys.HospitalCompounding, ReportCode = HospitalDocumentDatasetCodes.CompoundLabel, IdParameter = "CompoundingId", SortOrder = 10 },   // H153
+            new() { ScreenKey = ReportScreenKeys.HospitalMilkBag, ReportCode = HospitalDocumentDatasetCodes.MilkLabel, IdParameter = "MilkBagId", SortOrder = 10 },   // sg115
             new() { ScreenKey = ReportScreenKeys.HospitalBirth, ReportCode = HospitalDocumentDatasetCodes.BirthNotice, IdParameter = "BirthId", SortOrder = 10 },   // H58
             new() { ScreenKey = ReportScreenKeys.HospitalDeath, ReportCode = HospitalDocumentDatasetCodes.DeathCertificate, IdParameter = "DeathId", SortOrder = 10 },   // H59
             new() { ScreenKey = ReportScreenKeys.HospitalConsent, ReportCode = HospitalDocumentDatasetCodes.Consent, IdParameter = "ConsentId", SortOrder = 10 },   // H60

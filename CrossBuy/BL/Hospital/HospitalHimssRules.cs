@@ -17,7 +17,7 @@ namespace CrossBuy.BL.Hospital
 	//   - a refused scan is a near miss: the check that stopped a wrong patient or medicine, never an act.
 	// Each measure has a row per month and one for the whole period, for the whole hospital and for each ward. A ward's
 	// cell with fewer than five acts is suppressed (no count, no rate), so one patient cannot be told from it.
-	// Human milk is not tracked by the hospital, so its row says it is not measured. Pure: the service reads, this counts.
+	// Human milk is measured since sg115: a bag fed at the cot is one act, scanned like the other four. Pure: the service reads, this counts.
 	// ==========================================================================================
 	public static class HospitalHimssOutcome
 	{
@@ -43,10 +43,12 @@ namespace CrossBuy.BL.Hospital
 		public const int NotOnAWard = 0;
 
 		public const string Cpoe = "Cpoe", CpoeMedication = "CpoeMedication", CpoeLab = "CpoeLab", CpoeRad = "CpoeRad";
-		public const string Verification = "Verification", Review = "Review", HumanMilk = "HumanMilk";
+		public const string Verification = "Verification", Review = "Review";
+		/// sg115: human milk is a scan kind now (the bag scanned at the cot), measured like the other four.
+		public const string HumanMilk = HospitalBedsideScanKind.HumanMilk;
 
 		/// The measures in the report's order: the four scan kinds, CPOE (all orders, then by kind), the pharmacist's
-		/// verification, results reviewed, and human milk (not measured).
+		/// verification, results reviewed, and human milk fed.
 		public static readonly IReadOnlyList<string> Measures = new[]
 		{
 			HospitalBedsideScanKind.Medication, HospitalBedsideScanKind.Blood, HospitalBedsideScanKind.Specimen, HospitalBedsideScanKind.Baby,
@@ -55,10 +57,12 @@ namespace CrossBuy.BL.Hospital
 
 		/// The scan kinds whose refused scans are near misses.
 		public static readonly IReadOnlyList<string> ScanMeasures = new[]
-		{ HospitalBedsideScanKind.Medication, HospitalBedsideScanKind.Blood, HospitalBedsideScanKind.Specimen, HospitalBedsideScanKind.Baby };
+		{ HospitalBedsideScanKind.Medication, HospitalBedsideScanKind.Blood, HospitalBedsideScanKind.Specimen, HospitalBedsideScanKind.Baby, HospitalBedsideScanKind.HumanMilk };
 
-		/// What the records cannot say: no row is counted for it, the screen and the report say why.
-		public static bool IsMeasured(string measure) => measure != HumanMilk;
+		/// What the records cannot say: no row is counted for it, the screen and the report say why. Empty since sg115
+		/// (human milk was the last); kept so a measure the records cannot yet count can be named again.
+		public static readonly IReadOnlyList<string> NotMeasured = Array.Empty<string>();
+		public static bool IsMeasured(string measure) => !NotMeasured.Contains(measure);
 
 		/// EMRAM reads the previous four full months: [first of the month four months back, first of this month).
 		public static (DateTime From, DateTime ToExclusive) DefaultPeriod(DateTime todayLocal)

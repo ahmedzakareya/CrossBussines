@@ -28,15 +28,17 @@ namespace CrossBuy.Tests
 			rows.Single(r => r.Measure == measure && r.WardId == null && r.Month == month);
 
 		[Fact]
-		public void Each_measured_measure_has_four_months_and_a_period_row_for_the_hospital_and_every_ward_and_human_milk_one_unmeasured_row()
+		public void Each_measured_measure_has_four_months_and_a_period_row_for_the_hospital_and_every_ward_human_milk_included()
 		{
 			var rows = Build(Array.Empty<HospitalHimssAct>());
 			foreach (var m in HospitalHimssRules.Measures.Where(HospitalHimssRules.IsMeasured))
 				foreach (var w in new int?[] { null, W1, W2, HospitalHimssRules.NotOnAWard })
 					Assert.Equal(new DateTime?[] { new(2026, 9, 1), new(2026, 10, 1), new(2026, 11, 1), new(2026, 12, 1), null },
 						rows.Where(r => r.Measure == m && r.WardId == w).Select(r => r.Month));
-			var milk = rows.Single(r => r.Measure == HospitalHimssRules.HumanMilk);
-			Assert.False(milk.Measured); Assert.Null(milk.Percent); Assert.False(milk.Met);
+			// sg115: human milk is scanned at the cot now, so it is measured like the other scan kinds
+			Assert.True(HospitalHimssRules.IsMeasured(HospitalHimssRules.HumanMilk));
+			Assert.Contains(HospitalHimssRules.HumanMilk, HospitalHimssRules.ScanMeasures);
+			Assert.Empty(rows.Where(r => !r.Measured));
 		}
 
 		[Fact]
@@ -223,7 +225,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Every_string_the_screen_and_the_report_name_is_in_the_three_languages()
 		{
-			var keys = new List<string> { "Digital maturity (HIMSS EMRAM)", "Whole period", "Not on a ward", "Not measured", "emram-note:Verification", "emram-note:Cpoe", "emram-not:HumanMilk" };
+			var keys = new List<string> { "Digital maturity (HIMSS EMRAM)", "Whole period", "Not on a ward", "Not measured", "emram-note:Verification", "emram-note:Cpoe" };
 			keys.AddRange(HospitalHimssRules.Measures.Select(m => "emram:" + m));
 			keys.AddRange(HospitalHimssRules.Measures.Where(HospitalHimssRules.IsMeasured).SelectMany(m => new[] { "emram-short:" + m, "emram-missing:" + m }));
 			foreach (var l in new[] { "ar", "en", "fr" })

@@ -1901,6 +1901,16 @@
       "gatesCorePath": "No: one nullable column and one check on an existing table.",
       "requiredByPublishedCode": "HARD for the hospital billing from sg114 on: HospitalPayment maps BaseRounding, so every read of HospitalPayments (bill, shift, statement, cashier) fails 207 without the slice. Cut-over: stop :7183, apply the slice, start on the sg114 build.",
       "note": "HospitalPayments.BaseRounding decimal(18,4) NULL; CK_HospitalPayments_BaseRounding CHECK (BaseRounding IS NULL OR (Rounding IS NOT NULL AND BaseAmount IS NOT NULL)). No data written. Guard THROW 53960; read-back THROW 53961."
+    },
+    {
+      "sliceId": "SQL-199",
+      "slice": "hospital_milk_bags.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg115, Primary 2026-12-28; HIMSS EMRAM stage 7, human milk at the bedside): a mother's expressed milk kept as labelled bags for her own baby (the birth links them; donor milk is not supported yet), each bag's use-by from the company's storage hours (fridge, freezer, after thawing; a thawed bag is never frozen again), and the feed at the cot with the baby's band and the bag's label scanned (HospitalBedsideScans kind HumanMilk) or a written reason kept with the nurse and the time.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2, the slice run twice (read-back passed both times): a fridge bag and a thawed fed bag accepted; refused 547: a frozen bag with a thaw time (refrozen), Fed without the volume, mother = baby, fed more than the bag holds, Discarded without a reason, thawed hours 30; a second EBM number refused 2601; tables absent and the scan kind check back to four kinds after the rollback.",
+      "gatesCorePath": "No: two new tables and a widened check on an existing table.",
+      "requiredByPublishedCode": "HARD for the hospital from sg115 on: the HIMSS EMRAM screen and report read HospitalMilkBags (fails 208 without it) and a patient merge updates its mother and baby columns. The neonatal board and the milk saves say the record is not set up instead of failing. Cut-over: stop :7183, apply the slice, start on the sg115 build.",
+      "note": "HospitalMilkBags (ID, CompanyId, BagNo nvarchar(20) unique per company, MotherPatientId and BabyPatientId FK HospitalPatients, BirthId FK HospitalBirths, ExpressedAt, VolumeMl 1..500, Storage Fridge|Frozen|Thawed with FrozenAt/ThawedAt consistent (a Frozen bag has no ThawedAt), UseBy, Status Stored|Fed|Discarded with FedAt+FedMl (1..VolumeMl) only when Fed and DiscardedAt+DiscardReason only when Discarded, FedByEmployeeId, DiscardedByEmployeeId, CreatedAt, CreatedByEmployeeId; CHECK mother <> baby). HospitalMilkSettings (CompanyId PK, FridgeHours 1..96, FreezerDays 1..365, ThawedHours 1..24, UpdatedAt, UpdatedByEmployeeId). CK_HospitalBedsideScans_Kind dropped and recreated with 'HumanMilk' only while it does not name it. No data written. Guard THROW 54010; read-back THROW 54011."
     }
 
 

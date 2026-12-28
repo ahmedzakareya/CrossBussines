@@ -76,6 +76,11 @@ namespace CrossBuy.BL.Hospital
 				.Select(b => new { b.ID, b.MotherPatientId, b.MotherAdmissionId, b.BornAt }).ToListAsync(ct);
 			acts.AddRange(births.Select(b => new HospitalHimssAct(HospitalBedsideScanKind.Baby, Local(b.BornAt), WardAt(b.MotherPatientId, b.MotherAdmissionId, b.BornAt), Scan(HospitalBedsideScanKind.Baby, b.ID))));
 
+			// 4b. sg115: bags of breast milk fed at the cot (a bag fed is one act; its scan is the bag's)
+			var milk = await _db.Set<HospitalMilkBag>().AsNoTracking().Where(m => m.CompanyId == c && m.Status == HospitalMilkBagStatus.Fed && m.FedAt >= fromUtc && m.FedAt < toUtc)
+				.Select(m => new { m.ID, m.BabyPatientId, At = m.FedAt!.Value }).ToListAsync(ct);
+			acts.AddRange(milk.Select(m => new HospitalHimssAct(HospitalBedsideScanKind.HumanMilk, Local(m.At), WardAt(m.BabyPatientId, null, m.At), Scan(HospitalBedsideScanKind.HumanMilk, m.ID))));
+
 			// 5. orders: entered by a prescriber (an active practitioner today), a medication not taken verbally
 			var prescribers = (await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == c && p.IsActive && p.EmployeeId != null)
 				.Select(p => p.EmployeeId!.Value).ToListAsync(ct)).ToHashSet();

@@ -63,6 +63,8 @@ namespace CrossBuy.BL.Reporting
         public const string NerveReport = "Hospital.NerveReport";   // SQL-117: a signed nerve function test (Sudoscan)
         /// H222: a pathology case's block and slide labels, one row per label.
         public const string PathLabels = "Hospital.PathLabels";
+        /// sg115: a bag of expressed breast milk's label — the bag number as text and as the QR the cot scan reads, as ONE row.
+        public const string MilkLabel = "Hospital.MilkLabel";
         public const string CategoryKey = "hospital.reporting";
     }
 
@@ -139,6 +141,7 @@ namespace CrossBuy.BL.Reporting
             HospitalDocumentDatasetCodes.CardioReport,     // H219
             HospitalDocumentDatasetCodes.NerveReport,      // SQL-117
             HospitalDocumentDatasetCodes.PathLabels,       // H222
+            HospitalDocumentDatasetCodes.MilkLabel,        // sg115
         };
 
         private static ReportDatasetDefinition Doc(string code, string ar, string en, string descAr, string descEn,
@@ -625,6 +628,23 @@ namespace CrossBuy.BL.Reporting
             },
             Params("LabOrderId", "رقم طلب التحليل الداخلي", "Lab order id")), "DocumentNo", "DocumentDate", "PatientName", "PatientMrn");
 
+        /// sg115: a bag of expressed breast milk's label — the bag number (its QR is what the cot scan reads), the baby and
+        /// the mother with their file numbers, the volume and how the bag is kept, when it was expressed and its use-by.
+        public static ReportDatasetDefinition MilkLabel() => Show(Doc(HospitalDocumentDatasetCodes.MilkLabel,
+            "ملصق كيس حليب الأم", "Breast-milk bag label",
+            "ملصق كيس حليب الأم المعتصر: رقم الكيس نصًا ورمز QR الذي يقرؤه المسح عند سرير الرضيع، والرضيع والأم برقمي ملفيهما، والكمية وطريقة الحفظ، ووقت الاعتصار وآخر موعد للاستعمال.",
+            "The label of a bag of expressed breast milk: the bag number as text and as the QR the cot scan reads, the baby and the mother with their file numbers, the volume and how the bag is kept, when it was expressed and its use-by.",
+            new[] { F("LineNo", "م", "#", ReportFieldType.Integer, 10, false, ReportAlign.Center) },
+            new[]
+            {
+                F("Mother", "الأم", "Mother", width: 40, visible: true),
+                F("MotherMrn", "ملف الأم", "Mother's file", width: 20, visible: true),
+                F("Volume", "الكمية", "Volume", width: 14, visible: true),
+                F("Storage", "الحفظ", "Kept", width: 16, visible: true),
+                F("UseBy", "يُستعمل قبل", "Use by", ReportFieldType.DateTime),
+            },
+            Params("MilkBagId", "رقم كيس الحليب الداخلي", "Milk bag id")), "DocumentNo", "DocumentDate", "PatientName", "PatientMrn");
+
         /// H209: the notifiable disease case form — the patient (with civil id and phone), the disease and its group, the
         /// diagnosis and when, the time the report is due by, and the Ministry's reference once reported.
         public static ReportDatasetDefinition DiseaseReport() => Show(Doc(HospitalDocumentDatasetCodes.DiseaseReport,
@@ -842,6 +862,7 @@ namespace CrossBuy.BL.Reporting
             yield return NerveReport();      // SQL-117
             yield return PathLabels();       // H222
             yield return CompoundLabel();    // H153
+            yield return MilkLabel();        // sg115
             yield return DentalClaim();
         }
     }

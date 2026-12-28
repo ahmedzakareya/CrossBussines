@@ -174,6 +174,9 @@ namespace CrossBuy.BL.Platform.Ai
 		/// The ward's drug round: what is late and what is due this hour.
 		public const string WardDoses = "ward.doses";
 
+		/// sg115: «كم كيس حليب أم عندنا؟» - the bags of mothers' milk kept on the unit, their use-by, and feeds given without the scan.
+		public const string WardMilk = "ward.milk";
+
 		/// The ward's own to-do list, which is not the drug round and is asked for separately.
 		public const string WardTasks = "ward.tasks";
 
@@ -654,6 +657,14 @@ namespace CrossBuy.BL.Platform.Ai
 			// THE DRUG ROUND. «متأخرة» is the word that matters and it is listed in the spellings
 			// a ward actually uses — the stemmer folds the article and the feminine ending, so
 			// «المتأخرة» and «متأخر» both arrive here without being written out.
+			// THE MOTHERS' MILK (sg115). Never a bare «حليب» or "milk": the kitchen and the diet orders speak of milk too.
+			new(WardMilk, new[]
+			{
+				"حليب الأم", "حليب الام", "حليب الأمهات", "حليب الامهات", "أكياس الحليب", "اكياس الحليب", "كيس الحليب", "كيس حليب",
+				"الحليب المعتصر", "الحليب المسحوب", "حليب مسحوب",
+				"breast milk", "mother's milk", "mothers' milk", "milk bag", "milk bags", "expressed milk",
+			}, Asks: true),
+
 			new(WardDoses, new[]
 			{
 				"الجرعات", "جرعات", "جرعة", "الادوية", "ادوية", "دواء", "متاخرة", "متاخر", "فات موعدها",

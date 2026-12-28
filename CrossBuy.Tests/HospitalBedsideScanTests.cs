@@ -111,7 +111,11 @@ namespace CrossBuy.Tests
 			var s = HospitalSliceParity.Slice("hospital_h205_bedside_scans.sql");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalBedsideScan), "HospitalBedsideScans");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalBedsideScan), "HospitalBedsideScans");
-			foreach (var x in HospitalBedsideScanKind.All.Concat(HospitalBedsideScanOutcome.All)) Assert.Contains("'" + x + "'", s);
+			// sg115 widened the kind check in its own slice (hospital_milk_bags.sql drops and recreates it with HumanMilk)
+			var milk = HospitalSliceParity.Slice("hospital_milk_bags.sql");
+			foreach (var x in HospitalBedsideScanOutcome.All) Assert.Contains("'" + x + "'", s);
+			foreach (var x in HospitalBedsideScanKind.All) Assert.Contains("'" + x + "'", milk);
+			Assert.Contains("CONSTRAINT CK_HospitalBedsideScans_Kind CHECK (Kind IN ('Medication', 'Specimen', 'Blood', 'Baby', 'HumanMilk'))", milk);
 		}
 	}
 }

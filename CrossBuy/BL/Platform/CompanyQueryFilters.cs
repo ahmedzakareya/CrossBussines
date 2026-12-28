@@ -142,6 +142,9 @@ namespace CrossBuy.BL.Platform
             // D1 (2026-12-28): a patient's code-status decisions and the company's code-status settings (one row per company)
             nameof(CrossBuy.Models.Context.Hospital.HospitalCodeStatus),
             nameof(CrossBuy.Models.Context.Hospital.HospitalCodeStatusSettings),
+            // sg115 (2026-12-28): bags of a mother's expressed milk for her baby, and the company's milk storage hours
+            nameof(CrossBuy.Models.Context.Hospital.HospitalMilkBag),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalMilkSettings),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -447,6 +450,13 @@ namespace CrossBuy.BL.Platform
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrill>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+
+            // sg115: breast-milk bags and their storage hours. Read and written on the neonatal screen (the employee's
+            // scope), in the HIMSS measure and on the bag's label; never on a portal. The service ALSO compares CompanyId.
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalMilkBag>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalMilkSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg111: the corrections of a verified lab result. Written on the lab order screen (the employee's scope), read

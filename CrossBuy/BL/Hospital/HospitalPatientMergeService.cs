@@ -181,6 +181,7 @@ namespace CrossBuy.BL.Hospital
 		public static readonly IReadOnlyList<(Type Entity, string Table, string Column)> OtherPatientColumns = new (Type, string, string)[]
 		{
 			(typeof(HospitalBirth), "HospitalBirths", "MotherPatientId"), (typeof(HospitalBirth), "HospitalBirths", "NewbornPatientId"),   // H58
+			(typeof(HospitalMilkBag), "HospitalMilkBags", "MotherPatientId"), (typeof(HospitalMilkBag), "HospitalMilkBags", "BabyPatientId"),   // sg115: a bag follows its mother and its baby
 		};
 
 		/// A name as two spellings of it compare: no diacritics, one form of alef, yaa and taa marbuta, no spaces or case.

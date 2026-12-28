@@ -434,6 +434,7 @@ namespace CrossBuy.Tests
 			["ExposureMinutes"] = F8,
 			["Eye"] = F2,
 			["FacilityRoomId"] = F4,
+			["FedMl"] = F2,            // sg115: the millilitres of a milk bag fed
 			["FeedsMl"] = F2,
 			["FetalHeartRate"] = F2,
 			["FieldId"] = F1,
@@ -441,7 +442,9 @@ namespace CrossBuy.Tests
 			["FloorId"] = F4,
 			["FollowUpDays"] = F8,
 			["FormId"] = F1,
+			["FreezerDays"] = F8,       // sg115: the days a frozen milk bag keeps
 			["FrequencyMonths"] = F8,
+			["FridgeHours"] = F8,       // sg115: the hours a fresh milk bag keeps in the fridge
 			["FromMinute"] = F8,
 			["FundId"] = F9,
 			["Furcation"] = F2,
@@ -614,6 +617,7 @@ namespace CrossBuy.Tests
 			["Taper"] = F2,
 			["TechnicianEmployeeId"] = F3,
 			["TemplateId"] = F1,
+			["ThawedHours"] = F8,       // sg115: the hours a thawed milk bag keeps
 			["To"] = F3,
 			["ToDepartmentId"] = F9,
 			["ToEmployeeId"] = F3,
@@ -692,6 +696,7 @@ namespace CrossBuy.Tests
 			["KioskCheckIn.input.Mrn"] = "the patient at the kiosk: their own MRN with their birth year",
 			["KioskFind.input.Mrn"] = "the patient at the kiosk: their own MRN with their birth year shows them their own visits",
 			["LabCollect.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
+			["NicuMilkFeed.input.Wristband"] = "sg115: the baby's band scanned at the cot and compared with the bag's own baby",
 			["MedRoutingStep.input.Pack"] = "a medicine pack scanned at the bedside",
 			["MedRoutingStep.input.Wristband"] = "scanned at the bedside and compared with the order's own patient",
 			["MorgueStep.input.PoliceRef"] = "a police report's number",
@@ -987,6 +992,7 @@ namespace CrossBuy.Tests
 		{
 			["HospitalPatientService.SaveAsync"] = "a save: registers a patient the reader is typing in",
 			["HospitalLabAlertService.NotifyAbnormalAsync"] = "one result's alert to its own doctor; lists no one",
+			["HospitalMilkService.BoardAsync"] = "sg115: the milk bags of the babies its neonatal screen already holds (named there, masked); it names only the nurses who fed without a scan",
 		};
 
 		private static readonly Regex MaskSource = new(@"HospitalNameMask\.ForAsync\(|HospitalRestrictedLists\.HiddenAsync\(|NameMaskAsync\(");

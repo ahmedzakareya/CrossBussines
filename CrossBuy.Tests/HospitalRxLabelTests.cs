@@ -141,6 +141,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.CardioReport)]   // H219
 		[InlineData(HospitalDocumentDatasetCodes.NerveReport)]   // SQL-117
 		[InlineData(HospitalDocumentDatasetCodes.PathLabels)]   // H222
+		[InlineData(HospitalDocumentDatasetCodes.MilkLabel)]   // sg115
 		public void No_one_piece_paper_carries_the_running_footer(string code)
 		{
 			// the PDF engine's footer (the report code and "Page 1 of 1") printed over the foot of the wristband and the label

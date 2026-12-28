@@ -15250,4 +15250,61 @@
   <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
     <value>Cash rounding (settled besides the coins; not in the drawer)</value>
   </data>
+  <data name="Milk storage hours" xml:space="preserve"><value>Milk storage hours</value></data>
+  <data name="Mother's milk" xml:space="preserve"><value>Mother's milk</value></data>
+  <data name="Register a bag" xml:space="preserve"><value>Register a bag</value></data>
+  <data name="No bag of the mother's milk is kept." xml:space="preserve"><value>No bag of the mother's milk is kept.</value></data>
+  <data name="Past its use-by: discard" xml:space="preserve"><value>Past its use-by: discard</value></data>
+  <data name="Use by" xml:space="preserve"><value>Use by</value></data>
+  <data name="Mother's file" xml:space="preserve"><value>Mother's file</value></data>
+  <data name="Freeze" xml:space="preserve"><value>Freeze</value></data>
+  <data name="Thaw" xml:space="preserve"><value>Thaw</value></data>
+  <data name="Fed without the scan" xml:space="preserve"><value>Fed without the scan</value></data>
+  <data name="Only the mother's own milk is registered. Donor milk is not supported yet." xml:space="preserve"><value>Only the mother's own milk is registered. Donor milk is not supported yet.</value></data>
+  <data name="Expressed at" xml:space="preserve"><value>Expressed at</value></data>
+  <data name="Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Feed at the cot" xml:space="preserve"><value>Feed at the cot</value></data>
+  <data name="Milk bag label" xml:space="preserve"><value>Milk bag label</value></data>
+  <data name="Volume fed" xml:space="preserve"><value>Volume fed</value></data>
+  <data name="Only when the band or the label cannot be scanned: the reason is kept with your name and the time." xml:space="preserve"><value>Only when the band or the label cannot be scanned: the reason is kept with your name and the time.</value></data>
+  <data name="Why it is discarded" xml:space="preserve"><value>Why it is discarded</value></data>
+  <data name="A thawed bag's time starts again when it is thawed, and it is never frozen again." xml:space="preserve"><value>A thawed bag's time starts again when it is thawed, and it is never frozen again.</value></data>
+  <data name="Hours in the fridge" xml:space="preserve"><value>Hours in the fridge</value></data>
+  <data name="Days in the freezer" xml:space="preserve"><value>Days in the freezer</value></data>
+  <data name="Hours after thawing" xml:space="preserve"><value>Hours after thawing</value></data>
+  <data name="Register this bag of the mother's milk?" xml:space="preserve"><value>Register this bag of the mother's milk?</value></data>
+  <data name="Record this feed from bag {0}?" xml:space="preserve"><value>Record this feed from bag {0}?</value></data>
+  <data name="Freeze bag {0}? Once thawed it is never frozen again." xml:space="preserve"><value>Freeze bag {0}? Once thawed it is never frozen again.</value></data>
+  <data name="Thaw bag {0}? Its time starts again from now." xml:space="preserve"><value>Thaw bag {0}? Its time starts again from now.</value></data>
+  <data name="Discard bag {0}?" xml:space="preserve"><value>Discard bag {0}?</value></data>
+  <data name="Save the milk storage hours?" xml:space="preserve"><value>Save the milk storage hours?</value></data>
+  <data name="The breast-milk record is not set up on this database yet" xml:space="preserve"><value>The breast-milk record is not set up on this database yet</value></data>
+  <data name="Only a mother's own milk is registered here, and this baby has no mother in the record. Donor milk is not supported yet" xml:space="preserve"><value>Only a mother's own milk is registered here, and this baby has no mother in the record. Donor milk is not supported yet</value></data>
+  <data name="Enter when the milk was expressed" xml:space="preserve"><value>Enter when the milk was expressed</value></data>
+  <data name="The milk cannot be expressed in the future" xml:space="preserve"><value>The milk cannot be expressed in the future</value></data>
+  <data name="The volume is 1 to {0} mL" xml:space="preserve"><value>The volume is 1 to {0} mL</value></data>
+  <data name="Choose how the bag is kept" xml:space="preserve"><value>Choose how the bag is kept</value></data>
+  <data name="This milk is already past its use-by ({0}): it is not registered" xml:space="preserve"><value>This milk is already past its use-by ({0}): it is not registered</value></data>
+  <data name="This bag was already fed" xml:space="preserve"><value>This bag was already fed</value></data>
+  <data name="This bag was discarded" xml:space="preserve"><value>This bag was discarded</value></data>
+  <data name="A thawed bag is never frozen again" xml:space="preserve"><value>A thawed bag is never frozen again</value></data>
+  <data name="This bag is already frozen" xml:space="preserve"><value>This bag is already frozen</value></data>
+  <data name="Only a frozen bag is thawed" xml:space="preserve"><value>Only a frozen bag is thawed</value></data>
+  <data name="This milk passed its use-by at {0}: discard it" xml:space="preserve"><value>This milk passed its use-by at {0}: discard it</value></data>
+  <data name="Thaw the bag before it is fed" xml:space="preserve"><value>Thaw the bag before it is fed</value></data>
+  <data name="This milk passed its use-by at {0}: do not feed it" xml:space="preserve"><value>This milk passed its use-by at {0}: do not feed it</value></data>
+  <data name="The volume fed is 1 to {0} mL, what the bag holds" xml:space="preserve"><value>The volume fed is 1 to {0} mL, what the bag holds</value></data>
+  <data name="This milk is another mother's: stop and put it aside" xml:space="preserve"><value>This milk is another mother's: stop and put it aside</value></data>
+  <data name="This label is not the chosen bag: stop and check the label" xml:space="preserve"><value>This label is not the chosen bag: stop and check the label</value></data>
+  <data name="Scan the baby's band and the bag's label, or write why they cannot be scanned" xml:space="preserve"><value>Scan the baby's band and the bag's label, or write why they cannot be scanned</value></data>
+  <data name="Write why the bag is discarded (5 to 300 characters)" xml:space="preserve"><value>Write why the bag is discarded (5 to 300 characters)</value></data>
+  <data name="The fridge hours are {0} to {1}" xml:space="preserve"><value>The fridge hours are {0} to {1}</value></data>
+  <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>The freezer days are {0} to {1}</value></data>
+  <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>The thawed hours are {0} to {1}</value></data>
+  <data name="bsk:HumanMilk" xml:space="preserve"><value>Mother's milk</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Milk bag</value></data>
+  <data name="emram-missing:HumanMilk" xml:space="preserve"><value>With no bag match</value></data>
+  <data name="milk:Fridge" xml:space="preserve"><value>In the fridge</value></data>
+  <data name="milk:Frozen" xml:space="preserve"><value>Frozen</value></data>
+  <data name="milk:Thawed" xml:space="preserve"><value>Thawed</value></data>
 </root>

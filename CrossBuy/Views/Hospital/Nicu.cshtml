@@ -7,11 +7,16 @@
     H252 — the neonatal board: each admitted newborn as a card (photo, bed, day of life, postmenstrual age, weight
     against birth weight, the week's growth velocity, today's feeds per kilo) with a seven-day weight line; the day's
     record in a modal. Theme controls only.
+    sg115 — each baby's bags of the mother's expressed milk: registered, frozen, thawed, discarded, and fed at the cot with
+    the baby's band and the bag's label scanned (or a written reason, shown here in red for seven days). The label prints
+    through Report Studio. The storage hours are the company's (managers set them here).
 *@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Neonatal unit"].Value;
     string q = ViewBag.Q as string ?? ""; int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages; bool canAdmit = ViewBag.CanAdmit == true;
+    var milk = ViewBag.Milk as IReadOnlyDictionary<int, HospitalMilkBaby> ?? new Dictionary<int, HospitalMilkBaby>();
+    var limits = (HospitalMilkLimits)ViewBag.MilkLimits; bool canManage = ViewBag.CanManage == true; DateTime wardNow = (DateTime)ViewBag.WardNow;
     string Link(int p) => Url.Action("Nicu", new { q, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Spark(IReadOnlyList<HospitalNicuDay> d)
@@ -35,6 +40,7 @@
             <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
                 <input type="text" name="q" value="@q" class="form-control form-control-sm form-control-solid w-200px ps-12" placeholder="@T["Search a baby"]" /></div>
             <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
+            @if (canManage) {<button type="button" class="btn btn-sm btn-light" data-milk-settings data-bs-toggle="modal" data-bs-target="#milkSetModal"><i class="ki-outline ki-setting-2 fs-4"></i>@T["Milk storage hours"]</button>}
         </form>
     </div></div>
 
@@ -74,6 +80,48 @@
                 </div>
                 @if (Spark(b.Recent) is string pts && pts != "") {<svg viewBox="0 0 160 40" class="w-100" style="height:40px"><polyline points="@pts" fill="none" stroke="var(--bs-primary)" stroke-width="2" /></svg>}
                 @if (b.Today?.Bilirubin is int bili) {<div class="text-muted fs-8 mt-2">@T["Bilirubin"] <span class="fw-bold hp-num" dir="ltr">@bili µmol/L</span></div>}
+                @{ var mb = milk.TryGetValue(b.PatientId, out var found) ? found : null; }
+                <div class="separator separator-dashed my-4"></div>
+                <div class="d-flex align-items-center justify-content-between mb-2" data-milk-card="@b.AdmissionId">
+                    <span class="fw-bold fs-7 text-gray-800"><i class="ki-outline ki-drop fs-5 text-primary me-1"></i>@T["Mother's milk"]</span>
+                    @if (canAdmit && Model.Ready) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-milk-add="@b.AdmissionId" data-name="@HospitalUi.Name(b.Name, b.NameEn)"><i class="ki-outline ki-plus fs-5"></i>@T["Register a bag"]</button>}
+                </div>
+                @if (mb == null || mb.Bags.Count == 0) {<div class="text-muted fs-8">@T["No bag of the mother's milk is kept."]</div>}
+                else
+                {
+                    @foreach (var g in mb.Bags)
+                    {
+                        <div class="border border-dashed rounded p-3 mb-2" data-milk-bag="@g.Id">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="fw-bold hp-num" dir="ltr">@g.BagNo</span>
+                                <span class="badge badge-light-primary fs-8">@T["milk:" + g.Storage]</span>
+                                <span class="text-muted fs-8 hp-num" dir="ltr">@g.VolumeMl mL</span>
+                                @if (g.Past) {<span class="badge badge-light-danger fs-8" data-milk-past>@T["Past its use-by: discard"]</span>}
+                            </div>
+                            <div class="text-muted fs-8">@T["Use by"] <span class="hp-num @(g.Past ? "text-danger fw-bold" : "text-gray-800")" dir="ltr">@g.UseBy.ToString("yyyy-MM-dd HH:mm", inv)</span> · @T["Mother's file"] <span class="hp-num" dir="ltr">@g.MotherMrn</span></div>
+                            @if (canAdmit && Model.Ready)
+                            {
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    @if (!g.Past && g.Storage != HospitalMilkStorage.Frozen) {<button type="button" class="btn btn-sm btn-primary py-1 px-3" data-milk-feed="@g.Id" data-bag="@g.BagNo" data-ml="@g.VolumeMl" data-name="@HospitalUi.Name(b.Name, b.NameEn)">@T["Feed"]</button>}
+                                    @if (!g.Past && g.Storage == HospitalMilkStorage.Fridge) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-milk-act="Freeze" data-id="@g.Id" data-bag="@g.BagNo">@T["Freeze"]</button>}
+                                    @if (!g.Past && g.Storage == HospitalMilkStorage.Frozen) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-milk-act="Thaw" data-id="@g.Id" data-bag="@g.BagNo">@T["Thaw"]</button>}
+                                    <button type="button" class="btn btn-sm btn-light-danger py-1 px-3" data-milk-discard="@g.Id" data-bag="@g.BagNo">@T["Discard"]</button>
+                                    @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalMilkBag, DocumentId = g.Id.ToString(inv), DocumentTitle = g.BagNo })
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+                @if (mb != null && mb.Overrides.Count > 0)
+                {
+                    <div class="mt-2" data-milk-overrides>
+                        @foreach (var o in mb.Overrides)
+                        {
+                            <div class="bg-light-danger rounded p-2 mb-1 fs-8"><span class="badge badge-light-danger fs-9 me-1">@T["Fed without the scan"]</span><bdi class="hp-num" dir="ltr">@(o.BagNo ?? "—")</bdi> · <span class="text-gray-800">@o.Reason</span>
+                                <div class="text-muted fs-9">@HospitalUi.Name(o.By ?? "—", o.ByEn) · <span class="hp-num" dir="ltr">@o.At.ToString("yyyy-MM-dd HH:mm", inv)</span></div></div>
+                        }
+                    </div>
+                }
             </div></div></div>
         }
         </div>
@@ -109,6 +157,61 @@
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-nicu-save>@T["Save"]</button></div>
     </div>
 </div></div></div>
+
+@* sg115: a bag of the mother's milk registered for her baby *@
+<div class="modal fade" id="milkAddModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-3">@T["Register a bag"]</h1><div class="text-muted fw-semibold fs-6" data-milk-name></div><div class="text-muted fs-8 mt-2">@T["Only the mother's own milk is registered. Donor milk is not supported yet."]</div></div>
+        <div class="row g-4">
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1 required">@T["Expressed at"]</label><input type="datetime-local" class="form-control form-control-solid hp-num" dir="ltr" data-field="expressedAt" value="@wardNow.ToString("yyyy-MM-ddTHH:mm", inv)" /></div>
+            <div class="col-6"><label class="fs-7 fw-semibold mb-1 required">@T["Volume"] (mL)</label><input type="number" min="1" max="@HospitalMilkRules.MaxVolumeMl" class="form-control form-control-solid hp-num" dir="ltr" data-field="volumeMl" /></div>
+            <div class="col-6"><label class="fs-7 fw-semibold mb-1 required">@T["Kept"]</label><select class="form-select form-select-solid" data-field="storage">@foreach (var st in HospitalMilkStorage.AtRegistration) {<option value="@st">@T["milk:" + st]</option>}</select></div>
+        </div>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-milk-add-save>@T["Save"]</button></div>
+    </div>
+</div></div></div>
+
+@* sg115: the feed at the cot - the baby's band and the bag's label scanned, or the reason they cannot be *@
+<div class="modal fade" id="milkFeedModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-3">@T["Feed at the cot"]</h1><div class="text-muted fw-semibold fs-6" data-milk-name></div><div class="fw-bold hp-num mt-1" dir="ltr" data-milk-bagno></div></div>
+        <div class="row g-4">
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1">@T["Baby's band"]</label><input type="text" autocomplete="off" class="form-control form-control-solid hp-num" dir="ltr" data-field="wristband" /></div>
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1">@T["Milk bag label"]</label><input type="text" autocomplete="off" class="form-control form-control-solid hp-num" dir="ltr" data-field="bagCode" /></div>
+            <div class="col-6"><label class="fs-7 fw-semibold mb-1 required">@T["Volume fed"] (mL)</label><input type="number" min="1" class="form-control form-control-solid hp-num" dir="ltr" data-field="fedMl" /></div>
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1">@T["Why the scan cannot be made"]</label><textarea rows="2" maxlength="300" class="form-control form-control-solid" data-field="reason"></textarea><div class="text-muted fs-8 mt-1">@T["Only when the band or the label cannot be scanned: the reason is kept with your name and the time."]</div></div>
+        </div>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-milk-feed-save>@T["Feed"]</button></div>
+    </div>
+</div></div></div>
+
+@* sg115: a bag thrown away, with the reason *@
+<div class="modal fade" id="milkDiscardModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-3">@T["Discard"]</h1><div class="fw-bold hp-num" dir="ltr" data-milk-bagno></div></div>
+        <label class="fs-7 fw-semibold mb-1 required">@T["Why it is discarded"]</label><textarea rows="2" maxlength="300" class="form-control form-control-solid" data-field="discardReason"></textarea>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-danger" data-milk-discard-save>@T["Discard"]</button></div>
+    </div>
+</div></div></div>
+}
+@if (canManage && Model.Ready)
+{
+@* sg115: the company's milk storage hours - a policy, so a setting *@
+<div class="modal fade" id="milkSetModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-8 text-center"><h1 class="mb-3">@T["Milk storage hours"]</h1><div class="text-muted fs-8">@T["A thawed bag's time starts again when it is thawed, and it is never frozen again."]</div></div>
+        <div class="row g-4">
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1 required">@T["Hours in the fridge"] (@HospitalMilkRules.MinFridgeHours–@HospitalMilkRules.MaxFridgeHours)</label><input type="number" class="form-control form-control-solid hp-num" dir="ltr" data-field="fridgeHours" value="@limits.FridgeHours" /></div>
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1 required">@T["Days in the freezer"] (@HospitalMilkRules.MinFreezerDays–@HospitalMilkRules.MaxFreezerDays)</label><input type="number" class="form-control form-control-solid hp-num" dir="ltr" data-field="freezerDays" value="@limits.FreezerDays" /></div>
+            <div class="col-12"><label class="fs-7 fw-semibold mb-1 required">@T["Hours after thawing"] (@HospitalMilkRules.MinThawedHours–@HospitalMilkRules.MaxThawedHours)</label><input type="number" class="form-control form-control-solid hp-num" dir="ltr" data-field="thawedHours" value="@limits.ThawedHours" /></div>
+        </div>
+        <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-milk-set-save>@T["Save"]</button></div>
+    </div>
+</div></div></div>
 }
 @section Scripts {
     <script>
@@ -134,6 +237,72 @@
                     body: JSON.stringify({ weightGrams: n('weightGrams'), lengthCm: n('lengthCm'), headCm: n('headCm'), feedsMl: n('feedsMl'), feedType: f('feedType').value || null, bilirubin: n('bilirubin'), tpn: f('tpn').checked, phototherapy: f('phototherapy').checked }) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { if (!res.ok) { refuse(null, res); return; } location.reload(); });
+            });
+        })();
+        // sg115: the mother's milk - every save asks first (cbConfirm); a refusal is red under its field, never a toast
+        (function () {
+            var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokenEl) return;
+            var token = tokenEl.value, root = @Json.Serialize(Url.Content("~/Hospital/Nicu/")), admissionId = 0, bagId = 0;
+            var W = @Json.Serialize(new
+            {
+                failed = T["The change could not be saved"].Value, addAsk = T["Register this bag of the mother's milk?"].Value,
+                feedAsk = T["Record this feed from bag {0}?"].Value, freezeAsk = T["Freeze bag {0}? Once thawed it is never frozen again."].Value,
+                thawAsk = T["Thaw bag {0}? Its time starts again from now."].Value, discardAsk = T["Discard bag {0}?"].Value,
+                setAsk = T["Save the milk storage hours?"].Value,
+            });
+            function modal(id) { return document.getElementById(id); }
+            function v(m, k) { return m.querySelector('[data-field=' + k + ']'); }
+            function num(m, k) { var x = v(m, k).value; return x === '' ? null : +x; }
+            function post(url, body, box, btn) {
+                cbFieldError.clear(box);
+                return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                    .then(function (res) { if (!res.ok) { cbFieldError.refusal(box, res, { at: btn, failed: W.failed }); return; } location.reload(); });
+            }
+            function ask(text, kind) { return cbConfirm(text, { kind: kind || 'primary' }); }
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-milk-add],[data-milk-add-save],[data-milk-feed],[data-milk-feed-save],[data-milk-act],[data-milk-discard],[data-milk-discard-save],[data-milk-set-save]'); if (!t) return;
+                var m;
+                if (t.hasAttribute('data-milk-add')) {
+                    m = modal('milkAddModal'); admissionId = +t.getAttribute('data-milk-add'); m.querySelector('[data-milk-name]').textContent = t.getAttribute('data-name');
+                    v(m, 'volumeMl').value = ''; cbFieldError.clear(m.querySelector('.modal-content')); bootstrap.Modal.getOrCreateInstance(m).show(); return;
+                }
+                if (t.hasAttribute('data-milk-add-save')) {
+                    m = modal('milkAddModal'); var box = m.querySelector('.modal-content');
+                    ask(W.addAsk).then(function (ok) { if (ok) post(root + admissionId + '/Milk', { expressedAt: v(m, 'expressedAt').value || null, volumeMl: num(m, 'volumeMl'), storage: v(m, 'storage').value || null }, box, t); });
+                    return;
+                }
+                if (t.hasAttribute('data-milk-feed')) {
+                    m = modal('milkFeedModal'); bagId = +t.getAttribute('data-milk-feed');
+                    m.querySelector('[data-milk-name]').textContent = t.getAttribute('data-name'); m.querySelector('[data-milk-bagno]').textContent = t.getAttribute('data-bag');
+                    m.setAttribute('data-bag', t.getAttribute('data-bag'));
+                    ['wristband', 'bagCode', 'reason'].forEach(function (k) { v(m, k).value = ''; }); v(m, 'fedMl').value = t.getAttribute('data-ml');
+                    cbFieldError.clear(m.querySelector('.modal-content')); bootstrap.Modal.getOrCreateInstance(m).show(); setTimeout(function () { v(m, 'wristband').focus(); }, 300); return;
+                }
+                if (t.hasAttribute('data-milk-feed-save')) {
+                    m = modal('milkFeedModal'); var fbox = m.querySelector('.modal-content');
+                    ask(W.feedAsk.replace('{0}', m.getAttribute('data-bag'))).then(function (ok) { if (ok) post(root + 'Milk/' + bagId + '/Feed', { wristband: v(m, 'wristband').value || null, bagCode: v(m, 'bagCode').value || null, fedMl: num(m, 'fedMl'), reason: v(m, 'reason').value || null }, fbox, t); });
+                    return;
+                }
+                if (t.hasAttribute('data-milk-act')) {
+                    var act = t.getAttribute('data-milk-act'), bag = t.getAttribute('data-bag'), card = t.closest('[data-milk-bag]');
+                    ask((act === 'Freeze' ? W.freezeAsk : W.thawAsk).replace('{0}', bag)).then(function (ok) { if (ok) post(root + 'Milk/' + t.getAttribute('data-id') + '/' + act, {}, card, t); });
+                    return;
+                }
+                if (t.hasAttribute('data-milk-discard')) {
+                    m = modal('milkDiscardModal'); bagId = +t.getAttribute('data-milk-discard'); m.setAttribute('data-bag', t.getAttribute('data-bag'));
+                    m.querySelector('[data-milk-bagno]').textContent = t.getAttribute('data-bag'); v(m, 'discardReason').value = '';
+                    cbFieldError.clear(m.querySelector('.modal-content')); bootstrap.Modal.getOrCreateInstance(m).show(); return;
+                }
+                if (t.hasAttribute('data-milk-discard-save')) {
+                    m = modal('milkDiscardModal'); var dbox = m.querySelector('.modal-content');
+                    ask(W.discardAsk.replace('{0}', m.getAttribute('data-bag')), 'danger').then(function (ok) { if (ok) post(root + 'Milk/' + bagId + '/Discard', { reason: v(m, 'discardReason').value || null }, dbox, t); });
+                    return;
+                }
+                if (t.hasAttribute('data-milk-set-save')) {
+                    m = modal('milkSetModal'); var sbox = m.querySelector('.modal-content');
+                    ask(W.setAsk).then(function (ok) { if (ok) post(root + 'MilkSettings', { fridgeHours: num(m, 'fridgeHours'), freezerDays: num(m, 'freezerDays'), thawedHours: num(m, 'thawedHours') }, sbox, t); });
+                }
             });
         })();
     </script>

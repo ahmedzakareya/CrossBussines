@@ -135,6 +135,7 @@ namespace CrossBuy.Tests
             "HospitalRestoreDrill", "HospitalRestoreDrillSettings",   // sg108: restore drills and the drill interval, the same
             "HospitalLabCorrection",   // sg111: the corrections of a verified lab result, the same
             "HospitalCodeStatus", "HospitalCodeStatusSettings",   // D1: code-status decisions and their settings, the same
+            "HospitalMilkBag", "HospitalMilkSettings",   // sg115: breast-milk bags and their storage hours, the same
         };
 
         [Fact]

@@ -8,7 +8,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Specimen = "Specimen";
 		public const string Blood = "Blood";
 		public const string Baby = "Baby";
-		public static readonly IReadOnlyList<string> All = new[] { Medication, Specimen, Blood, Baby };
+		public const string HumanMilk = "HumanMilk";   // sg115: a bag of the mother's milk at the baby's cot
+		public static readonly IReadOnlyList<string> All = new[] { Medication, Specimen, Blood, Baby, HumanMilk };
 	}
 
 	public static class HospitalBedsideScanOutcome
@@ -32,7 +33,7 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Kind { get; set; } = HospitalBedsideScanKind.Medication;
 		public int PatientId { get; set; }
 		public int? AdmissionId { get; set; }
-		/// The step it guarded: the medication order (Medication), the lab order (Specimen), the blood issue (Blood), the birth (Baby).
+		/// The step it guarded: the medication order (Medication), the lab order (Specimen), the blood issue (Blood), the birth (Baby), the milk bag (HumanMilk).
 		public int? RefId { get; set; }
 		/// The record the step became, when it was done (the MAR entry of a dose).
 		public int? DoneId { get; set; }

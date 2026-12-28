@@ -98,6 +98,7 @@ namespace CrossBuy.BL.Hospital
 		public const string DentalLine = "DentalLine";
 		public const string OrthoCeph = "OrthoCeph";
 		public const string BloodUnit = "BloodUnit";
+		public const string MilkBag = "MilkBag";   // sg115: a bag of breast milk is its baby's record
 
 		/// Not a kind of its own: the kind is read from another parameter of the action (an entity code, a survey kind).
 		// step 2b, batch 2
@@ -230,6 +231,8 @@ namespace CrossBuy.BL.Hospital
 				where ce.ID == id && ce.CompanyId == co && c.CompanyId == co select (int?)c.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.BloodUnit] = async (db, co, id, ct) => await (from u in db.Set<HospitalBloodUnit>().AsNoTracking() join r in db.Set<HospitalTransfusionRequest>().AsNoTracking() on u.RequestId equals (int?)r.ID
 				where u.ID == id && u.CompanyId == co && r.CompanyId == co select (int?)r.PatientId).FirstOrDefaultAsync(ct),
+			// sg115: a milk bag is fed to its baby, so the baby's file is the one it opens
+			[HospitalRecordKind.MilkBag] = async (db, co, id, ct) => await db.Set<HospitalMilkBag>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.BabyPatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.CanvasSheet] = async (db, co, id, ct) => await db.Set<HospitalCanvasSheet>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.RootCanal] = async (db, co, id, ct) => await db.Set<HospitalRootCanalRecord>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
 			[HospitalRecordKind.SmsMessage] = async (db, co, id, ct) => await db.Set<HospitalSmsMessage>().AsNoTracking().Where(x => x.ID == id && x.CompanyId == co).Select(x => (int?)x.PatientId).FirstOrDefaultAsync(ct),
