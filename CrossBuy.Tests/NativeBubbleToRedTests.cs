@@ -15,6 +15,7 @@ namespace CrossBuy.Tests
 			return d!.FullName;
 		}
 
+		private static readonly Regex PickerRequired = new(@"<partial name=""_FilePick""[^>]*\bRequired: true\b");
 		private static readonly Regex Constraint = new(@"(?<![\w-])(required(?=[\s>/=])|min=""|max=""|pattern=""|minlength=""|type=""email""|type=""url"")");
 
 		[Fact]
@@ -33,7 +34,9 @@ namespace CrossBuy.Tests
 						if (end < 0) continue;
 						// a label's class="required" is the red asterisk, not a check
 						var body = Regex.Replace(t.Substring(m.Index + m.Length, end - m.Index - m.Length), @"class=""[^""]*""", "");
-						if (!Constraint.IsMatch(body)) continue;
+						// p127: a required file is the shared picker (_FilePick, Required: true); file-pick.js stops the submit and
+						// writes the refusal in red itself, so a marked form whose only check is the picker still counts as marked
+						if (!Constraint.IsMatch(body) && !(tag.Contains("data-cb-native") && PickerRequired.IsMatch(body))) continue;
 						if (tag.Contains("data-cb-native")) marked++;
 						else missing.Add($"{dir}/{Path.GetFileName(f)}:{t[..m.Index].Count(c => c == '\n') + 1}");
 					}
