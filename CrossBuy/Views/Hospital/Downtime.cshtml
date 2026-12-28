@@ -136,7 +136,7 @@
                             {
                                 <tr>
                                     <td class="ps-4"><span class="hp-num fw-bold" dir="ltr">@HospitalNursingService.UtcToWard(o.StartedAt).ToString("yyyy-MM-dd HH:mm", inv)</span><div class="text-muted fs-8"><bdi>@DisplayName.Or(o.StartedBy, o.StartedByEn)</bdi></div></td>
-                                    <td>@if (o.EndedAt is DateTime oe) {<span class="hp-num fw-bold" dir="ltr">@HospitalNursingService.UtcToWard(oe).ToString("yyyy-MM-dd HH:mm", inv)</span><div class="text-muted fs-8"><bdi>@DisplayName.Or(o.EndedBy, o.EndedByEn)</bdi></div>} else {<span class="badge badge-light-danger">@T["Still open"]</span>}</td>
+                                    <td>@if (o.EndedAt is DateTime oe) {<span class="hp-num fw-bold" dir="ltr">@HospitalNursingService.UtcToWard(oe).ToString("yyyy-MM-dd HH:mm", inv)</span><div class="text-muted fs-8"><bdi>@DisplayName.Or(o.EndedBy, o.EndedByEn)</bdi></div>} else {<span class="badge badge-light-danger">@T["Outage still open"]</span>}</td>
                                     <td class="fs-7" dir="auto">@o.Note</td>
                                     <td>@if (o.ToEnter > 0) {<span class="badge badge-light-danger fs-7 hp-num">@o.ToEnter</span>} else {<span class="badge badge-light-primary fs-7">@T["None left"]</span>}</td>
                                     <td><span class="fw-bold hp-num">@o.Entered</span></td>

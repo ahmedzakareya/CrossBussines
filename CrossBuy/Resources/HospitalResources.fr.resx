@@ -15404,6 +15404,9 @@
   <data name="When the system is back, every dose given from the paper copy is entered with the time it was given." xml:space="preserve">
     <value>Au retour du système, chaque dose donnée depuis la copie papier est saisie avec l'heure de son administration.</value>
   </data>
+  <data name="Outage still open" xml:space="preserve">
+    <value>Toujours en cours</value>
+  </data>
   <data name="Outage from {0} to {1}" xml:space="preserve">
     <value>Panne du {0} au {1}</value>
   </data>

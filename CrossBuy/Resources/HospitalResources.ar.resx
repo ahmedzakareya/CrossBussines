@@ -15523,6 +15523,9 @@
   <data name="When the system is back, every dose given from the paper copy is entered with the time it was given." xml:space="preserve">
     <value>عند عودة النظام تُدخَل كل جرعة أُعطيت من النسخة الورقية مع وقت إعطائها.</value>
   </data>
+  <data name="Outage still open" xml:space="preserve">
+    <value>ما زال قائمًا</value>
+  </data>
   <data name="Outage from {0} to {1}" xml:space="preserve">
     <value>تعطل من {0} إلى {1}</value>
   </data>
