@@ -145,6 +145,8 @@ namespace CrossBuy.BL.Platform
             // sg115 (2026-12-28): bags of a mother's expressed milk for her baby, and the company's milk storage hours
             nameof(CrossBuy.Models.Context.Hospital.HospitalMilkBag),
             nameof(CrossBuy.Models.Context.Hospital.HospitalMilkSettings),
+            // D2 (2026-12-28): the company's outages (the downtime re-entry)
+            nameof(CrossBuy.Models.Context.Hospital.HospitalDowntimeEpisode),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -443,6 +445,10 @@ namespace CrossBuy.BL.Platform
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalCodeStatus>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalCodeStatusSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            // D2: the outages. Read on the downtime screen and its checklist (the employee's scope), recorded by a manager. The
+            // service ALSO compares CompanyId (layered guard).
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalDowntimeEpisode>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's

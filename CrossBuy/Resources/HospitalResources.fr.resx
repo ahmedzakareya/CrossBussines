@@ -15335,4 +15335,100 @@
   <data name="milk:Fridge" xml:space="preserve"><value>Au réfrigérateur</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>Congelé</value></data>
   <data name="milk:Thawed" xml:space="preserve"><value>Décongelé</value></data>
+  <data name="A dose cannot be given in the future" xml:space="preserve">
+    <value>Une dose ne peut pas être donnée dans le futur</value>
+  </data>
+  <data name="An outage cannot end in the future" xml:space="preserve">
+    <value>Une panne ne peut pas se terminer dans le futur</value>
+  </data>
+  <data name="An outage cannot start in the future" xml:space="preserve">
+    <value>Une panne ne peut pas commencer dans le futur</value>
+  </data>
+  <data name="An outage is already open" xml:space="preserve">
+    <value>Une panne est déjà ouverte</value>
+  </data>
+  <data name="An outage is recorded within a week of its start" xml:space="preserve">
+    <value>Une panne est enregistrée dans la semaine de son début</value>
+  </data>
+  <data name="Doses to enter" xml:space="preserve">
+    <value>Doses à saisir</value>
+  </data>
+  <data name="Downtime: given from the paper copy" xml:space="preserve">
+    <value>Panne : donnée depuis la copie papier</value>
+  </data>
+  <data name="Each scheduled dose of the outage is entered from the paper copy: given, with the time it was given, or held or missed, with the reason. A dose entered leaves this list." xml:space="preserve">
+    <value>Chaque dose prévue pendant la panne est saisie depuis la copie papier : donnée, avec l'heure, ou suspendue ou manquée, avec le motif. Une dose saisie quitte cette liste.</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Saisir</value>
+  </data>
+  <data name="Enter a dose given on paper" xml:space="preserve">
+    <value>Saisir une dose notée sur papier</value>
+  </data>
+  <data name="Enter {0} for {1} as given at {2}?" xml:space="preserve">
+    <value>Saisir {0} pour {1} comme donnée à {2} ?</value>
+  </data>
+  <data name="Enter {0} for {1} as «{2}»?" xml:space="preserve">
+    <value>Saisir {0} pour {1} comme « {2} » ?</value>
+  </data>
+  <data name="Entered after the outage" xml:space="preserve">
+    <value>Saisies après la panne</value>
+  </data>
+  <data name="Every scheduled dose of this outage is entered." xml:space="preserve">
+    <value>Toutes les doses prévues de cette panne sont saisies.</value>
+  </data>
+  <data name="Given at {0}, entered after the outage" xml:space="preserve">
+    <value>Donnée à {0}, saisie après la panne</value>
+  </data>
+  <data name="No outage is open" xml:space="preserve">
+    <value>Aucune panne n'est ouverte</value>
+  </data>
+  <data name="No outage recorded yet." xml:space="preserve">
+    <value>Aucune panne enregistrée.</value>
+  </data>
+  <data name="None left" xml:space="preserve">
+    <value>Plus rien</value>
+  </data>
+  <data name="Only a scheduled ward dose given is entered with its time" xml:space="preserve">
+    <value>Seule une dose prévue donnée en service est saisie avec son heure</value>
+  </data>
+  <data name="Outage from {0} to {1}" xml:space="preserve">
+    <value>Panne du {0} au {1}</value>
+  </data>
+  <data name="Outages and re-entry" xml:space="preserve">
+    <value>Pannes et ressaisie</value>
+  </data>
+  <data name="Re-entry checklist" xml:space="preserve">
+    <value>Liste de ressaisie</value>
+  </data>
+  <data name="Record that the system came back at {0}?" xml:space="preserve">
+    <value>Enregistrer le retour du système à {0} ?</value>
+  </data>
+  <data name="Record that the system went down at {0}?" xml:space="preserve">
+    <value>Enregistrer la panne du système à {0} ?</value>
+  </data>
+  <data name="The dose keeps both times: when it was given, from the paper copy, and when it was entered." xml:space="preserve">
+    <value>La dose garde les deux heures : celle où elle a été donnée, d'après la copie papier, et celle de sa saisie.</value>
+  </data>
+  <data name="The downtime record is not installed in this database yet" xml:space="preserve">
+    <value>Le registre des pannes n'est pas encore installé dans cette base</value>
+  </data>
+  <data name="The outage ends after it starts" xml:space="preserve">
+    <value>La panne se termine après son début</value>
+  </data>
+  <data name="The time given is entered only for a dose given during an outage" xml:space="preserve">
+    <value>L'heure n'est saisie que pour une dose donnée pendant une panne</value>
+  </data>
+  <data name="This outage overlaps an earlier one" xml:space="preserve">
+    <value>Cette panne chevauche une panne précédente</value>
+  </data>
+  <data name="Why (held, missed or late)" xml:space="preserve">
+    <value>Motif (suspendue, manquée ou en retard)</value>
+  </data>
+  <data name="now (still open)" xml:space="preserve">
+    <value>maintenant (encore ouverte)</value>
+  </data>
+  <data name="{0} doses to enter" xml:space="preserve">
+    <value>{0} doses à saisir</value>
+  </data>
 </root>

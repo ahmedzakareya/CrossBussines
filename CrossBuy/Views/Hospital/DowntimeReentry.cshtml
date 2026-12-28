@@ -1,0 +1,132 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model List<HospitalReentryDose>
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    D2 — the re-entry checklist of one outage: every scheduled ward dose due while the system was down and not entered
+    yet. The nurse enters each with what happened and, when given, the time it was really given (the paper copy's time).
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Re-entry checklist"].Value;
+    var o = (CrossBuy.Models.Context.Hospital.HospitalDowntimeEpisode)ViewBag.Outage;
+    bool canAdmit = ViewBag.CanAdmit == true;
+    var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string W(DateTime utc, string f) => HospitalNursingService.UtcToWard(utc).ToString(f, inv);
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-3">@T["Re-entry checklist"]
+                <span class="badge @(Model.Count > 0 ? "badge-light-danger" : "badge-light-primary") fs-7 fw-bold hp-num" data-re-count>@(Model.Count > 0 ? T["{0} doses to enter", Model.Count] : T["None left"])</span></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Downtime")" class="text-muted text-hover-primary">@T["Downtime copies"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Re-entry checklist"]</li>
+            </ul>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5">
+            <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+            <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@T["Outage from {0} to {1}", W(o.StartedAt, "yyyy-MM-dd HH:mm"), o.EndedAt is DateTime e ? W(e, "yyyy-MM-dd HH:mm") : T["now (still open)"].Value]</h4>
+                <div class="fs-6 text-gray-700">@T["Each scheduled dose of the outage is entered from the paper copy: given, with the time it was given, or held or missed, with the reason. A dose entered leaves this list."]</div></div>
+        </div>
+        <div class="card card-flush mb-5">
+            <div class="card-body pt-6">
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-10" data-re-empty><i class="ki-outline ki-check-circle fs-3x text-primary mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["Every scheduled dose of this outage is entered."]</div></div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0" data-re-table>
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Due"]</th><th>@T["Patient"]</th><th>@T["Ward"]</th><th>@T["Medicine"]</th><th class="text-end pe-4 rounded-end"></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model)
+                            {
+                                var who = DisplayName.Or(d.PatientName, d.PatientNameEn);
+                                <tr>
+                                    <td class="ps-4"><span class="hp-num fw-bold" dir="ltr">@W(d.DueUtc, "MM-dd HH:mm")</span></td>
+                                    <td><span class="fw-bold text-gray-900"><bdi>@who</bdi></span><div class="text-muted fs-8 hp-num" dir="ltr">@d.Mrn</div></td>
+                                    <td class="fs-7">@DisplayName.Or(d.Ward, d.WardEn) @if (d.Bed != null) {<span class="hp-num text-muted" dir="ltr">· @d.Bed</span>}</td>
+                                    <td><span class="fw-bold" dir="auto">@d.Drug</span> <span class="text-gray-700 fs-7" dir="auto">@d.Dose · @d.Route</span>@if (d.Controlled) {<span class="badge badge-light-danger ms-2 fs-8">@T["Controlled"]</span>}</td>
+                                    <td class="text-end pe-4">@if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary" data-re-open data-order="@d.OrderId" data-due="@d.DueUtc.ToString("o", inv)" data-due-local="@W(d.DueUtc, "yyyy-MM-ddTHH:mm")" data-who="@who" data-mrn="@d.Mrn" data-drug="@(d.Drug + " " + d.Dose + " " + d.Route)" data-controlled="@(d.Controlled ? "1" : "0")"><i class="ki-outline ki-pencil fs-4"></i>@T["Enter"]</button>}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
+    </div></div>
+</div>
+@Html.AntiForgeryToken()
+@if (canAdmit)
+{
+<div class="modal fade" id="reModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-notepad-edit fs-2 text-primary me-2"></i>@T["Enter a dose given on paper"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900" data-re-head></div>
+        <label class="form-label required fw-bold">@T["What happened"]</label>
+        <select class="form-select form-select-solid mb-5" name="status">
+            @foreach (var st in HospitalMarStatus.All) {<option value="@st">@T["mar:" + st]</option>}
+        </select>
+        <div data-re-given>
+            <label class="form-label required fw-bold" for="re_given">@T["Given at"]</label>
+            <input type="datetime-local" id="re_given" name="givenAt" class="form-control form-control-solid mb-5" dir="ltr" />
+        </div>
+        <div class="d-none" data-re-witness>
+            <label class="form-label required fw-bold">@T["Witness"]</label>
+            <select class="form-select form-select-solid mb-5" name="witnessEmployeeId">
+                <option value=""></option>
+                @foreach (var s in staff) {<option value="@s.Id">@DisplayName.Or(s.Name, s.NameEn)</option>}
+            </select>
+        </div>
+        <label class="form-label fw-bold">@T["Why (held, missed or late)"]</label>
+        <textarea class="form-control form-control-solid" name="reason" rows="2" maxlength="300" dir="auto"></textarea>
+        <div class="form-text mt-3">@T["The dose keeps both times: when it was given, from the paper copy, and when it was entered."]</div>
+    </div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-re-save data-refusal-at><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
+</div></div></div>
+}
+@section Scripts {
+    <script>
+        (function () {
+            var m = document.getElementById('reModal'); if (!m) return;
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, body = m.querySelector('.modal-content'), cur = null;
+            var st = m.querySelector('[name=status]'), given = m.querySelector('[data-re-given]'), wit = m.querySelector('[data-re-witness]');
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                      askGiven: @Json.Serialize(T["Enter {0} for {1} as given at {2}?"].Value), askOther: @Json.Serialize(T["Enter {0} for {1} as «{2}»?"].Value) };
+            function shape() { var g = st.value === @Json.Serialize(HospitalMarStatus.Given); given.classList.toggle('d-none', !g); wit.classList.toggle('d-none', !(g && cur && cur.controlled)); }
+            st.addEventListener('change', shape);
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-re-open]'); if (!b) return;
+                cur = { order: +b.getAttribute('data-order'), due: b.getAttribute('data-due'), who: b.getAttribute('data-who'), drug: b.getAttribute('data-drug'), controlled: b.getAttribute('data-controlled') === '1' };
+                m.querySelector('[data-re-head]').textContent = cur.who + ' · ' + b.getAttribute('data-mrn') + ' — ' + cur.drug + ' · ' + b.getAttribute('data-due-local').replace('T', ' ');
+                st.value = @Json.Serialize(HospitalMarStatus.Given); m.querySelector('[name=givenAt]').value = b.getAttribute('data-due-local');
+                m.querySelector('[name=reason]').value = ''; m.querySelector('[name=witnessEmployeeId]').value = '';
+                if (window.cbFieldError && cbFieldError.clear) cbFieldError.clear(body);
+                shape(); bootstrap.Modal.getOrCreateInstance(m).show();
+            });
+            m.querySelector('[data-re-save]').addEventListener('click', function () {
+                var save = this, g = st.value === @Json.Serialize(HospitalMarStatus.Given), at = m.querySelector('[name=givenAt]').value;
+                var ask = g ? W.askGiven.replace('{0}', cur.drug).replace('{1}', cur.who).replace('{2}', at.replace('T', ' ')) : W.askOther.replace('{0}', cur.drug).replace('{1}', cur.who).replace('{2}', st.options[st.selectedIndex].text);
+                var wv = m.querySelector('[name=witnessEmployeeId]').value;
+                var data = { orderId: cur.order, dueAt: cur.due, status: st.value, reason: m.querySelector('[name=reason]').value || null, givenAt: g && at ? at : null, witnessEmployeeId: g && wv ? +wv : null };
+                cbConfirm(ask).then(function (ok) {
+                    if (!ok) return; save.disabled = true;
+                    fetch(@Json.Serialize(Url.Action("NursingRecord")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(data) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { save.disabled = false; if (!res.ok) { cbFieldError.refusal(body, res, { at: save, failed: W.failed }); return; }
+                            toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
+                });
+            });
+        })();
+    </script>
+}

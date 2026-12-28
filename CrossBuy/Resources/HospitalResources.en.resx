@@ -15307,4 +15307,100 @@
   <data name="milk:Fridge" xml:space="preserve"><value>In the fridge</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>Frozen</value></data>
   <data name="milk:Thawed" xml:space="preserve"><value>Thawed</value></data>
+  <data name="A dose cannot be given in the future" xml:space="preserve">
+    <value>A dose cannot be given in the future</value>
+  </data>
+  <data name="An outage cannot end in the future" xml:space="preserve">
+    <value>An outage cannot end in the future</value>
+  </data>
+  <data name="An outage cannot start in the future" xml:space="preserve">
+    <value>An outage cannot start in the future</value>
+  </data>
+  <data name="An outage is already open" xml:space="preserve">
+    <value>An outage is already open</value>
+  </data>
+  <data name="An outage is recorded within a week of its start" xml:space="preserve">
+    <value>An outage is recorded within a week of its start</value>
+  </data>
+  <data name="Doses to enter" xml:space="preserve">
+    <value>Doses to enter</value>
+  </data>
+  <data name="Downtime: given from the paper copy" xml:space="preserve">
+    <value>Downtime: given from the paper copy</value>
+  </data>
+  <data name="Each scheduled dose of the outage is entered from the paper copy: given, with the time it was given, or held or missed, with the reason. A dose entered leaves this list." xml:space="preserve">
+    <value>Each scheduled dose of the outage is entered from the paper copy: given, with the time it was given, or held or missed, with the reason. A dose entered leaves this list.</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="Enter a dose given on paper" xml:space="preserve">
+    <value>Enter a dose given on paper</value>
+  </data>
+  <data name="Enter {0} for {1} as given at {2}?" xml:space="preserve">
+    <value>Enter {0} for {1} as given at {2}?</value>
+  </data>
+  <data name="Enter {0} for {1} as «{2}»?" xml:space="preserve">
+    <value>Enter {0} for {1} as «{2}»?</value>
+  </data>
+  <data name="Entered after the outage" xml:space="preserve">
+    <value>Entered after the outage</value>
+  </data>
+  <data name="Every scheduled dose of this outage is entered." xml:space="preserve">
+    <value>Every scheduled dose of this outage is entered.</value>
+  </data>
+  <data name="Given at {0}, entered after the outage" xml:space="preserve">
+    <value>Given at {0}, entered after the outage</value>
+  </data>
+  <data name="No outage is open" xml:space="preserve">
+    <value>No outage is open</value>
+  </data>
+  <data name="No outage recorded yet." xml:space="preserve">
+    <value>No outage recorded yet.</value>
+  </data>
+  <data name="None left" xml:space="preserve">
+    <value>None left</value>
+  </data>
+  <data name="Only a scheduled ward dose given is entered with its time" xml:space="preserve">
+    <value>Only a scheduled ward dose given is entered with its time</value>
+  </data>
+  <data name="Outage from {0} to {1}" xml:space="preserve">
+    <value>Outage from {0} to {1}</value>
+  </data>
+  <data name="Outages and re-entry" xml:space="preserve">
+    <value>Outages and re-entry</value>
+  </data>
+  <data name="Re-entry checklist" xml:space="preserve">
+    <value>Re-entry checklist</value>
+  </data>
+  <data name="Record that the system came back at {0}?" xml:space="preserve">
+    <value>Record that the system came back at {0}?</value>
+  </data>
+  <data name="Record that the system went down at {0}?" xml:space="preserve">
+    <value>Record that the system went down at {0}?</value>
+  </data>
+  <data name="The dose keeps both times: when it was given, from the paper copy, and when it was entered." xml:space="preserve">
+    <value>The dose keeps both times: when it was given, from the paper copy, and when it was entered.</value>
+  </data>
+  <data name="The downtime record is not installed in this database yet" xml:space="preserve">
+    <value>The downtime record is not installed in this database yet</value>
+  </data>
+  <data name="The outage ends after it starts" xml:space="preserve">
+    <value>The outage ends after it starts</value>
+  </data>
+  <data name="The time given is entered only for a dose given during an outage" xml:space="preserve">
+    <value>The time given is entered only for a dose given during an outage</value>
+  </data>
+  <data name="This outage overlaps an earlier one" xml:space="preserve">
+    <value>This outage overlaps an earlier one</value>
+  </data>
+  <data name="Why (held, missed or late)" xml:space="preserve">
+    <value>Why (held, missed or late)</value>
+  </data>
+  <data name="now (still open)" xml:space="preserve">
+    <value>now (still open)</value>
+  </data>
+  <data name="{0} doses to enter" xml:space="preserve">
+    <value>{0} doses to enter</value>
+  </data>
 </root>

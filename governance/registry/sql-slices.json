@@ -1911,6 +1911,16 @@
       "gatesCorePath": "No: two new tables and a widened check on an existing table.",
       "requiredByPublishedCode": "HARD for the hospital from sg115 on: the HIMSS EMRAM screen and report read HospitalMilkBags (fails 208 without it) and a patient merge updates its mother and baby columns. The neonatal board and the milk saves say the record is not set up instead of failing. Cut-over: stop :7183, apply the slice, start on the sg115 build.",
       "note": "HospitalMilkBags (ID, CompanyId, BagNo nvarchar(20) unique per company, MotherPatientId and BabyPatientId FK HospitalPatients, BirthId FK HospitalBirths, ExpressedAt, VolumeMl 1..500, Storage Fridge|Frozen|Thawed with FrozenAt/ThawedAt consistent (a Frozen bag has no ThawedAt), UseBy, Status Stored|Fed|Discarded with FedAt+FedMl (1..VolumeMl) only when Fed and DiscardedAt+DiscardReason only when Discarded, FedByEmployeeId, DiscardedByEmployeeId, CreatedAt, CreatedByEmployeeId; CHECK mother <> baby). HospitalMilkSettings (CompanyId PK, FridgeHours 1..96, FreezerDays 1..365, ThawedHours 1..24, UpdatedAt, UpdatedByEmployeeId). CK_HospitalBedsideScans_Kind dropped and recreated with 'HumanMilk' only while it does not name it. No data written. Guard THROW 54010; read-back THROW 54011."
+    },
+    {
+      "sliceId": "SQL-200",
+      "slice": "hospital_downtime_reentry.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (D2 of the downtime pack, 2026-12-28): the outages and their re-entry. A manager records when the system went down and came back; each scheduled dose given from the paper copy is entered afterwards with the time it was really given (inside a recorded outage only), and a checklist shows the outage's doses not entered yet.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice.",
+      "gatesCorePath": "No: one new table and one nullable column with its check on an existing table.",
+      "requiredByPublishedCode": "HARD for the nursing chart from D2 on: HospitalMarEntry maps GivenAt, so every read of HospitalMarEntries (nursing board, MAR, downtime paper, infusions) fails 207 without the slice. Cut-over: stop the app, apply the slice, start on the D2 build.",
+      "note": "HospitalDowntimeEpisodes (ID, CompanyId, StartedAt, EndedAt NULL, Note nvarchar(300), StartedByEmployeeId FK Employee, EndedByEmployeeId FK Employee NULL); CK_HospitalDowntimeEpisodes_Ends; UX_HospitalDowntimeEpisodes_Open (CompanyId) WHERE EndedAt IS NULL. HospitalMarEntries.GivenAt datetime2 NULL; CK_HospitalMarEntries_GivenAt CHECK (GivenAt IS NULL OR GivenAt <= RecordedAt). No data written. Guard THROW 53970; read-back THROW 53971."
     }
 
 

@@ -78,6 +78,8 @@ namespace CrossBuy.BL.Hospital
 		public string? Wristband { get; set; }
 		public string? Pack { get; set; }
 		public string? ScanOverride { get; set; }
+		/// SQL-200 (D2): the ward-clock time a scheduled dose was really given during an outage, entered afterwards; null = now.
+		public DateTime? GivenAt { get; set; }
 	}
 
 	/// SQL-149: the nurse's end of a continuous infusion. EndAt is the ward's clock (null = now); the volume is optional.
@@ -483,7 +485,19 @@ namespace CrossBuy.BL.Hospital
 				if (!HospitalNursingRules.DosesOn(wardDay, hours, o.StartAt, o.StoppedAt, WardToUtc).Contains(d)) return HospitalResult.Fail("This is not one of the order's doses");
 			}
 			else if (o.Status != HospitalMedOrderStatus.Active) return HospitalResult.Fail("This order is stopped");
-			var refusal = HospitalNursingRules.RecordRefusal(input.Status, input.Reason, o.Controlled, employeeId, input.WitnessEmployeeId, due, nowUtc,
+			// D2: a dose given from the paper copy during an outage is entered afterwards with the time it was really given -
+			// a scheduled ward dose only, inside a recorded outage; its timing rules read that time, not the moment of entry
+			DateTime? givenUtc = null;
+			if (input.GivenAt is DateTime ga)
+			{
+				givenUtc = WardToUtc(DateTime.SpecifyKind(ga, DateTimeKind.Unspecified));
+				if (er || continuous) return HospitalResult.FailAt(HospitalDowntimeRules.FGivenAt, HospitalDowntimeRules.GivenOnlyScheduled);
+				var outages = await new HospitalDowntimeReentryService(_db, _access).OutagesAsync(ctx.CompanyId, ct);
+				if (HospitalDowntimeRules.GivenAtRefusal(givenUtc.Value, due, input.Status, nowUtc, outages) is string gw) return HospitalResult.FailAt(HospitalDowntimeRules.FGivenAt, gw);
+				// no bedside scan was possible on paper: the scan log keeps why
+				if (!HospitalBedsideScanRules.Scanned(input.Wristband, input.Pack) && string.IsNullOrWhiteSpace(input.ScanOverride)) input.ScanOverride = HospitalDowntimeRules.PaperScan;
+			}
+			var refusal = HospitalNursingRules.RecordRefusal(input.Status, input.Reason, o.Controlled, employeeId, input.WitnessEmployeeId, due, givenUtc ?? nowUtc,
 				due == null ? null : await LateReasonMinutesAsync(ctx, ct));
 			if (refusal != null) return HospitalResult.Fail(refusal);
 			if (input.WitnessEmployeeId is int w && !await _db.Employee.AnyAsync(e => e.ID == w && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("not_found");
@@ -524,6 +538,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				CompanyId = ctx.CompanyId, OrderId = o.ID, PatientId = o.PatientId, DueAt = due, Status = input.Status, Reason = Clip(input.Reason, 300),
 				RecordedAt = nowUtc, RecordedByEmployeeId = employeeId, WitnessEmployeeId = input.Status == HospitalMarStatus.Given ? input.WitnessEmployeeId : null,
+				GivenAt = givenUtc,
 			};
 			_db.Set<HospitalMarEntry>().Add(m);
 			try { await _db.SaveChangesAsync(ct); }

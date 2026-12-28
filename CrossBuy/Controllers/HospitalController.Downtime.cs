@@ -53,6 +53,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Drills = (await RestoreDrills.ListAsync(c, 1, 10, ct)).Rows;
 			// D1: the company's code-status settings (the managers' card)
 			if (ViewBag.CanManage == true) ViewBag.CodePolicy = await new HospitalCodeStatusService(_db).PolicyAsync(c, ct);
+			// D2: the latest outages, each with its doses still to enter
+			ViewBag.Outages = await Reentry.ListAsync(c, 10, DateTime.UtcNow, ct);
 			return View(shown);
 		}
 

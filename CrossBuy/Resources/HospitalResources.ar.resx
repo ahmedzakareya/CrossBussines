@@ -15454,4 +15454,100 @@
   <data name="milk:Fridge" xml:space="preserve"><value>مبرَّد</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>مجمَّد</value></data>
   <data name="milk:Thawed" xml:space="preserve"><value>مُذاب</value></data>
+  <data name="A dose cannot be given in the future" xml:space="preserve">
+    <value>لا تُعطى جرعة في وقت لم يأتِ بعد</value>
+  </data>
+  <data name="An outage cannot end in the future" xml:space="preserve">
+    <value>لا ينتهي التعطل في وقت لم يأتِ بعد</value>
+  </data>
+  <data name="An outage cannot start in the future" xml:space="preserve">
+    <value>لا يبدأ التعطل في وقت لم يأتِ بعد</value>
+  </data>
+  <data name="An outage is already open" xml:space="preserve">
+    <value>يوجد تعطل مفتوح بالفعل</value>
+  </data>
+  <data name="An outage is recorded within a week of its start" xml:space="preserve">
+    <value>يُسجَّل التعطل خلال أسبوع من بدايته</value>
+  </data>
+  <data name="Doses to enter" xml:space="preserve">
+    <value>جرعات لم تُدخَل</value>
+  </data>
+  <data name="Downtime: given from the paper copy" xml:space="preserve">
+    <value>أثناء التعطل: أُعطيت من النسخة الورقية</value>
+  </data>
+  <data name="Each scheduled dose of the outage is entered from the paper copy: given, with the time it was given, or held or missed, with the reason. A dose entered leaves this list." xml:space="preserve">
+    <value>تُدخَل كل جرعة مجدولة في وقت التعطل من النسخة الورقية: أُعطيت، مع وقت إعطائها، أو أُوقفت أو فاتت، مع السبب. والجرعة التي تُدخَل تخرج من هذه القائمة.</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>إدخال</value>
+  </data>
+  <data name="Enter a dose given on paper" xml:space="preserve">
+    <value>إدخال جرعة سُجّلت على الورق</value>
+  </data>
+  <data name="Enter {0} for {1} as given at {2}?" xml:space="preserve">
+    <value>أتُدخِل {0} للمريض {1} على أنها أُعطيت في {2}؟</value>
+  </data>
+  <data name="Enter {0} for {1} as «{2}»?" xml:space="preserve">
+    <value>أتُدخِل {0} للمريض {1} على أنها «{2}»؟</value>
+  </data>
+  <data name="Entered after the outage" xml:space="preserve">
+    <value>أُدخلت بعد التعطل</value>
+  </data>
+  <data name="Every scheduled dose of this outage is entered." xml:space="preserve">
+    <value>أُدخلت كل الجرعات المجدولة في وقت هذا التعطل.</value>
+  </data>
+  <data name="Given at {0}, entered after the outage" xml:space="preserve">
+    <value>أُعطيت في {0}، وأُدخلت بعد التعطل</value>
+  </data>
+  <data name="No outage is open" xml:space="preserve">
+    <value>لا يوجد تعطل مفتوح</value>
+  </data>
+  <data name="No outage recorded yet." xml:space="preserve">
+    <value>لم يُسجَّل أي تعطل بعد.</value>
+  </data>
+  <data name="None left" xml:space="preserve">
+    <value>لم يبقَ شيء</value>
+  </data>
+  <data name="Only a scheduled ward dose given is entered with its time" xml:space="preserve">
+    <value>لا يُدخَل وقت الإعطاء إلا لجرعة مجدولة في الجناح أُعطيت</value>
+  </data>
+  <data name="Outage from {0} to {1}" xml:space="preserve">
+    <value>تعطل من {0} إلى {1}</value>
+  </data>
+  <data name="Outages and re-entry" xml:space="preserve">
+    <value>فترات التعطل وإعادة الإدخال</value>
+  </data>
+  <data name="Re-entry checklist" xml:space="preserve">
+    <value>قائمة إعادة الإدخال</value>
+  </data>
+  <data name="Record that the system came back at {0}?" xml:space="preserve">
+    <value>أتسجّل أن النظام عاد في {0}؟</value>
+  </data>
+  <data name="Record that the system went down at {0}?" xml:space="preserve">
+    <value>أتسجّل أن النظام تعطل في {0}؟</value>
+  </data>
+  <data name="The dose keeps both times: when it was given, from the paper copy, and when it was entered." xml:space="preserve">
+    <value>تحتفظ الجرعة بالوقتين: وقت إعطائها من النسخة الورقية، ووقت إدخالها.</value>
+  </data>
+  <data name="The downtime record is not installed in this database yet" xml:space="preserve">
+    <value>سجل التعطل غير مُثبَّت في قاعدة البيانات هذه بعد</value>
+  </data>
+  <data name="The outage ends after it starts" xml:space="preserve">
+    <value>ينتهي التعطل بعد بدايته</value>
+  </data>
+  <data name="The time given is entered only for a dose given during an outage" xml:space="preserve">
+    <value>لا يُدخَل وقت الإعطاء إلا لجرعة أُعطيت في وقت تعطل</value>
+  </data>
+  <data name="This outage overlaps an earlier one" xml:space="preserve">
+    <value>هذا التعطل يتداخل مع تعطل سابق</value>
+  </data>
+  <data name="Why (held, missed or late)" xml:space="preserve">
+    <value>السبب (إن أُوقفت أو فاتت أو تأخرت)</value>
+  </data>
+  <data name="now (still open)" xml:space="preserve">
+    <value>الآن (ما زال مفتوحًا)</value>
+  </data>
+  <data name="{0} doses to enter" xml:space="preserve">
+    <value>{0} جرعات لم تُدخَل</value>
+  </data>
 </root>

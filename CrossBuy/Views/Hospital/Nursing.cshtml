@@ -322,7 +322,7 @@
                                                             }
                                                             else
                                                             {
-                                                                <span title="@(d.Entry == null ? "" : T["mar:" + d.Entry.Status].Value + " · " + Person(d.Entry.RecordedByEmployeeId) + (d.Entry.WitnessEmployeeId != null ? " + " + Person(d.Entry.WitnessEmployeeId) : "") + (d.Entry.Reason != null ? " · " + d.Entry.Reason : ""))">@Html.Raw(Dot(d))</span>
+                                                                <span title="@(d.Entry == null ? "" : T["mar:" + d.Entry.Status].Value + " · " + Person(d.Entry.RecordedByEmployeeId) + (d.Entry.WitnessEmployeeId != null ? " + " + Person(d.Entry.WitnessEmployeeId) : "") + (d.Entry.GivenAt is DateTime gAt ? " · " + string.Format(T["Given at {0}, entered after the outage"].Value, HospitalNursingService.UtcToWard(gAt).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)) : "") + (d.Entry.Reason != null ? " · " + d.Entry.Reason : ""))">@Html.Raw(Dot(d))</span>
                                                             }
                                                         }
                                                     </td>

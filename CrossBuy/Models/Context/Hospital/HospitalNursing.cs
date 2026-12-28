@@ -139,6 +139,8 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-149: on an Ended entry, when the infusion actually ended (UTC) and the volume infused, if measured.
 		public DateTime? EndAt { get; set; }
 		public decimal? VolumeMl { get; set; }
+		/// SQL-200 (D2): the time the dose was really given, when it is entered later (after an outage); null = when recorded.
+		public DateTime? GivenAt { get; set; }
 	}
 
 	public class HospitalNursingTask

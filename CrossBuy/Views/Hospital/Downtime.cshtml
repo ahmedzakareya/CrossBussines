@@ -18,6 +18,8 @@
     var drill = ViewBag.DrillState as HospitalRestoreDrillState;   // sg108
     var drills = (ViewBag.Drills as List<HospitalRestoreDrillRow>) ?? new();
     var nowLocal = HospitalNursingService.UtcToWard(DateTime.UtcNow);
+    var outages = (ViewBag.Outages as List<HospitalDowntimeEpisodeRow>) ?? new();   // D2
+    bool outageOpen = outages.Any(o => o.EndedAt == null);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 
@@ -96,6 +98,53 @@
                             <li class="page-item next @(page >= pages ? "disabled" : "")"><a class="page-link" href="@Link(page + 1)"><i class="next"></i></a></li>
                         </ul>
                     }
+                }
+            </div>
+        </div>
+
+        @* D2: the outages. A manager records when the system went down and when it came back; afterwards the wards enter what
+           they gave from the paper copy, each dose with the time it was really given, and the checklist shows what is left. *@
+        <div class="card card-flush mb-5" data-out-card>
+            <div class="card-header pt-5">
+                <h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-800">@T["Outages and re-entry"]</span>
+                    <span class="@(outageOpen ? "text-danger" : "text-gray-500") mt-1 fw-semibold fs-7" data-out-state>@T[outageOpen ? "An outage is open: give the doses from the paper copy, and record the end when the system is back." : "When the system is back, every dose given from the paper copy is entered with the time it was given."]</span>
+                </h3>
+                @if (canManage)
+                {
+                    <div class="card-toolbar">
+                        <form class="d-flex align-items-end gap-3 flex-wrap" data-out-form autocomplete="off">
+                            <div><label class="fs-8 fw-semibold mb-1 d-block" for="out_at">@T[outageOpen ? "Ended at" : "Started at"]</label>
+                                <input type="datetime-local" id="out_at" name="at" class="form-control form-control-sm form-control-solid w-200px" dir="ltr" value="@nowLocal.ToString("yyyy-MM-ddTHH:mm", inv)" /></div>
+                            @if (!outageOpen) {<div><label class="fs-8 fw-semibold mb-1 d-block" for="out_note">@T["Note"]</label><input type="text" id="out_note" name="note" maxlength="@HospitalDowntimeRules.NoteMax" class="form-control form-control-sm form-control-solid w-250px" dir="auto" /></div>}
+                            <button type="button" class="btn btn-sm @(outageOpen ? "btn-primary" : "btn-danger")" data-out-save="@(outageOpen ? "End" : "Start")"><i class="ki-outline @(outageOpen ? "ki-check" : "ki-information-2") fs-4"></i>@T[outageOpen ? "Record the end of the outage" : "Record an outage"]</button>
+                        </form>
+                    </div>
+                }
+            </div>
+            <div class="card-body pt-2">
+                @if (outages.Count == 0)
+                {
+                    <div class="text-muted fs-7 py-4">@T["No outage recorded yet."]</div>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0">
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Started"]</th><th>@T["Ended"]</th><th>@T["Note"]</th><th>@T["Doses to enter"]</th><th>@T["Entered after the outage"]</th><th class="text-end pe-4 rounded-end"></th></tr></thead>
+                        <tbody>
+                            @foreach (var o in outages)
+                            {
+                                <tr>
+                                    <td class="ps-4"><span class="hp-num fw-bold" dir="ltr">@HospitalNursingService.UtcToWard(o.StartedAt).ToString("yyyy-MM-dd HH:mm", inv)</span><div class="text-muted fs-8"><bdi>@DisplayName.Or(o.StartedBy, o.StartedByEn)</bdi></div></td>
+                                    <td>@if (o.EndedAt is DateTime oe) {<span class="hp-num fw-bold" dir="ltr">@HospitalNursingService.UtcToWard(oe).ToString("yyyy-MM-dd HH:mm", inv)</span><div class="text-muted fs-8"><bdi>@DisplayName.Or(o.EndedBy, o.EndedByEn)</bdi></div>} else {<span class="badge badge-light-danger">@T["Still open"]</span>}</td>
+                                    <td class="fs-7" dir="auto">@o.Note</td>
+                                    <td>@if (o.ToEnter > 0) {<span class="badge badge-light-danger fs-7 hp-num">@o.ToEnter</span>} else {<span class="badge badge-light-primary fs-7">@T["None left"]</span>}</td>
+                                    <td><span class="fw-bold hp-num">@o.Entered</span></td>
+                                    <td class="text-end pe-4"><a class="btn btn-sm btn-light-primary" href="@Url.Action("DowntimeReentry", new { id = o.Id })" data-out-list="@o.Id"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Re-entry checklist"]</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table></div>
                 }
             </div>
         </div>
@@ -240,6 +289,19 @@
                 var times = Array.prototype.map.call(m.querySelectorAll('[data-dt-time]'), function (i) { return i.value; }).filter(function (v) { return v; });
                 post(root + ward + '/Schedule', { emails: m.querySelector('[data-dt=emails]').value, times: times })
                     .then(function (res) { t.disabled = false; if (!res.ok) { refuse(t, res); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
+            });
+
+            // D2: an outage's start and end - a themed confirm naming the time, a refusal in red under the time
+            var of = document.querySelector('[data-out-form]');
+            if (of) of.querySelector('[data-out-save]').addEventListener('click', function () {
+                var b = this, kind = b.getAttribute('data-out-save'), at = of.querySelector('[name=at]').value, note = of.querySelector('[name=note]');
+                var ask = (kind === 'Start' ? @Json.Serialize(T["Record that the system went down at {0}?"].Value) : @Json.Serialize(T["Record that the system came back at {0}?"].Value)).replace('{0}', at.replace('T', ' '));
+                cbConfirm(ask).then(function (ok) {
+                    if (!ok) return;
+                    b.disabled = true;
+                    post(root + 'Outages/' + kind, kind === 'Start' ? { at: at || null, note: note ? note.value : null } : { at: at || null })
+                        .then(function (res) { b.disabled = false; if (!res.ok) { refuse(b, res, of); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); });
+                });
             });
 
             // D1: the code-status settings - a themed confirm, a refusal in red under its field, a success said inline
