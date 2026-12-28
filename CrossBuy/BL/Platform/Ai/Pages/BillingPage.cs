@@ -65,7 +65,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// What this screen is about, so a question that names no screen reaches the right one.
 		/// The same concepts AnswerAsync tests below - declared once, read by both.
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.BillsOpen, AskVocabulary.BillsSettled };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.BillsOpen, AskVocabulary.BillsSettled, AskVocabulary.FreeRevisit };   // sg112b: "why is the consultation free?" is billing's, not the consultations screen's
 
 		/// sg112: why a consultation was charged at 0 - each free revisit names the paid bill it came from and the window.
 		private async Task<PageAnswer> FreeRevisitAnswerAsync(CrossBuy.Models.Platform.BusinessContext ctx, string question, CancellationToken ct)

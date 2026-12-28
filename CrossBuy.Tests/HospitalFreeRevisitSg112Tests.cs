@@ -115,7 +115,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("string? FreeRevisitOf = null);", Bl("HospitalBillingService.cs"), StringComparison.Ordinal);
 			Assert.Contains("View(l) with { FreeRevisitOf = l.FreeRevisitOfBillId is int fb ? freeNo.GetValueOrDefault(fb) : null }", Bl("HospitalBillingService.cs"), StringComparison.Ordinal);
 			var bill = View("Hospital", "Bill.cshtml");
-			Assert.Contains("@if (l.FreeRevisitOf is string paidBill) {<span class=\"badge badge-light-primary fs-8 ms-2\" data-free-revisit-of=\"@paidBill\">@T[\"Free revisit of {0}\"", bill, StringComparison.Ordinal);
+			Assert.Contains("@if (l.FreeRevisitOf is string paidBill) {<span class=\"badge badge-light-primary fs-8 ms-2\" data-free-revisit-of=\"@paidBill\"><span>@T[\"Free revisit of {0}\"", bill, StringComparison.Ordinal);
 			Assert.Contains("[\"Notes\"] = l.FreeRevisitOf is string paidBill ?", Read("CrossBuy", "BL", "Reporting", "HospitalDocumentSources.cs"), StringComparison.Ordinal);
 		}
 
