@@ -15113,4 +15113,124 @@
   <data name="The free revisit window is 0 to 365 days" xml:space="preserve">
     <value>La durée de révision gratuite est de 0 à 365 jours</value>
   </data>
+  <data name="Code status" xml:space="preserve">
+    <value>Statut de réanimation</value>
+  </data>
+  <data name="Due for review: decided more than {0} days ago" xml:space="preserve">
+    <value>À réviser : décidé il y a plus de {0} jours</value>
+  </data>
+  <data name="No doctor has recorded whether this patient is to be resuscitated." xml:space="preserve">
+    <value>Aucun médecin n'a encore indiqué si ce patient doit être réanimé.</value>
+  </data>
+  <data name="Record the code status" xml:space="preserve">
+    <value>Enregistrer le statut de réanimation</value>
+  </data>
+  <data name="Change the code status" xml:space="preserve">
+    <value>Modifier le statut de réanimation</value>
+  </data>
+  <data name="Decided" xml:space="preserve">
+    <value>Décision prise</value>
+  </data>
+  <data name="What is done and what is not" xml:space="preserve">
+    <value>Ce qui est fait et ce qui ne l'est pas</value>
+  </data>
+  <data name="Each decision is kept as written, with the doctor and the time; a change is a new decision." xml:space="preserve">
+    <value>Chaque décision est conservée telle qu'écrite, avec le médecin et l'heure ; une modification est une nouvelle décision.</value>
+  </data>
+  <data name="Record the code status of {0} as «{1}»?" xml:space="preserve">
+    <value>Enregistrer le statut de réanimation de {0} comme « {1} » ?</value>
+  </data>
+  <data name="Change the code status of {0} from «{1}» to «{2}»?" xml:space="preserve">
+    <value>Modifier le statut de réanimation de {0} de « {1} » à « {2} » ?</value>
+  </data>
+  <data name="A doctor records it on the patient's file; it shows there, on the ward board and on the downtime paper." xml:space="preserve">
+    <value>Un médecin l'enregistre dans le dossier du patient ; il s'affiche là, sur le tableau du service et sur la copie papier de l'arrêt.</value>
+  </data>
+  <data name="Due for review after (days, 0 = never)" xml:space="preserve">
+    <value>À réviser après (jours, 0 = jamais)</value>
+  </data>
+  <data name="Show «not recorded» when no doctor has decided" xml:space="preserve">
+    <value>Afficher « non enregistré » quand aucun médecin n'a décidé</value>
+  </data>
+  <data name="The first decision needs a reason too" xml:space="preserve">
+    <value>La première décision exige aussi un motif</value>
+  </data>
+  <data name="Save the code-status settings?" xml:space="preserve">
+    <value>Enregistrer les réglages du statut de réanimation ?</value>
+  </data>
+  <data name="Full resuscitation" xml:space="preserve">
+    <value>Réanimation complète</value>
+  </data>
+  <data name="Do not resuscitate" xml:space="preserve">
+    <value>Ne pas réanimer</value>
+  </data>
+  <data name="Do not intubate" xml:space="preserve">
+    <value>Ne pas intuber</value>
+  </data>
+  <data name="Do not resuscitate or intubate" xml:space="preserve">
+    <value>Ne pas réanimer ni intuber</value>
+  </data>
+  <data name="Limited measures" xml:space="preserve">
+    <value>Mesures limitées</value>
+  </data>
+  <data name="Code status not recorded" xml:space="preserve">
+    <value>Statut de réanimation non enregistré</value>
+  </data>
+  <data name="Full code" xml:space="preserve">
+    <value>Réanimation complète</value>
+  </data>
+  <data name="DNR" xml:space="preserve">
+    <value>DNR</value>
+  </data>
+  <data name="DNI" xml:space="preserve">
+    <value>DNI</value>
+  </data>
+  <data name="DNR/DNI" xml:space="preserve">
+    <value>DNR/DNI</value>
+  </data>
+  <data name="Limited" xml:space="preserve">
+    <value>Limitée</value>
+  </data>
+  <data name="With the patient" xml:space="preserve">
+    <value>Avec le patient</value>
+  </data>
+  <data name="With the family" xml:space="preserve">
+    <value>Avec la famille</value>
+  </data>
+  <data name="With the patient's representative" xml:space="preserve">
+    <value>Avec le représentant légal du patient</value>
+  </data>
+  <data name="By the care team" xml:space="preserve">
+    <value>Par l'équipe soignante</value>
+  </data>
+  <data name="Choose the code status" xml:space="preserve">
+    <value>Choisissez le statut de réanimation</value>
+  </data>
+  <data name="Write what is done and what is not" xml:space="preserve">
+    <value>Indiquez ce qui est fait et ce qui ne l'est pas</value>
+  </data>
+  <data name="The limits are at most {0} characters" xml:space="preserve">
+    <value>Les limites comptent au plus {0} caractères</value>
+  </data>
+  <data name="Choose who the decision was made with" xml:space="preserve">
+    <value>Choisissez avec qui la décision a été prise</value>
+  </data>
+  <data name="Write why the code status changes" xml:space="preserve">
+    <value>Indiquez pourquoi le statut de réanimation change</value>
+  </data>
+  <data name="This is already the patient's code status" xml:space="preserve">
+    <value>C'est déjà le statut de réanimation du patient</value>
+  </data>
+  <data name="Only a doctor records a code status" xml:space="preserve">
+    <value>Seul un médecin enregistre un statut de réanimation</value>
+  </data>
+  <data name="The patient has died" xml:space="preserve">
+    <value>Le patient est décédé</value>
+  </data>
+  <data name="The review is between 0 and {0} days" xml:space="preserve">
+    <value>La révision est comprise entre 0 et {0} jours</value>
+  </data>
+  <data name="The code status is not set up on this database yet" xml:space="preserve">
+    <value>Le statut de réanimation n'est pas encore installé sur cette base de données</value>
+  </data>
 </root>

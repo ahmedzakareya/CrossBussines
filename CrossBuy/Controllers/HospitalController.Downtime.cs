@@ -51,6 +51,8 @@ namespace CrossBuy.Controllers
 			// sg108: the restore-drill log - the last drill against the company's interval, and the latest drills
 			ViewBag.DrillState = await RestoreDrills.StateAsync(c, DateTime.UtcNow, ct);
 			ViewBag.Drills = (await RestoreDrills.ListAsync(c, 1, 10, ct)).Rows;
+			// D1: the company's code-status settings (the managers' card)
+			if (ViewBag.CanManage == true) ViewBag.CodePolicy = await new HospitalCodeStatusService(_db).PolicyAsync(c, ct);
 			return View(shown);
 		}
 

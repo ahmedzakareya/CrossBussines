@@ -46,6 +46,13 @@ namespace CrossBuy.Controllers
 			var board = pick == null ? null : await NursingSvc.BoardAsync(ctx, pick.Value, DateTime.UtcNow, ct);
 			// H76: each patient's isolation and the devices in place, beside the name
 			if (board != null) ViewBag.Ic = await HospitalInfectionService.BadgesAsync(_db, ctx.CompanyId, board.Patients.Select(p => (p.AdmissionId, p.PatientId)).ToList(), DateTime.UtcNow, ct);
+			// D1: each patient's code status, beside the name (the board is also the medication chart)
+			if (board != null)
+			{
+				var codes = new HospitalCodeStatusService(_db);
+				ViewBag.Code = await codes.CurrentAsync(ctx.CompanyId, board.Patients.Select(p => p.PatientId), DateTime.UtcNow, ct);
+				ViewBag.CodePolicy = await codes.PolicyAsync(ctx.CompanyId, ct);
+			}
 			// H77: the open consultation requests and the fresh answers
 			if (board != null) ViewBag.Cr = await HospitalConsultRequestService.BadgesAsync(_db, ctx.CompanyId, board.Patients.Select(p => p.AdmissionId).ToList(), DateTime.UtcNow, ct);
 			// H78: today's fluid balance

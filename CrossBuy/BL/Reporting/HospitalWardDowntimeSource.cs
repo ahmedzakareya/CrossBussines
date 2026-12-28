@@ -56,6 +56,10 @@ namespace CrossBuy.BL.Reporting
 			var attIds = here.Where(h => h.a.AttendingEmployeeId != null).Select(h => h.a.AttendingEmployeeId!.Value).Distinct().ToList();
 			var att = await _db.Employee.AsNoTracking().Where(e => attIds.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => ar ? e.FullName ?? e.FullNameEn : e.FullNameEn ?? e.FullName, ct);
+			// D1: each patient's code status, on the paper the ward works from while the system is down
+			var codes = new HospitalCodeStatusService(_db);
+			var codeNow = await codes.CurrentAsync(ctx.CompanyId, patIds, nowUtc, ct);
+			bool codeShows = (await codes.PolicyAsync(ctx.CompanyId, ct)).NotRecordedShows;
 			var org = await TradeDocumentOrg.LoadAsync(_db, ctx, ar, ct);
 			var wardNow = HospitalNursingService.UtcToWard(nowUtc);
 
@@ -85,6 +89,7 @@ namespace CrossBuy.BL.Reporting
 						["Allergies"] = string.IsNullOrWhiteSpace(h.p.Allergies) ? (ar ? "لا توجد حساسية مسجلة" : "No allergy recorded") : (ar ? "حساسية: " : "Allergy: ") + h.p.Allergies,
 						["Isolation"] = iso.TryGetValue(h.p.ID, out var i) ? (ar ? "عزل: " : "Isolation: ") + i : null,
 						["Diagnosis"] = h.a.Diagnosis,
+						["CodeStatus"] = HospitalCodeStatusRules.Paper(codeNow.GetValueOrDefault(h.p.ID), codeShows, ar),
 						["DoctorName"] = h.a.AttendingEmployeeId is int ae && att.TryGetValue(ae, out var dn) ? dn : null,
 						["Admitted"] = h.a.AdmittedAt.ToLocalTime(),
 					};

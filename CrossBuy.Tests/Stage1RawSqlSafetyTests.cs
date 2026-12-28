@@ -88,13 +88,16 @@ namespace CrossBuy.Tests
                 "architectural-invariant writers, so the change is flagged for coordination (see the Batch B " +
                 "report) — its raw-SQL shape is identical to the first and carries the same verdict. " +
                 "THIRD (accounting gaps §14 0.1, owner-approved): LockWorkOrderAsync runs ExecuteSqlInterpolatedAsync SELECT ID FROM ManufWorkOrders WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE ID = {wo.ID} AND CompanyID = {wo.CompanyID}, both parameters. It returns nothing to the caller and writes nothing: it only holds the one order row to commit so two requests cannot both release, complete or cancel it; the order is then re-read through EF (the company filter applies)."),
-            ("BL/Hospital/HospitalPatientMergeService.cs", 5,
+            ("BL/Hospital/HospitalPatientMergeService.cs", 7,
                 "A patient merge, which by its nature rewrites rows across many tables. Every one of the five " +
                 "statements carries an explicit CompanyId predicate: the two UPDATE loops take BOTH table and column " +
                 "from HospitalPatientMergeRules' constant lists, never from a request, with every VALUE a parameter " +
                 "({0},{1},{2}); the three DELETEs (portal family links, H70 SMS opt-outs, H163 contact preferences) " +
                 "are interpolated, so parameterised, and scoped CompanyId = {c} on the row they delete. Worth re-reading " +
-                "if those rule lists ever become configurable."),
+                "if those rule lists ever become configurable. D1 adds two more: the merge sets, then clears, the session key " +
+                "cb.hospital.merge around the PatientId loop with sys.sp_set_session_context, a constant statement with no " +
+                "value from a request that reads and writes no row; the code-status trigger lets only that transaction move " +
+                "a written-once row to the survivor."),
             ("BL/DunningService.cs", 1,
                 "sp_getapplock only - it reads and writes NO rows. Accounting item 14 (payment reminders): the lock resource names " +
                 "the RESOLVED company and the customer (dunning:{companyId}:{customerId}), passed as a parameter, held to the " +

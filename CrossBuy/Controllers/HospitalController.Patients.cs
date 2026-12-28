@@ -153,6 +153,15 @@ namespace CrossBuy.Controllers
 			ViewBag.Rad = await _rad.HistoryAsync(ctx, p.ID, false, ct);
 			if (ViewBag.CanClinical == true) ViewBag.Vitals = await HospitalVitalTrendRules.LoadAsync(_db, ctx.CompanyId, p.ID, ct);   // device linking: the vital-signs trend, monitors shown
 			ViewBag.CanHomeLimits = ViewBag.CanClinical == true && ViewBag.CanConsult == true;   // p137: a doctor sets the patient's home-reading alert limits
+			if (ViewBag.CanClinical == true)
+			{
+				// D1: the code status now, its history and the company's settings; a doctor (consult and an active practitioner) changes it
+				var codes = new HospitalCodeStatusService(_db);
+				ViewBag.CodeStatus = (await codes.CurrentAsync(ctx.CompanyId, new[] { p.ID }, DateTime.UtcNow, ct)).GetValueOrDefault(p.ID);
+				ViewBag.CodeHistory = await codes.HistoryAsync(ctx.CompanyId, p.ID, ct);
+				ViewBag.CodePolicy = await codes.PolicyAsync(ctx.CompanyId, ct);
+				ViewBag.CanCodeStatus = ViewBag.CanConsult == true && p.DeceasedAt == null && await codes.IsDoctorAsync(ctx.CompanyId, ctx.EmployeeId, ct);
+			}
 			ViewBag.Bills = await _billing.BillsAsync(ctx, null, p.ID, DateTime.UtcNow, ct);
 			// printing from the patient's file: the latest bill (invoice / receipt), the latest visit that prescribed
 			// something (prescription) and the latest dental plan (claim form) — all Report Studio layouts

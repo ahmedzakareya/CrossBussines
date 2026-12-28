@@ -139,6 +139,9 @@ namespace CrossBuy.BL.Platform
             nameof(CrossBuy.Models.Context.Hospital.HospitalRestoreDrillSettings),
             // sg111 (2026-12-27): the corrections of a verified lab result
             nameof(CrossBuy.Models.Context.Hospital.HospitalLabCorrection),
+            // D1 (2026-12-28): a patient's code-status decisions and the company's code-status settings (one row per company)
+            nameof(CrossBuy.Models.Context.Hospital.HospitalCodeStatus),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalCodeStatusSettings),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -430,6 +433,13 @@ namespace CrossBuy.BL.Platform
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             // p137: the alert limits, read with the readings (the same scopes) and set on the doctor's trend
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalHomeReadingLimit>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+
+            // D1: the code status. Read on the staff screens (the employee's scope) and never on a portal; written by a doctor
+            // on the patient's file and moved only by a patient merge. The service ALSO compares CompanyId (layered guard).
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalCodeStatus>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalCodeStatusSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's

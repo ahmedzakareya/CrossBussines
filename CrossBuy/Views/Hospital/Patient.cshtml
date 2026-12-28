@@ -37,6 +37,13 @@
     string fileAccess = ViewBag.FileAccess as string ?? HospitalFileAccess.Open;
     // H155: a reception-only reader sees the administrative file; results, imaging and diagnoses are the care team's
     bool canClinical = ViewBag.CanClinical != false;
+    // D1: the code status — the latest decision, its history, and whether this reader (a doctor) may change it
+    var codeNow = ViewBag.CodeStatus as HospitalCodeStatusNow;
+    var codeHistory = (ViewBag.CodeHistory as List<HospitalCodeStatusRow>) ?? new();
+    var codePolicy = (ViewBag.CodePolicy as HospitalCodeStatusPolicy) ?? HospitalCodeStatusRules.Defaults;
+    bool canCodeStatus = ViewBag.CanCodeStatus == true;
+    bool showCode = canClinical && ViewBag.CodePolicy != null && (codeNow != null || codePolicy.NotRecordedShows || canCodeStatus);
+    string codeTone = HospitalCodeStatusRules.Tone(codeNow?.Status);
     var glassUntil = ViewBag.GlassUntil as DateTime?;
     bool canManageFile = ViewBag.CanManage == true;
     var appointments = (ViewBag.Appointments as IReadOnlyList<HospitalAppointmentView>) ?? Array.Empty<HospitalAppointmentView>();
@@ -127,6 +134,7 @@
                         @if (Model.DeceasedAt != null) {<span class="badge badge-light-dark fw-bold fs-7">@T["Deceased"]</span>}
                         @if (restriction != null) {<span class="badge badge-light-danger fw-bold fs-7"><i class="ki-outline ki-lock-2 fs-7 text-danger me-1"></i>@T["Restricted file"]</span>}
                         @if (allergies.Length > 0) {<span class="badge badge-light-danger fw-bold fs-7"><i class="ki-outline ki-shield-cross fs-7 text-danger me-1"></i>@T["Allergy"]</span>}
+                        @if (showCode && (codeNow != null || codePolicy.NotRecordedShows)) {<span class="badge badge-light-@codeTone fw-bold fs-7" data-code-badge><i class="ki-outline ki-heart-circle fs-7 text-@codeTone me-1"></i>@T[HospitalCodeStatusRules.Short(codeNow?.Status)]</span>}
                     </div>
                     <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-2"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@if (age != null) {<span class="hp-num">@age</span><text>&nbsp;@T["y"]&nbsp;·&nbsp;</text>}@(Model.Sex == HospitalPatientSex.Male ? T["Male"] : T["Female"])</span>
@@ -168,6 +176,50 @@
                     <span class="badge badge-danger fs-7 fw-bold px-4 py-2 flex-shrink-0">@T["Allergy"]</span>
                 </div>
             </div>
+        }
+
+        @if (showCode)
+        {
+            @* D1: the code status — whether the patient is to be resuscitated; a doctor records each decision, written once *@
+            <div class="notice d-flex rounded border border-@codeTone border-dashed bg-light-@codeTone p-6 mb-5" data-code-status>
+                <i class="ki-outline ki-heart-circle fs-2tx text-@codeTone me-4"></i>
+                <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap gap-3">
+                    <div class="fw-semibold pe-5 min-w-0">
+                        <h4 class="text-gray-900 fw-bold mb-1">@T["Code status"]: <span class="text-@(codeTone == "secondary" ? "gray-700" : codeTone)">@T[HospitalCodeStatusRules.Label(codeNow?.Status)]</span></h4>
+                        @if (codeNow != null)
+                        {
+                            if (codeNow.Limits != null) {<div class="fs-6 text-gray-800" dir="auto">@codeNow.Limits</div>}
+                            <div class="fs-7 text-gray-600">@T[HospitalCodeStatusRules.DecidedWithLabel(codeNow.DecidedWith)] · <bdi>@DisplayName.Or(codeNow.By, codeNow.ByEn)</bdi> · <span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(codeNow.SetAt).ToString("yyyy-MM-dd HH:mm")</span></div>
+                            if (codeNow.ReviewDue) {<div class="fs-7 text-info fw-bold mt-1" data-code-review>@T["Due for review: decided more than {0} days ago", codePolicy.ReviewDays]</div>}
+                        }
+                        else {<div class="fs-7 text-gray-600">@T["No doctor has recorded whether this patient is to be resuscitated."]</div>}
+                    </div>
+                    <div class="d-flex gap-2 flex-shrink-0">
+                        @if (codeHistory.Count > 1) {<button type="button" class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#hpCodeHistory"><i class="ki-outline ki-time fs-4"></i>@T["History"] <span class="hp-num">@codeHistory.Count</span></button>}
+                        @if (canCodeStatus) {<button type="button" class="btn btn-sm btn-@(codeTone == "secondary" ? "primary" : codeTone)" data-code-change><i class="ki-outline ki-pencil fs-4"></i>@(codeNow == null ? T["Record the code status"] : T["Change the code status"])</button>}
+                    </div>
+                </div>
+            </div>
+            @if (codeHistory.Count > 1)
+            {
+                <div class="collapse mb-5" id="hpCodeHistory"><div class="card card-flush"><div class="card-body py-4"><div class="table-responsive">
+                    <table class="table table-row-dashed align-middle fs-7 gy-3 mb-0">
+                        <thead><tr class="text-gray-500 fw-bold text-uppercase fs-8"><th>@T["When"]</th><th>@T["Code status"]</th><th>@T["Decided"]</th><th>@T["Reason"]</th><th>@T["By"]</th></tr></thead>
+                        <tbody>
+                            @foreach (var h in codeHistory)
+                            {
+                                <tr>
+                                    <td class="hp-num text-nowrap" dir="ltr">@HospitalNursingService.UtcToWard(h.SetAt).ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td><span class="badge badge-light-@HospitalCodeStatusRules.Tone(h.Status) fw-bold">@T[HospitalCodeStatusRules.Short(h.Status)]</span>@if (h.Limits != null) {<div class="text-gray-700 mt-1" dir="auto">@h.Limits</div>}</td>
+                                    <td>@T[HospitalCodeStatusRules.DecidedWithLabel(h.DecidedWith)]</td>
+                                    <td dir="auto">@(h.Reason ?? "—")</td>
+                                    <td><bdi>@DisplayName.Or(h.By, h.ByEn)</bdi></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div></div></div></div>
+            }
         }
 
         @if (restriction != null)
@@ -511,6 +563,33 @@
         <div class="text-muted fs-9 mt-4">SHA-256</div><div class="fs-9 hp-num text-gray-700 text-break" dir="ltr" data-cs-sha></div></div>
 </div></div></div>
 
+@if (canCodeStatus)
+{
+<div class="modal fade" id="hpCodeStatusModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-heart-circle fs-2 text-primary me-2"></i>@T["Code status"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="p-4 rounded bg-light-primary mb-5 fw-bold fs-6 text-gray-900">@name · <span class="hp-num" dir="ltr">@Model.Mrn</span></div>
+        <label class="form-label required fw-bold">@T["Code status"]</label>
+        <select class="form-select form-select-solid mb-5" name="status">
+            <option value=""></option>
+            @foreach (var c in HospitalCodeStatusCode.All) {<option value="@c" selected="@(codeNow?.Status == c)">@T[HospitalCodeStatusRules.Label(c)]</option>}
+        </select>
+        <div class="mb-5 @(codeNow?.Status == HospitalCodeStatusCode.Limited ? "" : "d-none")" data-code-limits>
+            <label class="form-label required fw-bold">@T["What is done and what is not"]</label>
+            <textarea class="form-control form-control-solid" name="limits" rows="2" maxlength="@HospitalCodeStatusRules.LimitsMax" dir="auto">@(codeNow?.Limits)</textarea>
+        </div>
+        <label class="form-label required fw-bold">@T["Decided"]</label>
+        <select class="form-select form-select-solid mb-5" name="decidedWith">
+            <option value=""></option>
+            @foreach (var w in HospitalCodeStatusDecidedWith.All) {<option value="@w">@T[HospitalCodeStatusRules.DecidedWithLabel(w)]</option>}
+        </select>
+        <label class="form-label fw-bold @(codeNow != null || codePolicy.ReasonOnFirst ? "required" : "")">@T["Reason"]</label>
+        <textarea class="form-control form-control-solid" name="reason" rows="2" maxlength="@HospitalCodeStatusRules.ReasonMax" dir="auto"></textarea>
+        <div class="form-text mt-3">@T["Each decision is kept as written, with the doctor and the time; a change is a new decision."]</div>
+    </div>
+    <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-code-save data-refusal-at><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
+</div></div></div>
+}
 @if (canAdmit && current != null)
 {
 <div class="modal fade" id="hpAttendingModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
@@ -639,6 +718,27 @@
                 if (r) r.addEventListener('click', function () { cbPrompt(r.getAttribute('data-ask')).then(function (why) { if (why != null) send(@Json.Serialize(Url.Action("RestrictFile", new { id = Model.ID })), { reason: why }).then(done); }); });
                 var u = document.querySelector('[data-file-unrestrict]');
                 if (u) u.addEventListener('click', function () { cbConfirm(u.getAttribute('data-ask')).then(function (ok) { if (ok) send(@Json.Serialize(Url.Action("UnrestrictFile", new { id = Model.ID }))).then(done); }); });
+            })();
+            // D1: the code status — the refusal in red under its field; the confirm names the patient, the old and the new status
+            (function () {
+                var b = document.querySelector('[data-code-change]'), m = document.getElementById('hpCodeStatusModal'); if (!b || !m) return;
+                var body = m.querySelector('.modal-content'), st = m.querySelector('[name="status"]'), lim = m.querySelector('[data-code-limits]'), save = m.querySelector('[data-code-save]');
+                st.addEventListener('change', function () { lim.classList.toggle('d-none', st.value !== @Json.Serialize(HospitalCodeStatusCode.Limited)); });
+                b.addEventListener('click', function () { bootstrap.Modal.getOrCreateInstance(m).show(); });
+                var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), first: @Json.Serialize(T["Record the code status of {0} as «{1}»?"].Value),
+                    change: @Json.Serialize(T["Change the code status of {0} from «{1}» to «{2}»?"].Value), old: @Json.Serialize(T[HospitalCodeStatusRules.Label(codeNow?.Status)].Value),
+                    who: @Json.Serialize(name), had: @Json.Serialize(codeNow != null) };
+                save.addEventListener('click', function () {
+                    var to = st.value ? st.options[st.selectedIndex].text : '';
+                    var ask = W.had ? W.change.replace('{0}', W.who).replace('{1}', W.old).replace('{2}', to) : W.first.replace('{0}', W.who).replace('{1}', to);
+                    var data = { status: st.value, limits: m.querySelector('[name="limits"]').value, decidedWith: m.querySelector('[name="decidedWith"]').value, reason: m.querySelector('[name="reason"]').value };
+                    // nothing chosen: the server's refusal says so under the field, without a confirm first
+                    (st.value ? cbConfirm(ask) : Promise.resolve(true)).then(function (ok) { if (!ok) return; save.disabled = true;
+                        fetch(@Json.Serialize(Url.Action("SaveCodeStatus", new { id = Model.ID })), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value }, body: JSON.stringify(data) })
+                            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                            .then(function (res) { save.disabled = false; if (!res.ok) { cbFieldError.refusal(body, res, { at: save, failed: W.failed }); return; }
+                                toastr.success(@Json.Serialize(T["Saved"].Value)); setTimeout(function () { location.reload(); }, 500); }); });
+                });
             })();
             // sg33: the attending doctor — the refusal in red under the field, the confirm names the patient and the doctor
             (function () {

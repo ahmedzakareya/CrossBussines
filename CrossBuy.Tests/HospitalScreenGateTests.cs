@@ -574,6 +574,7 @@ namespace CrossBuy.Tests
 			["RegimenId"] = F1,
 			["RespRate"] = F2,
 			["RestoreMinutes"] = F8,    // sg108: how long a restore drill took
+			["ReviewDays"] = F8,        // D1: the days after which a code-status decision is due for review
 			["RevenueAccountId"] = F10,
 			["RingSeconds"] = F8,
 			["RoomId"] = F4,
@@ -877,6 +878,7 @@ namespace CrossBuy.Tests
 			["HospitalStaffRolesService"] = "counts who registered patients; names no patient",
 			["HospitalFhirApi"] = "FHIR closes a restricted file itself (PatientAsync): a partner never sees it",
 			["HospitalChartSummary"] = "the file's own summary, behind the file's gate",
+			["HospitalCodeStatusService"] = "D1: the code status lists no patient: it reads statuses by the ids its screen already holds and names only the doctor who set each one",
 			["HospitalQueueService"] = "names the doctors; the kiosk names the patient to the patient",
 			["HospitalController"] = "the break-glass gate: it names the file by its number only (pinned below)",
 			["HospitalController.AllergyCheck"] = "one visit's allergies, behind that visit's tag",

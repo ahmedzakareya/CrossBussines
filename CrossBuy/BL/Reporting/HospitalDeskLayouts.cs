@@ -563,7 +563,8 @@ namespace CrossBuy.BL.Reporting
 			g.Add(Field("BloodGroup", 234, y, 38, h1, S(10, true, Alert))); y += h1;
 			g.Add(Field("Allergies", 1, y, 135, h2, S(9, true, Alert)));
 			g.Add(Field("Isolation", 138, y, 134, h2, S(9, true, Alert))); y += h2;
-			g.Add(Field("Diagnosis", 1, y, 180, h3, S(8.5)));
+			g.Add(Field("Diagnosis", 1, y, 100, h3, S(8.5)));
+			g.Add(Field("CodeStatus", 102, y, 80, h3, S(8.5, true, Alert)));   // D1: whether the patient is to be resuscitated
 			g.Add(Field("DoctorName", 183, y, 89, h3, S(8.5, color: Muted, align: ReportTextAlign.End))); y += h3 + 1.5;
 			(string Ar, string En, double X, double Wd)[] cols = { ("الدواء", "Medicine", 0, 70), ("الجرعة", "Dose", 70, 30), ("الطريقة", "Route", 100, 14), ("المواعيد", "Schedule", 114, 36), ("آخر إعطاء", "Last given", 150, 30), ("الجرعة التالية", "Next due", 180, 30) };
 			foreach (var c in cols) g.Add(Text(c.Ar, c.En, c.X + 1, y, c.Wd - 1, hc, S(7.5, true, Muted)));

@@ -648,8 +648,8 @@ namespace CrossBuy.BL.Reporting
         /// H211: the downtime ward summary — for the paper the ward works from while the system is down.
         public static ReportDatasetDefinition WardDowntime() => Show(Doc(HospitalDocumentDatasetCodes.WardDowntime,
             "ملخص القسم وقت التوقف", "Ward downtime summary",
-            "نسخة ورقية للقسم وقت توقف النظام: كل مريض في سريره مع الحساسية والفصيلة والعزل والتشخيص والطبيب المعالج، وكل دواء فعال بجرعته وطريقته وجدوله وآخر إعطاء والجرعة التالية، مع خانات فارغة لتسجيل الجرعات ورقيًا.",
-            "The ward's paper copy for when the system is down: every patient in a bed with allergies, blood group, isolation, diagnosis and attending doctor, and every active medicine with dose, route, schedule, last given and next due, with empty boxes to chart doses on paper.",
+            "نسخة ورقية للقسم وقت توقف النظام: كل مريض في سريره مع الحساسية والفصيلة والعزل والتشخيص وحالة الإنعاش والطبيب المعالج، وكل دواء فعال بجرعته وطريقته وجدوله وآخر إعطاء والجرعة التالية، مع خانات فارغة لتسجيل الجرعات ورقيًا.",
+            "The ward's paper copy for when the system is down: every patient in a bed with allergies, blood group, isolation, diagnosis, code status and attending doctor, and every active medicine with dose, route, schedule, last given and next due, with empty boxes to chart doses on paper.",
             new[] { F("LineNo", "م", "#", ReportFieldType.Integer, 10, false, ReportAlign.Center) },
             new[]
             {
@@ -660,6 +660,7 @@ namespace CrossBuy.BL.Reporting
                 F("Allergies", "الحساسية", "Allergies", width: 60),
                 F("Isolation", "العزل", "Isolation", width: 50),
                 F("Diagnosis", "التشخيص", "Diagnosis", width: 60),
+                F("CodeStatus", "حالة الإنعاش", "Code status", width: 60),   // D1
                 F("Admitted", "تاريخ الدخول", "Admitted", ReportFieldType.DateTime),
                 F("Drug", "الدواء", "Medicine", width: 60, visible: true),
                 F("Dose", "الجرعة", "Dose", width: 24, visible: true),

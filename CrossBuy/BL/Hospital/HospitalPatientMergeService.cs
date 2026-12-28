@@ -34,6 +34,9 @@ namespace CrossBuy.BL.Hospital
 
 	public static class HospitalPatientMergeRules
 	{
+		/// D1: the session key under which the merge may move a written-once row (the code status) to the survivor.
+		public const string MergeSessionKey = "cb.hospital.merge";
+
 		/// Every table that carries a patient, with the entity it maps. HospitalPatientAccessLogs is deliberately absent.
 		public static readonly IReadOnlyList<(Type Entity, string Table)> PatientTables = new (Type, string)[]
 		{
@@ -170,6 +173,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalTransfusionCheck), "HospitalTransfusionChecks"),   // SQL-125: the bedside transfusion checks
 			(typeof(HospitalHomeReading), "HospitalHomeReadings"),             // p136: the patient's home readings from the portal
 			(typeof(HospitalHomeReadingLimit), "HospitalHomeReadingLimits"),   // p137: one per patient — the survivor's is kept (MergeAsync)
+			(typeof(HospitalCodeStatus), "HospitalCodeStatuses"),         // D1: every code-status decision follows the patient (its trigger lets only a merge move it)
 		};
 
 		/// Patient columns NOT named PatientId (a test holds this list to every such column too). The merge history and the
@@ -367,6 +371,8 @@ namespace CrossBuy.BL.Hospital
 				// p137: one set of home-reading alert limits per patient — the survivor's stays, the duplicate's goes
 				if (await _db.Set<HospitalHomeReadingLimit>().AnyAsync(x => x.CompanyId == c && x.PatientId == s.ID, ct))
 					await _db.Set<HospitalHomeReadingLimit>().Where(x => x.CompanyId == c && x.PatientId == d.ID).ExecuteDeleteAsync(ct);
+				// D1: a code status is written once; its trigger lets this transaction, and only it, move a row to the survivor
+				await _db.Database.ExecuteSqlRawAsync("EXEC sys.sp_set_session_context @key = N'" + HospitalPatientMergeRules.MergeSessionKey + "', @value = N'merge';", ct);
 				foreach (var (_, table) in HospitalPatientMergeRules.PatientTables)
 				{
 					// the table name is from the constant list above, never from a request
@@ -375,6 +381,7 @@ namespace CrossBuy.BL.Hospital
 #pragma warning restore EF1002
 					if (n > 0) moved[table] = n;
 				}
+				await _db.Database.ExecuteSqlRawAsync("EXEC sys.sp_set_session_context @key = N'" + HospitalPatientMergeRules.MergeSessionKey + "', @value = NULL;", ct);
 				foreach (var (_, table, column) in HospitalPatientMergeRules.OtherPatientColumns)
 				{
 					// table and column from the constant list above
