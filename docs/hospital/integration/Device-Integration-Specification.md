@@ -139,17 +139,17 @@ Source: `BL/Hospital/HospitalHl7.cs` (`ParseOru`, `Unescape`); `HospitalDeviceVi
 ### 2.4 The acknowledgement the hospital system returns
 
 ```
-MSH|^~\&|<system-app>|HOSPITAL|||<yyyyMMddHHmmss UTC>||ACK^R01^ACK|ACK<yyyyMMddHHmmssfff>|P|2.5
+MSH|^~\&|<system-app>|HOSPITAL|<your MSH-3>|<your MSH-4>|<yyyyMMddHHmmss UTC>||ACK^R01^ACK|ACK<yyyyMMddHHmmssfff>|P|<your MSH-12>
 MSA|<AA|AE|AR>|<your MSH-10>|<optional text, escaped, at most 80 chars>
 ```
 
 - **AA**: accepted. A recognised duplicate is also answered AA, because there is nothing left to do.
 - **AE**: the message was read, but part of it was not filed. MSA-3 says what.
 - **AR**: the message was refused. MSA-3 says why, or says `refused` when the key no longer opens the interface.
-- MSH-5 and MSH-6 are left empty, and MSH-12 is always `2.5`, whatever version was received.
+- MSH-5 and MSH-6 repeat your MSH-3 and MSH-4 when your message uses the standard delimiters `^~\&`; otherwise they are left empty. MSH-12 repeats your version when it is 2.3 to 2.8.2, else it is `2.5`. This holds over MLLP and HTTPS.
 - OUL^R22 gets an ACK^R22 instead (§3.2).
 
-Source: `HospitalInterfaceService.cs` (`HospitalInterfaceRules.Ack`, `AckCode`, `ControlId`); `HospitalMllpListener.cs` (`LoggedAsync`, `MllpAsync`).
+Source: `HospitalInterfaceService.cs` (`HospitalInterfaceRules.Ack`, `AddressTo`, `AckCode`, `ControlId`); `HospitalMllpListener.cs` (`LoggedAsync`, `MllpAsync`).
 
 ### 2.5 Message log
 
@@ -1011,7 +1011,7 @@ Gaps found in the code, as a vendor might expect them:
 2. ASTM and POCT1-A messages over the HTTPS API (§2.1).
 3. HL7 host query (QBP^Q11) and order download over HTTPS (§2.1).
 4. (Closed in p146: MSH-18 is honoured for ISO 8859 parts 1-9 and 15, over MLLP and over the HTTPS HL7 endpoints alike, §2.2.)
-5. Echoing MSH-3/MSH-4 into the receiving fields of the ACK, and answering in the sender's HL7 version (§2.4).
+5. (Closed in p147: the ACK repeats the sender's MSH-3/MSH-4 and HL7 version, §2.4.)
 6. (Closed in p140: an ORU^R01 with several orders is filed order by order, §3.1.)
 7. Retrying query-driven orders (OML^O33 after QBP); the analyser must ask again (§3.3).
 8. POCT1-A `DST.R01` status handling, directives and operator lists; using the observation time as the result time (§3.6).

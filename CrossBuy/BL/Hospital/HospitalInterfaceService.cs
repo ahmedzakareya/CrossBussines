@@ -117,6 +117,31 @@ namespace CrossBuy.BL.Hospital
 			return msh + "\r" + msa + "\r";
 		}
 
+		/// p147: the acknowledgement addressed back to its sender: MSH-5/MSH-6 take the message's MSH-3/MSH-4, and MSH-12 its
+		/// version (2.3 to 2.8). The sending fields are copied only when the message uses the standard delimiters ^~\&, so a
+		/// component never changes meaning. Anything but an ACK (an RSP to a query, say) is returned as it was.
+		public static readonly string[] Versions = { "2.3", "2.3.1", "2.4", "2.5", "2.5.1", "2.6", "2.7", "2.7.1", "2.8", "2.8.1", "2.8.2" };
+
+		public static string AddressTo(string ack, string? raw)
+		{
+			static string[]? Msh(string? s)
+			{
+				var m = (s ?? "").Replace("\r\n", "\r").Replace('\n', '\r').Split('\r').Select(x => x.Trim('\v', ' ', '\t')).FirstOrDefault(x => x.StartsWith("MSH", StringComparison.Ordinal));
+				return m == null || m.Length < 8 || m[3] != '|' ? null : m.Split('|');
+			}
+			var a = Msh(ack); var r = Msh(raw);
+			if (a == null || r == null || a.Length < 12 || !a[8].StartsWith("ACK", StringComparison.Ordinal)) return ack;
+			static string Clean(string v) => new string(v.Where(c => c >= ' ' && c != '|').Take(180).ToArray());
+			if (r.Length > 1 && r[1].StartsWith("^~\\&", StringComparison.Ordinal))
+			{
+				if (r.Length > 2) a[4] = Clean(r[2]);   // MSH-5 receiving application = their MSH-3
+				if (r.Length > 3) a[5] = Clean(r[3]);   // MSH-6 receiving facility = their MSH-4
+			}
+			if (r.Length > 11 && Versions.Contains(r[11].Split('^')[0].Trim())) a[11] = r[11].Split('^')[0].Trim();
+			int at = ack.IndexOf("MSH", StringComparison.Ordinal), end = ack.IndexOf('\r', at);
+			return ack[..at] + string.Join('|', a) + (end < 0 ? "" : ack[end..]);
+		}
+
 		public static string AckCode(string status) => status switch
 		{
 			HospitalDeviceMessageStatus.Accepted or HospitalDeviceMessageStatus.Duplicate => "AA",

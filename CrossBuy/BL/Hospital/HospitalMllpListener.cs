@@ -948,7 +948,7 @@ namespace CrossBuy.BL.Hospital
 							_log.LogError(ex, "Hospital MLLP: a message on port {Port} could not be filed.", l.Port);
 							ack = HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(m) ?? "", "AR", "not filed", DateTime.UtcNow);
 						}
-						await stream.WriteAsync(HospitalMllp.Frame(ack), stop);
+						await stream.WriteAsync(HospitalMllp.Frame(HospitalInterfaceRules.AddressTo(ack, m)), stop);   // p147: to its sender, in its version
 					}
 				}
 			}
