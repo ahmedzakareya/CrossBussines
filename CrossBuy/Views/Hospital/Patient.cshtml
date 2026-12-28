@@ -195,7 +195,7 @@
                         else {<div class="fs-7 text-gray-600">@T["No doctor has recorded whether this patient is to be resuscitated."]</div>}
                     </div>
                     <div class="d-flex gap-2 flex-shrink-0">
-                        @if (codeHistory.Count > 1) {<button type="button" class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#hpCodeHistory"><i class="ki-outline ki-time fs-4"></i>@T["History"] <span class="hp-num">@codeHistory.Count</span></button>}
+                        @if (codeHistory.Count > 1) {<button type="button" class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#hpCodeHistory"><i class="ki-outline ki-time fs-4"></i>@T["Decision history"] <span class="hp-num">@codeHistory.Count</span></button>}
                         @if (canCodeStatus) {<button type="button" class="btn btn-sm btn-@(codeTone == "secondary" ? "primary" : codeTone)" data-code-change><i class="ki-outline ki-pencil fs-4"></i>@(codeNow == null ? T["Record the code status"] : T["Change the code status"])</button>}
                     </div>
                 </div>
@@ -204,7 +204,7 @@
             {
                 <div class="collapse mb-5" id="hpCodeHistory"><div class="card card-flush"><div class="card-body py-4"><div class="table-responsive">
                     <table class="table table-row-dashed align-middle fs-7 gy-3 mb-0">
-                        <thead><tr class="text-gray-500 fw-bold text-uppercase fs-8"><th>@T["When"]</th><th>@T["Code status"]</th><th>@T["Decided"]</th><th>@T["Reason for the decision"]</th><th>@T["By"]</th></tr></thead>
+                        <thead><tr class="text-gray-500 fw-bold text-uppercase fs-8"><th>@T["When"]</th><th>@T["Code status"]</th><th>@T["Decided"]</th><th>@T["Reason for the decision"]</th><th>@T["Doctor"]</th></tr></thead>
                         <tbody>
                             @foreach (var h in codeHistory)
                             {

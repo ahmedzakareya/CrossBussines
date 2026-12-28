@@ -15208,4 +15208,7 @@
   <data name="Reason for the decision" xml:space="preserve">
     <value>Reason for the decision</value>
   </data>
+  <data name="Decision history" xml:space="preserve">
+    <value>Decision history</value>
+  </data>
 </root>
