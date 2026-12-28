@@ -730,6 +730,7 @@ Source: `HospitalDicomStore.cs` (`Syntaxes`, `Accepts`, `OnNDeleteRequestAsync`,
 | Modality, inside the Scheduled Procedure Step Sequence | (0008,0060) in (0040,0100) | Exact, case-insensitive. Empty or `*` matches any modality. |
 | Scheduled Procedure Step Start Date | (0040,0002) in (0040,0100) | A single date `yyyyMMdd`, or a range `from-to`, `from-` or `-to`. It is compared with the order date on the server's local clock. |
 | Patient ID | (0010,0020) | Prefix match. A trailing `*` is stripped. |
+| Accession Number | (0008,0050) | Exact, case-insensitive; a trailing `*` matches the start. Empty or `*` matches any. |
 
 **Which orders are listed.** Imaging orders of the interface's company whose status is *scheduled* or *arrived*, oldest first, at most 500. The list is read as the interface's employee and needs the radiology right.
 
@@ -745,6 +746,9 @@ Source: `HospitalDicomStore.cs` (`Syntaxes`, `Accepts`, `OnNDeleteRequestAsync`,
 | (0032,1060) Requested Procedure Description | Exam name, at most 64 characters |
 | (0040,1003) Requested Procedure Priority | `HIGH` (Stat or Urgent) or `ROUTINE` |
 | (0020,000D) Study Instance UID | `2.25.<decimal of a name-based 128-bit hash of company + accession>`. It is the same on every query. |
+| (0010,0030) Patient's Birth Date | `yyyyMMdd`, empty when not recorded |
+| (0010,0040) Patient's Sex | `M`, `F`, `O` (recorded otherwise), empty when not recorded |
+| (0008,0090) Referring Physician's Name | The ordering doctor's name, English where recorded; a single component, at most 64 characters; empty when not known |
 | (0040,0100) SPS Sequence | Modality; Scheduled Station AE Title = **the calling AE of the requester**; SPS Start Date and Time (server local); SPS Description (exam); SPS ID (accession, at most 16 characters) |
 | (0010,21C0) Pregnancy Status, (0010,21D0) Last Menstrual Date | Only when the hospital enables it, and only for female patients: `3` with the LMP, or `4` (unknown). `1` is never sent. |
 | (0010,2110) Allergies, (0010,2000) Medical Alerts, (0010,1030) Patient's Weight, (0010,1020) Patient's Size | Only when the hospital enables it. Contrast allergies; up to 3 severe non-contrast allergies; weight 0.3–400 kg and height 0.2–2.5 m, within the vitals window (1–365 days, default 30) |
@@ -754,7 +758,7 @@ Source: `HospitalDicomStore.cs` (`Syntaxes`, `Accepts`, `OnNDeleteRequestAsync`,
 - `0x0110` *processing failure*: the interface key no longer opens the interface, or an internal error occurred.
 - *Identifier does not match SOP class*: the C-FIND names a SOP class other than MWL.
 
-Not yet supported: Patient's Birth Date, Sex, Referring Physician and Scheduled Performing Physician as return keys; any other matching key.
+Not yet supported: Scheduled Performing Physician as a return key; matching keys other than those above.
 
 The same list is also served over HTTPS (`GET …/worklist`) as JSON, or with `format=hl7` as one MLLP-framed `ORM^O01` per order.
 
@@ -1021,7 +1025,7 @@ Gaps found in the code, as a vendor might expect them:
 11. TLS on the infusion-pump gateway (§5.5). (The private-address restriction was added in p144.)
 12. Sending anything back to monitors or ventilators (alarm acknowledgement, control) (§5.2, §5.4).
 13. DICOM transfer syntaxes other than those listed: Big Endian, Deflate, video, JPEG-LS near-lossless (§6.3).
-14. MWL matching keys other than Modality, SPS Start Date and Patient ID; returning only the attributes the request asks for; Birth Date, Sex and physician attributes in worklist answers (§6.4).
+14. MWL matching keys other than Modality, SPS Start Date, Patient ID and Accession Number; returning only the attributes the request asks for; the Scheduled Performing Physician in worklist answers (§6.4). (Accession matching, Birth Date, Sex and Referring Physician added in p149.)
 15. Storage Commitment N-EVENT-REPORT on the original association (§6.7).
 16. Adding a DICOM store device without restarting the application (§6.2).
 17. The "Test a message" tool for ImagingWorklist interfaces, and for OUL^R22, ORU^R40, waveform and QBP messages (§7.2). (TherapyDevices added in p148.)

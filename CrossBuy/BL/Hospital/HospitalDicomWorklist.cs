@@ -47,7 +47,7 @@ namespace CrossBuy.BL.Hospital
 	/// absent when nothing is recorded.
 	public sealed record HospitalWorklistSafety(IReadOnlyList<string> ContrastAllergies, IReadOnlyList<string> MedicalAlerts, decimal? WeightKg, decimal? HeightM);
 
-	public sealed record HospitalWorklistQuery(string? Modality, DateTime? From, DateTime? To, string? PatientId);
+	public sealed record HospitalWorklistQuery(string? Modality, DateTime? From, DateTime? To, string? PatientId, string? Accession = null);   // p149: Accession Number
 
 	public static class HospitalDicomWorklistRules
 	{
@@ -93,6 +93,9 @@ namespace CrossBuy.BL.Hospital
 			if (q.To is DateTime t && day > t.Date) return false;
 			var pid = (q.PatientId ?? "").Trim().TrimEnd('*');
 			if (pid.Length > 0 && !item.Mrn.StartsWith(pid, StringComparison.OrdinalIgnoreCase)) return false;
+			// p149: an accession is matched whole (a trailing * matches its start), as the modality scans it from the paper order
+			var acc = (q.Accession ?? "").Trim();
+			if (acc.Length > 0 && acc != "*" && !(acc.EndsWith('*') ? item.Accession.StartsWith(acc.TrimEnd('*'), StringComparison.OrdinalIgnoreCase) : string.Equals(item.Accession, acc, StringComparison.OrdinalIgnoreCase))) return false;
 			return true;
 		}
 
@@ -209,6 +212,10 @@ namespace CrossBuy.BL.Hospital
 				{ DicomTag.RequestedProcedurePriority, item.Priority.Equals("Stat", StringComparison.OrdinalIgnoreCase) || item.Priority.Equals("Urgent", StringComparison.OrdinalIgnoreCase) ? "HIGH" : "ROUTINE" },
 				{ DicomTag.StudyInstanceUID, StudyUid(companyId, item.Accession) },
 				{ DicomTag.ScheduledProcedureStepSequence, sps },
+				// p149: empty when not recorded (type 2), as a modality expects the key present
+				{ DicomTag.PatientBirthDate, item.BirthDate is DateTime dob ? dob.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : "" },
+				{ DicomTag.PatientSex, SexOf(item.Sex) },
+				{ DicomTag.ReferringPhysicianName, Clip(item.Referring, 64) },
 			};
 			// p120: the pregnancy, only when the company chose to tell it and the patient is recorded as female
 			if (item.Pregnancy is { } pg)
@@ -234,8 +241,12 @@ namespace CrossBuy.BL.Hospital
 			string? modality = sps?.GetSingleValueOrDefault<string?>(DicomTag.Modality, null);
 			var (from, to) = DateRange(sps?.GetSingleValueOrDefault<string?>(DicomTag.ScheduledProcedureStepStartDate, null));
 			string? pid = request.GetSingleValueOrDefault<string?>(DicomTag.PatientID, null);
-			return new(string.IsNullOrWhiteSpace(modality) || modality == "*" ? null : modality, from, to, pid);
+			string? acc = request.GetSingleValueOrDefault<string?>(DicomTag.AccessionNumber, null);
+			return new(string.IsNullOrWhiteSpace(modality) || modality == "*" ? null : modality, from, to, pid, string.IsNullOrWhiteSpace(acc) ? null : acc.Trim());
 		}
+
+		/// p149: DICOM's Patient's Sex: M, F, else O (recorded as something else), or empty when not recorded.
+		public static string SexOf(string? sex) => sex switch { HospitalPatientSex.Male => "M", HospitalPatientSex.Female => "F", null or "" => "", _ => "O" };
 
 		private static string Clip(string? s, int n) { s ??= ""; return s.Length > n ? s[..n] : s; }
 	}

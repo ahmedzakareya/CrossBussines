@@ -91,7 +91,8 @@ namespace CrossBuy.BL.Hospital
 		};
 	}
 	public sealed record HospitalWorklistItem(string Accession, string Mrn, string Patient, string Modality, string Exam, DateTime OrderedAt, string Priority, string Hl7,
-		HospitalWorklistPregnancy? Pregnancy = null, HospitalWorklistSafety? Safety = null);
+		HospitalWorklistPregnancy? Pregnancy = null, HospitalWorklistSafety? Safety = null,
+		DateTime? BirthDate = null, string? Sex = null, string? Referring = null);   // p149: return keys a modality fills its study with
 
 	public static class HospitalInterfaceRules
 	{
@@ -192,6 +193,11 @@ namespace CrossBuy.BL.Hospital
 			var settings = await _db.Set<HospitalPacsSettings>().AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId)
 				.Select(s => new { s.ReceivingApp, s.WorklistSendsPregnancy, s.WorklistSendsSafety, s.WorklistVitalsDays }).FirstOrDefaultAsync(ct);
 			var app = settings?.ReceivingApp;
+			// p149: the ordering doctor's name, in English where recorded, for Referring Physician's Name
+			var orderers = rows.Select(x => x.o.OrderedByEmployeeId).Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
+			var referring = orderers.Count == 0 ? new Dictionary<int, string>()
+				: (await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && orderers.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync(ct))
+					.ToDictionary(e => e.ID, e => EmployeeNames.EnglishOf(e.FullName, e.FullNameEn));
 			// p120 (SQL-170): only when the company chose it, and only for a patient recorded as female; her active pregnancy,
 			// the latest when there are several, read in one query for the whole list. Active as the report's own lookup
 			// (HospitalRadReportingService.ActivePregnancyAsync, sg71) reads it: Status Active and not ended; that lookup is
@@ -225,7 +231,8 @@ namespace CrossBuy.BL.Hospital
 			return rows.Select(x => new HospitalWorklistItem(x.o.AccessionNo, x.p.Mrn, string.IsNullOrWhiteSpace(x.p.NameEn) ? x.p.Name : x.p.NameEn, x.o.Modality,
 				string.IsNullOrWhiteSpace(x.o.NameEn) ? x.o.Name : x.o.NameEn, x.o.OrderedAt, x.o.Priority, HospitalPacsRules.Orm(x.o, x.p, app, nowUtc),
 				settings?.WorklistSendsPregnancy == true ? HospitalDicomWorklistRules.Pregnancy(x.p.Sex, pregnancies.GetValueOrDefault(x.p.ID)) : null,
-				safety.GetValueOrDefault(x.p.ID))).ToList();
+				safety.GetValueOrDefault(x.p.ID),
+				x.p.BirthDate, x.p.Sex, x.o.OrderedByEmployeeId is int by ? referring.GetValueOrDefault(by) : null)).ToList();
 		}
 
 		// ---- the administrator's list ----
