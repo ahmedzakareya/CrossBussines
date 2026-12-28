@@ -15247,4 +15247,7 @@
   <data name="Current list price" xml:space="preserve">
     <value>Current list price</value>
   </data>
+  <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
+    <value>Cash rounding (settled besides the coins; not in the drawer)</value>
+  </data>
 </root>

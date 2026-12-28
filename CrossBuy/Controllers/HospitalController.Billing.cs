@@ -207,7 +207,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currency = await _facility.CurrencyAsync(ctx, ct);
 			ViewBag.CanBill = await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);
 			ViewBag.MyShift = ctx.EmployeeId is int me ? await _billing.OpenShiftOfAsync(ctx, me, ct) : null;
-			ViewBag.CashStep = v.Foreign ? null : await _billing.CashStepAsync(ctx, ct);   // sg99: cash on this bill is taken in whole coins of this
+			ViewBag.CashStep = await _billing.CashStepAsync(ctx, ct, v.Foreign ? v.Bill.CurrencyId : null);   // sg99: cash on this bill is taken in whole coins; sg114: a foreign bill in its own currency's coins
 			var (charity, charityReady) = await CharitySvc.ForBillAsync(ctx, v.Bill.ID, ct);   // H63
 			ViewBag.Charity = charity; ViewBag.CharityReady = charityReady;
 			ViewBag.CreditNotes = await _billing.CreditNotesAsync(ctx, v.Bill.ID, ct);   // H148

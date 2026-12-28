@@ -103,7 +103,9 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalBillRow(int Id, string BillNo, int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto,
 		bool Inpatient, string Status, DateTime OpenedAt, decimal Total, decimal Paid, HospitalPriceCurrency? Currency = null);
 
-	public sealed record HospitalShiftSummary(HospitalCashierShift Shift, IReadOnlyDictionary<string, decimal> ByMethod, decimal CashReceipts, decimal Expected, int Receipts);
+	/// sg114: Rounding is what cash rounding settled on this shift's receipts besides the coins, in the facility's currency
+	/// (a foreign bill's at the day's rate). It is not in the drawer: Expected counts only the coins taken.
+	public sealed record HospitalShiftSummary(HospitalCashierShift Shift, IReadOnlyDictionary<string, decimal> ByMethod, decimal CashReceipts, decimal Expected, int Receipts, decimal Rounding = 0m);
 
 	public sealed class HospitalBillingService
 	{
@@ -1005,18 +1007,20 @@ namespace CrossBuy.BL.Hospital
 			var v = await BillAsync(ctx, billId, nowUtc, ct);
 			if (v == null) return HospitalResult.Fail("not_found");
 			var s = await SettingsAsync(ctx, ct);
-			// sg99: cash on a bill in the facility's currency is taken in whole coins; cash that settles the bill pays what is due
-			// rounded to the coin, and the difference is posted as rounding in the same receipt entry
+			// sg99: cash is taken in whole coins; cash that settles the bill pays what is due rounded to the coin, and the
+			// difference is posted as rounding in the same receipt entry. sg114: a foreign-currency bill is paid in its own
+			// currency, so its coins are that currency's (Currencies.CashStep of the bill's currency; none set: taken exact).
 			decimal rounding = 0m; int? roundingAccount = null; decimal? step = null;
-			if (method == HospitalPaymentMethods.Cash && !v.Foreign)
+			if (method == HospitalPaymentMethods.Cash)
 			{
-				var cr = await CashRoundingAsync(ctx, ct);
+				var cr = await CashRoundingAsync(ctx, ct, v.Foreign ? v.Bill.CurrencyId : null);
 				if (cr.Refusal != null) return cr.Refusal;   // on, but its account or its coin is missing: refused, never exact in silence
 				step = cr.Step; roundingAccount = cr.AccountId;
 			}
 			if (step is decimal coin)
 			{
-				int dec = _pricing == null ? 3 : (await _pricing.FacilityCurrencyAsync(ctx, ct)).Decimals;   // sg100: 1.280, not 1.28
+				int dec = v.Foreign ? await CurrencyDecimalsAsync(v.Bill.CurrencyId, ct)
+					: _pricing == null ? 3 : (await _pricing.FacilityCurrencyAsync(ctx, ct)).Decimals;   // sg100: 1.280, not 1.28
 				var (r, key, args) = CashRounding.ForCash(v.Totals.Due, amount, coin, dec);
 				if (key != null) return HospitalResult.Fail(key, args!);
 				rounding = r;
@@ -1027,16 +1031,15 @@ namespace CrossBuy.BL.Hospital
 
 			// A foreign-currency bill is paid once it is closed: the receivable then stands at the closing rate, the
 			// money comes in at today's rate (in the facility's currency), and the difference is an exchange gain or loss.
-			decimal amountIn = Math.Round(amount, 4), baseAmount = amountIn, receivable = amountIn + rounding;
+			decimal amountIn = Math.Round(amount, 4), baseAmount = amountIn, receivable = amountIn + rounding, baseRounding = rounding;
 			if (v.Foreign)
 			{
 				if (v.Bill.Status != HospitalBillStatus.Closed || v.Bill.ExchangeRate is not decimal closing) return HospitalResult.Fail("A foreign-currency bill is collected after it is closed");
 				var (rok, today) = _pricing == null ? (false, 0m) : await _pricing.RateToFacilityAsync(ctx, v.Bill.CurrencyId, nowUtc, ct);
 				if (!rok) return HospitalResult.Fail("There is no exchange rate for the bill's currency. Enter one in Accounting first");
 				int dec = (await _pricing!.FacilityCurrencyAsync(ctx, ct)).Decimals;
-				baseAmount = Math.Round(amountIn * today, dec, MidpointRounding.AwayFromZero);
-				receivable = Math.Round(amountIn * closing, dec, MidpointRounding.AwayFromZero);
-				if (baseAmount != receivable && s.FxDifferenceAccountId == null) return HospitalResult.Fail("Map the exchange-difference account in billing settings");
+				(baseAmount, baseRounding, receivable) = ForeignReceipt(amountIn, rounding, today, closing, dec);
+				if (baseAmount + baseRounding != receivable && s.FxDifferenceAccountId == null) return HospitalResult.Fail("Map the exchange-difference account in billing settings");
 			}
 			// SQL-122: where the country limits cash, the bill's cash in all (in the facility's currency) stays within it
 			if (method == HospitalPaymentMethods.Cash && s.CashLimit != null)
@@ -1054,12 +1057,13 @@ namespace CrossBuy.BL.Hospital
 			{
 				CompanyId = ctx.CompanyId, BillId = v.Bill.ID, ShiftId = shift.ID, Amount = amountIn, Method = method, ReceivedAt = nowUtc, CashierEmployeeId = employeeId,
 				BaseAmount = v.Foreign ? baseAmount : null, Rounding = rounding == 0m ? null : rounding,
+				BaseRounding = v.Foreign && rounding != 0m ? baseRounding : null,   // sg114
 				ReceiptNo = await NextNumberAsync(_db.HospitalPayments.Where(p => p.CompanyId == ctx.CompanyId).Select(p => p.ReceiptNo), "RCPT-", ct),
 			};
 			_db.HospitalPayments.Add(pay);
 			await _db.SaveChangesAsync(ct);
 			// sg99: the rounding posts in the same entry, to the account CashRoundingAsync vouched for
-			var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, rounding, v.Foreign, pay.ReceiptNo);
+			var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, baseRounding, v.Foreign, pay.ReceiptNo);
 			var (ok, error, entryId) = await _ledger.PostAsync(ctx, nowUtc, "إيصال " + pay.ReceiptNo + " — " + v.Bill.BillNo, "Receipt " + pay.ReceiptNo + " — " + v.Bill.BillNo,
 				"HospitalPayment", pay.ID, postLines, ct);
 			if (!ok) return HospitalResult.Fail("The ledger refused the posting: {0}", error ?? "");
@@ -1086,20 +1090,44 @@ namespace CrossBuy.BL.Hospital
 		/// sg99: where cash rounding is on, the coin cash is taken in and the account its rounding posts to - or a refusal, said
 		/// aloud: an unmapped or inactive rounding account, or a currency with no smallest coin, never lets cash through exact in
 		/// silence and never sends the rounding to another account (as the clearing accounts). Rounding off: (null, null, null).
-		public async Task<(decimal? Step, int? AccountId, HospitalResult? Refusal)> CashRoundingAsync(BusinessContext ctx, CancellationToken ct = default)
+		/// sg114: with <paramref name="foreignCurrencyId"/> (a foreign-currency bill's currency) the coin is that currency's
+		/// CashStep, and a currency with none takes its cash exact, as before (the setting on the Currencies screen is the
+		/// choice); the facility's own currency must name its coin, as sg99 has it. The account rule is the same for both.
+		public async Task<(decimal? Step, int? AccountId, HospitalResult? Refusal)> CashRoundingAsync(BusinessContext ctx, CancellationToken ct = default, int? foreignCurrencyId = null)
 		{
 			var s = await SettingsAsync(ctx, ct);
 			if (!s.RoundCash) return (null, null, null);
+			decimal? foreignStep = null;
+			if (foreignCurrencyId is int fc)
+			{
+				foreignStep = await _db.Currencies.AsNoTracking().Where(c => c.ID == fc).Select(c => c.CashStep).FirstOrDefaultAsync(ct);
+				if (foreignStep == null) return (null, null, null);   // no coin named for this currency: exact
+			}
 			if (s.CashRoundingAccountId is not int acc
 				|| !await _db.Accounts.AsNoTracking().AnyAsync(a => a.ID == acc && a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable, ct))
 				return (null, null, HospitalResult.Fail("The cash rounding account is not mapped or no longer active; map it in billing settings"));
+			if (foreignStep is decimal f) return (f, acc, null);
 			if (await FacilityCashStepAsync(ctx, ct) is not decimal step)
 				return (null, null, HospitalResult.Fail("The facility's currency has no smallest coin yet; set it on the Currencies screen in Accounting"));
 			return (step, acc, null);
 		}
 
 		/// sg99: the coin the bill screen offers cash in (null: exact, or rounding cannot run - the collect then says why).
-		public async Task<decimal?> CashStepAsync(BusinessContext ctx, CancellationToken ct = default) => (await CashRoundingAsync(ctx, ct)).Step;
+		/// sg114: a foreign-currency bill passes its currency.
+		public async Task<decimal?> CashStepAsync(BusinessContext ctx, CancellationToken ct = default, int? foreignCurrencyId = null) => (await CashRoundingAsync(ctx, ct, foreignCurrencyId)).Step;
+
+		/// sg114: a currency's decimals (the bill currency's amounts in a refusal read as that currency writes them).
+		async Task<int> CurrencyDecimalsAsync(int? currencyId, CancellationToken ct)
+			=> currencyId is int id ? await _db.Currencies.AsNoTracking().Where(c => c.ID == id).Select(c => c.DecimalPlaces).FirstOrDefaultAsync(ct) : 3;
+
+		/// sg114: a foreign-currency cash receipt in the facility's currency. The money and its rounding come in at the day's
+		/// rate; the part of the receivable they settle (money + rounding, in the bill's currency) stands at the closing rate;
+		/// what is left between the two is the exchange difference. Each amount is rounded on its own to the facility's
+		/// decimals (away from zero), so the entry is money + rounding against the receivable, plus or minus that difference.
+		public static (decimal Money, decimal Rounding, decimal Receivable) ForeignReceipt(decimal amount, decimal rounding, decimal todayRate, decimal closingRate, int decimals)
+			=> (Math.Round(amount * todayRate, decimals, MidpointRounding.AwayFromZero),
+				Math.Round(rounding * todayRate, decimals, MidpointRounding.AwayFromZero),
+				Math.Round((amount + rounding) * closingRate, decimals, MidpointRounding.AwayFromZero));
 
 		/// One receipt's entry, in the facility's currency: Dr the money in, Cr the receivable it settles; a foreign bill's rate
 		/// difference to the exchange account; cash rounding to its own account (rounded down: Dr, the facility absorbs it;
@@ -1108,8 +1136,9 @@ namespace CrossBuy.BL.Hospital
 			decimal money, decimal receivable, decimal rounding, bool foreign, string memo)
 		{
 			var lines = new List<HospitalLedgerLine> { new(moneyAccountId, money, 0, memo), new(receivableAccountId, 0, receivable, memo) };
-			if (foreign && money > receivable) lines.Add(new(fxAccountId!.Value, 0, money - receivable, memo));
-			else if (foreign && money < receivable) lines.Add(new(fxAccountId!.Value, receivable - money, 0, memo));
+			decimal settled = money + rounding;   // sg114: a foreign bill's rounding comes in at the day's rate too
+			if (foreign && settled > receivable) lines.Add(new(fxAccountId!.Value, 0, settled - receivable, memo));
+			else if (foreign && settled < receivable) lines.Add(new(fxAccountId!.Value, receivable - settled, 0, memo));
 			if (rounding > 0m) lines.Add(new(roundingAccountId!.Value, rounding, 0, memo));
 			else if (rounding < 0m) lines.Add(new(roundingAccountId!.Value, 0, -rounding, memo));
 			return lines;
@@ -1144,7 +1173,9 @@ namespace CrossBuy.BL.Hospital
 			var (inn, outt, deposits) = await HospitalDepositService.ShiftMovesAsync(_db, ctx.CompanyId, s.ID, ct);
 			foreach (var m in HospitalPaymentMethods.All) byMethod[m] += inn.GetValueOrDefault(m) - outt.GetValueOrDefault(m);
 			var cash = byMethod[HospitalPaymentMethods.Cash];
-			return new HospitalShiftSummary(s, byMethod, cash, s.OpeningFloat + cash, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + deposits);
+			// sg114: the rounding settled besides the coins, in the facility's currency (a foreign bill's at the day's rate)
+			var rounding = pays.Sum(p => p.BaseRounding ?? (p.BaseAmount == null ? p.Rounding ?? 0m : 0m));
+			return new HospitalShiftSummary(s, byMethod, cash, s.OpeningFloat + cash, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + deposits, rounding);
 		}
 
 		public async Task<IReadOnlyList<HospitalShiftSummary>> ShiftsOfDayAsync(BusinessContext ctx, DateTime dayStartUtc, CancellationToken ct = default)

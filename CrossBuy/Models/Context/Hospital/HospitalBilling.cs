@@ -251,6 +251,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// sg99: what rounding cash to the coin settled besides the cash taken (positive: rounded down, the patient paid less;
 		/// negative: rounded up). Null = none. Not money in the drawer: the shift counts Amount only.
 		public decimal? Rounding { get; set; }
+		/// sg114: on a foreign-currency bill, the Rounding above in the facility's currency at the day's rate (what the receipt
+		/// entry posted to the rounding account). Null on a bill in the facility's currency (Rounding is already in it) and
+		/// when there is no rounding. Not money in the drawer either.
+		public decimal? BaseRounding { get; set; }
 		/// What this payment settles on the bill: the money taken and its rounding (not mapped: no setter).
 		public decimal Settled => Amount + (Rounding ?? 0m);
 	}
@@ -299,6 +303,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Amount).HasPrecision(18, 4);
 				e.Property(x => x.BaseAmount).HasPrecision(18, 4);
 				e.Property(x => x.Rounding).HasPrecision(18, 4);   // sg99
+				e.Property(x => x.BaseRounding).HasPrecision(18, 4);   // sg114
 				e.HasOne<HospitalBill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.NoAction);
 				e.HasOne<HospitalCashierShift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.ReceiptNo }).IsUnique();

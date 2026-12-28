@@ -147,6 +147,16 @@
                                 </div>
                                 <div class="separator separator-dashed my-3"></div>
                             }
+                            @if (mine.Rounding != 0m)
+                            {
+                                @* sg114: what cash rounding settled besides the coins, in the facility's currency; not counted in the drawer *@
+                                <div class="d-flex flex-stack" data-shift-rounding>
+                                    <div class="d-flex align-items-center"><div class="symbol symbol-35px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-arrows-circle fs-3 text-primary"></i></span></div>
+                                        <span class="text-gray-800 fw-bold fs-6">@T["Cash rounding (settled besides the coins; not in the drawer)"]</span></div>
+                                    <span class="text-gray-800 fw-bold fs-6 hp-num" dir="ltr">@(mine.Rounding > 0 ? "+" : "−")@M(Math.Abs(mine.Rounding))</span>
+                                </div>
+                                <div class="separator separator-dashed my-3"></div>
+                            }
                             <div class="mt-5" data-variance-box data-expected="@mine.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
                         </div>
                     </div>

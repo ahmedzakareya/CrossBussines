@@ -15275,4 +15275,7 @@
   <data name="Current list price" xml:space="preserve">
     <value>Prix catalogue actuel</value>
   </data>
+  <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
+    <value>Arrondi des espèces (réglé en plus des pièces ; pas dans le tiroir)</value>
+  </data>
 </root>

@@ -15394,4 +15394,7 @@
   <data name="Current list price" xml:space="preserve">
     <value>سعر القائمة الحالي</value>
   </data>
+  <data name="Cash rounding (settled besides the coins; not in the drawer)" xml:space="preserve">
+    <value>تقريب النقد (سُوِّي إلى جانب النقود، وليس في الدرج)</value>
+  </data>
 </root>

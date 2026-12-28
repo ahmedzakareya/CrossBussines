@@ -1891,6 +1891,16 @@
       "gatesCorePath": "No: two new tables and a trigger on one of them. No existing table changes.",
       "requiredByPublishedCode": "HARD for the patient merge from D1 on: its PatientId loop updates dbo.HospitalCodeStatuses, so without the slice a merge fails (208) and rolls back whole. The file and downtime screens catch 207/208 (they show 'not recorded' and a save says the code status is not set up). Cut-over: stop :7183, apply the slice, start on the D1 build.",
       "note": "HospitalCodeStatuses (ID, CompanyId, PatientId FK HospitalPatients, Status varchar(10) CHECK (BIN2, exact case) Full|DNR|DNI|DNR_DNI|Limited, Limits nvarchar(500) required for Limited and NULL otherwise, DecidedWith varchar(10) CHECK (BIN2) Patient|Family|Proxy|Team, Reason nvarchar(500) NULL, SetByEmployeeId FK Employee, SetAt; IX (CompanyId, PatientId, SetAt) INCLUDE Status, IX PatientId, IX SetByEmployeeId); TR_HospitalCodeStatuses_WrittenOnce AFTER UPDATE, DELETE: refuses every delete, and every update unless SESSION_CONTEXT('cb.hospital.merge') = 'merge' and only PatientId changes (THROW 51795). HospitalCodeStatusSettings (CompanyId PK, ReviewDays int CHECK 0..365, NotRecordedShows bit, ReasonOnFirst bit, UpdatedAt, UpdatedByEmployeeId). No data written. Guard THROW 53950; read-back THROW 53951."
+    },
+    {
+      "sliceId": "SQL-198",
+      "slice": "hospital_foreign_cash_rounding.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (sg114, Primary 2026-12-28; the sg99 leftover): cash that settles a foreign-currency bill pays what is due rounded to the smallest coin of the bill's currency (Currencies.CashStep; none set: exact). The rounding posts at the day's rate to the cash rounding account in the same receipt entry; the payment keeps it in both currencies, and the shift shows it in the facility's currency.",
+      "appliedStatus": "Not yet applied anywhere: Primary stops :7183, applies it to local CrossBuyDB2 from the landing commit's blob, reads it back and starts on the new build. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0; a rolled-back dry run on local CrossBuyDB2, the slice run twice: a foreign payment with Rounding and BaseRounding accepted; BaseRounding on a facility-currency payment (BaseAmount NULL) refused 547; column and check absent after the rollback.",
+      "gatesCorePath": "No: one nullable column and one check on an existing table.",
+      "requiredByPublishedCode": "HARD for the hospital billing from sg114 on: HospitalPayment maps BaseRounding, so every read of HospitalPayments (bill, shift, statement, cashier) fails 207 without the slice. Cut-over: stop :7183, apply the slice, start on the sg114 build.",
+      "note": "HospitalPayments.BaseRounding decimal(18,4) NULL; CK_HospitalPayments_BaseRounding CHECK (BaseRounding IS NULL OR (Rounding IS NOT NULL AND BaseAmount IS NOT NULL)). No data written. Guard THROW 53960; read-back THROW 53961."
     }
 
 

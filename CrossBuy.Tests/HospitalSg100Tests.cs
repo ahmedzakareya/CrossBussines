@@ -38,7 +38,9 @@ namespace CrossBuy.Tests
 			var i = b.IndexOf("CashRounding.ForCash(v.Totals.Due, amount, coin, dec)", StringComparison.Ordinal);
 			Assert.True(i > 0);
 			var before = b.Substring(Math.Max(0, i - 300), 300);
-			Assert.Contains("int dec = _pricing == null ? 3 : (await _pricing.FacilityCurrencyAsync(ctx, ct)).Decimals;", before, StringComparison.Ordinal);
+			// sg114: a foreign-currency bill's cash is ruled in its own currency's decimals, a facility bill's in the facility's
+			Assert.Contains("int dec = v.Foreign ? await CurrencyDecimalsAsync(v.Bill.CurrencyId, ct)", before, StringComparison.Ordinal);
+			Assert.Contains(": _pricing == null ? 3 : (await _pricing.FacilityCurrencyAsync(ctx, ct)).Decimals;", before, StringComparison.Ordinal);
 			Assert.DoesNotContain("Fmt(toCoin)", Src("BL", "CashRounding.cs"), StringComparison.Ordinal);
 		}
 

@@ -99,19 +99,20 @@ namespace CrossBuy.Tests
 		// ---------------- the collect and its posting ----------------
 
 		[Fact]
-		public void Collect_rounds_only_cash_on_a_bill_in_the_facility_s_currency_and_posts_the_rounding_in_the_receipt_entry()
+		public void Collect_rounds_only_cash_and_posts_the_rounding_in_the_receipt_entry()
 		{
 			var c = Body(Billing, "public async Task<HospitalResult> CollectAsync(");
-			Assert.Contains("if (method == HospitalPaymentMethods.Cash && !v.Foreign)", c, StringComparison.Ordinal);
-			Assert.Contains("var cr = await CashRoundingAsync(ctx, ct);", c, StringComparison.Ordinal);
+			Assert.Contains("if (method == HospitalPaymentMethods.Cash)", c, StringComparison.Ordinal);
+			// sg114: a foreign-currency bill in its own currency's coins
+			Assert.Contains("var cr = await CashRoundingAsync(ctx, ct, v.Foreign ? v.Bill.CurrencyId : null);", c, StringComparison.Ordinal);
 			Assert.Contains("if (cr.Refusal != null) return cr.Refusal;", c, StringComparison.Ordinal);
 			Assert.Contains("CashRounding.ForCash(v.Totals.Due, amount, coin, dec)", c, StringComparison.Ordinal);   // sg100: in the currency's decimals
 			Assert.Contains("else if (amount > v.Totals.Due) return HospitalResult.Fail(\"The amount is more than the patient owes ({0})\"", c, StringComparison.Ordinal);   // card and transfer: exact, as before
-			Assert.Contains("receivable = amountIn + rounding;", c, StringComparison.Ordinal);
+			Assert.Contains("receivable = amountIn + rounding, baseRounding = rounding;", c, StringComparison.Ordinal);
 			Assert.Contains("Rounding = rounding == 0m ? null : rounding,", c, StringComparison.Ordinal);
 			// the entry: the receipt lines, with the rounding account CashRoundingAsync vouched for - never the setting read raw,
 			// never the drawer's over/short
-			Assert.Contains("var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, rounding, v.Foreign, pay.ReceiptNo);", c, StringComparison.Ordinal);
+			Assert.Contains("var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, baseRounding, v.Foreign, pay.ReceiptNo);", c, StringComparison.Ordinal);
 			Assert.DoesNotContain("CashRoundingAccountId", c, StringComparison.Ordinal);
 			Assert.DoesNotContain("CashOverShortAccountId", c, StringComparison.Ordinal);
 			// one posting, through the hospital's only door into the ledger (JournalEntryService)
@@ -163,7 +164,10 @@ namespace CrossBuy.Tests
 			var shift = Body(Billing, "public async Task<HospitalShiftSummary?> ShiftSummaryAsync(");
 			Assert.Contains("p.BaseAmount ?? p.Amount", shift, StringComparison.Ordinal);
 			Assert.DoesNotContain("Settled", shift, StringComparison.Ordinal);
-			Assert.DoesNotContain("Rounding", shift, StringComparison.Ordinal);
+			// sg114: the shift shows the rounding beside the drawer, never in it: what is expected is the float and the coins
+			Assert.Contains("s.OpeningFloat + cash, pays.Count(", shift, StringComparison.Ordinal);
+			Assert.DoesNotContain("cash + rounding", shift, StringComparison.Ordinal);
+			Assert.DoesNotContain("+ rounding", shift, StringComparison.Ordinal);
 			Assert.Equal(1.686m, new HospitalPayment { Amount = 1.685m, Rounding = 0.001m }.Settled);
 			Assert.Equal(0.214m, new HospitalPayment { Amount = 0.215m, Rounding = -0.001m }.Settled);
 			Assert.Equal(5m, new HospitalPayment { Amount = 5m }.Settled);
@@ -179,7 +183,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("if (input.CashRoundingAccountId == input.CashOverShortAccountId) return HospitalResult.Fail(\"Cash rounding has its own account, not the cash over/short account\");", save, StringComparison.Ordinal);
 			Assert.Contains("input.DentalLabExpenseAccountId, input.CashRoundingAccountId }", save, StringComparison.Ordinal);   // an active posting account of this company
 			Assert.Contains("row.RoundCash = input.RoundCash; row.CashRoundingAccountId = input.CashRoundingAccountId;", save, StringComparison.Ordinal);
-			Assert.Contains("public async Task<decimal?> CashStepAsync(BusinessContext ctx, CancellationToken ct = default) => (await CashRoundingAsync(ctx, ct)).Step;", Billing, StringComparison.Ordinal);
+			Assert.Contains("public async Task<decimal?> CashStepAsync(BusinessContext ctx, CancellationToken ct = default, int? foreignCurrencyId = null) => (await CashRoundingAsync(ctx, ct, foreignCurrencyId)).Step;", Billing, StringComparison.Ordinal);
 			var dep = Src("BL", "Hospital", "HospitalDepositService.cs");
 			Assert.Equal(2, Regex.Matches(dep, Regex.Escape("if (await CoinRefusalAsync(ctx, amount, method, ct) is HospitalResult coin) return coin;")).Count);   // take and refund
 		}
@@ -196,7 +200,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("T[\"Cash due, rounded to the coin {0}: {1}\", Plain(cashStep!.Value), Plain(cd)]", v, StringComparison.Ordinal);
 			Assert.Contains("@if (pay.Rounding is decimal rd) {<div class=\"text-muted fs-8 fw-semibold\" data-pay-rounding>", v, StringComparison.Ordinal);
 			Assert.Contains("e.target.value === 'Cash'", v, StringComparison.Ordinal);
-			Assert.Contains("ViewBag.CashStep = v.Foreign ? null : await _billing.CashStepAsync(ctx, ct);", Src("Controllers", "HospitalController.Billing.cs"), StringComparison.Ordinal);
+			Assert.Contains("ViewBag.CashStep = await _billing.CashStepAsync(ctx, ct, v.Foreign ? v.Bill.CurrencyId : null);", Src("Controllers", "HospitalController.Billing.cs"), StringComparison.Ordinal);
 		}
 
 		[Fact]
@@ -278,9 +282,10 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Payments_and_currencies_are_read_in_the_types_their_slices_create()
 		{
-			// HospitalPayments: created by h6, BaseAmount by h7, Rounding by sg99
+			// HospitalPayments: created by h6, BaseAmount by h7, Rounding by sg99, BaseRounding by sg114
 			HospitalSliceParity.ColumnsMatch(HospitalSliceParity.Model(HospitalBillingModel.Configure),
-				HospitalSliceParity.Slice("hospital_h6_billing.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h7_pricelists.sql") + Environment.NewLine + Sql,
+				HospitalSliceParity.Slice("hospital_h6_billing.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h7_pricelists.sql") + Environment.NewLine + Sql
+					+ Environment.NewLine + HospitalSliceParity.Slice("hospital_foreign_cash_rounding.sql"),
 				typeof(HospitalPayment), "HospitalPayments");
 			// Currencies predates the slices: its columns as they stand (local sys.columns, 2026-12-26), then sg99's CashStep
 			const string currencies = "CREATE TABLE dbo.Currencies (\n    ID int NOT NULL,\n    Code nvarchar(10) NOT NULL,\n    Symbol nvarchar(10) NULL,\n    Name nvarchar(100) NOT NULL,\n    NameEn nvarchar(100) NOT NULL,\n    DecimalPlaces tinyint NOT NULL\n);\n";

@@ -401,7 +401,7 @@
                                         <div class="d-flex align-items-center">
                                             <div class="text-end me-3"><span class="text-gray-800 fw-bold fs-6 hp-num text-nowrap" dir="ltr">@M(pay.Amount)</span>&nbsp;<span class="text-muted fs-8">@cur</span>
                                                 @if (pay.BaseAmount is decimal ba) {<div class="text-muted fs-8 fw-semibold"><span class="hp-num" dir="ltr">@MF(ba)</span>&nbsp;@facCur</div>}
-                                                @if (pay.Rounding is decimal rd) {<div class="text-muted fs-8 fw-semibold" data-pay-rounding>@T["Cash rounding"] <span class="hp-num" dir="ltr">@(rd > 0 ? "+" : "−")@M(Math.Abs(rd))</span></div>}</div>
+                                                @if (pay.Rounding is decimal rd) {<div class="text-muted fs-8 fw-semibold" data-pay-rounding>@T["Cash rounding"] <span class="hp-num" dir="ltr">@(rd > 0 ? "+" : "−")@M(Math.Abs(rd))</span>@if (pay.BaseRounding is decimal brd) {<span data-pay-base-rounding> · <span class="hp-num" dir="ltr">@(brd > 0 ? "+" : "−")@MF(Math.Abs(brd))</span>&nbsp;@facCur</span>}</div>}</div>
                                             <span class="badge badge-light-primary fs-7 fw-bold">@T["pm:" + pay.Method]</span>
                                         </div>
                                     </div>
