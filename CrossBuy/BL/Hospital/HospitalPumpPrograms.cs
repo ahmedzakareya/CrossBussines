@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
@@ -49,6 +50,9 @@ namespace CrossBuy.BL.Hospital
 		public const string NoAnswer = "The pump did not answer";
 		public const string GatewayRule = "Write the gateway as host:port, for example 10.0.0.5:2575";
 		public const string NotPumpInterface = "A gateway is set only for a real pumps and ventilators interface";
+		/// p144: the gateway is on the hospital's own network, as a dialled device link is (HospitalMllp.DialAllowed without AllowPublic).
+		public const string PrivateGateway = "The pump gateway must be on the hospital's own network: write a private address (10.x, 172.16-31.x, 192.168.x) or a name that resolves to one";
+		public const string GatewayNoAddress = "The pump gateway's name has no address: check it in Interfaces";
 		/// How long a programme waits for the pump's reading before another may be sent to the same pump.
 		public const int WaitMinutes = 15;
 		/// A pump that has not reported in this long is not offered.
@@ -148,6 +152,19 @@ namespace CrossBuy.BL.Hospital
 			string first = Letters((programmeDrug ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault());
 			if (!(b.Contains(a) || a.Contains(b) || (first.Length >= 4 && b.Contains(first)))) return "The pump shows {0}, the programme says {1}\t" + readDrug + "\t" + programmeDrug;
 			return null;
+		}
+
+		/// p144: a gateway written as an address is refused when saved if it is not a private one; a name is checked at each send.
+		public static string? AddressRefusal(string host) =>
+			IPAddress.TryParse(host.Trim(), out var a) && !HospitalMllp.DialAllowed(a, false) ? PrivateGateway : null;
+
+		/// p144: the address a programme is sent to: the first private one the gateway resolves to (the send connects to that
+		/// address, not the name again), or why nothing is sent.
+		public static (IPAddress? To, string? Why) Pick(IReadOnlyList<IPAddress> found)
+		{
+			if (found.Count == 0) return (null, GatewayNoAddress);
+			var a = found.FirstOrDefault(x => HospitalMllp.DialAllowed(x, false));
+			return a == null ? (null, PrivateGateway) : (a, null);
 		}
 
 		/// "host:port" → its parts, or null when it is not one (an empty text clears the gateway).
@@ -257,6 +274,7 @@ namespace CrossBuy.BL.Hospital
 			var clear = string.IsNullOrWhiteSpace(text);
 			var g = clear ? null : HospitalPumpProgramRules.Gateway(text);
 			if (!clear && g == null) return HospitalResult.Fail(HospitalPumpProgramRules.GatewayRule);
+			if (!clear && HospitalPumpProgramRules.AddressRefusal(g!.Value.Host) is string bad) return HospitalResult.Fail(bad);   // p144
 			try
 			{
 				var row = await _db.Set<HospitalPumpGateway>().FirstOrDefaultAsync(x => x.InterfaceId == interfaceId && x.CompanyId == ctx.CompanyId, ct);
@@ -307,14 +325,26 @@ namespace CrossBuy.BL.Hospital
 				}
 				if (iface == null) return HospitalResult.Fail(HospitalPumpProgramRules.NoGateway);
 
+				string to = "";
+				if (!simulated)
+				{
+					// p144: nothing is sent unless the gateway resolves to a private address; the send goes to that address
+					IPAddress[] found;
+					try { found = await Dns.GetHostAddressesAsync(gw!.Host.Trim(), ct); }
+					catch (System.Net.Sockets.SocketException) { found = Array.Empty<IPAddress>(); }
+					var (addr, noSend) = HospitalPumpProgramRules.Pick(found);
+					if (addr == null) return HospitalResult.Fail(noSend!);
+					to = addr.ToString();
+				}
+
 				string control = "PRG" + nowUtc.ToString("yyMMddHHmmss", CultureInfo.InvariantCulture) + Random.Shared.Next(0x1000, 0xFFFF).ToString("X4", CultureInfo.InvariantCulture);
 				string raw = HospitalPumpProgramRules.Build(control, device, pump.Mrn, pump.Bed, order.ID, order.Drug, order.Dose, rate, vtbi, nowUtc);
 				string? reply, failed = null;
 				try
 				{
 					reply = simulated ? HospitalDeviceSimulatorRules.PumpAnswer(raw, rate, nowUtc)
-						: Transport != null ? await Transport(gw!.Host, gw.Port, HospitalHl7Out.Frame(raw), ct)
-						: await HospitalOutboundService.TcpAsync(gw!.Host, gw.Port, HospitalHl7Out.Frame(raw), ct);
+						: Transport != null ? await Transport(to, gw!.Port, HospitalHl7Out.Frame(raw), ct)
+						: await HospitalOutboundService.TcpAsync(to, gw!.Port, HospitalHl7Out.Frame(raw), ct);
 				}
 				catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException or TimeoutException or OperationCanceledException && !ct.IsCancellationRequested)
 				{ reply = null; failed = ex.Message; }

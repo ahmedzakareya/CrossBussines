@@ -655,9 +655,11 @@ Source: `BL/Hospital/HospitalTherapyDevices.cs` (`HospitalTherapyRules.Codes/InU
 - The pump is never started remotely.
 - Only one programme may wait per pump for 15 minutes.
 
-**Not yet supported:** TLS; a private-address restriction on the gateway (only the format is checked).
+**Network.** The gateway must be on the hospital's own network: loopback, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, or IPv6 unique-local or link-local. A gateway written as an address outside these is refused when saved. A name is resolved at each send; the programme goes to the first private address it resolves to, and nothing is sent when it resolves to none (the nurse is told why).
 
-Source: `BL/Hospital/HospitalPumpPrograms.cs` (`Build`, `Answer`, `Status`, `Mismatch`, `Gateway`, `GatewayFor`, `WaitMinutes`); `BL/Hospital/HospitalOutbound*.cs` (`TcpAsync`); `HospitalMllpListener.cs` (`TherapyAsync`, `VerifyAsync` call).
+**Not yet supported:** TLS.
+
+Source: `BL/Hospital/HospitalPumpPrograms.cs` (`Build`, `Answer`, `Status`, `Mismatch`, `Gateway`, `GatewayFor`, `AddressRefusal`, `Pick`, `WaitMinutes`); `HospitalMllpListener.cs` (`HospitalMllp.DialAllowed`); `BL/Hospital/HospitalOutbound*.cs` (`TcpAsync`); `HospitalMllpListener.cs` (`TherapyAsync`, `VerifyAsync` call).
 
 ---
 
@@ -1015,7 +1017,7 @@ Gaps found in the code, as a vendor might expect them:
 8. POCT1-A `DST.R01` status handling, directives and operator lists; using the observation time as the result time (§3.6).
 9. (Closed: duplicate detection by control ID for ECG, Holter and nerve messages in p139, and their OBX-11 status in p141, §4.1.)
 10. Receiving DICOM ECG waveforms on a device channel; today it is staff upload only (§4.1).
-11. A private-address restriction and TLS on the infusion-pump gateway (§5.5).
+11. TLS on the infusion-pump gateway (§5.5). (The private-address restriction was added in p144.)
 12. Sending anything back to monitors or ventilators (alarm acknowledgement, control) (§5.2, §5.4).
 13. DICOM transfer syntaxes other than those listed: Big Endian, Deflate, video, JPEG-LS near-lossless (§6.3).
 14. MWL matching keys other than Modality, SPS Start Date and Patient ID; returning only the attributes the request asks for; Birth Date, Sex and physician attributes in worklist answers (§6.4).

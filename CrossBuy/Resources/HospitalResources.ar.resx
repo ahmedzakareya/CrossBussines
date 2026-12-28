@@ -15166,4 +15166,10 @@
   <data name="Reason for the correction, as the laboratory wrote it" xml:space="preserve">
     <value>سبب التصحيح كما كتبه المختبر</value>
   </data>
+  <data name="The pump gateway must be on the hospital's own network: write a private address (10.x, 172.16-31.x, 192.168.x) or a name that resolves to one" xml:space="preserve">
+    <value>يجب أن تكون بوابة المضخات على شبكة المستشفى الداخلية: اكتب عنوانًا خاصًّا (10.x أو 172.16-31.x أو 192.168.x) أو اسمًا يشير إلى واحد منها</value>
+  </data>
+  <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
+    <value>اسم بوابة المضخات لا يقابله أي عنوان: راجعه في الواجهات</value>
+  </data>
 </root>

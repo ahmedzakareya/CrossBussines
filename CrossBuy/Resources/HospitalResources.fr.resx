@@ -15047,4 +15047,10 @@
   <data name="Reason for the correction, as the laboratory wrote it" xml:space="preserve">
     <value>Motif de la correction, tel que rédigé par le laboratoire</value>
   </data>
+  <data name="The pump gateway must be on the hospital's own network: write a private address (10.x, 172.16-31.x, 192.168.x) or a name that resolves to one" xml:space="preserve">
+    <value>La passerelle de pompes doit être sur le réseau interne de l'hôpital : écrivez une adresse privée (10.x, 172.16-31.x, 192.168.x) ou un nom qui y mène</value>
+  </data>
+  <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
+    <value>Le nom de la passerelle de pompes n'a aucune adresse : vérifiez-le dans Interfaces</value>
+  </data>
 </root>

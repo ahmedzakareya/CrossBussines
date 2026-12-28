@@ -15019,4 +15019,10 @@
   <data name="Reason for the correction, as the laboratory wrote it" xml:space="preserve">
     <value>Reason for the correction, as the laboratory wrote it</value>
   </data>
+  <data name="The pump gateway must be on the hospital's own network: write a private address (10.x, 172.16-31.x, 192.168.x) or a name that resolves to one" xml:space="preserve">
+    <value>The pump gateway must be on the hospital's own network: write a private address (10.x, 172.16-31.x, 192.168.x) or a name that resolves to one</value>
+  </data>
+  <data name="The pump gateway's name has no address: check it in Interfaces" xml:space="preserve">
+    <value>The pump gateway's name has no address: check it in Interfaces</value>
+  </data>
 </root>
