@@ -287,6 +287,7 @@ namespace CrossBuy.BL.Reporting
             services.AddScoped<IReportDataSource, HospitalCriticalValuesSource>();
             services.AddScoped<IReportDataSource, HospitalHimssEvidenceSource>();   // HIMSS EMRAM evidence
             services.AddScoped<IReportDataSource, HospitalRestoreDrillsSource>();   // sg108: backup restore drills
+            services.AddScoped<IReportDataSource, HospitalFreeRevisitsSource>();   // sg113: the free revisits register
             services.AddScoped<IReportDataSource, HospitalQualityIndicatorsSource>();   // sg34: quality and accreditation indicators
             services.AddScoped<IReportDataSource, HospitalBedOccupancySource>();
             services.AddScoped<IReportDataSource, HospitalErWaitingSource>();

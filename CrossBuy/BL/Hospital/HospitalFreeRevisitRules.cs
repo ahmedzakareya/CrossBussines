@@ -40,5 +40,52 @@ namespace CrossBuy.BL.Hospital
 				.Where(c => !c.Used && c.Due <= 0 && (anyDoctor || c.PractitionerId == practitionerId) && Within(c.SignedWard, thisWard, n))
 				.OrderByDescending(c => c.SignedWard).ThenByDescending(c => c.BillId)
 				.FirstOrDefault();
+
+		// ---------------- sg113: who opened the window ----------------
+		// A free revisit waives revenue, so the window is a control setting (ControlChangeAudit): a change to the company's
+		// window, to the any-doctor choice or to a consultation service's own window asks for a reason and writes one
+		// dbo.SecurityAuditLog row in the same save. A save that changes none of them asks for nothing.
+
+		/// SecurityAuditLog.Scope of a free-revisit change.
+		public const string AuditScope = "HospitalFreeRevisit";
+		public const string FieldDays = "FreeRevisitDays", FieldAnyDoctor = "FreeRevisitAnyDoctor";
+		public const string ReasonShort = "Write the reason for the change (at least five characters); it is kept in the security log";
+		public const string ReasonLong = "The reason is longer than 400 characters";
+
+		/// The reason as it is kept: control characters (line breaks, tabs, bidi controls stay out of a one-line log) removed,
+		/// trimmed, at most 400 characters.
+		public static string? CleanReason(string? reason)
+		{
+			if (reason == null) return null;
+			var s = new string(reason.Where(c => !char.IsControl(c) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format).ToArray()).Trim();
+			return s.Length > 400 ? s[..400] : s;
+		}
+
+		/// The platform's own reason rule (5..400 characters), as the hospital's message keys - on the reason as typed, so a
+		/// reason that is too long is refused rather than cut.
+		public static string? ReasonRefusal(string? reason)
+		{
+			var typed = reason == null ? null : new string(reason.Where(c => !char.IsControl(c) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format).ToArray());
+			return CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(typed) == null ? null : (typed ?? "").Trim().Length > 400 ? ReasonLong : ReasonShort;
+		}
+
+		/// The field of a consultation service's own window: "FreeRevisitDays[CODE]".
+		public static string ServiceField(string code) => FieldDays + "[" + code + "]";
+
+		/// One change as stored: the field, the service's code when it is a service's window, and the two values
+		/// (null = none: a service that follows the company's window).
+		public sealed record ChangeLine(string Field, string? Service, string? Old, string? New);
+
+		private static readonly System.Text.RegularExpressions.Regex Line = new(
+			@"(?<f>FreeRevisitDays|FreeRevisitAnyDoctor)(?:\[(?<c>[^\]]{1,40})\])?: (?<o>[^;]*?) -> (?<n>[^;]*)",
+			System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+		/// The changes ControlChangeAudit.Detail wrote ("field: old -> new; ..."), for the settings screen to say in words.
+		public static IReadOnlyList<ChangeLine> ParseChanges(string? detail) =>
+			string.IsNullOrEmpty(detail) ? Array.Empty<ChangeLine>()
+			: Line.Matches(detail).Select(m => new ChangeLine(m.Groups["f"].Value, m.Groups["c"].Success ? m.Groups["c"].Value : null,
+				None(m.Groups["o"].Value), None(m.Groups["n"].Value))).ToList();
+
+		private static string? None(string v) => v.Trim() is "" or "(none)" ? null : v.Trim();
 	}
 }

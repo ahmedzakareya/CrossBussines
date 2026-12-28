@@ -202,7 +202,38 @@
                             <input type="number" min="0" max="365" step="1" class="form-control form-control-solid hp-num" dir="ltr" name="freeRevisitDays" value="@Model.FreeRevisitDays" />
                             <div class="text-muted fs-7 mt-1">@T["0 = off: every visit is charged. A consultation service can set its own number of days."]</div></div>
                         <div class="col-md-6 fv-row d-flex align-items-center"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="freeRevisitAnyDoctor" @(Model.FreeRevisitAnyDoctor ? "checked" : "") /><span class="form-check-label fw-semibold text-gray-700">@T["Any doctor of the same department counts (off: only the same doctor)"]</span></label></div>
-                    </div></div>
+                        @* sg113: a change to the window waives revenue - it asks for a reason and is kept in the security log *@
+                        <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Reason for changing the free revisit"]</label>
+                            <input type="text" maxlength="400" class="form-control form-control-solid" dir="auto" name="freeRevisitReason" autocomplete="off" />
+                            <div class="text-muted fs-7 mt-1">@T["Asked only when the days or the any-doctor choice change; kept in the security log."]</div></div>
+                    </div>
+                    @{ var freeChanges = (ViewBag.FreeRevisitChanges as IReadOnlyList<HospitalBillingService.HospitalFreeRevisitChange>) ?? Array.Empty<HospitalBillingService.HospitalFreeRevisitChange>(); }
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                        <span class="fs-6 fw-bold text-gray-800">@T["Changes to the free revisit"]</span>
+                        <a class="btn btn-sm btn-light-primary" data-free-revisit-register href="@Url.Action("Viewer", "Reports", new { id = CrossBuy.BL.Reporting.HospitalReportCodes.FreeRevisits, run = true })"><i class="ki-outline ki-document fs-4"></i>@T["Free revisits register"]</a>
+                    </div>
+                    @if (freeChanges.Count == 0) {<div class="text-muted fs-7" data-free-revisit-changes="0">@T["No change recorded yet."]</div>}
+                    else
+                    {
+                        <div class="d-flex flex-column gap-3" data-free-revisit-changes="@freeChanges.Count">
+                            @foreach (var c in freeChanges)
+                            {
+                                <div class="border border-dashed border-gray-300 rounded px-4 py-3">
+                                    <div class="d-flex flex-wrap gap-2 fs-7 text-muted"><bdi dir="ltr" class="hp-num">@c.AtWard.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</bdi><span>·</span><bdi>@HospitalUi.Name(c.By, c.ByEn)</bdi></div>
+                                    @foreach (var line in c.Lines)
+                                    {
+                                        var was = line.Old ?? T["As in the billing settings"].Value; var now = line.New ?? T["As in the billing settings"].Value;
+                                        <div class="fs-7 text-gray-800 mt-1">@if (line.Field == HospitalFreeRevisitRules.FieldAnyDoctor) {<text>@(line.New == "True" ? T["Any doctor of the department now counts"] : T["Only the same doctor counts now"])</text>}
+                                            else if (line.Service != null) {<text>@T["The window of {0}: from {1} to {2}", new Microsoft.AspNetCore.Html.HtmlString("<bdi dir=\"ltr\" class=\"hp-num\">" + System.Net.WebUtility.HtmlEncode(line.Service) + "</bdi>"), was, now]</text>}
+                                            else {<text>@T["The window: from {0} to {1} days", line.Old ?? "0", line.New ?? "0"]</text>}</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(c.Reason)) {<div class="fs-7 text-gray-600 mt-1">@T["Reason"]: <bdi dir="auto">@c.Reason</bdi></div>}
+                                </div>
+                            }
+                        </div>
+                    }
+                    </div>
                 </div>
                 @* SQL-178 (sg94b): the priority a new emergency test or scan starts with - off by default *@
                 <div class="card card-flush mb-5">
@@ -379,13 +410,13 @@
                 form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked, erStatFromEsi: n('erStatFromEsi'), orderCancelBy: form.elements.orderCancelBy.value || null, roundCash: form.elements.roundCash.checked, cashRoundingAccountId: n('cashRoundingAccountId'), cardioEcgServiceId: n('cardioEcgServiceId'), cardioEchoServiceId: n('cardioEchoServiceId'), cardioHolterServiceId: n('cardioHolterServiceId'), cardioStudiesFree: form.elements.cardioStudiesFree.checked, freeRevisitDays: +(form.elements.freeRevisitDays.value || 0), freeRevisitAnyDoctor: form.elements.freeRevisitAnyDoctor.checked };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit'), noCashAboveLimit: form.elements.noCashAboveLimit.checked, dischargeNeedsCode: form.elements.dischargeNeedsCode.checked, erStatFromEsi: n('erStatFromEsi'), orderCancelBy: form.elements.orderCancelBy.value || null, roundCash: form.elements.roundCash.checked, cashRoundingAccountId: n('cashRoundingAccountId'), cardioEcgServiceId: n('cardioEcgServiceId'), cardioEchoServiceId: n('cardioEchoServiceId'), cardioHolterServiceId: n('cardioHolterServiceId'), cardioStudiesFree: form.elements.cardioStudiesFree.checked, freeRevisitDays: +(form.elements.freeRevisitDays.value || 0), freeRevisitAnyDoctor: form.elements.freeRevisitAnyDoctor.checked, freeRevisitReason: form.elements.freeRevisitReason.value };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { b.disabled = false;
-                        if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
+                        if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); if (form.elements.freeRevisitReason.value.trim()) location.reload(); return; }   /* sg113: a recorded change shows in its list */
                         // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
-                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The free revisit window is 0 to 365 days': 'freeRevisitDays', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit', 'Choose an ESI level from 1 to 5': 'erStatFromEsi', 'Choose who may cancel a test or a scan': 'orderCancelBy', 'Choose the cash rounding account to round cash': 'cashRoundingAccountId', 'Choose active services of this hospital for the cardiology studies': 'cardioEcgServiceId', 'Cash rounding has its own account, not the cash over/short account': 'cashRoundingAccountId', 'The facility\'s currency has no smallest coin yet; set it on the Currencies screen in Accounting': 'roundCash' }[res.key];
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The free revisit window is 0 to 365 days': 'freeRevisitDays', 'Write the reason for the change (at least five characters); it is kept in the security log': 'freeRevisitReason', 'The reason is longer than 400 characters': 'freeRevisitReason', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit', 'Enter the cash limit to refuse cash above it': 'cashLimit', 'Choose an ESI level from 1 to 5': 'erStatFromEsi', 'Choose who may cancel a test or a scan': 'orderCancelBy', 'Choose the cash rounding account to round cash': 'cashRoundingAccountId', 'Choose active services of this hospital for the cardiology studies': 'cardioEcgServiceId', 'Cash rounding has its own account, not the cash over/short account': 'cashRoundingAccountId', 'The facility\'s currency has no smallest coin yet; set it on the Currencies screen in Accounting': 'roundCash' }[res.key];
                         var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
                         var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
                         host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });

@@ -313,6 +313,34 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
+    /// sg113: the free revisits of the period - HospitalFreeRevisitRegister, the assistant's own read, never a second query.
+    /// A patient's name goes through the registers' one way (a restricted file prints by its number only); the waived value is
+    /// today's list price, and every row says so (services keep no price history).
+    public sealed class HospitalFreeRevisitsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
+    {
+        private static readonly System.Resources.ResourceManager Strings = new("CrossBuy.Resources.HospitalResources", typeof(CrossBuy.HospitalResources).Assembly);
+        public override string Key => HospitalReportCodes.FreeRevisits;
+        protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
+        {
+            var (from, toEx, _, _) = Period(q);
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(ar ? "ar" : "en");
+            string S(string key) => Strings.GetString(key, culture) ?? key;
+            var rows = await CrossBuy.BL.Hospital.HospitalFreeRevisitRegister.RowsAsync(Db, ctx.CompanyId, from, toEx, ct);
+            var people = await PatientsAsync(ctx, rows.Select(r => r.PatientId).Distinct(), ar, ct);
+            string basis = S(CrossBuy.BL.Hospital.HospitalFreeRevisitRegister.CurrentListPrice);
+            return rows.Select(x =>
+            {
+                var r = Row(); var who = people.GetValueOrDefault(x.PatientId);
+                r["AddedAt"] = x.AddedAtWard; r["BillNo"] = x.BillNo; r["Patient"] = who.Name; r["Mrn"] = who.Mrn;
+                r["Doctor"] = P(ar, x.Doctor, x.DoctorEn); r["Department"] = P(ar, x.Department, x.DepartmentEn);
+                r["Service"] = (x.ServiceCode is { Length: > 0 } c ? c + " · " : "") + P(ar, x.Service, x.ServiceEn);
+                r["PaidBill"] = x.PaidBillNo; r["WindowDays"] = x.WindowDays; r["ListPrice"] = x.ListPrice; r["PriceBasis"] = basis;
+                r["BillStatus"] = S(x.BillStatus);
+                return r;
+            }).ToList();
+        }
+    }
+
     /// sg34: the quality screen's indicators, month by month - HospitalQualityService.MonthValuesAsync, the screen's own
     /// computation, never a second query. Names and units come from the hospital's resources (qi:, qu:, qs:).
     public sealed class HospitalQualityIndicatorsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)

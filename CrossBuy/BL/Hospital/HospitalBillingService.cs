@@ -36,6 +36,7 @@ namespace CrossBuy.BL.Hospital
 		public int? RevenueAccountId { get; set; }
 		public bool IsActive { get; set; } = true;
 		public int? FreeRevisitDays { get; set; }   // SQL-196 (sg112): null = the company's window
+		public string? FreeRevisitReason { get; set; }   // sg113: asked only when the service's own window changes
 	}
 
 	public sealed class HospitalBillingSettingsInput
@@ -61,6 +62,7 @@ namespace CrossBuy.BL.Hospital
 		public int? CardioEcgServiceId { get; set; }   // SQL-185 (sg103)
 		public int FreeRevisitDays { get; set; }   // SQL-196 (sg112): 0 = off
 		public bool FreeRevisitAnyDoctor { get; set; }   // SQL-196 (sg112)
+		public string? FreeRevisitReason { get; set; }   // sg113: asked only when the window or the any-doctor choice changes
 		public int? CardioEchoServiceId { get; set; }
 		public int? CardioHolterServiceId { get; set; }
 		public bool CardioStudiesFree { get; set; }
@@ -138,7 +140,7 @@ namespace CrossBuy.BL.Hospital
 			=> await _db.HospitalBillingSettings.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct)
 				?? new HospitalBillingSettings { CompanyId = ctx.CompanyId };
 
-		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, HospitalBillingSettingsInput input, int? employeeId, CancellationToken ct = default)
+		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, HospitalBillingSettingsInput input, int? employeeId, CancellationToken ct = default, string? ip = null)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			if (input.VatRatePercent is < 0 or > 100) return HospitalResult.Fail("The tax rate is 0 to 100%");
@@ -165,6 +167,12 @@ namespace CrossBuy.BL.Hospital
 			if (found.Count != ids.Count) return HospitalResult.Fail("Choose active posting accounts of this company");
 
 			var row = await _db.HospitalBillingSettings.FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
+			// sg113: opening, widening or closing the free-revisit window waives revenue - a control change: a reason, one security-log row
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			var freeChanges = CrossBuy.BL.Platform.ControlChangeAudit.Diff(
+				new(HospitalFreeRevisitRules.FieldDays, (row?.FreeRevisitDays ?? 0).ToString(inv), input.FreeRevisitDays.ToString(inv)),
+				new(HospitalFreeRevisitRules.FieldAnyDoctor, (row?.FreeRevisitAnyDoctor ?? false).ToString(), input.FreeRevisitAnyDoctor.ToString()));
+			if (freeChanges.Count > 0 && HospitalFreeRevisitRules.ReasonRefusal(input.FreeRevisitReason) is string why) return HospitalResult.FailAt("freeRevisitReason", why);
 			if (row == null) { row = new HospitalBillingSettings { CompanyId = ctx.CompanyId }; _db.HospitalBillingSettings.Add(row); }
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
@@ -173,8 +181,27 @@ namespace CrossBuy.BL.Hospital
 			row.FreeRevisitDays = input.FreeRevisitDays; row.FreeRevisitAnyDoctor = input.FreeRevisitAnyDoctor;   // SQL-196 (sg112)
 			// sg112: the stamp had slid behind sg103's comment, so a saved setting never recorded when or by whom
 			row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			if (freeChanges.Count > 0) _db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, HospitalFreeRevisitRules.AuditScope, employeeId, null, freeChanges, HospitalFreeRevisitRules.CleanReason(input.FreeRevisitReason), ip));   // sg113
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
+		}
+
+		/// sg113: one change to the free revisit, as the settings screen lists it: when (ward time), by whom, what changed, why.
+		public sealed record HospitalFreeRevisitChange(DateTime AtWard, string? By, string? ByEn, IReadOnlyList<HospitalFreeRevisitRules.ChangeLine> Lines, string? Reason);
+
+		/// sg113: the latest changes to the free-revisit window (the company's, the any-doctor choice and the services' own),
+		/// newest first - for those who manage the hospital, who make them.
+		public async Task<IReadOnlyList<HospitalFreeRevisitChange>> FreeRevisitChangesAsync(BusinessContext ctx, int take, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Manage, ct)) return Array.Empty<HospitalFreeRevisitChange>();
+			var rows = await (from a in _db.SecurityAuditLog.AsNoTracking()
+							  join e in _db.Employee.AsNoTracking() on a.ActorEmployeeId equals (int?)e.ID into ee
+							  from e in ee.DefaultIfEmpty()
+							  where a.CompanyID == ctx.CompanyId && a.Category == CrossBuy.BL.Platform.ControlChangeAudit.Category && a.Scope == HospitalFreeRevisitRules.AuditScope
+							  orderby a.OccurredAt descending, a.ID descending
+							  select new { a.OccurredAt, a.Detail, a.Reason, By = e == null ? null : e.FullName, ByEn = e == null ? null : e.FullNameEn })
+							  .Take(Math.Clamp(take, 1, 50)).ToListAsync(ct);
+			return rows.Select(r => new HospitalFreeRevisitChange(HospitalNursingService.UtcToWard(r.OccurredAt), r.By, r.ByEn, HospitalFreeRevisitRules.ParseChanges(r.Detail), r.Reason)).ToList();
 		}
 
 		// ====================================================================================
@@ -189,7 +216,7 @@ namespace CrossBuy.BL.Hospital
 			return await q.OrderBy(s => s.Category).ThenBy(s => s.SortOrder).ThenBy(s => s.Code).ToListAsync(ct);
 		}
 
-		public async Task<HospitalResult> SaveServiceAsync(BusinessContext ctx, HospitalServiceInput input, int? employeeId, CancellationToken ct = default)
+		public async Task<HospitalResult> SaveServiceAsync(BusinessContext ctx, HospitalServiceInput input, int? employeeId, CancellationToken ct = default, string? ip = null)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			var code = (input.Code ?? "").Trim();
@@ -205,6 +232,11 @@ namespace CrossBuy.BL.Hospital
 			if (input.DepartmentId is int dep && !await _db.HospitalDepartments.AnyAsync(d => d.ID == dep && d.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
 			if (input.RevenueAccountId is int acc && !await _db.Accounts.AnyAsync(a => a.ID == acc && a.CompanyID == ctx.CompanyId && a.IsPostable && a.IsActive, ct))
 				return HospitalResult.Fail("Choose active posting accounts of this company");
+			// sg113: a consultation's own free-revisit window is the same control as the company's: a reason, one security-log row
+			var invariant = System.Globalization.CultureInfo.InvariantCulture;
+			int? oldDays = input.Id is int eid ? await _db.HospitalServices.AsNoTracking().Where(s => s.ID == eid && s.CompanyId == ctx.CompanyId).Select(s => s.FreeRevisitDays).FirstOrDefaultAsync(ct) : null;
+			var windowChange = CrossBuy.BL.Platform.ControlChangeAudit.Diff(new CrossBuy.BL.Platform.ControlChangeAudit.Change(HospitalFreeRevisitRules.ServiceField(code), oldDays?.ToString(invariant), input.FreeRevisitDays?.ToString(invariant)));
+			if (windowChange.Count > 0 && HospitalFreeRevisitRules.ReasonRefusal(input.FreeRevisitReason) is string why) return HospitalResult.FailAt("freeRevisitReason", why);
 
 			HospitalService? row;
 			if (input.Id is int id)
@@ -222,6 +254,7 @@ namespace CrossBuy.BL.Hospital
 			row.DepartmentId = input.DepartmentId; row.Price = Math.Round(input.Price, 4); row.Taxable = input.Taxable;
 			row.RevenueAccountId = input.RevenueAccountId; row.IsActive = input.IsActive;
 			row.FreeRevisitDays = input.FreeRevisitDays;   // SQL-196 (sg112)
+			if (windowChange.Count > 0) _db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(ctx.CompanyId, HospitalFreeRevisitRules.AuditScope, employeeId, null, windowChange, HospitalFreeRevisitRules.CleanReason(input.FreeRevisitReason), ip));   // sg113
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}

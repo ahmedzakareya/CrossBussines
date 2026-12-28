@@ -78,11 +78,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			string Ar(HospitalFreeRevisitLine l) => $"{l.BillNo} ({l.Patient}): الكشف مجاني لأنه مراجعة خلال {l.WindowDays} يومًا من كشف مدفوع على {l.PaidBillNo}.";
 			string En(HospitalFreeRevisitLine l) => $"{l.BillNo} ({(string.IsNullOrWhiteSpace(l.PatientEn) ? l.Patient : l.PatientEn)}): the consultation is free - a revisit within {l.WindowDays} days of a paid consultation on {l.PaidBillNo}.";
 			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			// sg113: and what the free revisits waived over the last 30 days - the register's own read, summed here, priced at
+			// today's list price (a service keeps no price history), with its currency (never a bare number)
+			var today = HospitalNursingService.UtcToWard(DateTime.UtcNow).Date;
+			var (count, waived) = HospitalFreeRevisitRegister.Total(await HospitalFreeRevisitRegister.RowsAsync(
+				_sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>(), ctx.CompanyId, today.AddDays(-29), today.AddDays(1), ct));
+			var currency = await ActivatorUtilities.CreateInstance<HospitalFacilityService>(_sp).CurrencyAsync(ctx, ct);
+			string amount = waived.ToString("0.###", CultureInfo.InvariantCulture) + (string.IsNullOrWhiteSpace(currency?.Code) ? "" : " " + currency!.Code);
+			string total = ar ? $"آخر 30 يومًا — المراجعات المجانية: {count}، وقيمة كشوفها بسعر القائمة الحالي: {amount}."
+				: $"Last 30 days — free revisits: {count}; their consultations at today's list price: {amount}.";
 			return new PageAnswer
 			{
 				Answered = true,
 				Spoken = AskText.Of(Ar(lines[0]), En(lines[0])),
-				Facts = lines.Select(l => ar ? Ar(l) : En(l)).ToList(),
+				Facts = lines.Select(l => ar ? Ar(l) : En(l)).Append(total).ToList(),
 			};
 		}
 

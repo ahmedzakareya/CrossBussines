@@ -15239,4 +15239,40 @@
   <data name="Decision history" xml:space="preserve">
     <value>Historique des décisions</value>
   </data>
+  <data name="Write the reason for the change (at least five characters); it is kept in the security log" xml:space="preserve">
+    <value>Écrivez le motif du changement (au moins cinq caractères) ; il est conservé dans le journal de sécurité</value>
+  </data>
+  <data name="Reason for changing the free revisit" xml:space="preserve">
+    <value>Motif du changement de la révision gratuite</value>
+  </data>
+  <data name="Asked only when the days or the any-doctor choice change; kept in the security log." xml:space="preserve">
+    <value>Demandé seulement quand les jours ou le choix « tout médecin » changent ; conservé dans le journal de sécurité.</value>
+  </data>
+  <data name="Asked only when the days change; kept in the security log." xml:space="preserve">
+    <value>Demandé seulement quand les jours changent ; conservé dans le journal de sécurité.</value>
+  </data>
+  <data name="Changes to the free revisit" xml:space="preserve">
+    <value>Changements de la révision gratuite</value>
+  </data>
+  <data name="Free revisits register" xml:space="preserve">
+    <value>Registre des révisions gratuites</value>
+  </data>
+  <data name="No change recorded yet." xml:space="preserve">
+    <value>Aucun changement enregistré pour l'instant.</value>
+  </data>
+  <data name="Any doctor of the department now counts" xml:space="preserve">
+    <value>Tout médecin du service compte désormais</value>
+  </data>
+  <data name="Only the same doctor counts now" xml:space="preserve">
+    <value>Seul le même médecin compte désormais</value>
+  </data>
+  <data name="The window of {0}: from {1} to {2}" xml:space="preserve">
+    <value>La durée pour {0} : de {1} à {2}</value>
+  </data>
+  <data name="The window: from {0} to {1} days" xml:space="preserve">
+    <value>La durée de révision gratuite : de {0} à {1} jours</value>
+  </data>
+  <data name="Current list price" xml:space="preserve">
+    <value>Prix catalogue actuel</value>
+  </data>
 </root>

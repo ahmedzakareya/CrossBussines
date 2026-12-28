@@ -135,6 +135,10 @@
                 <div class="col-md-6 fv-row" data-free-revisit-field><label class="fs-6 fw-semibold mb-2">@T["Free revisit within (days)"]</label>
                     <input name="freeRevisitDays" type="number" min="0" max="365" step="1" class="form-control form-control-solid hp-num" dir="ltr" placeholder="@T["As in the billing settings"]" />
                     <div class="text-muted fs-7 mt-1">@T["For a consultation: empty follows the billing settings, 0 is never free."]</div></div>
+                @* sg113: changing that window waives revenue - a reason, kept in the security log *@
+                <div class="col-md-6 fv-row" data-free-revisit-reason><label class="fs-6 fw-semibold mb-2">@T["Reason for changing the free revisit"]</label>
+                    <input name="freeRevisitReason" type="text" maxlength="400" class="form-control form-control-solid" dir="auto" autocomplete="off" />
+                    <div class="text-muted fs-7 mt-1">@T["Asked only when the days change; kept in the security log."]</div></div>
                 <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="taxable" /><span class="form-check-label fw-semibold text-gray-700">@T["Taxable"]</span></label></div>
                 <div class="col-md-6"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isActive" checked /><span class="form-check-label fw-semibold text-gray-700">@T["Active"]</span></label></div>
             </div></form>
@@ -182,7 +186,7 @@
             function open(r) {
                 modal.querySelector('[data-title]').textContent = r ? W.editT : W.newT;
                 form.elements.id.value = r ? r.id : ''; form.elements.code.value = r ? r.code : ''; form.elements.name.value = r ? r.name : ''; form.elements.nameEn.value = r ? r.nameEn : '';
-                form.elements.price.value = r ? r.price : ''; form.elements.freeRevisitDays.value = r && r.freeRevisitDays != null ? r.freeRevisitDays : ''; form.elements.taxable.checked = r ? r.taxable : false; form.elements.isActive.checked = r ? r.isActive : true;
+                form.elements.price.value = r ? r.price : ''; form.elements.freeRevisitDays.value = r && r.freeRevisitDays != null ? r.freeRevisitDays : ''; form.elements.freeRevisitReason.value = ''; form.elements.taxable.checked = r ? r.taxable : false; form.elements.isActive.checked = r ? r.isActive : true;
                 setSel('category', r ? r.category : 'Lab'); setSel('departmentId', r ? r.departmentId : null); setSel('revenueAccountId', r ? r.revenueAccountId : null);
                 bootstrap.Modal.getOrCreateInstance(modal).show();
             }
@@ -193,7 +197,7 @@
                 else if ((t = e.target.closest('[data-save]'))) {
                     var f = form.elements;
                     var body = { id: f.id.value ? +f.id.value : null, code: f.code.value, name: f.name.value, nameEn: f.nameEn.value, category: f.category.value, price: +f.price.value || 0,
-                        departmentId: f.departmentId.value ? +f.departmentId.value : null, revenueAccountId: f.revenueAccountId.value ? +f.revenueAccountId.value : null, taxable: f.taxable.checked, isActive: f.isActive.checked, freeRevisitDays: f.freeRevisitDays.value === '' ? null : +f.freeRevisitDays.value };
+                        departmentId: f.departmentId.value ? +f.departmentId.value : null, revenueAccountId: f.revenueAccountId.value ? +f.revenueAccountId.value : null, taxable: f.taxable.checked, isActive: f.isActive.checked, freeRevisitDays: f.freeRevisitDays.value === '' ? null : +f.freeRevisitDays.value, freeRevisitReason: f.freeRevisitReason.value };
                     t.disabled = true;
                     fetch(urls.save, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })

@@ -51,7 +51,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _billing.SaveServiceAsync(ctx, input ?? new(), ctx.EmployeeId, ct));
+			return Result(await _billing.SaveServiceAsync(ctx, input ?? new(), ctx.EmployeeId, ct, HttpContext.Connection.RemoteIpAddress?.ToString()));   // sg113: the free-revisit audit names the address
 		}
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
@@ -115,6 +115,7 @@ namespace CrossBuy.Controllers
 			// SQL-122: the company's country, to name its legal cash limit when one is known
 			ViewBag.Country = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => new[] { c.Country.CountryName, c.Country.CountryNameAr }).FirstOrDefaultAsync(ct);
 			ViewBag.CashStep = await _billing.FacilityCashStepAsync(ctx, ct);   // sg99: the currency's smallest coin, or null
+			ViewBag.FreeRevisitChanges = await _billing.FreeRevisitChangesAsync(ctx, 10, ct);   // sg113: who opened the window, and why
 			return View(await _billing.SettingsAsync(ctx, ct));
 		}
 
@@ -136,7 +137,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _billing.SaveSettingsAsync(ctx, input ?? new(), ctx.EmployeeId, ct));
+			return Result(await _billing.SaveSettingsAsync(ctx, input ?? new(), ctx.EmployeeId, ct, HttpContext.Connection.RemoteIpAddress?.ToString()));   // sg113: the free-revisit audit names the address
 		}
 
 		// ---------------- bills ----------------

@@ -34,6 +34,7 @@ namespace CrossBuy.BL.Reporting
         public const string HimssEvidence = "Hospital.HimssEvidence";   // the HIMSS EMRAM evidence (scans and CPOE over four months)
         public const string QualityIndicators = "Hospital.QualityIndicators";   // sg34: the quality and accreditation indicators, month by month
         public const string RestoreDrills = "Hospital.RestoreDrills";   // sg108: the backup restore drills, with their evidence
+        public const string FreeRevisits = "Hospital.FreeRevisits";   // sg113: the consultations a free revisit did not charge, and what they waived
     }
 
     public static class HospitalReportGroups
@@ -303,6 +304,21 @@ namespace CrossBuy.BL.Reporting
                     F("Category", "الفئة", "Category", width: 22), F("Service", "الخدمة", "Service", width: 55),
                     F("Qty", "الكمية", "Qty", ReportFieldType.Decimal, 14), F("Gross", "الإجمالي", "Amount", ReportFieldType.Money, 26),
                 }), "ClosedAt"),
+            // sg113: every column visible - a new report has no company design, so the paper prints exactly these
+            new HospitalManagementReport(HospitalReportGroups.Financial, D(HospitalReportCodes.FreeRevisits, M,
+                "سجل المراجعات المجانية", "Free revisits register",
+                "كل كشف لم يُحاسَب عليه لأنه مراجعة مجانية في الفترة: الفاتورة، والمريض، والطبيب والقسم، والكشف المدفوع الذي استندت إليه، ونافذة المراجعة، وقيمة الكشف المتنازَل عنها بسعر القائمة الحالي (لا تحفظ الخدمات تاريخًا لأسعارها).",
+                "Every consultation not charged because it was a free revisit in the period: the bill, the patient, the doctor and department, the paid consultation it rode on, the window, and the consultation's value waived at today's list price (services keep no price history).",
+                new[]
+                {
+                    F("AddedAt", "التاريخ", "Date", ReportFieldType.DateTime, 30), F("BillNo", "الفاتورة", "Bill", width: 26),
+                    F("Patient", "المريض", "Patient", width: 45), F("Mrn", "رقم الملف", "MRN", width: 24),
+                    F("Doctor", "الطبيب", "Doctor", width: 40), F("Department", "القسم", "Department", width: 32),
+                    F("Service", "الكشف", "Consultation", width: 45), F("PaidBill", "الكشف المدفوع (الفاتورة)", "Paid consultation (bill)", width: 28),
+                    F("WindowDays", "نافذة المراجعة (يومًا)", "Window (days)", ReportFieldType.Integer, 18),
+                    F("ListPrice", "قيمة الكشف المتنازَل عنها", "Consultation value waived", ReportFieldType.Money, 26),
+                    F("PriceBasis", "أساس السعر", "Price basis", width: 30), F("BillStatus", "حالة الفاتورة", "Bill status", width: 20),
+                }), "AddedAt", true),
             new HospitalManagementReport(HospitalReportGroups.Financial, D(HospitalReportCodes.InsuranceAgeing, M,
                 "أعمار ذمم التأمين", "Insurance receivables ageing",
                 "ما تبقى على كل جهة تأمين من دفعات المطالبات المرفوعة (رصيد دفتر المطالبات نفسه)، موزعاً على أعمار من تاريخ الرفع.",
