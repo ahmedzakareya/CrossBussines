@@ -164,7 +164,10 @@ namespace CrossBuy.Tests
 			var turns = HospitalDiagnosisModelRules.Turns("sore throat", new[] { Catalogue[2] });
 			Assert.Equal(ChatTurn.System, turns[0].Role);
 			Assert.Contains("J02.9 - Acute pharyngitis, unspecified / التهاب البلعوم الحاد", turns[1].Content);
-			Assert.EndsWith("sore throat", turns[1].Content);
+			Assert.StartsWith("The doctor's note:\nsore throat\n\nCodes:\n", turns[1].Content);   // the note first: measured, see Rules
+			Assert.Contains("The list is a rough net", HospitalDiagnosisModelRules.Rules);
+			// the code before the words: the other order ran the engine to its limit on every visit
+			Assert.True(HospitalDiagnosisModelRules.Schema(new[] { "I10" }).IndexOf("\"code\"", StringComparison.Ordinal) < HospitalDiagnosisModelRules.Schema(new[] { "I10" }).IndexOf("\"evidence\"", StringComparison.Ordinal));
 		}
 
 		[Fact]
