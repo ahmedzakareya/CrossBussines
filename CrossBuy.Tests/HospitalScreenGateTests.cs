@@ -656,6 +656,8 @@ namespace CrossBuy.Tests
 
 		private static readonly Dictionary<string, string> CheckedByTheService = new(StringComparer.Ordinal)
 		{
+			["ConsultSuggestionAccept.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service accepts only one of the open suggestions it computes for the route's visit",
+			["ConsultSuggestionReject.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service rejects only one of the open suggestions it computes for the route's visit",
 			["ErObservations.input.AdmissionId"] = "sg91: an emergency set has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedication.input.AdmissionId"] = "sg93: an emergency order has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedicationGive.input.OrderId"] = "sg93: replaced by the route's order, which the record guard opens and the service matches to the visit",

@@ -15446,4 +15446,94 @@
   <data name="{0} doses to enter" xml:space="preserve">
     <value>{0} doses à saisir</value>
   </data>
+  <data name="Choose why the suggestion is rejected" xml:space="preserve">
+    <value>Choisissez pourquoi la suggestion est refusée</value>
+  </data>
+  <data name="Write why the suggestion is rejected" xml:space="preserve">
+    <value>Écrivez pourquoi la suggestion est refusée</value>
+  </data>
+  <data name="The reason is longer than 200 characters" xml:space="preserve">
+    <value>La raison dépasse 200 caractères</value>
+  </data>
+  <data name="Keep at least one source on, or turn the suggestions off" xml:space="preserve">
+    <value>Gardez au moins une source active, ou désactivez les suggestions</value>
+  </data>
+  <data name="The visit's diagnosis {0} matches this order set ({1})" xml:space="preserve">
+    <value>Le diagnostic {0} de la visite correspond à ce protocole ({1})</value>
+  </data>
+  <data name="This visit is signed; it cannot change" xml:space="preserve">
+    <value>Cette visite est signée ; elle ne peut plus changer</value>
+  </data>
+  <data name="Suggestions are not set up yet" xml:space="preserve">
+    <value>Les suggestions ne sont pas encore configurées</value>
+  </data>
+  <data name="Suggestions are off" xml:space="preserve">
+    <value>Les suggestions sont désactivées</value>
+  </data>
+  <data name="This suggestion is no longer offered" xml:space="preserve">
+    <value>Cette suggestion n'est plus proposée</value>
+  </data>
+  <data name="This suggestion is already decided" xml:space="preserve">
+    <value>Une décision a déjà été prise pour cette suggestion</value>
+  </data>
+  <data name="suggest:OrderSet" xml:space="preserve">
+    <value>Protocole</value>
+  </data>
+  <data name="suggest:CareGap" xml:space="preserve">
+    <value>Examen en retard</value>
+  </data>
+  <data name="reject:NotSuitable" xml:space="preserve">
+    <value>Ne convient pas à ce patient</value>
+  </data>
+  <data name="reject:AlreadyDone" xml:space="preserve">
+    <value>Déjà fait</value>
+  </data>
+  <data name="reject:BetterChoice" xml:space="preserve">
+    <value>Il existe un meilleur choix</value>
+  </data>
+  <data name="reject:Other" xml:space="preserve">
+    <value>Autre raison</value>
+  </data>
+  <data name="Suggestions in the visit" xml:space="preserve">
+    <value>Suggestions pendant la visite</value>
+  </data>
+  <data name="The visit suggests the order sets its diagnoses match and the overdue care-plan tests. The doctor accepts or rejects each one, and every decision is recorded." xml:space="preserve">
+    <value>La visite suggère les protocoles correspondant à ses diagnostics et les examens en retard du plan de soins. Le médecin accepte ou refuse chacun, et chaque décision est enregistrée.</value>
+  </data>
+  <data name="Show suggestions in the visit" xml:space="preserve">
+    <value>Afficher les suggestions pendant la visite</value>
+  </data>
+  <data name="Order sets matched by the diagnoses" xml:space="preserve">
+    <value>Protocoles correspondant aux diagnostics</value>
+  </data>
+  <data name="Overdue care-plan tests" xml:space="preserve">
+    <value>Examens en retard du plan de soins</value>
+  </data>
+  <data name="Save the suggestion settings?" xml:space="preserve">
+    <value>Enregistrer les réglages des suggestions ?</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>Suggestions</value>
+  </data>
+  <data name="From the hospital's approved rules. You decide; each decision is recorded." xml:space="preserve">
+    <value>Issues des règles approuvées de l'hôpital. Vous décidez ; chaque décision est enregistrée.</value>
+  </data>
+  <data name="Why reject it?" xml:space="preserve">
+    <value>Pourquoi la refuser ?</value>
+  </data>
+  <data name="The reason in words" xml:space="preserve">
+    <value>La raison en toutes lettres</value>
+  </data>
+  <data name="Add «{0}» to this visit?" xml:space="preserve">
+    <value>Ajouter « {0} » à cette visite ?</value>
+  </data>
+  <data name="Adds" xml:space="preserve">
+    <value>Ajoute</value>
+  </data>
+  <data name="Decided in this visit" xml:space="preserve">
+    <value>Décidé pendant cette visite</value>
+  </data>
+  <data name="No suggestions for this visit now." xml:space="preserve">
+    <value>Aucune suggestion pour cette visite pour l'instant.</value>
+  </data>
 </root>

@@ -1921,6 +1921,16 @@
       "gatesCorePath": "No: one new table and one nullable column with its check on an existing table.",
       "requiredByPublishedCode": "HARD for the nursing chart from D2 on: HospitalMarEntry maps GivenAt, so every read of HospitalMarEntries (nursing board, MAR, downtime paper, infusions) fails 207 without the slice. Cut-over: stop the app, apply the slice, start on the D2 build.",
       "note": "HospitalDowntimeEpisodes (ID, CompanyId, StartedAt, EndedAt NULL, Note nvarchar(300), StartedByEmployeeId FK Employee, EndedByEmployeeId FK Employee NULL); CK_HospitalDowntimeEpisodes_Ends; UX_HospitalDowntimeEpisodes_Open (CompanyId) WHERE EndedAt IS NULL. HospitalMarEntries.GivenAt datetime2 NULL; CK_HospitalMarEntries_GivenAt CHECK (GivenAt IS NULL OR GivenAt <= RecordedAt). No data written. Guard THROW 53970; read-back THROW 53971."
+    },
+    {
+      "sliceId": "SQL-201",
+      "slice": "hospital_visit_suggestions.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (local-AI plan phase 1, 2026-12-29): suggestions in the visit. The visit screen suggests the order sets its diagnoses match and the overdue care-plan tests; the doctor accepts (through the consultation's own save) or rejects with a reason, and every decision is recorded. Off until a manager turns it on.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice.",
+      "gatesCorePath": "No: two new tables.",
+      "requiredByPublishedCode": "SOFT: the visit's suggestions panel and the order-sets settings card say suggestions are not set up (208 caught) until the slice lands; nothing else reads the tables. Cut-over: apply the slice, then turn suggestions on from the order-sets screen.",
+      "note": "HospitalSuggestionSettings (CompanyId PK, IsOn default 0, OrderSetsOn default 1, CareGapsOn default 1, UpdatedAt, UpdatedByEmployeeId FK Employee). HospitalSuggestionDecisions (ID, CompanyId, EncounterId FK HospitalEncounters, Source OrderSet|CareGap, RefId, Label nvarchar(200), Reason nvarchar(300), Decision Accepted|Rejected, RejectReason NotSuitable|AlreadyDone|BetterChoice|Other (Other needs RejectNote) only when Rejected, RejectNote nvarchar(200), DecidedAt, DecidedByEmployeeId FK Employee); UX_HospitalSuggestionDecisions_Once (EncounterId, Source, RefId). No data written. Guard THROW 53980; read-back THROW 53981."
     }
 
 

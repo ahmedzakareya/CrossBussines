@@ -61,6 +61,8 @@ namespace CrossBuy.BL.Hospital
 			Diagnoses = v.Diagnoses.Select(d => new HospitalDiagnosisInput { Code = d.Code, Primary = d.IsPrimary }).ToList(),
 			Prescription = v.Prescription.Select(r => new HospitalPrescriptionInput { Drug = r.Drug, ItemId = r.ItemId, Instructions = r.Instructions, InstructionsEn = r.InstructionsEn, Quantity = r.Quantity }).ToList(),
 			OrderServiceIds = (v.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).Select(o => o.ServiceId).ToList(),   // sg94c: a cancelled line is never ordered again by a re-save
+			// an order not sent yet is written again by the save: it keeps the priority the doctor gave it (urgent stays urgent)
+			OrderPriorities = (v.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).GroupBy(o => o.ServiceId).ToDictionary(g => g.Key, g => g.First().Priority),
 		};
 
 		/// Adds the chosen order-set lines to the input: a test or an exam as an order (once), a medicine as a
@@ -214,12 +216,7 @@ namespace CrossBuy.BL.Hospital
 					done.Add(new HospitalVisitDone(f.Concept, lastAny.ObservedAt, lastAny.Value is decimal dv ? HospitalConceptRules.Num(dv, f.Concept.Decimals) + (lastAny.Value2 is decimal d2 ? "/" + HospitalConceptRules.Num(d2, f.Concept.Decimals) : "") : lastAny.ValueCode));
 			}
 			// a gap on a lab-linked concept can be ordered from the card
-			var gapServices = new Dictionary<int, int>();
-			foreach (var g in care.Where(c => c.Kind == "Gap" && c.Concept.LabAnalyteCode != null))
-			{
-				var svc = await Q<HospitalLabAnalyte>(ctx).Where(a => a.Code == g.Concept.LabAnalyteCode).Select(a => (int?)a.ServiceId).FirstOrDefaultAsync(ct);
-				if (svc is int s) gapServices[g.Concept.ID] = s;
-			}
+			var gapServices = await GapServicesAsync(ctx, care, ct);
 
 			// the kidney stage: the newest KDIGO category recorded on any template of the screen
 			HospitalVisitKdigo? kd = null;
@@ -238,11 +235,8 @@ namespace CrossBuy.BL.Hospital
 			}
 
 			// order sets the visit's diagnoses propose
-			var codes = visit.Diagnoses.Select(x => x.Code).ToList();
-			var sets = await Q<HospitalOrderSet>(ctx).Where(s => s.IsActive && s.DiagnosisCodes != null).ToListAsync(ct);
-			var proposed = sets.Where(s => HospitalOrderSetRules.Proposes(s.DiagnosisCodes, codes)).ToList();
-			var items = await Q<HospitalOrderSetItem>(ctx).Where(i => proposed.Select(s => s.ID).Contains(i.SetId)).OrderBy(i => i.SortOrder).ThenBy(i => i.ID).ToListAsync(ct);
-			var osets = proposed.Select(s => new HospitalVisitOrderSet(s, items.Where(i => i.SetId == s.ID).ToList())).ToList();
+			var osets = await ProposedSetsAsync(ctx, visit.Diagnoses.Select(x => x.Code), ct);
+			var items = osets.SelectMany(o => o.Items).ToList();
 
 			// a test or an exam line is named by its catalogue service
 			var sids = items.Where(i => i.ServiceId != null).Select(i => i.ServiceId!.Value).Distinct().ToList();
@@ -364,6 +358,31 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { }
 			await Canvas.SignAsync(ctx, encounterId, employeeId, nowUtc, ct);
 			return HospitalResult.Success(encounterId);
+		}
+
+		/// A care gap on a lab-linked concept, by the concept: the catalogue test that closes it. Shared by the specialty
+		/// visit's card and the visit's suggestions (HospitalSuggestionService), so both order the same test.
+		public async Task<Dictionary<int, int>> GapServicesAsync(BusinessContext ctx, IEnumerable<HospitalCareItem> care, CancellationToken ct = default)
+		{
+			var gapServices = new Dictionary<int, int>();
+			foreach (var g in care.Where(c => c.Kind == "Gap" && c.Concept.LabAnalyteCode != null))
+			{
+				var svc = await Q<HospitalLabAnalyte>(ctx).Where(a => a.Code == g.Concept.LabAnalyteCode).Select(a => (int?)a.ServiceId).FirstOrDefaultAsync(ct);
+				if (svc is int s) gapServices[g.Concept.ID] = s;
+			}
+			return gapServices;
+		}
+
+		/// The active order sets a visit's diagnoses propose, each with its lines in order. Shared by the specialty visit and
+		/// the visit's suggestions (HospitalSuggestionService).
+		public async Task<List<HospitalVisitOrderSet>> ProposedSetsAsync(BusinessContext ctx, IEnumerable<string> diagnosisCodes, CancellationToken ct = default)
+		{
+			var codes = diagnosisCodes.ToList();
+			var sets = await Q<HospitalOrderSet>(ctx).Where(s => s.IsActive && s.DiagnosisCodes != null).ToListAsync(ct);
+			var proposed = sets.Where(s => HospitalOrderSetRules.Proposes(s.DiagnosisCodes, codes)).ToList();
+			var ids = proposed.Select(s => s.ID).ToList();
+			var items = await Q<HospitalOrderSetItem>(ctx).Where(i => ids.Contains(i.SetId)).OrderBy(i => i.SortOrder).ThenBy(i => i.ID).ToListAsync(ct);
+			return proposed.Select(s => new HospitalVisitOrderSet(s, items.Where(i => i.SetId == s.ID).ToList())).ToList();
 		}
 
 		/// The ticked lines of an order set proposed by the visit's diagnoses join the consultation's draft. Id = lines added.

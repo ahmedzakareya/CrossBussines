@@ -198,6 +198,15 @@
             </div>
 
             <div class="col-xl-4">
+                @if (canEdit)
+                {
+                    @* AI plan phase 1: what the hospital's rules suggest for this visit; nothing joins it without the doctor's click *@
+                    <div class="card card-flush mb-5 d-none" data-suggest>
+                        <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800"><i class="ki-outline ki-technology-4 fs-3 text-primary me-2"></i>@T["Suggestions"]</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["From the hospital's approved rules. You decide; each decision is recorded."]</span></h3></div>
+                        <div class="card-body pt-2"><div data-suggest-open></div><div data-suggest-done></div></div>
+                    </div>
+                }
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5"><h3 class="card-title"><span class="card-label fw-bold text-gray-800">@T["At a glance"]</span></h3></div>
                     <div class="card-body pt-2">
@@ -589,7 +598,60 @@
                         orders.forEach(function (o) { if (prioritised(o) && !o.sent && o.priority && o.priority !== 'Routine') o.sent = true; }); drawOrders();   // sg94b: what left on this save is shown as sent
                         toast('success', W.saved); if (after) after(); return true; });
             }
-            document.querySelectorAll('[data-save]').forEach(function (s) { s.addEventListener('click', function () { s.disabled = true; send(urls.save).then(function () { s.disabled = false; }); }); });
+            document.querySelectorAll('[data-save]').forEach(function (s) { s.addEventListener('click', function () { s.disabled = true; send(urls.save).then(function (ok) { s.disabled = false; if (ok) loadSuggest(); }); }); });
+            // ---- AI plan phase 1: suggestions -------------------------------------------------
+            // Read from the saved visit (a save refreshes them). Accepting saves the draft first, then adds the suggestion
+            // through the consultation's own save and reloads; rejecting asks why (in red under the field if missing).
+            var sgCard = document.querySelector('[data-suggest]');
+            var SG = { url: @Json.Serialize(Url.Action("ConsultSuggestions", new { id = e.ID })), accept: @Json.Serialize(Url.Action("ConsultSuggestionAccept", new { id = e.ID })), reject: @Json.Serialize(Url.Action("ConsultSuggestionReject", new { id = e.ID })),
+                yes: @Json.Serialize(T["Accept"].Value), no: @Json.Serialize(T["Reject"].Value), why: @Json.Serialize(T["Why reject it?"].Value), pick: @Json.Serialize(T["Choose…"].Value),
+                note: @Json.Serialize(T["The reason in words"].Value), send: @Json.Serialize(T["Record the rejection"].Value), cancel: @Json.Serialize(T["Cancel"].Value),
+                ask: @Json.Serialize(T["Add «{0}» to this visit?"].Value), adds: @Json.Serialize(T["Adds"].Value), accepted: @Json.Serialize(T["Accepted"].Value), rejected: @Json.Serialize(T["Rejected"].Value),
+                decided: @Json.Serialize(T["Decided in this visit"].Value), none: @Json.Serialize(T["No suggestions for this visit now."].Value),
+                reasons: [['NotSuitable', @Json.Serialize(T["reject:NotSuitable"].Value)], ['AlreadyDone', @Json.Serialize(T["reject:AlreadyDone"].Value)], ['BetterChoice', @Json.Serialize(T["reject:BetterChoice"].Value)], ['Other', @Json.Serialize(T["reject:Other"].Value)]] };
+            var sgOpen = [];
+            function loadSuggest() {
+                if (!sgCard) return;
+                fetch(SG.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+                    if (!res || !res.ok || !res.on) { sgCard.classList.add('d-none'); return; }
+                    sgCard.classList.remove('d-none'); sgOpen = res.open;
+                    sgCard.querySelector('[data-suggest-open]').innerHTML = !res.open.length ? '<div class="text-gray-500 fw-semibold fs-7 py-2">' + esc(SG.none) + '</div>' : res.open.map(function (s, i) {
+                        return '<div class="border border-dashed border-gray-300 rounded p-4 mb-4" data-sg-row="' + i + '">' +
+                            '<div class="d-flex align-items-center mb-1"><span class="badge badge-light-primary fs-8 fw-bold me-2">' + esc(s.kind) + '</span><span class="text-gray-900 fw-bold fs-6">' + esc(s.label) + '</span></div>' +
+                            '<div class="text-gray-600 fw-semibold fs-7 mb-2">' + esc(s.reason) + '</div>' +
+                            (s.lines.length ? '<div class="text-gray-500 fs-8 fw-semibold mb-1">' + esc(SG.adds) + '</div><ul class="text-gray-700 fs-7 mb-3 ps-5">' + s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
+                            '<div class="d-flex gap-2" data-sg-acts><button type="button" class="btn btn-sm btn-light-primary" data-sg-yes="' + i + '"><i class="ki-outline ki-check fs-4"></i>' + esc(SG.yes) + '</button>' +
+                            '<button type="button" class="btn btn-sm btn-light-danger" data-sg-no="' + i + '"><i class="ki-outline ki-cross fs-4"></i>' + esc(SG.no) + '</button></div>' +
+                            '<div class="d-none mt-3" data-sg-why><label class="fs-7 fw-semibold mb-1 form-label required">' + esc(SG.why) + '</label>' +
+                            '<select class="form-select form-select-solid form-select-sm mb-2" name="reason"><option value="">' + esc(SG.pick) + '</option>' + SG.reasons.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
+                            '<input class="form-control form-control-solid form-control-sm mb-2" name="note" maxlength="200" placeholder="' + esc(SG.note) + '" />' +
+                            '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-danger" data-sg-send="' + i + '">' + esc(SG.send) + '</button><button type="button" class="btn btn-sm btn-light" data-sg-cancel="' + i + '">' + esc(SG.cancel) + '</button></div></div></div>';
+                    }).join('');
+                    sgCard.querySelector('[data-suggest-done]').innerHTML = !res.decided.length ? '' : '<div class="separator separator-dashed my-3"></div><div class="text-gray-500 fs-8 fw-semibold mb-2">' + esc(SG.decided) + '</div>' + res.decided.map(function (d) {
+                        return '<div class="d-flex align-items-start mb-2"><span class="badge ' + (d.accepted ? 'badge-light-primary' : 'badge-light-danger') + ' fs-8 fw-bold me-2">' + esc(d.accepted ? SG.accepted : SG.rejected) + '</span>' +
+                            '<div class="fs-7"><span class="text-gray-800 fw-semibold">' + esc(d.label) + '</span>' + (d.reason ? '<div class="text-gray-500">' + esc(d.reason) + (d.note ? ': ' + esc(d.note) : '') + '</div>' : '') + '</div></div>';
+                    }).join('');
+                });
+            }
+            if (sgCard) {
+                loadSuggest();
+                sgCard.addEventListener('click', function (ev) {
+                    var t = ev.target.closest('[data-sg-yes],[data-sg-no],[data-sg-send],[data-sg-cancel]'); if (!t) return;
+                    var row = t.closest('[data-sg-row]'), s = sgOpen[Number(row.getAttribute('data-sg-row'))];
+                    if (t.hasAttribute('data-sg-no') || t.hasAttribute('data-sg-cancel')) { row.querySelector('[data-sg-why]').classList.toggle('d-none', t.hasAttribute('data-sg-cancel')); row.querySelector('[data-sg-acts]').classList.toggle('d-none', t.hasAttribute('data-sg-no')); return; }
+                    function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+                    if (t.hasAttribute('data-sg-send')) {
+                        cbFieldError.clear && cbFieldError.clear(row);
+                        t.disabled = true;
+                        post(SG.reject, { source: s.source, refId: s.refId, reason: row.querySelector('[name="reason"]').value || null, note: row.querySelector('[name="note"]').value.trim() || null })
+                            .then(function (res) { t.disabled = false; if (!res.ok) { cbFieldError.refusal(row, res, { at: t, failed: W.failed }); return; } toast('success', W.saved); loadSuggest(); });
+                        return;
+                    }
+                    cbConfirm(SG.ask.replace('{0}', s.label)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        send(urls.save).then(function (saved) { if (!saved) { t.disabled = false; return; }
+                            post(SG.accept, { source: s.source, refId: s.refId }).then(function (res) { if (!res.ok) { t.disabled = false; cbFieldError.refusal(row, res, { at: t, failed: W.failed }); return; } location.reload(); }); }); });
+                });
+            }
             // H271: what the page can see is missing is said under its field BEFORE any confirmation (the owner: an empty
             // visit asked "sign and close?" first); the server checks it all again
             function signGaps() {

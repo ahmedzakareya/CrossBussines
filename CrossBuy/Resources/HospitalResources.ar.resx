@@ -15565,4 +15565,94 @@
   <data name="{0} doses to enter" xml:space="preserve">
     <value>{0} جرعات لم تُدخَل</value>
   </data>
+  <data name="Choose why the suggestion is rejected" xml:space="preserve">
+    <value>اختر سبب رفض الاقتراح</value>
+  </data>
+  <data name="Write why the suggestion is rejected" xml:space="preserve">
+    <value>اكتب سبب رفض الاقتراح</value>
+  </data>
+  <data name="The reason is longer than 200 characters" xml:space="preserve">
+    <value>السبب أطول من 200 حرف</value>
+  </data>
+  <data name="Keep at least one source on, or turn the suggestions off" xml:space="preserve">
+    <value>أبقِ مصدرًا واحدًا على الأقل مفعّلًا، أو أوقف الاقتراحات</value>
+  </data>
+  <data name="The visit's diagnosis {0} matches this order set ({1})" xml:space="preserve">
+    <value>تشخيص الزيارة {0} يطابق مجموعة الطلبات هذه ({1})</value>
+  </data>
+  <data name="This visit is signed; it cannot change" xml:space="preserve">
+    <value>هذه الزيارة موقّعة ولا يمكن تعديلها</value>
+  </data>
+  <data name="Suggestions are not set up yet" xml:space="preserve">
+    <value>الاقتراحات غير مهيأة بعد</value>
+  </data>
+  <data name="Suggestions are off" xml:space="preserve">
+    <value>الاقتراحات متوقفة</value>
+  </data>
+  <data name="This suggestion is no longer offered" xml:space="preserve">
+    <value>لم يعد هذا الاقتراح قائمًا</value>
+  </data>
+  <data name="This suggestion is already decided" xml:space="preserve">
+    <value>سبق اتخاذ قرار في هذا الاقتراح</value>
+  </data>
+  <data name="suggest:OrderSet" xml:space="preserve">
+    <value>مجموعة طلبات</value>
+  </data>
+  <data name="suggest:CareGap" xml:space="preserve">
+    <value>فحص متأخر</value>
+  </data>
+  <data name="reject:NotSuitable" xml:space="preserve">
+    <value>غير مناسب لهذا المريض</value>
+  </data>
+  <data name="reject:AlreadyDone" xml:space="preserve">
+    <value>أُجري من قبل</value>
+  </data>
+  <data name="reject:BetterChoice" xml:space="preserve">
+    <value>يوجد خيار أفضل</value>
+  </data>
+  <data name="reject:Other" xml:space="preserve">
+    <value>سبب آخر</value>
+  </data>
+  <data name="Suggestions in the visit" xml:space="preserve">
+    <value>الاقتراحات في الزيارة</value>
+  </data>
+  <data name="The visit suggests the order sets its diagnoses match and the overdue care-plan tests. The doctor accepts or rejects each one, and every decision is recorded." xml:space="preserve">
+    <value>تقترح الزيارة مجموعات الطلبات التي تطابق تشخيصاتها، والفحوص المتأخرة في خطة الرعاية. ويقبل الطبيب كل اقتراح أو يرفضه، ويُسجَّل كل قرار.</value>
+  </data>
+  <data name="Show suggestions in the visit" xml:space="preserve">
+    <value>إظهار الاقتراحات في الزيارة</value>
+  </data>
+  <data name="Order sets matched by the diagnoses" xml:space="preserve">
+    <value>مجموعات الطلبات المطابقة للتشخيصات</value>
+  </data>
+  <data name="Overdue care-plan tests" xml:space="preserve">
+    <value>فحوص خطة الرعاية المتأخرة</value>
+  </data>
+  <data name="Save the suggestion settings?" xml:space="preserve">
+    <value>هل تحفظ إعدادات الاقتراحات؟</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>الاقتراحات</value>
+  </data>
+  <data name="From the hospital's approved rules. You decide; each decision is recorded." xml:space="preserve">
+    <value>من قواعد المستشفى المعتمدة. القرار لك، ويُسجَّل كل قرار.</value>
+  </data>
+  <data name="Why reject it?" xml:space="preserve">
+    <value>لماذا ترفضه؟</value>
+  </data>
+  <data name="The reason in words" xml:space="preserve">
+    <value>السبب كتابةً</value>
+  </data>
+  <data name="Add «{0}» to this visit?" xml:space="preserve">
+    <value>هل تضيف «{0}» إلى هذه الزيارة؟</value>
+  </data>
+  <data name="Adds" xml:space="preserve">
+    <value>يضيف</value>
+  </data>
+  <data name="Decided in this visit" xml:space="preserve">
+    <value>ما تقرر في هذه الزيارة</value>
+  </data>
+  <data name="No suggestions for this visit now." xml:space="preserve">
+    <value>لا اقتراحات لهذه الزيارة الآن.</value>
+  </data>
 </root>

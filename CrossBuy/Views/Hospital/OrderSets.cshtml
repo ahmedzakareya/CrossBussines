@@ -12,6 +12,7 @@
     bool ready = ViewBag.Ready == true, canManage = ViewBag.CanManage == true;
     var deps = (ViewBag.Departments as List<HospitalDepartment>) ?? new();
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
+    var sg = ViewBag.Suggest as HospitalSuggestionSettings;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -33,6 +34,26 @@
                 <i class="ki-outline ki-questionnaire-tablet fs-2tx text-primary me-4"></i>
                 <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@T["Order sets"]</h4>
                     <div class="fs-6 text-gray-700">@T["An order set is a protocol the hospital agrees once — its medicines and nursing tasks. A doctor places it for an inpatient from the nursing station in one step; every medicine goes through the drug-safety check."]</div></div>
+            </div>
+            @* AI plan phase 1: the visit suggests the sets its diagnoses match and the overdue care tests; off until a manager turns it on *@
+            <div class="card card-flush mb-5" data-suggest-card>
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Suggestions in the visit"]</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The visit suggests the order sets its diagnoses match and the overdue care-plan tests. The doctor accepts or rejects each one, and every decision is recorded."]</span></h3>
+                    <div class="card-toolbar">@if (sg != null) { <span class="badge @(sg.IsOn ? "badge-light-primary" : "badge-light-danger") fs-7 fw-bold">@(sg.IsOn ? T["On"] : T["Off"])</span> }</div>
+                </div>
+                <div class="card-body pt-2">
+                    @if (sg == null) { <div class="text-gray-600 fs-6 fw-semibold">@T["Suggestions are not set up yet"]</div> }
+                    else
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-8" data-f="sources">
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="on" @(sg.IsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-800">@T["Show suggestions in the visit"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="orderSets" @(sg.OrderSetsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-700">@T["Order sets matched by the diagnoses"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="careGaps" @(sg.CareGapsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-700">@T["Overdue care-plan tests"]</span></label>
+                            @if (canManage) { <button type="button" class="btn btn-sm btn-primary ms-auto" data-sg-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button> }
+                        </div>
+                    }
+                </div>
             </div>
             <div class="card card-flush">
                 <div class="card-header pt-5 flex-wrap gap-3">
@@ -77,6 +98,20 @@
 
 @section Scripts {
     <script>
+        (function () {
+            // AI plan phase 1: the suggestion switches, saved after a themed confirmation; a refusal in red under the switches
+            var b = document.querySelector('[data-sg-save]'); if (!b) return;
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, card = b.closest('[data-suggest-card]');
+            b.addEventListener('click', function () {
+                var v = function (k) { return card.querySelector('[data-sg="' + k + '"]').checked; };
+                cbConfirm(@Json.Serialize(T["Save the suggestion settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
+                    fetch(@Json.Serialize(Url.Action("OrderSetSuggestionSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
+                        body: JSON.stringify({ on: v('on'), orderSets: v('orderSets'), careGaps: v('careGaps') }) })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { b.disabled = false; if (!res.ok) { cbFieldError.refusal(card, res, { at: b, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; } location.reload(); });
+                });
+            });
+        })();
         (function () {
             if (!document.getElementById('rows')) return;
             var list = cbServerList({ url: @Json.Serialize(Url.Action("OrderSetsData")), isAr: @(isAr ? "true" : "false") });

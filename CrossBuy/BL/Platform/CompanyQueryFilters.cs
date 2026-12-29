@@ -147,6 +147,9 @@ namespace CrossBuy.BL.Platform
             nameof(CrossBuy.Models.Context.Hospital.HospitalMilkSettings),
             // D2 (2026-12-28): the company's outages (the downtime re-entry)
             nameof(CrossBuy.Models.Context.Hospital.HospitalDowntimeEpisode),
+            // AI plan phase 1 (2026-12-29): the visit's suggestion decisions and the company's suggestion settings
+            nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionDecision),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionSettings),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -449,6 +452,12 @@ namespace CrossBuy.BL.Platform
             // D2: the outages. Read on the downtime screen and its checklist (the employee's scope), recorded by a manager. The
             // service ALSO compares CompanyId (layered guard).
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalDowntimeEpisode>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            // AI plan phase 1: the visit's suggestion decisions and the suggestion settings. Read and written on the visit
+            // screen and the order-sets screen (the employee's scope); the service ALSO compares CompanyId (layered guard).
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionDecision>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's
