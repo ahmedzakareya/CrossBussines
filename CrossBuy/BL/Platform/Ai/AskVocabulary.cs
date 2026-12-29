@@ -328,6 +328,13 @@ namespace CrossBuy.BL.Platform.Ai
 		/// their hands and the stock in their vans (GAPS §19).
 		public const string SalesReps = "sales.reps";
 
+		/// Employees and their attendance (Admin › Employees, Attendance) — 2026-12-29, owner: «كم موظف عندنا؟» had no screen.
+		public const string HrEmployees = "hr.employees";
+		/// Payslips and the payroll totals (Accounting › Payslips), HR payroll-view.
+		public const string HrPayroll = "hr.payroll";
+		/// Sales invoices (Accounting › Sales invoices) — not the selling screen's ORDERS, and not a hospital bill.
+		public const string SalesInvoices = "acc.sales-invoices";
+
 		private static readonly VocabConcept[] All =
 		{
 			// ARRIVAL. "وصل" and "وصول" do not share a stem under a light stemmer, so both are here;
@@ -1150,6 +1157,21 @@ namespace CrossBuy.BL.Platform.Ai
 				"المندوبين", "المندوبون", "مندوب المبيعات", "مندوبي المبيعات", "أداء المندوبين", "زيارات المندوبين",
 				"أهداف المندوبين", "نقدية المندوبين", "نقدية مع المندوبين", "سيارات المندوبين", "مخزون السيارات",
 				"sales reps", "sales rep", "rep performance", "rep visits", "rep targets", "cash with reps", "rep vans", "van stock",
+			}, Asks: true),
+			new(HrEmployees, new[]
+			{
+				"الموظفين", "الموظفون", "عدد الموظفين", "الموظفين النشطين", "غياب الموظفين", "حضور الموظفين", "الموظفين الغايبين",
+				"employees", "headcount", "staff count", "staff attendance", "absent employees",
+			}, Asks: true),
+			new(HrPayroll, new[]
+			{
+				"الرواتب", "المرتبات", "كشف الرواتب", "مسير الرواتب", "قسائم الرواتب", "صافي الرواتب",
+				"payroll", "salaries", "payslips", "net pay",
+			}, Asks: true),
+			new(SalesInvoices, new[]
+			{
+				"فواتير المبيعات", "فاتورة مبيعات", "فواتير البيع", "فاتورة بيع", "فواتير العملاء",
+				"sales invoices", "sales invoice", "customer invoices",
 			}, Asks: true),
 		};
 

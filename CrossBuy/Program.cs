@@ -1200,6 +1200,10 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPeriodCloseAction>();
 // HR (People › Leaves) — self-service: asked of HR about the CALLER (PageAuthority.Self); deciding asks the row's gate.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrLeavesPage>();
+// Employees + attendance, payroll totals, sales invoices: subjects no screen answered (owner 2026-12-29).
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrEmployeesPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrPayrollPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccSalesInvoicesPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.HrLeaveRequestAction>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.HrLeaveDecideAction>();
 // CRM (Opportunities) — read is CRM `read`; moving a deal and logging a follow-up are CRM `edit`, on rows the caller sees.

@@ -867,7 +867,7 @@ namespace CrossBuy.Controllers
 			// screen or none from a closed list (ScreenChooser); that screen answers under its own gate and names itself.
 			var choice = await assistant.ChooseScreenAsync(null, question, HttpContext.RequestAborted);
 			if (choice is { Ran: true, Page: not null }
-				&& await assistant.AnswerAsync(choice.Page, question, HttpContext.RequestAborted) is { Answered: true } screen)
+				&& await assistant.AnswerAnywhereAsync("", question, HttpContext.RequestAborted) is { Answered: true } screen)
 			{
 				var title = assistant.TitleOf(screen.Page);
 				var lines = new[] { Say(screen.Spoken) }.Concat(screen.Facts).Append(Say(screen.Notes))

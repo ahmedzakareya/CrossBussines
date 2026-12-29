@@ -175,5 +175,49 @@ namespace CrossBuy.Tests
 			Assert.Null(await nowhere.AnswerAnywhereAsync("", "ما حالة الطقس اليوم؟"));
 			Assert.All(others, s => Assert.Equal(0, s.Asked));
 		}
+
+		// ---- live: the real engine, on a question set kept OUTSIDE the repo -------------------------------
+		// CROSSBUY_SCREENS_EVAL=1 and CROSSBUY_SCREENS_EVAL_SET=<a .jsonl of {"id","q","want"}>, want = page ids
+		// separated by '|' or "none". It measures and writes a report; it asserts nothing about the score, so a
+		// miss is read and reported, never silenced by a word taken from the set.
+		[SkippableFact]
+		public async Task The_real_engine_measured_on_a_question_set()
+		{
+			Skip.IfNot(Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_EVAL") == "1",
+				"Runs only with CROSSBUY_SCREENS_EVAL=1 (it calls the local model for every question).");
+			var set = Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_EVAL_SET");
+			Skip.If(string.IsNullOrWhiteSpace(set) || !System.IO.File.Exists(set), "CROSSBUY_SCREENS_EVAL_SET names no file.");
+			int port = int.TryParse(Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_PORT"), out var p) ? p : 8091;
+
+			var sp = Microsoft.Extensions.DependencyInjection.HttpClientFactoryServiceCollectionExtensions
+				.AddHttpClient(new Microsoft.Extensions.DependencyInjection.ServiceCollection());
+			var http = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+				.GetRequiredService<System.Net.Http.IHttpClientFactory>(
+					Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(sp));
+			var chat = new LocalChat(new LocalChatOptions { Port = port }, http, NullLogger<LocalChat>.Instance);
+			Skip.IfNot(chat.Ready, $"No model answers on port {port}.");
+			var pages = PageAiInstances.All<IPageAi>();
+
+			var lines = new List<string>();
+			int right = 0, total = 0;
+			foreach (var line in System.IO.File.ReadAllLines(set!).Where(l => l.Trim().Length > 0))
+			{
+				using var doc = JsonDocument.Parse(line);
+				var id = doc.RootElement.GetProperty("id").GetString();
+				var q = doc.RootElement.GetProperty("q").GetString()!;
+				var want = doc.RootElement.GetProperty("want").GetString()!.Split('|');
+				var sw = System.Diagnostics.Stopwatch.StartNew();
+				var choice = await new ScreenChooser(chat, pages).ChooseAsync(q, null);   // a fresh chooser: no memo
+				var got = !choice.Ran ? "(not run)" : choice.Page ?? "none";
+				bool ok = want.Contains(got, StringComparer.Ordinal);
+				total++; if (ok) right++;
+				lines.Add($"{(ok ? "OK  " : "MISS")} {id} {sw.ElapsedMilliseconds,6} ms  got={got,-24} want={string.Join("|", want)}  {q}");
+			}
+			lines.Add($"{right}/{total}");
+			var outDir = Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_OUT") is { Length: > 0 } o ? o : @"C:\temp\cb-ai-eval";
+			System.IO.Directory.CreateDirectory(outDir);
+			System.IO.File.WriteAllLines(System.IO.Path.Combine(outDir, $"screens-{DateTime.Now:yyyyMMdd-HHmmss}.txt"), lines);
+			Assert.True(total > 0);
+		}
 	}
 }

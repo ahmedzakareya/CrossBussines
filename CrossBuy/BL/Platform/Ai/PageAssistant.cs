@@ -242,6 +242,21 @@ namespace CrossBuy.BL.Platform.Ai
 			return await _chooser.ChooseAsync(question, page, ct);
 		}
 
+		/// <summary>A screen's report said as an answer: its sentence, its figures and its findings, in the reply language.
+		/// Through the same gate as the report itself (ReportAsync re-derives the scope).</summary>
+		private async Task<PageAnswer?> ReportAnswerAsync(string page, CancellationToken ct)
+		{
+			var report = await ReportAsync(page, ct);
+			if (!report.Answered) return null;
+			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			string S(AskText? t) => t == null ? "" : (ar ? t.Ar : t.En);
+			var facts = report.Figures.Select(f => $"{S(f.Label)}: {f.Value}")
+				.Concat(report.Findings.Take(5).Select(f => "- " + S(f.Text)))
+				.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+			if (report.Spoken == null && facts.Count == 0) return null;
+			return new PageAnswer { Answered = true, Page = page, Spoken = report.Spoken, Facts = facts };
+		}
+
 		/// <inheritdoc />
 		public AskText? TitleOf(string? page) =>
 			_pages.FirstOrDefault(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase))?.Title;
@@ -263,6 +278,12 @@ namespace CrossBuy.BL.Platform.Ai
 				{
 					var chosen = await AnswerAsync(choice.Page, question, ct);
 					if (chosen is { Answered: true }) return chosen;
+
+					// THE RIGHT SCREEN WITH NO ANSWER OF ITS OWN SPEAKS ITS REPORT. 45 of 80 screens declare no AnswerAsync
+					// at all — «كم يوم إجازة باقي لي؟» was routed to «إجازاتي» and came back as "no answer", with the balance
+					// sitting in that screen's report. Chosen by meaning, the report is about what was asked; it is the
+					// screen's own figures, said as they are, and the caller names the screen it came from.
+					if (await ReportAnswerAsync(choice.Page, ct) is PageAnswer told) return told;
 				}
 				// THE SCREEN IN FRONT OF THEM KEEPS ITS OWN ANSWER. Measured: with "none" blocking it, «ما رصيد الصندوق؟»
 				// on the accounting screen lost its correct figure. A screen answering from its own rows, on itself,
