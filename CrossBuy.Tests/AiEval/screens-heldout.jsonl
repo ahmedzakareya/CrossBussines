@@ -1,0 +1,67 @@
+{"id": "h001", "q": "كم فاتورة مبيعات مسودة لم تُرحّل؟", "want": "acc.salesinvoices"}
+{"id": "h002", "q": "اكتب لي إيميل اعتذار لعميل", "want": "none"}
+{"id": "h003", "q": "كم صافي رواتب شهر نوفمبر؟", "want": "hr.payroll"}
+{"id": "h004", "q": "كم إجمالي استحقاقات الرواتب؟", "want": "hr.payroll"}
+{"id": "h005", "q": "ما توقعات الطقس غدًا؟", "want": "none"}
+{"id": "h006", "q": "كم مهمة مفتوحة عليّ؟", "want": "tasks.mine|tasks.hub"}
+{"id": "h007", "q": "which lab results are critical today?", "want": "hospital.lab"}
+{"id": "h008", "q": "مين مرضى الأسنان اللي محتاجين متابعة؟", "want": "hospital.dental.recall"}
+{"id": "h009", "q": "ما عاصمة أستراليا؟", "want": "none"}
+{"id": "h010", "q": "كم أمر شراء مفتوح؟", "want": "inventory.purchasing"}
+{"id": "h011", "q": "which items need reordering automatically?", "want": "inventory.autoreplenish"}
+{"id": "h012", "q": "ما العمليات المؤجلة اليوم؟", "want": "hospital.theatre"}
+{"id": "h013", "q": "كم طلب متأخر على شاشة المطبخ؟", "want": "pos.kds"}
+{"id": "h014", "q": "كم حالة معمل أسنان متأخرة؟", "want": "hospital.dental.lab"}
+{"id": "h015", "q": "مين المندوب اللي حقق هدفه الشهر ده؟", "want": "inventory.salesreps"}
+{"id": "h016", "q": "list supplier payments made today", "want": "acc.payments"}
+{"id": "h017", "q": "مين أخطر حالة في الطوارئ؟", "want": "hospital.emergency"}
+{"id": "h018", "q": "أبي أعدل أسعار مجموعة أصناف مرة وحدة", "want": "pos.bulkprice"}
+{"id": "h019", "q": "show me this month's customer receipts", "want": "acc.receipts"}
+{"id": "h020", "q": "مين غيّر إعدادات المحاسبة آخر مرة؟", "want": "acc.changelog"}
+{"id": "h021", "q": "compare profit across branches this year", "want": "acc.branchpnl"}
+{"id": "h022", "q": "كم كيس دم قارب على انتهاء صلاحيته؟", "want": "hospital.bloodbank"}
+{"id": "h023", "q": "أي صنف في القائمة يبيع قليل ويكسب قليل؟", "want": "pos.menueng"}
+{"id": "h024", "q": "كم كرسي أسنان فاضي الآن؟", "want": "hospital.dental.chairs"}
+{"id": "h025", "q": "ما مؤشرات عيادة الأسنان هذا الشهر؟", "want": "hospital.dental.kpis"}
+{"id": "h026", "q": "كم يوم إجازة مرضية خدت السنة دي؟", "want": "hr.leaves"}
+{"id": "h027", "q": "ما آخر سند صرف؟", "want": "acc.payments"}
+{"id": "h028", "q": "كم دفعة استلمناها من العملاء امبارح؟", "want": "acc.receipts"}
+{"id": "h029", "q": "هل دفعنا فاتورة المورد الأخيرة؟", "want": "acc.payments"}
+{"id": "h030", "q": "كم قيد عكسي سُجّل هذا الشهر؟", "want": "acc.journals"}
+{"id": "h031", "q": "متى أُقفلت آخر فترة محاسبية؟", "want": "acc.periods"}
+{"id": "h032", "q": "أي فرع مصاريفه أكبر؟", "want": "acc.branchpnl"}
+{"id": "h033", "q": "كم الذمم الدائنة علينا؟", "want": "acc.executive"}
+{"id": "h034", "q": "أي عقد إيجار ينتهي هذه السنة؟", "want": "acc.leases"}
+{"id": "h035", "q": "كم فاتورة مبيعات طلعت الأسبوع ده؟", "want": "acc.salesinvoices"}
+{"id": "h036", "q": "كم موظف في الشركة الآن؟", "want": "hr.employees"}
+{"id": "h037", "q": "مين غاب اليوم من الموظفين؟", "want": "hr.employees"}
+{"id": "h038", "q": "كم دفعنا رواتب الشهر الماضي؟", "want": "hr.payroll"}
+{"id": "h039", "q": "show me last month's payslip totals", "want": "hr.payroll"}
+{"id": "h040", "q": "رصيدي من الإجازات كام؟", "want": "hr.leaves"}
+{"id": "h041", "q": "ما الأصناف التي نفدت من المخزن؟", "want": "inventory.stock"}
+{"id": "h042", "q": "كم كرتونة باقية من صنف الأرز؟", "want": "inventory.stock"}
+{"id": "h043", "q": "what should we reorder this week?", "want": "inventory.autoreplenish"}
+{"id": "h044", "q": "فيه أوامر شراء متأخرة التوريد؟", "want": "inventory.purchasing"}
+{"id": "h045", "q": "وش أوامر البيع المفتوحة؟", "want": "inventory.selling"}
+{"id": "h046", "q": "كم نقدية مع المندوبين؟", "want": "inventory.salesreps"}
+{"id": "h047", "q": "ما الصفقات المتوقع إغلاقها هذا الأسبوع؟", "want": "crm.opportunities"}
+{"id": "h048", "q": "ما المهام المسندة إليّ اليوم؟", "want": "tasks.mine|tasks.hub"}
+{"id": "h049", "q": "أي فريق عنده أكثر مهام متأخرة؟", "want": "tasks.teams|tasks.hub"}
+{"id": "h050", "q": "هل عندي موعد مع عميل بكرة؟", "want": "calendar.events"}
+{"id": "h051", "q": "كم طلب جاهز للتقديم في المطبخ؟", "want": "pos.kds"}
+{"id": "h052", "q": "ما أقل الأطباق ربحية؟", "want": "pos.menueng"}
+{"id": "h053", "q": "عدّل أسعار أصناف الحلويات كلها", "want": "pos.bulkprice"}
+{"id": "h054", "q": "هل سُجّلت حرارة الطعام المطبوخ اليوم؟", "want": "foodsafety.logs"}
+{"id": "h055", "q": "كم مريض ينتظر الطبيب الآن؟", "want": "hospital.frontdesk"}
+{"id": "h056", "q": "مين عنده موعد مع دكتور الباطنة اليوم؟", "want": "hospital.appointments"}
+{"id": "h057", "q": "هل نتيجة تحليل الدم جاهزة؟", "want": "hospital.lab"}
+{"id": "h058", "q": "كم دواء صُرف اليوم؟", "want": "hospital.pharmacy"}
+{"id": "h059", "q": "كم مريض عليه فلوس للمستشفى؟", "want": "hospital.billing"}
+{"id": "h060", "q": "كم وحدة صفائح متاحة؟", "want": "hospital.bloodbank"}
+{"id": "h061", "q": "كم مريض دخل الطوارئ الليلة؟", "want": "hospital.emergency"}
+{"id": "h062", "q": "كم سرير مشغول في الجناح؟", "want": "hospital.ward"}
+{"id": "h063", "q": "مين الجراح في أول عملية بكرة؟", "want": "hospital.theatre"}
+{"id": "h064", "q": "ما سعر صرف اليورو؟", "want": "none"}
+{"id": "h065", "q": "اشرح لي نظرية النسبية", "want": "none"}
+{"id": "h066", "q": "كم عدد أيام السنة الكبيسة؟", "want": "none"}
+{"id": "h067", "q": "مين رئيس فرنسا؟", "want": "none"}

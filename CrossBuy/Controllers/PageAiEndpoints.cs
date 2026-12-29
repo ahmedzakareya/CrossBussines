@@ -722,8 +722,29 @@ namespace CrossBuy.Controllers
 			// language to write in by the same CurrentUICulture this sets. See ReplyLanguage.
 			ReplyLanguage.Follow(q);
 
+			// THE QUESTION TRAIL (development plan, phase 0): every question is recorded with how it ended, and its id
+			// goes back with "done" so the panel can offer a useful / not useful mark. Never fails the reply.
+			var clock = System.Diagnostics.Stopwatch.StartNew();
+			var pageKey = Key(page, fallback);
+			async Task<string> Trail(string outcome, string? chosen, string? by)
+			{
+				try
+				{
+					var services = response.HttpContext.RequestServices;
+					if (services.GetService(typeof(IAskTrail)) is not IAskTrail trail) return "";
+					var context = services.GetService(typeof(CrossBuy.BL.Platform.IBusinessContextAccessor)) is CrossBuy.BL.Platform.IBusinessContextAccessor a
+						? await a.TryGetCurrentAsync(ct) : null;
+					return trail.Record(new AskTrailEntry
+					{
+						Door = "chat", Page = pageKey, Question = q ?? "", Chosen = chosen, AnsweredBy = by,
+						Outcome = outcome, Ms = clock.ElapsedMilliseconds, CompanyId = context?.CompanyId ?? 0, ConversationId = c,
+					});
+				}
+				catch (Exception) { return ""; }
+			}
+
 			ChatOpening opening;
-			try { opening = await chat.OpenAsync(Key(page, fallback), q, ct); }
+			try { opening = await chat.OpenAsync(pageKey, q, ct); }
 			catch (OperationCanceledException) { return; }
 
 			// A HOW-QUESTION IS ANSWERED, NOT DISCUSSED AND NOT PLANNED.
@@ -741,13 +762,13 @@ namespace CrossBuy.Controllers
 			if (opening.Move == ChatMove.HowTo && opening.Elsewhere != null)
 			{
 				await Send("howto", Elsewhere(opening.Elsewhere, q ?? ""));
-				await Send("done", new { ok = true });
+				await Send("done", new { ok = true, trail = await Trail(AskTrail.Outcomes.HowTo, opening.Chosen, null) });
 				return;
 			}
 			if (opening.Move == ChatMove.HowTo && opening.Procedure != null)
 			{
 				await Send("howto", HowTo(opening.Procedure));
-				await Send("done", new { ok = true });
+				await Send("done", new { ok = true, trail = await Trail(AskTrail.Outcomes.HowTo, opening.Chosen, null) });
 				return;
 			}
 
@@ -755,7 +776,7 @@ namespace CrossBuy.Controllers
 			if (opening.Move == ChatMove.Act)
 			{
 				await Send("act", new { question = opening.ActQuestion, lang = Lang });
-				await Send("done", new { ok = true });
+				await Send("done", new { ok = true, trail = await Trail(AskTrail.Outcomes.Act, opening.Chosen, null) });
 				return;
 			}
 
@@ -781,7 +802,8 @@ namespace CrossBuy.Controllers
 			if (opening.Evidence is { Count: > 0 })
 				await Send("evidence", new { rows = WithInitials(opening.Evidence), lang = Lang });
 
-			await Send("done", new { ok = true });
+			var ended = string.IsNullOrEmpty(opening.Outcome) ? AskTrail.Outcomes.Model : opening.Outcome;
+			await Send("done", new { ok = true, trail = await Trail(ended, opening.Chosen, opening.AnsweredBy) });
 		}
 
 		// ---- the run: the only one of the five that writes --------------------------------------

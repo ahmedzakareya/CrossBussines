@@ -51,6 +51,96 @@
             </div></div></div>
         </div>
 
+        @* EVERY QUESTION, NOT ONLY THE REFUSED ONES (development plan, phase 0). The refusal list below sees the
+           catalogue's refusals only; this reads the question trail: how each question ended, what came back with no
+           answer, and which replies the person marked not useful. It names no one, like the list below. *@
+        @if (ViewBag.Trail is CrossBuy.BL.Platform.Ai.AskTrailSummary trail)
+        {
+            var answered = trail.ByOutcome.TryGetValue(CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.Answered, out var a) ? a : 0;
+            var share = trail.Questions == 0 ? 0 : (int)Math.Round(100.0 * answered / trail.Questions);
+            string OutcomeText(string o) => o switch
+            {
+                "answered" => Localizer["Answered from data"].Value,
+                "no-answer" => Localizer["Screen chosen, no answer"].Value,
+                "no-screen" => Localizer["No screen answers it"].Value,
+                "elsewhere" => Localizer["Pointed to another screen"].Value,
+                "model" => Localizer["Screen summary only"].Value,
+                "howto" => Localizer["Steps shown"].Value,
+                "act" => Localizer["Became an action"].Value,
+                "refused" => Localizer["Refused"].Value,
+                _ => o,
+            };
+            <div class="card card-flush mb-5">
+                <div class="card-header align-items-center py-4"><div class="card-title flex-column">
+                    <h3 class="fw-bold text-gray-900 fs-5 m-0">@Localizer["Every question asked"]</h3>
+                    <span class="text-muted fs-7">@Localizer["All screens and the general box, this company only. Who asked is not recorded."]</span>
+                </div></div>
+                <div class="card-body pt-0">
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-3"><div class="border border-dashed rounded p-4 h-100">
+                            <div class="text-muted fs-8 text-uppercase fw-bold mb-1">@Localizer["Questions asked"]</div>
+                            <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@trail.Questions</div>
+                        </div></div>
+                        <div class="col-md-3"><div class="border border-dashed rounded p-4 h-100">
+                            <div class="text-muted fs-8 text-uppercase fw-bold mb-1">@Localizer["Answered from data"]</div>
+                            <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@answered <span class="fs-6 text-muted">(@share%)</span></div>
+                        </div></div>
+                        <div class="col-md-3"><div class="border border-dashed rounded p-4 h-100">
+                            <div class="text-muted fs-8 text-uppercase fw-bold mb-1">@Localizer["Marked useful / not useful"]</div>
+                            <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@trail.Liked / @trail.Disliked</div>
+                        </div></div>
+                        <div class="col-md-3"><div class="border border-dashed rounded p-4 h-100">
+                            <div class="text-muted fs-8 text-uppercase fw-bold mb-1">@Localizer["Median time (seconds)"]</div>
+                            <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@((trail.MedianMs / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))</div>
+                        </div></div>
+                    </div>
+                    @if (trail.ByOutcome.Count > 0)
+                    {
+                        <div class="d-flex flex-wrap gap-2 mb-5">
+                            @foreach (var o in trail.ByOutcome)
+                            {
+                                <span class="badge badge-light fs-7 fw-semibold py-2 px-3">@OutcomeText(o.Key): <span class="ms-1" style="font-variant-numeric:tabular-nums">@o.Value</span></span>
+                            }
+                        </div>
+                    }
+                    <div class="row g-5">
+                        <div class="col-lg-6">
+                            <h4 class="fs-6 fw-bold text-gray-800 mb-3">@Localizer["Came back without an answer"]</h4>
+                            @if (trail.Unanswered.Count == 0)
+                            {
+                                <div class="text-muted fs-7">@Localizer["None in this window."]</div>
+                            }
+                            else
+                            {
+                                <table class="table align-middle table-row-dashed fs-7 gy-2 mb-0"><tbody>
+                                    @foreach (var g in trail.Unanswered)
+                                    {
+                                        <tr><td dir="auto">@g.Example</td><td class="text-muted text-nowrap">@OutcomeText(g.Outcome)</td><td class="text-end" style="font-variant-numeric:tabular-nums">@g.Count</td></tr>
+                                    }
+                                </tbody></table>
+                            }
+                        </div>
+                        <div class="col-lg-6">
+                            <h4 class="fs-6 fw-bold text-gray-800 mb-3">@Localizer["Replies marked not useful"]</h4>
+                            @if (trail.DislikedLines.Count == 0)
+                            {
+                                <div class="text-muted fs-7">@Localizer["None in this window."]</div>
+                            }
+                            else
+                            {
+                                <table class="table align-middle table-row-dashed fs-7 gy-2 mb-0"><tbody>
+                                    @foreach (var d in trail.DislikedLines)
+                                    {
+                                        <tr><td dir="auto">@d.Question</td><td class="text-muted text-nowrap">@OutcomeText(d.Outcome)</td><td class="text-muted text-nowrap">@(d.AnsweredBy ?? "—")</td></tr>
+                                    }
+                                </tbody></table>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
         @if (wordings == 0)
         {
             @* NOT AN ERROR, AND SHAPED SO IT DOES NOT READ AS ONE. An empty log means nothing was

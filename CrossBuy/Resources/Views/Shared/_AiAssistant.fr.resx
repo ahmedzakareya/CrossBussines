@@ -95,4 +95,13 @@
   <data name="Create a task" xml:space="preserve">
     <value>Créer une tâche</value>
   </data>
+  <data name="Useful" xml:space="preserve">
+    <value>Utile</value>
+  </data>
+  <data name="Not useful" xml:space="preserve">
+    <value>Pas utile</value>
+  </data>
+  <data name="Thank you — noted." xml:space="preserve">
+    <value>Merci, c’est noté.</value>
+  </data>
 </root>

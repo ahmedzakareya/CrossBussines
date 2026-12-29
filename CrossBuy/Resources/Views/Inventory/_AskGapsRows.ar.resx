@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="14 days" xml:space="preserve">
+    <value>14 يومًا</value>
+  </data>
+  <data name="30 days" xml:space="preserve">
+    <value>30 يومًا</value>
+  </data>
+  <data name="7 days" xml:space="preserve">
+    <value>7 أيام</value>
+  </data>
+  <data name="Add search terms…" xml:space="preserve">
+    <value>أضف كلمات البحث…</value>
+  </data>
+  <data name="Assistant gaps" xml:space="preserve">
+    <value>ثغرات المساعد</value>
+  </data>
+  <data name="Distinct wordings" xml:space="preserve">
+    <value>صيغ مختلفة</value>
+  </data>
+  <data name="Every question asked in this window was answered. The log records a question only when the assistant could not answer it." xml:space="preserve">
+    <value>أُجيب عن كل سؤال في هذه المدة. لا يُسجَّل في هذه القائمة إلا سؤال لم يستطع المساعد الإجابة عنه.</value>
+  </data>
+  <data name="First asked" xml:space="preserve">
+    <value>أول مرة</value>
+  </data>
+  <data name="Last asked" xml:space="preserve">
+    <value>آخر مرة</value>
+  </data>
+  <data name="Loading…" xml:space="preserve">
+    <value>جارٍ التحميل…</value>
+  </data>
+  <data name="Most-repeated wording" xml:space="preserve">
+    <value>أكثر صيغة تكرارًا</value>
+  </data>
+  <data name="Multi-search (question / reason / intent)" xml:space="preserve">
+    <value>بحث متعدد (السؤال / السبب / النية)</value>
+  </data>
+  <data name="No matching questions" xml:space="preserve">
+    <value>لا توجد أسئلة مطابقة</value>
+  </data>
+  <data name="Nothing was refused" xml:space="preserve">
+    <value>لم يُرفض أي سؤال</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>السؤال</value>
+  </data>
+  <data name="Questions the assistant could not answer" xml:space="preserve">
+    <value>أسئلة لم يستطع المساعد الإجابة عنها</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Times" xml:space="preserve">
+    <value>المرات</value>
+  </data>
+  <data name="Times refused" xml:space="preserve">
+    <value>مرات الرفض</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Tried" xml:space="preserve">
+    <value>جرّب</value>
+  </data>
+  <data name="Window" xml:space="preserve">
+    <value>المدة</value>
+  </data>
+  <data name="Every question asked" xml:space="preserve">
+    <value>كل الأسئلة المطروحة</value>
+  </data>
+  <data name="All screens and the general box, this company only. Who asked is not recorded." xml:space="preserve">
+    <value>من كل الشاشات ومن مربع السؤال العام، لهذه الشركة وحدها. لا يُسجَّل اسم من سأل.</value>
+  </data>
+  <data name="Questions asked" xml:space="preserve">
+    <value>عدد الأسئلة</value>
+  </data>
+  <data name="Answered from data" xml:space="preserve">
+    <value>أُجيب من البيانات</value>
+  </data>
+  <data name="Marked useful / not useful" xml:space="preserve">
+    <value>مفيد / غير مفيد</value>
+  </data>
+  <data name="Median time (seconds)" xml:space="preserve">
+    <value>الزمن الوسيط (ثانية)</value>
+  </data>
+  <data name="Screen chosen, no answer" xml:space="preserve">
+    <value>اختيرت شاشة ولم تُجب</value>
+  </data>
+  <data name="No screen answers it" xml:space="preserve">
+    <value>لا شاشة تجيب عنه</value>
+  </data>
+  <data name="Pointed to another screen" xml:space="preserve">
+    <value>وُجِّه إلى شاشة أخرى</value>
+  </data>
+  <data name="Screen summary only" xml:space="preserve">
+    <value>ملخص الشاشة فقط</value>
+  </data>
+  <data name="Steps shown" xml:space="preserve">
+    <value>عُرضت الخطوات</value>
+  </data>
+  <data name="Became an action" xml:space="preserve">
+    <value>صار إجراءً</value>
+  </data>
+  <data name="Refused" xml:space="preserve">
+    <value>رُفض</value>
+  </data>
+  <data name="Came back without an answer" xml:space="preserve">
+    <value>عادت بلا إجابة</value>
+  </data>
+  <data name="None in this window." xml:space="preserve">
+    <value>لا شيء في هذه المدة.</value>
+  </data>
+  <data name="Replies marked not useful" xml:space="preserve">
+    <value>إجابات وُصفت بأنها غير مفيدة</value>
+  </data>
+</root>

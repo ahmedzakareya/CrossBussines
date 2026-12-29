@@ -37,6 +37,7 @@
         "This one is done on its own screen: I can show you the way, not do it for you.",
         "Open the screen", "That is something to do — here is what it would save.",
         "From the record", "One choice is left before saving — pick it below",
+        "Useful", "Not useful", "Thank you — noted.",
     };
     var here = System.Globalization.CultureInfo.CurrentUICulture;
     System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(otherLang);
@@ -293,6 +294,7 @@
     /* THE RECORD, UNDER THE SENTENCE. Divided from the prose by a rule rather than a box, because
        it is not a second answer — it is what the answer was made out of, and it has to read as
        evidence somebody can check rather than as another thing to believe. */
+    .cb-pai-rate{display:flex;gap:.4rem;margin-top:.6rem;font-size:.75rem;color:var(--pai-ink2)}
     .cb-pai-evidence{margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--pai-line)}
     .cb-pai-person{display:flex;align-items:center;gap:.65rem;width:100%;
         padding:.5rem .75rem;border-radius:12px;border:1px solid var(--pai-line);
@@ -440,6 +442,9 @@
         openScreen: @Html.Raw(Json.Serialize(L["Open the screen"].Value)),
         thisIsAnAct: @Html.Raw(Json.Serialize(L["That is something to do — here is what it would save."].Value)),
         fromTheRecord: @Html.Raw(Json.Serialize(L["From the record"].Value)),
+        useful: @Html.Raw(Json.Serialize(L["Useful"].Value)),
+        notUseful: @Html.Raw(Json.Serialize(L["Not useful"].Value)),
+        noted: @Html.Raw(Json.Serialize(L["Thank you — noted."].Value)),
         pickOne: @Html.Raw(Json.Serialize(L["One choice is left before saving — pick it below"].Value)),
         listening: @Html.Raw(Json.Serialize(L["Listening… press again to stop"].Value)),
         hearing: @Html.Raw(Json.Serialize(L["Turning your voice into words…"].Value)),
@@ -468,7 +473,10 @@
         openScreen: @Html.Raw(Json.Serialize(otherWords[11])),
         thisIsAnAct: @Html.Raw(Json.Serialize(otherWords[12])),
         fromTheRecord: @Html.Raw(Json.Serialize(otherWords[13])),
-        pickOne: @Html.Raw(Json.Serialize(otherWords[14]))
+        pickOne: @Html.Raw(Json.Serialize(otherWords[14])),
+        useful: @Html.Raw(Json.Serialize(otherWords[15])),
+        notUseful: @Html.Raw(Json.Serialize(otherWords[16])),
+        noted: @Html.Raw(Json.Serialize(otherWords[17]))
     };
     var pageLang = @Html.Raw(Json.Serialize(pageLang));
     // THE LANGUAGE TRAVELS WITH THE MESSAGE, never in a variable of the panel's own: two
@@ -1091,10 +1099,15 @@
             thread.scrollTop = thread.scrollHeight;
         });
 
-        es.addEventListener('done', function () {
+        // USEFUL OR NOT (development plan, phase 0). The server recorded the question in the trail and sent its id;
+        // one click marks the reply, and the weekly reading starts from the ones marked not useful. Nothing else
+        // changes: no click, no record of a rating.
+        es.addEventListener('done', function (e) {
             out.classList.remove('writing');
             if (!got) out.textContent = S('failed');
             stopStream();
+            var d = {}; try { d = JSON.parse(e.data); } catch (err) { }
+            if (d && d.trail) rateRow(out, d.trail, d.lang);
         });
 
         es.onerror = function () {
@@ -1102,6 +1115,29 @@
             if (!got) out.textContent = S('failed');
             stopStream();
         };
+    }
+
+    var rateUrl = @Html.Raw(Json.Serialize(Url.Action("Rate", "AiTrail")));
+    function rateRow(host, id, lang) {
+        var row = el('div', 'cb-pai-rate');
+        function vote(v, label, icon) {
+            var b = el('button', 'btn btn-sm btn-light btn-active-light-primary py-1 px-3');
+            b.type = 'button';
+            var i = el('i', 'ki-outline ' + icon + ' fs-5 me-1'); b.appendChild(i);
+            b.appendChild(document.createTextNode(label));
+            b.addEventListener('click', function () {
+                var fd = new FormData(); fd.append('id', id); fd.append('vote', String(v));
+                fetch(rateUrl, { method: 'POST', credentials: 'same-origin', body: fd,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-No-Busy': '1', 'RequestVerificationToken': token() } })
+                    .then(function () { row.textContent = S('noted', lang); })
+                    .catch(function () { row.textContent = S('failed', lang); });
+            });
+            return b;
+        }
+        row.appendChild(vote(1, S('useful', lang), 'ki-like'));
+        row.appendChild(vote(-1, S('notUseful', lang), 'ki-dislike'));
+        host.appendChild(row);
+        thread.scrollTop = thread.scrollHeight;
     }
 
     sendBtn.addEventListener('click', send);

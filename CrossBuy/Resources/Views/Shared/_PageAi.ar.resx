@@ -158,4 +158,13 @@
   <data name="The speech service is busy right now. Try again in a moment" xml:space="preserve">
     <value>خدمة تحويل الكلام مشغولة الآن. حاول مرة أخرى بعد قليل</value>
   </data>
+  <data name="Useful" xml:space="preserve">
+    <value>مفيد</value>
+  </data>
+  <data name="Not useful" xml:space="preserve">
+    <value>غير مفيد</value>
+  </data>
+  <data name="Thank you — noted." xml:space="preserve">
+    <value>شكرًا، سُجِّل رأيك.</value>
+  </data>
 </root>

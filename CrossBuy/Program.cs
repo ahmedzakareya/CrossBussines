@@ -1000,6 +1000,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskService, CrossBuy.BL.Plat
 // anecdote. Singleton: it holds a write lock over one file per day and keeps no per-request
 // state. It records the question and never who asked it - see the type's own header.
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAskRefusalLog, CrossBuy.BL.Platform.Ai.AskRefusalLog>();
+// Every question and how it ended, plus useful/not-useful marks (AI development plan, phase 0, 2026-12-29).
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAskTrail, CrossBuy.BL.Platform.Ai.AskTrail>();
 // WHAT IT LEARNED FROM BEING WRONG. A refusal followed, minutes later and on the same visit, by
 // that same job getting done is evidence about what the refused wording meant. Singleton for the
 // same reasons the refusal log is one, and it holds the unpaired refusals in memory only.

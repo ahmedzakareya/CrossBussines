@@ -839,6 +839,25 @@ namespace CrossBuy.Controllers
 			if (string.IsNullOrWhiteSpace(question) || question.Length > 400)
 				return Json(new { ok = false, code = "notUnderstood", message = L["Ask a shorter question"].Value });
 
+			// THE QUESTION TRAIL (development plan, phase 0): every question is recorded with how it ended; the id goes
+			// back with the answer so the box can offer a useful / not useful mark. Never fails the answer.
+			var clock = System.Diagnostics.Stopwatch.StartNew();
+			async Task<string> Trail(string outcome, string? chosen, string? by)
+			{
+				try
+				{
+					if (HttpContext.RequestServices.GetService(typeof(CrossBuy.BL.Platform.Ai.IAskTrail)) is not CrossBuy.BL.Platform.Ai.IAskTrail trail) return "";
+					var context = HttpContext.RequestServices.GetService(typeof(CrossBuy.BL.Platform.IBusinessContextAccessor)) is CrossBuy.BL.Platform.IBusinessContextAccessor a
+						? await a.TryGetCurrentAsync(HttpContext.RequestAborted) : null;
+					return trail.Record(new CrossBuy.BL.Platform.Ai.AskTrailEntry
+					{
+						Door = "ask", Question = question, Chosen = chosen, AnsweredBy = by, Outcome = outcome,
+						Ms = clock.ElapsedMilliseconds, CompanyId = context?.CompanyId ?? 0, ConversationId = c,
+					});
+				}
+				catch (Exception) { return ""; }
+			}
+
 			// ONE ASSISTANT FROM ANY SCREEN. An ORDER typed into the general box — «انقل صفقة … إلى التفاوض»
 			// on a dashboard — names an act of some screen. Only acts and screens this person may use are
 			// asked (IPageAssistant.ActElsewhereAsync); nothing runs here. The person is sent to that screen
@@ -859,6 +878,7 @@ namespace CrossBuy.Controllers
 						page = away.Page,
 						act = away.Act,
 					},
+					trail = await Trail(CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.Act, null, away.Page),
 				});
 
 			// THE SCREEN CHOSEN BY MEANING ANSWERS FIRST (owner 2026-12-29: «الإجابات في معظم الأحيان لا علاقة لها
@@ -887,6 +907,7 @@ namespace CrossBuy.Controllers
 						["name"] = p.Name, ["code"] = p.Detail, ["photo"] = p.Photo, ["initials"] = p.Initials, ["href"] = p.Url,
 					}).ToList(),
 					screen = screen.Page,
+					trail = await Trail(CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.Answered, choice.Page, screen.Page),
 				});
 			}
 
@@ -909,6 +930,8 @@ namespace CrossBuy.Controllers
 							: "No screen in the system answers this question yet, and I will not guess."),
 					rows = Array.Empty<object>(),
 					suggestions = Array.Empty<object>(),
+					trail = await Trail(choice.Page != null ? CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NoAnswer
+						: CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NoScreen, choice.Page ?? CrossBuy.BL.Platform.Ai.ScreenChooser.None, null),
 				});
 
 			return Json(new
@@ -939,6 +962,9 @@ namespace CrossBuy.Controllers
 					complete = answer.Provenance.Complete,
 					withheldNote = Say(answer.Provenance.WithheldNote),
 				},
+				trail = await Trail(answer.Answered ? CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.Answered
+					: CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.Refused, choice.Ran ? choice.Page ?? CrossBuy.BL.Platform.Ai.ScreenChooser.None : null,
+					answer.Answered ? CrossBuy.BL.Platform.Ai.AskTrail.Catalogue : null),
 			});
 		}
 
@@ -962,11 +988,18 @@ namespace CrossBuy.Controllers
 		[SessionValidation]
 		[HttpGet]
 		[InvPerm("manage")]
-		public IActionResult AskGaps(
-			[FromServices] CrossBuy.BL.Platform.Ai.IAskRefusalLog log, int days = 14)
+		public async Task<IActionResult> AskGaps(
+			[FromServices] CrossBuy.BL.Platform.Ai.IAskRefusalLog log,
+			[FromServices] CrossBuy.BL.Platform.Ai.IAskTrail trail,
+			[FromServices] CrossBuy.BL.Platform.IBusinessContextAccessor business, int days = 14)
 		{
 			if (days is < 1 or > 365) days = 14;
 			var groups = log.Summarise(days, MaxGapWordings);
+
+			// EVERY QUESTION, NOT ONLY THE REFUSED ONES (development plan, phase 0): how each ended, what was marked
+			// not useful, and what came back with no answer — this company's only, read from the question trail.
+			var context = await business.TryGetCurrentAsync(HttpContext.RequestAborted);
+			ViewBag.Trail = context == null ? null : trail.Summarise(context.CompanyId, Math.Min(days, 30), 15);
 
 			// THE HEADLINE FIGURES ARE OVER THE WHOLE SET, never over one page — the house rule for
 			// every server list. A "total refusals" that moved when you paged would be worthless.

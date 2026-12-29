@@ -251,6 +251,7 @@
 
             <div class="cb-ai-foot">
                 <div class="cb-ai-input">
+                    <span id="cbAiTok" hidden>@Html.AntiForgeryToken()</span>
                     <input id="cbAiQ" type="text" maxlength="400" autocomplete="off"
                            placeholder="@Localizer["Type your question…"]" />
                     <button type="button" class="cb-ai-send" id="cbAiSend" aria-label="@Localizer["Ask"]">
@@ -291,8 +292,39 @@
             why: '@Localizer["How this was worked out"]',
             // Names the DEED, not the mechanism. "Create a task" describes the form that opens;
             // "Act on this" would promise the assistant does something, and it does not.
-            act: '@Localizer["Create a task"]'
+            act: '@Localizer["Create a task"]',
+            useful: '@Localizer["Useful"]',
+            notUseful: '@Localizer["Not useful"]',
+            noted: '@Localizer["Thank you — noted."]'
         };
+
+        // USEFUL OR NOT (development plan, phase 0): the server recorded the question in the trail and sent its id;
+        // one click under the answer marks it, and the weekly reading starts from the ones marked not useful.
+        var rateUrl = '@Url.Action("Rate", "AiTrail")';
+        function rateRow(id) {
+            var card = body.lastElementChild;
+            if (!card) return;
+            var row = el('div', 'd-flex gap-2 mt-2');
+            function vote(v, label, icon) {
+                var b = el('button', 'btn btn-sm btn-light btn-active-light-primary py-1 px-3');
+                b.type = 'button';
+                b.appendChild(el('i', 'ki-outline ' + icon + ' fs-5 me-1'));
+                b.appendChild(document.createTextNode(label));
+                b.addEventListener('click', function () {
+                    var tok = document.querySelector('#cbAiTok input[name="__RequestVerificationToken"]');
+                    var fd = new FormData(); fd.append('id', id); fd.append('vote', String(v));
+                    fetch(rateUrl, { method: 'POST', credentials: 'same-origin', body: fd,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' } })
+                        .then(function () { row.textContent = L.noted; })
+                        .catch(function () { row.textContent = L.failed; });
+                });
+                return b;
+            }
+            row.appendChild(vote(1, L.useful, 'ki-like'));
+            row.appendChild(vote(-1, L.notUseful, 'ki-dislike'));
+            card.appendChild(row);
+            body.scrollTop = body.scrollHeight;
+        }
 
         function el(tag, cls, text) {
             var e = document.createElement(tag);
@@ -763,7 +795,7 @@
                 // conversation — restoring "could not reach the assistant" after a reload would
                 // replay a moment that has since passed, and offer a retry button for a request
                 // that is no longer in flight.
-                .then(function (d) { waiting.remove(); addAnswer(d); historyAdd(q, d); })
+                .then(function (d) { waiting.remove(); addAnswer(d); if (d && d.trail) rateRow(d.trail); historyAdd(q, d); })
                 .catch(function () { waiting.remove(); addUnreachable(q); })
                 .finally(function () { send.disabled = false; input.focus(); });
         }

@@ -105,7 +105,7 @@ namespace CrossBuy.BL.Platform.Ai
 	public sealed record ChatOpening(ChatMove Move, string? ActQuestion, string Subject, string Screen,
 		string Deterministic, string Ready = "", PageProcedureAnswer? Procedure = null,
 		IReadOnlyList<IReadOnlyDictionary<string, object?>>? Evidence = null, PageBelonging? Elsewhere = null,
-		string Source = "");
+		string Source = "", string? Chosen = null, string? AnsweredBy = null, string Outcome = "");
 
 	public interface IAssistantChat
 	{
@@ -236,8 +236,14 @@ namespace CrossBuy.BL.Platform.Ai
 			// WHICH SCREEN THE ENGINE CHOSE (asked once per request; AnswerAnywhereAsync already asked it).
 			var choice = await _pages.ChooseScreenAsync(page, question, ct);
 			var source = "";
+			// WHAT HAPPENED TO THIS QUESTION, for the question trail (AskTrail): which screen the engine chose, which one
+			// answered, and how it ended. Read by the door that records it; it changes nothing in the reply.
+			string? answeredBy = null;
+			var outcome = AskTrail.Outcomes.Model;
 			if (mine is { Answered: true })
 			{
+				answeredBy = mine.Page ?? page;
+				outcome = AskTrail.Outcomes.Answered;
 				// AN ANSWER FROM ANOTHER SCREEN SAYS WHICH ONE (owner 2026-12-29), so a reader sees at once where it came from.
 				if (!string.IsNullOrWhiteSpace(mine.Page) && !string.Equals(mine.Page, page, StringComparison.OrdinalIgnoreCase)
 					&& _pages.TitleOf(mine.Page) is AskText from)
@@ -304,6 +310,7 @@ namespace CrossBuy.BL.Platform.Ai
 				bool guess = ScreenChooser.Distrusts(choice, answer);
 				if (answer.Answered && answer.Rows.Count > 0 && !guess)
 				{
+					answeredBy = AskTrail.Catalogue; outcome = AskTrail.Outcomes.Answered;
 					spoken = Say(answer.Spoken);
 					if (spoken.Length > 0) ground.AppendLine(spoken);
 					var notes = AsksAboutNotes(question);
@@ -323,6 +330,7 @@ namespace CrossBuy.BL.Platform.Ai
 					// the person what was looked at, which beats "that is outside what I can see"
 					// about a question the system plainly understood.
 					ready = Say(answer.Spoken);
+					answeredBy = AskTrail.Catalogue; outcome = AskTrail.Outcomes.Answered;
 				}
 			}
 
@@ -349,6 +357,7 @@ namespace CrossBuy.BL.Platform.Ai
 				var named = await _pages.HowToAsync(page, question, ct);
 				if (named.Ways.Count > 0)
 					return new ChatOpening(ChatMove.HowTo, null, "", "", "", Procedure: named);
+				outcome = choice.Page != null ? AskTrail.Outcomes.NoAnswer : AskTrail.Outcomes.NoScreen;
 				ready = choice.Page != null && _pages.TitleOf(choice.Page) is AskText there
 					? (IsAr ? $"هذا من موضوع شاشة «{there.Ar}»، ولم تُرجع تلك الشاشة إجابة عن هذا السؤال بعينه."
 						: $"That belongs to the “{there.En}” screen, which returned no answer to this exact question.")
@@ -390,6 +399,7 @@ namespace CrossBuy.BL.Platform.Ai
 				var elsewhere = await _pages.BelongsElsewhereAsync(page, question, ct);
 				if (elsewhere != null)
 				{
+					outcome = AskTrail.Outcomes.Elsewhere;
 					var where = Say(elsewhere.Where);
 					ready = IsAr
 						? $"هذا ليس موضوع هذه الشاشة. {Say(elsewhere.Title)} شاشة أخرى"
@@ -416,7 +426,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (source.Length > 0 && ready.Length > 0) ready = source + " " + ready;
 			return new ChatOpening(ChatMove.Answer, null, ground.ToString().Trim(), screen.ToString().Trim(),
-				spoken, ready, Evidence: evidence, Source: source);
+				spoken, ready, Evidence: evidence, Source: source,
+				Chosen: choice.Ran ? choice.Page ?? ScreenChooser.None : null, AnsweredBy: answeredBy, Outcome: outcome);
 		}
 
 		// ---- step two: the words ------------------------------------------------------------------------

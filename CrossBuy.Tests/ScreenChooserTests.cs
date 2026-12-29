@@ -176,6 +176,18 @@ namespace CrossBuy.Tests
 			Assert.All(others, s => Assert.Equal(0, s.Asked));
 		}
 
+		private static string? AgentEvalTests_Find(string name)
+		{
+			for (var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+			{
+				var f = System.IO.Path.Combine(dir.FullName, "AiEval", name);
+				if (System.IO.File.Exists(f)) return f;
+				var g = System.IO.Path.Combine(dir.FullName, "CrossBuy.Tests", "AiEval", name);
+				if (System.IO.File.Exists(g)) return g;
+			}
+			return null;
+		}
+
 		/// A screen with no answer of its own, only a report (45 of 80 real screens are like this).
 		private sealed class Quiet : IPageAi
 		{
@@ -219,7 +231,9 @@ namespace CrossBuy.Tests
 		{
 			Skip.IfNot(Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_EVAL") == "1",
 				"Runs only with CROSSBUY_SCREENS_EVAL=1 (it calls the local model for every question).");
+			// "dev" and "heldout" name the sets kept in AiEval/ (see README-screens.md); anything else is a path.
 			var set = Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_EVAL_SET");
+			if (set is "dev" or "heldout") set = AgentEvalTests_Find("screens-" + set + ".jsonl");
 			Skip.If(string.IsNullOrWhiteSpace(set) || !System.IO.File.Exists(set), "CROSSBUY_SCREENS_EVAL_SET names no file.");
 			int port = int.TryParse(Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_PORT"), out var p) ? p : 8091;
 
@@ -234,6 +248,11 @@ namespace CrossBuy.Tests
 
 			var lines = new List<string>();
 			int right = 0, total = 0;
+			var known = new HashSet<string>(pages.Select(x => x.Page), StringComparer.Ordinal) { ScreenChooser.None };
+			// Per area (the id's first part, "none" on its own), and for out-of-scope: how often "none" was right when
+			// it was wanted (recall) and how often a "none" answer was right (precision).
+			var byArea = new SortedDictionary<string, (int Right, int Total)>(StringComparer.Ordinal);
+			int noneWanted = 0, noneFound = 0, noneSaid = 0, noneSaidRight = 0;
 			foreach (var line in System.IO.File.ReadAllLines(set!).Where(l => l.Trim().Length > 0))
 			{
 				using var doc = JsonDocument.Parse(line);
@@ -245,8 +264,18 @@ namespace CrossBuy.Tests
 				var got = !choice.Ran ? "(not run)" : choice.Page ?? "none";
 				bool ok = want.Contains(got, StringComparer.Ordinal);
 				total++; if (ok) right++;
+				var bad = want.Where(w => !known.Contains(w)).ToList();
+				if (bad.Count > 0) lines.Add($"BADWANT {id}: {string.Join(",", bad)} is not a screen id");
+				var area = want[0] == ScreenChooser.None ? ScreenChooser.None : want[0].Split('.')[0];
+				var a = byArea.TryGetValue(area, out var had) ? had : (Right: 0, Total: 0);
+				byArea[area] = (a.Right + (ok ? 1 : 0), a.Total + 1);
+				bool wantsNone = want.Contains(ScreenChooser.None, StringComparer.Ordinal);
+				if (wantsNone) { noneWanted++; if (got == ScreenChooser.None) noneFound++; }
+				if (got == ScreenChooser.None) { noneSaid++; if (wantsNone) noneSaidRight++; }
 				lines.Add($"{(ok ? "OK  " : "MISS")} {id} {sw.ElapsedMilliseconds,6} ms  got={got,-24} want={string.Join("|", want)}  {q}");
 			}
+			foreach (var kv in byArea) lines.Add($"  {kv.Key,-12} {kv.Value.Right}/{kv.Value.Total}");
+			lines.Add($"  none recall {noneFound}/{noneWanted}, none precision {noneSaidRight}/{noneSaid}");
 			lines.Add($"{right}/{total}");
 			var outDir = Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_OUT") is { Length: > 0 } o ? o : @"C:\temp\cb-ai-eval";
 			System.IO.Directory.CreateDirectory(outDir);

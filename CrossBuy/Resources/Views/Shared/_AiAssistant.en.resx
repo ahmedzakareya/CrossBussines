@@ -92,4 +92,13 @@
   <data name="How this was worked out" xml:space="preserve">
     <value>How this was worked out</value>
   </data>
+  <data name="Useful" xml:space="preserve">
+    <value>Useful</value>
+  </data>
+  <data name="Not useful" xml:space="preserve">
+    <value>Not useful</value>
+  </data>
+  <data name="Thank you — noted." xml:space="preserve">
+    <value>Thank you — noted.</value>
+  </data>
 </root>

@@ -1,0 +1,177 @@
+{"id": "d001", "q": "كم مريض ينتظر في الاستقبال الآن؟", "want": "hospital.frontdesk"}
+{"id": "d002", "q": "ايه التحاليل اللي لسه مستنية؟", "want": "hospital.lab"}
+{"id": "d003", "q": "كم روشتة لم تُصرف بعد؟", "want": "hospital.pharmacy"}
+{"id": "d004", "q": "مين عنده موعد بكرة في العيادة؟", "want": "hospital.appointments"}
+{"id": "d005", "q": "كم فاتورة مريض لم تُسدد؟", "want": "hospital.billing"}
+{"id": "d006", "q": "كم وحدة دم متاحة من فصيلة O سالب؟", "want": "hospital.bloodbank"}
+{"id": "d007", "q": "مين المرضى في الطوارئ دلوقتي؟", "want": "hospital.emergency"}
+{"id": "d008", "q": "كم سرير فاضي في الجناح؟", "want": "hospital.ward"}
+{"id": "d009", "q": "ما العمليات الجراحية المجدولة اليوم؟", "want": "hospital.theatre"}
+{"id": "d010", "q": "how many lab orders are still pending?", "want": "hospital.lab"}
+{"id": "d011", "q": "ما الأصناف التي قاربت على النفاد؟", "want": "inventory.stock|inventory.autoreplenish"}
+{"id": "d012", "q": "كم قيمة البضاعة في المخازن؟", "want": "inventory.stock"}
+{"id": "d013", "q": "which items are out of stock?", "want": "inventory.stock|inventory.autoreplenish"}
+{"id": "d014", "q": "ما أوامر الشراء التي لم تصل بعد؟", "want": "inventory.purchasing"}
+{"id": "d015", "q": "ما أوامر البيع التي لم تُشحن؟", "want": "inventory.selling"}
+{"id": "d016", "q": "مين أحسن مندوب الشهر ده؟", "want": "inventory.salesreps"}
+{"id": "d017", "q": "كم صفقة متوقع تتقفل الشهر ده؟", "want": "crm.opportunities"}
+{"id": "d018", "q": "show me the open deals", "want": "crm.opportunities"}
+{"id": "d019", "q": "ما المهام المتأخرة عندي؟", "want": "tasks.mine|tasks.hub"}
+{"id": "d020", "q": "who has overdue tasks?", "want": "tasks.mine|tasks.hub"}
+{"id": "d021", "q": "أي فريق عليه شغل أكثر؟", "want": "tasks.teams|tasks.hub"}
+{"id": "d022", "q": "عندي اجتماعات النهاردة؟", "want": "calendar.events"}
+{"id": "d023", "q": "كم يوم إجازة سنوية باقي لي؟", "want": "hr.leaves"}
+{"id": "d024", "q": "what's my leave balance?", "want": "hr.leaves"}
+{"id": "d025", "q": "ما سندات القبض هذا الأسبوع؟", "want": "acc.receipts"}
+{"id": "d026", "q": "كم دفعنا للموردين هذا الشهر؟", "want": "acc.payments"}
+{"id": "d027", "q": "ما القيود اليومية غير المرحلة؟", "want": "acc.journals"}
+{"id": "d028", "q": "هل الفترة المالية الحالية مقفلة؟", "want": "acc.periods"}
+{"id": "d029", "q": "أي فرع أكثر ربحًا؟", "want": "acc.branchpnl"}
+{"id": "d030", "q": "ما الطلبات الجاهزة على شاشة المطبخ؟", "want": "pos.kds"}
+{"id": "d031", "q": "أي صنف في المنيو يكسب أقل؟", "want": "pos.menueng"}
+{"id": "d032", "q": "هل سجلات حرارة الثلاجات مكتملة اليوم؟", "want": "foodsafety.logs"}
+{"id": "d033", "q": "كم طلب في المطبخ الآن؟", "want": "pos.kds|hospital.kitchen"}
+{"id": "d034", "q": "ما رصيد الصندوق؟", "want": "acc.executive|none"}
+{"id": "d035", "q": "مين العملاء اللي عليهم فلوس؟", "want": "acc.receipts|acc.executive|acc.salesinvoices|none"}
+{"id": "d036", "q": "ما الفواتير المستحقة للموردين؟", "want": "acc.payments|acc.executive|none"}
+{"id": "d037", "q": "كم صافي الربح هذه السنة؟", "want": "acc.branchpnl|acc.executive|none"}
+{"id": "d038", "q": "كم موظف عندنا؟", "want": "hr.employees"}
+{"id": "d039", "q": "كم إجمالي الرواتب هذا الشهر؟", "want": "hr.payroll"}
+{"id": "d040", "q": "مين الموظفين الغايبين النهاردة؟", "want": "hr.employees"}
+{"id": "d041", "q": "كم فاتورة مبيعات اليوم؟", "want": "acc.salesinvoices"}
+{"id": "d042", "q": "ما حالة الطقس اليوم؟", "want": "none"}
+{"id": "d043", "q": "what is the dollar exchange rate today?", "want": "none"}
+{"id": "d044", "q": "كم شحنة خرجت مع شركة الشحن امبارح؟", "want": "none"}
+{"id": "d045", "q": "مين أفضل لاعب في الدوري؟", "want": "none"}
+{"id": "d046", "q": "كم عدد الموظفين النشطين في الشركة؟", "want": "hr.employees"}
+{"id": "d047", "q": "مين اتأخر النهاردة في الحضور؟", "want": "hr.employees"}
+{"id": "d048", "q": "how many staff do we have?", "want": "hr.employees"}
+{"id": "d049", "q": "كم صافي المرتبات الشهر اللي فات؟", "want": "hr.payroll"}
+{"id": "d050", "q": "هل اتصرفت رواتب الشهر ده؟", "want": "hr.payroll"}
+{"id": "d051", "q": "what was the total payroll last month?", "want": "hr.payroll"}
+{"id": "d052", "q": "كم فاتورة بيع طلعنا الشهر ده؟", "want": "acc.salesinvoices"}
+{"id": "d053", "q": "show me today's sales invoices", "want": "acc.salesinvoices"}
+{"id": "d054", "q": "فيه فواتير مبيعات لسه مسودة؟", "want": "acc.salesinvoices"}
+{"id": "d055", "q": "ما المسافة بين القاهرة والإسكندرية؟", "want": "none"}
+{"id": "d056", "q": "اكتب لي قصيدة عن البحر", "want": "none"}
+{"id": "d057", "q": "كم سعر الذهب اليوم؟", "want": "none"}
+{"id": "d058", "q": "ما الصنف الأقل مخزونًا في الفرع الثاني؟", "want": "inventory.stock|inventory.autoreplenish"}
+{"id": "d059", "q": "كم مريض اتحجز له موعد الأسبوع ده؟", "want": "hospital.appointments"}
+{"id": "d060", "q": "كم مريض في غسيل الكلى اليوم؟", "want": "hospital.dialysis"}
+{"id": "d061", "q": "ما صور الأشعة التي لم تُكتب تقاريرها؟", "want": "hospital.radiology"}
+{"id": "d062", "q": "كم كرسي أسنان مشغول الآن؟", "want": "hospital.dental.chairs"}
+{"id": "d063", "q": "مين المرضى اللي ميعاد متابعة الأسنان بتاعهم فات؟", "want": "hospital.dental.recall"}
+{"id": "d064", "q": "ما الوجبات المطلوبة للمرضى في المطبخ؟", "want": "hospital.kitchen"}
+{"id": "d065", "q": "هل يوجد مرضى درجة الإنذار المبكر عندهم عالية؟", "want": "hospital.ews-response"}
+{"id": "d066", "q": "ما الأدوية المتاحة في قائمة المستشفى المعتمدة؟", "want": "hospital.formulary"}
+{"id": "d067", "q": "كم استشارة طبية مفتوحة بين الأقسام؟", "want": "hospital.consults"}
+{"id": "d068", "q": "ما الأصناف التي يجب إعادة طلبها تلقائيًا؟", "want": "inventory.autoreplenish|inventory.stock"}
+{"id": "d069", "q": "فيه طلبات شراء متأخرة من الموردين؟", "want": "inventory.purchasing"}
+{"id": "d070", "q": "مين العملاء اللي طلباتهم متأخرة في التسليم؟", "want": "inventory.selling"}
+{"id": "d071", "q": "كم كاش مع المناديب دلوقتي؟", "want": "inventory.salesreps"}
+{"id": "d072", "q": "ما عقود الإيجار التي تنتهي قريبًا؟", "want": "acc.leases"}
+{"id": "d073", "q": "مين عدّل في دليل الحسابات مؤخرًا؟", "want": "acc.changelog|acc.accountmap"}
+{"id": "d074", "q": "كم يوم في المتوسط نحصّل فلوسنا من العملاء؟", "want": "acc.executive"}
+{"id": "d075", "q": "ما المدفوعات التي صرفناها اليوم؟", "want": "acc.payments"}
+{"id": "d076", "q": "كم قيد محاسبي سُجّل هذا الشهر؟", "want": "acc.journals"}
+{"id": "d077", "q": "أي فرع خسران هذه السنة؟", "want": "acc.branchpnl"}
+{"id": "d078", "q": "كم فاتورة بيع اتعملت النهاردة؟", "want": "acc.salesinvoices"}
+{"id": "d079", "q": "فيه مسير رواتب للشهر ده ولا لسه؟", "want": "hr.payroll"}
+{"id": "d080", "q": "كم موظف غايب النهارده؟", "want": "hr.employees"}
+{"id": "d081", "q": "هل طلب إجازتي اتوافق عليه؟", "want": "hr.leaves"}
+{"id": "d082", "q": "which deals are closing this month?", "want": "crm.opportunities"}
+{"id": "d083", "q": "how many orders are waiting in the kitchen display?", "want": "pos.kds"}
+{"id": "d084", "q": "which dishes sell a lot but make little money?", "want": "pos.menueng"}
+{"id": "d085", "q": "عايز أغير أسعار أصناف كتير مرة واحدة", "want": "pos.bulkprice"}
+{"id": "d086", "q": "هل سجلنا حرارة الأطعمة النهاردة؟", "want": "foodsafety.logs"}
+{"id": "d087", "q": "ايه المهام اللي عليا الأسبوع ده؟", "want": "tasks.mine|tasks.hub"}
+{"id": "d088", "q": "مين أكثر عضو في الفريق عليه مهام؟", "want": "tasks.teams"}
+{"id": "d089", "q": "عندي مواعيد في التقويم بكرة؟", "want": "calendar.events"}
+{"id": "d090", "q": "كم درجة الحرارة في الرياض؟", "want": "none"}
+{"id": "d091", "q": "ترجم لي جملة للإنجليزي", "want": "none"}
+{"id": "d092", "q": "كم عدد سكان مصر؟", "want": "none"}
+{"id": "d093", "q": "ما هي أخبار البورصة اليوم؟", "want": "none"}
+{"id": "d094", "q": "what tasks are due today for me?", "want": "tasks.mine|tasks.hub"}
+{"id": "d095", "q": "وش عدد الموظفين عندنا؟", "want": "hr.employees"}
+{"id": "d096", "q": "فيه سند قبض اتعمل النهارده؟", "want": "acc.receipts"}
+{"id": "d097", "q": "كم إيجار شهري ندفعه على العقود؟", "want": "acc.leases"}
+{"id": "d098", "q": "مين المريض اللي بعده في الدور؟", "want": "hospital.frontdesk"}
+{"id": "d099", "q": "ما وجبات المرضى المطلوبة للغداء؟", "want": "hospital.kitchen"}
+{"id": "d100", "q": "ما آخر خمس فواتير مبيعات؟", "want": "acc.salesinvoices"}
+{"id": "d101", "q": "كم سعر البنزين اليوم؟", "want": "none"}
+{"id": "d102", "q": "كم صنف رصيده صفر؟", "want": "inventory.stock"}
+{"id": "d103", "q": "what are total deductions on last payroll?", "want": "hr.payroll"}
+{"id": "d104", "q": "how many vacation days do I have left?", "want": "hr.leaves"}
+{"id": "d105", "q": "عندي طلب إجازة معلّق؟", "want": "hr.leaves"}
+{"id": "d106", "q": "which accounting periods are still open?", "want": "acc.periods"}
+{"id": "d107", "q": "كم إجمالي المقبوضات من العملاء هذا الأسبوع؟", "want": "acc.receipts"}
+{"id": "d108", "q": "ما آخر قيد يومية رُحِّل؟", "want": "acc.journals"}
+{"id": "d109", "q": "show items below minimum stock", "want": "inventory.stock|inventory.autoreplenish"}
+{"id": "d110", "q": "ما مواعيدي في التقويم اليوم؟", "want": "calendar.events"}
+{"id": "d111", "q": "كم أمر بيع لم يُسلَّم؟", "want": "inventory.selling"}
+{"id": "d112", "q": "فيه طلبات دم معلّقة؟", "want": "hospital.bloodbank"}
+{"id": "d113", "q": "كم فرصة بيع مفتوحة في المرحلة الأخيرة؟", "want": "crm.opportunities"}
+{"id": "d114", "q": "ما الدواء البديل في القائمة الدوائية؟", "want": "hospital.formulary"}
+{"id": "d115", "q": "مين المرضى عندهم إنذار مبكر مرتفع؟", "want": "hospital.ews-response"}
+{"id": "d116", "q": "ما عقود الإيجار السارية؟", "want": "acc.leases"}
+{"id": "d117", "q": "كم الذمم المدينة الآن؟", "want": "acc.executive"}
+{"id": "d118", "q": "ما كود التشخيص لالتهاب الزائدة؟", "want": "hospital.diagnosis-codes|hospital.snomed-map"}
+{"id": "d119", "q": "what's the bitcoin price?", "want": "none"}
+{"id": "d120", "q": "كم مريض في قائمة الانتظار بالاستقبال؟", "want": "hospital.frontdesk"}
+{"id": "d121", "q": "ما الحساب المرتبط بالمبيعات في دليل الحسابات؟", "want": "acc.accountmap"}
+{"id": "d122", "q": "ما الأصناف المقترح إعادة طلبها اليوم؟", "want": "inventory.autoreplenish"}
+{"id": "d123", "q": "ايه طلبات الشراء اللي لسه ما استلمناهاش؟", "want": "inventory.purchasing"}
+{"id": "d124", "q": "كم خطة علاج أسنان معلّقة؟", "want": "hospital.dental.plans"}
+{"id": "d125", "q": "كم وصفة تنتظر الصرف في الصيدلية؟", "want": "hospital.pharmacy"}
+{"id": "d126", "q": "show open purchase orders", "want": "inventory.purchasing"}
+{"id": "d127", "q": "أي فريق متأخر في مهامه؟", "want": "tasks.teams|tasks.hub"}
+{"id": "d128", "q": "وش الصفقات اللي خسرناها الشهر هذا؟", "want": "crm.opportunities"}
+{"id": "d129", "q": "كم مريض منوّم في الجناح؟", "want": "hospital.ward"}
+{"id": "d130", "q": "ما الأطباق الأكثر ربحًا في المنيو؟", "want": "pos.menueng"}
+{"id": "d131", "q": "كم فاتورة مريض مفتوحة؟", "want": "hospital.billing"}
+{"id": "d132", "q": "how do I cook pasta?", "want": "none"}
+{"id": "d133", "q": "ما متوسط أيام السداد للموردين؟", "want": "acc.executive"}
+{"id": "d134", "q": "ما قيمة المخزون في المستودع الرئيسي؟", "want": "inventory.stock"}
+{"id": "d135", "q": "how many employees were late today?", "want": "hr.employees"}
+{"id": "d136", "q": "كم أشعة تنتظر التقرير؟", "want": "hospital.radiology"}
+{"id": "d137", "q": "which prescriptions are waiting at the pharmacy?", "want": "hospital.pharmacy"}
+{"id": "d138", "q": "كم موعد عيادات اليوم؟", "want": "hospital.appointments"}
+{"id": "d139", "q": "show unposted journal entries", "want": "acc.journals"}
+{"id": "d140", "q": "show workload per team", "want": "tasks.teams|tasks.hub"}
+{"id": "d141", "q": "ارفع سعر كل المشروبات 10%", "want": "pos.bulkprice"}
+{"id": "d142", "q": "ما قيمة الصفقات المتوقعة هذا الربع؟", "want": "crm.opportunities"}
+{"id": "d143", "q": "كم مهمة أنجزتها الشركة هذا الأسبوع؟", "want": "tasks.hub"}
+{"id": "d144", "q": "فيه بضاعة اتسلمت للعميل ومتفوترتش؟", "want": "inventory.selling"}
+{"id": "d145", "q": "كم استشارة بين الأقسام لم يُرد عليها؟", "want": "hospital.consults"}
+{"id": "d146", "q": "أنهي فرع جاب أعلى إيراد السنة دي؟", "want": "acc.branchpnl"}
+{"id": "d147", "q": "ما رقم السن 36 بنظام بالمر؟", "want": "hospital.tooth-numbering"}
+{"id": "d148", "q": "show today's food safety checks", "want": "foodsafety.logs"}
+{"id": "d149", "q": "فيه أصناف قربت تخلص صلاحيتها؟", "want": "inventory.stock"}
+{"id": "d150", "q": "ايه المهام اللي فات ميعادها عندي؟", "want": "tasks.mine|tasks.hub"}
+{"id": "d151", "q": "show sales rep performance", "want": "inventory.salesreps"}
+{"id": "d152", "q": "مين فاز بكأس العالم 2022؟", "want": "none"}
+{"id": "d153", "q": "فيه اجتماع بكرة الصبح؟", "want": "calendar.events"}
+{"id": "d154", "q": "كم زيارة عملها المناديب اليوم؟", "want": "inventory.salesreps"}
+{"id": "d155", "q": "ما إجمالي مستحقات المرضى غير المدفوعة؟", "want": "hospital.billing"}
+{"id": "d156", "q": "هل أُغلق شهر نوفمبر محاسبيًا؟", "want": "acc.periods"}
+{"id": "d157", "q": "كم عملية في غرفة العمليات بكرة؟", "want": "hospital.theatre"}
+{"id": "d158", "q": "فيه قيود لسه مسودة؟", "want": "acc.journals"}
+{"id": "d159", "q": "كم تحليل نتيجته لسه ما طلعتش؟", "want": "hospital.lab"}
+{"id": "d160", "q": "how much did we invoice customers this month?", "want": "acc.salesinvoices"}
+{"id": "d161", "q": "which kitchen orders are still being prepared?", "want": "pos.kds"}
+{"id": "d162", "q": "هل فيه قراءة حرارة ثلاجة ناقصة اليوم؟", "want": "foodsafety.logs"}
+{"id": "d163", "q": "كم صرفنا للموردين الأسبوع الماضي؟", "want": "acc.payments"}
+{"id": "d164", "q": "كم استشارة خارجية مفتوحة؟", "want": "hospital.external-consult"}
+{"id": "d165", "q": "what is our DSO?", "want": "acc.executive"}
+{"id": "d166", "q": "مين اتأخر عن موعده النهارده؟", "want": "hospital.appointments"}
+{"id": "d167", "q": "كم حالة في الطوارئ الآن؟", "want": "hospital.emergency"}
+{"id": "d168", "q": "ترجم كلمة فاتورة للفرنسي", "want": "none"}
+{"id": "d169", "q": "مين حاضر النهارده؟", "want": "hr.employees"}
+{"id": "d170", "q": "what's on my calendar this week?", "want": "calendar.events"}
+{"id": "d171", "q": "كم الساعة في نيويورك؟", "want": "none"}
+{"id": "d172", "q": "كم عدد الموظفين غير النشطين؟", "want": "hr.employees"}
+{"id": "d173", "q": "show sales orders waiting to ship", "want": "inventory.selling"}
+{"id": "d174", "q": "هل تم ترحيل رواتب هذا الشهر؟", "want": "hr.payroll"}
+{"id": "d175", "q": "اعمل لي نكتة", "want": "none"}
+{"id": "d176", "q": "مين المرضى اللي هيخرجوا النهارده؟", "want": "hospital.ward"}
+{"id": "d177", "q": "كم جلسة غسيل كلوي مجدولة اليوم؟", "want": "hospital.dialysis"}
