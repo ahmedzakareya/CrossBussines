@@ -47,9 +47,9 @@
                     else
                     {
                         <div class="d-flex flex-wrap align-items-center gap-8" data-f="sources">
-                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="on" @(sg.IsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-800">@T["Show suggestions in the visit"]</span></label>
-                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="orderSets" @(sg.OrderSetsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-700">@T["Order sets matched by the diagnoses"]</span></label>
-                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="careGaps" @(sg.CareGapsOn ? "checked" : "") disabled="@(!canManage)" /><span class="form-check-label fw-semibold text-gray-700">@T["Overdue care-plan tests"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="on" @(sg.IsOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-800">@T["Show suggestions in the visit"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="orderSets" @(sg.OrderSetsOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Order sets matched by the diagnoses"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="careGaps" @(sg.CareGapsOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Overdue care-plan tests"]</span></label>
                             @if (canManage) { <button type="button" class="btn btn-sm btn-primary ms-auto" data-sg-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button> }
                         </div>
                     }
