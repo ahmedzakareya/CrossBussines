@@ -97,6 +97,7 @@ namespace CrossBuy.BL.Platform.Ai
 			public const string HowTo = "howto";            // a procedure was shown
 			public const string Act = "act";                // it became a plan to confirm
 			public const string Refused = "refused";        // the catalogue refused (not understood, not permitted, …)
+			public const string NotPermitted = "not-permitted"; // the screen that answers this is outside the caller's permissions
 		}
 
 		private const long MaxBytesPerDay = 16L * 1024 * 1024;
@@ -221,7 +222,7 @@ namespace CrossBuy.BL.Platform.Ai
 				keys.GroupBy(k => k ?? "—").OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count());
 
 			var ms = questions.Select(q => q.Ms).OrderBy(v => v).ToList();
-			var unanswered = new[] { Outcomes.NoAnswer, Outcomes.NoScreen, Outcomes.Elsewhere, Outcomes.Refused, Outcomes.Model };
+			var unanswered = new[] { Outcomes.NoAnswer, Outcomes.NoScreen, Outcomes.Elsewhere, Outcomes.Refused, Outcomes.Model, Outcomes.NotPermitted };
 			return new AskTrailSummary
 			{
 				Questions = questions.Count,

@@ -172,4 +172,7 @@
   <data name="Replies marked not useful" xml:space="preserve">
     <value>Réponses jugées inutiles</value>
   </data>
+  <data name="Outside the permissions of the person asking" xml:space="preserve">
+    <value>Hors des droits du demandeur</value>
+  </data>
 </root>

@@ -172,4 +172,7 @@
   <data name="Replies marked not useful" xml:space="preserve">
     <value>إجابات وُصفت بأنها غير مفيدة</value>
   </data>
+  <data name="Outside the permissions of the person asking" xml:space="preserve">
+    <value>خارج صلاحيات السائل</value>
+  </data>
 </root>

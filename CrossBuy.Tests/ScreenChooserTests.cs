@@ -67,8 +67,9 @@ namespace CrossBuy.Tests
 		{
 			public string Scope => EntityRegistry.ScopeTasks;
 			public IReadOnlyCollection<string> Actions => new[] { "read" };
+			public bool Allowed = true;
 			public Task<bool> CanAsync(BusinessContext context, string action, PermissionTarget? target = null, CancellationToken cancellationToken = default)
-				=> Task.FromResult(true);
+				=> Task.FromResult(Allowed);
 			public Task<IReadOnlyList<string>> RolesAsync(BusinessContext context, CancellationToken cancellationToken = default)
 				=> Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 		}
@@ -240,6 +241,38 @@ namespace CrossBuy.Tests
 			var answer = await pages.AnswerAnywhereAsync("", question);
 			if (said) Assert.Equal("تقرير " + engine, answer?.Spoken?.Ar);
 			else Assert.Null(answer);
+		}
+
+		private sealed class Unanswering : IAskService
+		{
+			public Task<AskAnswer> AskAsync(AskRequest request, CancellationToken ct = default) => AskTextAsync("", null, ct);
+			public Task<AskAnswer> AskTextAsync(string question, string? conversationId = null, CancellationToken ct = default)
+				=> Task.FromResult(new AskAnswer { Answered = false });
+			public Task<IReadOnlyList<IAskHandler>> AvailableAsync(CancellationToken ct = default)
+				=> Task.FromResult<IReadOnlyList<IAskHandler>>(Array.Empty<IAskHandler>());
+		}
+
+		// "NOT YOURS TO SEE" IS NOT "NO ANSWER": a screen chosen outside the asker's permissions is named as closed to
+		// them, and the trail records it apart, so the gaps screen does not count it as missing data.
+		[Theory]
+		[InlineData(false, AskTrail.Outcomes.NotPermitted, "your current permissions do not include it")]
+		[InlineData(true, AskTrail.Outcomes.NoAnswer, "That belongs to the")]
+		public async Task A_screen_outside_the_askers_permissions_is_said_as_closed_not_as_empty(bool allowed, string outcome, string says)
+		{
+			var screens = new IPageAi[] { new Quiet("z.staff", "الموظفون والحضور", AskVocabulary.HrEmployees) };
+			var model = new Model(); model.Says.Enqueue("{\"page\":\"z.staff\"}");
+			var pages = new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module { Allowed = allowed } }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens));
+			var http = new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() };
+			var chat = new AssistantChat(pages, new Unanswering(), model,
+				new ChatMemory(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), http),
+				NullLogger<AssistantChat>.Instance);
+			// a question the screen's words do not name, so its report is not read out either way
+			var opening = await chat.OpenAsync("", "فين طلبات العملاء اللي لسه ماتشحنتش؟");
+			Assert.Equal(outcome, opening.Outcome);
+			Assert.Contains(says, opening.Ready);
+			Assert.Contains("الموظفون والحضور", opening.Ready);
 		}
 
 		// ---- live: the real engine, on a question set kept OUTSIDE the repo -------------------------------

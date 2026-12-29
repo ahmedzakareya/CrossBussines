@@ -917,20 +917,26 @@ namespace CrossBuy.Controllers
 			// «لا أحد بهذا الاسم — بحثت في 605 سجلًا… «عندي»» answers a question nobody asked. Said plainly instead.
 			// Likewise an ITEM the catalogue guessed out of a generic word («الصندوق» → «صندوق كرتون تغليف», «إجازة» → "did
 			// you mean" items) when the engine read the question as being about another screen, or about none.
+			// NOT YOURS TO SEE IS NOT "NO ANSWER" (AI plan, phase 2): the screen that answers this is outside the caller's permissions.
+			bool barred = choice is { Ran: true, Page: not null } && !await assistant.MayReadAsync(choice.Page, HttpContext.RequestAborted);
 			if (CrossBuy.BL.Platform.Ai.ScreenChooser.Distrusts(choice, answer))
 				return Json(new
 				{
 					ok = false,
 					code = "None",
 					message = "",
-					spoken = choice.Page != null && assistant.TitleOf(choice.Page) is { } there
+					spoken = barred && assistant.TitleOf(choice.Page!) is { } closed
+						? (isAr ? $"يجيب عن هذا السؤال شاشة «{closed.Ar}»، وصلاحياتك الحالية لا تشمل فتحها. اطلب الصلاحية من مسؤول النظام إن كنت تحتاجها."
+							: $"The “{closed.En}” screen answers this, and your current permissions do not include it. Ask your administrator if you need it.")
+						: choice.Page != null && assistant.TitleOf(choice.Page) is { } there
 						? (isAr ? $"هذا من موضوع شاشة «{there.Ar}»، ولم تُرجع تلك الشاشة إجابة عن هذا السؤال بعينه."
 							: $"That belongs to the “{there.En}” screen, which returned no answer to this exact question.")
 						: (isAr ? "لا توجد في النظام شاشة تجيب عن هذا السؤال بعد، فلا أريد أن أخمّن."
 							: "No screen in the system answers this question yet, and I will not guess."),
 					rows = Array.Empty<object>(),
 					suggestions = Array.Empty<object>(),
-					trail = await Trail(choice.Page != null ? CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NoAnswer
+					trail = await Trail(barred ? CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NotPermitted
+						: choice.Page != null ? CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NoAnswer
 						: CrossBuy.BL.Platform.Ai.AskTrail.Outcomes.NoScreen, choice.Page ?? CrossBuy.BL.Platform.Ai.ScreenChooser.None, null),
 				});
 

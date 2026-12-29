@@ -358,7 +358,15 @@ namespace CrossBuy.BL.Platform.Ai
 				if (named.Ways.Count > 0)
 					return new ChatOpening(ChatMove.HowTo, null, "", "", "", Procedure: named);
 				outcome = choice.Page != null ? AskTrail.Outcomes.NoAnswer : AskTrail.Outcomes.NoScreen;
-				ready = choice.Page != null && _pages.TitleOf(choice.Page) is AskText there
+				// "NO ANSWER" AND "NOT YOURS TO SEE" ARE DIFFERENT THINGS (AI plan, phase 2: the four "no data" states).
+				// A screen outside this person's permissions answers nothing for them, and saying it "returned no answer"
+				// reads as missing data. Said as what it is, with the screen named, so they know whom to ask.
+				bool barred = choice.Page != null && !await _pages.MayReadAsync(choice.Page, ct);
+				if (barred) outcome = AskTrail.Outcomes.NotPermitted;
+				ready = barred && _pages.TitleOf(choice.Page!) is AskText closed
+					? (IsAr ? $"يجيب عن هذا السؤال شاشة «{closed.Ar}»، وصلاحياتك الحالية لا تشمل فتحها. اطلب الصلاحية من مسؤول النظام إن كنت تحتاجها."
+						: $"The “{closed.En}” screen answers this, and your current permissions do not include it. Ask your administrator if you need it.")
+					: choice.Page != null && _pages.TitleOf(choice.Page) is AskText there
 					? (IsAr ? $"هذا من موضوع شاشة «{there.Ar}»، ولم تُرجع تلك الشاشة إجابة عن هذا السؤال بعينه."
 						: $"That belongs to the “{there.En}” screen, which returned no answer to this exact question.")
 					: (IsAr ? "لا توجد في النظام شاشة تجيب عن هذا السؤال بعد، فلا أريد أن أخمّن."

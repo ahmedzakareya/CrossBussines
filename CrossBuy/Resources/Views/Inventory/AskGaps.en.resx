@@ -172,4 +172,7 @@
   <data name="Replies marked not useful" xml:space="preserve">
     <value>Replies marked not useful</value>
   </data>
+  <data name="Outside the permissions of the person asking" xml:space="preserve">
+    <value>Outside the permissions of the person asking</value>
+  </data>
 </root>
