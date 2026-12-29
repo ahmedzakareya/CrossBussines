@@ -176,7 +176,7 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var c = code!.Trim().ToUpperInvariant();
-				if (await Schedule(ctx).AnyAsync(x => x.Code == c && x.DoseNo == doseNo && x.ID != (id ?? 0), ct)) return HospitalResult.Fail("This vaccine already has that dose");
+				if (await Schedule(ctx).AnyAsync(x => x.Code == c && x.DoseNo == doseNo && x.ID != id.GetValueOrDefault(), ct)) return HospitalResult.Fail("This vaccine already has that dose");
 				HospitalVaccineScheduleItem row;
 				if (id is int k) { row = await Schedule(ctx).FirstOrDefaultAsync(x => x.ID == k, ct) ?? throw new KeyNotFoundException(); }
 				else { row = new HospitalVaccineScheduleItem { CompanyId = ctx.CompanyId, SortOrder = 999 }; _db.Add(row); }

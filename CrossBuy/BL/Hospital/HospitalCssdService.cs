@@ -181,7 +181,7 @@ namespace CrossBuy.BL.Hospital
 			var code = input.Code.Trim().ToUpperInvariant();
 			try
 			{
-				if (await Sets(ctx).AnyAsync(s => s.Code == code && s.ID != (input.Id ?? 0), ct)) return HospitalResult.Fail("That set code is already used");
+				if (await Sets(ctx).AnyAsync(s => s.Code == code && s.ID != input.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("That set code is already used");
 				var s = input.Id is int id ? await Sets(ctx).FirstOrDefaultAsync(x => x.ID == id, ct) : null;
 				if (input.Id != null && s == null) return HospitalResult.Fail("not_found");
 				if (s == null) _db.Add(s = new HospitalInstrumentSet { CompanyId = ctx.CompanyId, Status = HospitalSetStatus.AwaitingWash, CreatedAt = nowUtc });

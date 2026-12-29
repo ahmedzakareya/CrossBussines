@@ -56,7 +56,7 @@ namespace CrossBuy.BL.Hospital
 			var code = i.Code!.Trim().ToUpperInvariant();
 			try
 			{
-				if (await _db.Set<HospitalRadTemplate>().AnyAsync(t => t.CompanyId == ctx.CompanyId && t.Code == code && t.ID != (i.Id ?? 0), ct)) return HospitalResult.Fail("Another template uses this code");
+				if (await _db.Set<HospitalRadTemplate>().AnyAsync(t => t.CompanyId == ctx.CompanyId && t.Code == code && t.ID != i.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another template uses this code");
 				HospitalRadTemplate? t = i.Id is int id ? await _db.Set<HospitalRadTemplate>().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct) : null;
 				if (i.Id != null && t == null) return HospitalResult.Fail("not_found");
 				if (t == null) _db.Add(t = new HospitalRadTemplate { CompanyId = ctx.CompanyId });

@@ -135,7 +135,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var set = _db.Set<HospitalOrderSet>();
 				var code = input.Code!.Trim().ToUpperInvariant();
-				if (await set.AnyAsync(x => x.CompanyId == ctx.CompanyId && x.Code == code && x.ID != (input.Id ?? 0), ct)) return HospitalResult.Fail("This code is already used");
+				if (await set.AnyAsync(x => x.CompanyId == ctx.CompanyId && x.Code == code && x.ID != input.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("This code is already used");
 				HospitalOrderSet? row;
 				if (input.Id is int id) { row = await set.FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct); if (row == null) return HospitalResult.Fail("not_found"); }
 				else { row = new HospitalOrderSet { CompanyId = ctx.CompanyId }; set.Add(row); }

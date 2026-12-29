@@ -290,7 +290,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
 			if (HospitalNotifiableRules.DiseaseRefusal(input) is string why) return HospitalResult.Fail(why);
 			var prefix = input.CodePrefix!.Trim().ToUpperInvariant();
-			if (await Diseases(ctx).AnyAsync(d => d.CodePrefix == prefix && d.ID != (id ?? 0), ct)) return HospitalResult.Fail("This code is already on the list");
+			if (await Diseases(ctx).AnyAsync(d => d.CodePrefix == prefix && d.ID != id.GetValueOrDefault(), ct)) return HospitalResult.Fail("This code is already on the list");
 			HospitalNotifiableDisease? d;
 			if (id is int i)
 			{

@@ -138,7 +138,7 @@ namespace CrossBuy.BL.Hospital
 			var code = i.Code!.Trim().ToUpperInvariant();
 			try
 			{
-				if (await _db.Set<HospitalDrg>().AnyAsync(g => g.CompanyId == ctx.CompanyId && g.Code == code && g.ID != (i.Id ?? 0), ct)) return HospitalResult.Fail("Another group uses this code");
+				if (await _db.Set<HospitalDrg>().AnyAsync(g => g.CompanyId == ctx.CompanyId && g.Code == code && g.ID != i.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another group uses this code");
 				HospitalDrg? row = i.Id is int id ? await _db.Set<HospitalDrg>().FirstOrDefaultAsync(g => g.ID == id && g.CompanyId == ctx.CompanyId, ct) : null;
 				if (i.Id != null && row == null) return HospitalResult.Fail("not_found");
 				if (row == null) _db.Add(row = new HospitalDrg { CompanyId = ctx.CompanyId });

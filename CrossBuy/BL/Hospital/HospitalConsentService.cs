@@ -193,7 +193,7 @@ namespace CrossBuy.BL.Hospital
 			var code = input.Code!.Trim().ToUpperInvariant();
 			try
 			{
-				if (await Forms(ctx).AnyAsync(f => f.Code == code && f.ID != (id ?? 0), ct)) return HospitalResult.Fail("Another form has this code");
+				if (await Forms(ctx).AnyAsync(f => f.Code == code && f.ID != id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another form has this code");
 				HospitalConsentForm row;
 				if (id is int fid)
 				{

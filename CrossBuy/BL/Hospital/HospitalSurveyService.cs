@@ -115,7 +115,7 @@ namespace CrossBuy.BL.Hospital
 			var code = input.Code!.Trim().ToUpperInvariant();
 			try
 			{
-				if (await Questions(ctx).AnyAsync(q => q.Code == code && q.ID != (id ?? 0), ct)) return HospitalResult.Fail("Another question has this code");
+				if (await Questions(ctx).AnyAsync(q => q.Code == code && q.ID != id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another question has this code");
 				HospitalSurveyQuestion row;
 				if (id is int qid) { var f = await Questions(ctx).FirstOrDefaultAsync(q => q.ID == qid, ct); if (f == null) return HospitalResult.Fail("not_found"); row = f; }
 				else { row = new HospitalSurveyQuestion { CompanyId = ctx.CompanyId }; _db.Add(row); }

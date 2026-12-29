@@ -293,7 +293,7 @@ namespace CrossBuy.BL
 			if (months.Any(m => Math.Round(m, dp) != m)) return new("months", "An amount has more decimals than the currency allows");
 			if (months.All(m => m == 0)) return new("months", "Enter the monthly amounts, or an annual amount to spread over the year");
 
-			var others = await _db.GlBudgetLines.Where(l => l.GlBudgetId == b.ID && l.AccountId == acc.ID && l.ID != (form.LineId ?? 0))
+			var others = await _db.GlBudgetLines.Where(l => l.GlBudgetId == b.ID && l.AccountId == acc.ID && l.ID != form.LineId.GetValueOrDefault())
 				.Select(l => l.CostCenterId).ToListAsync();
 			// an account is budgeted either as a whole or by cost centre - both would count its actuals twice
 			if (form.CostCenterId == null && others.Any(c => c != null))

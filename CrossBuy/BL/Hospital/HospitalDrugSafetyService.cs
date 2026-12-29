@@ -632,7 +632,7 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var set = _db.Set<HospitalDrugInteraction>();
-				if (await set.AnyAsync(x => x.CompanyId == ctx.CompanyId && x.DrugA == a && x.DrugB == b && x.ID != (input.Id ?? 0), ct)) return HospitalResult.Fail("This pair is already in the list");
+				if (await set.AnyAsync(x => x.CompanyId == ctx.CompanyId && x.DrugA == a && x.DrugB == b && x.ID != input.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("This pair is already in the list");
 				HospitalDrugInteraction? row;
 				if (input.Id is int id) { row = await set.FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct); if (row == null) return HospitalResult.Fail("not_found"); }
 				else { row = new HospitalDrugInteraction { CompanyId = ctx.CompanyId }; set.Add(row); }

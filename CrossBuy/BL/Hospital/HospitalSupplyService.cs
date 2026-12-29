@@ -190,7 +190,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var u = input.Id is int id ? await Units(ctx).FirstOrDefaultAsync(x => x.ID == id, ct) : null;
 				if (input.Id != null && u == null) return HospitalResult.Fail("not_found");
-				if (await Units(ctx).AnyAsync(x => x.Code == input.Code.Trim() && x.ID != (input.Id ?? 0), ct)) return HospitalResult.Fail("Another unit has this code");
+				if (await Units(ctx).AnyAsync(x => x.Code == input.Code.Trim() && x.ID != input.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another unit has this code");
 				u ??= _db.Set<HospitalSupplyUnit>().Add(new HospitalSupplyUnit { CompanyId = ctx.CompanyId }).Entity;
 				u.Code = input.Code.Trim(); u.Name = input.Name.Trim(); u.NameEn = string.IsNullOrWhiteSpace(input.NameEn) ? input.Name.Trim() : input.NameEn.Trim();
 				u.WardId = input.WardId; u.StoreWarehouseId = input.StoreWarehouseId; u.SourceWarehouseId = input.SourceWarehouseId; u.IsActive = input.IsActive;

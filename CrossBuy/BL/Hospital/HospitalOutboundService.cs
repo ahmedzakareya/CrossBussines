@@ -75,7 +75,7 @@ namespace CrossBuy.BL.Hospital
 			static string? T(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(n, s.Trim().Length)];
 			try
 			{
-				if (await _db.Set<HospitalOutboundFeed>().AnyAsync(f => f.CompanyId == ctx.CompanyId && f.Code == code && f.ID != (i.Id ?? 0), ct)) return HospitalResult.Fail("Another feed uses this code");
+				if (await _db.Set<HospitalOutboundFeed>().AnyAsync(f => f.CompanyId == ctx.CompanyId && f.Code == code && f.ID != i.Id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another feed uses this code");
 				HospitalOutboundFeed? f = i.Id is int id ? await _db.Set<HospitalOutboundFeed>().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct) : null;
 				if (i.Id != null && f == null) return HospitalResult.Fail("not_found");
 				if (f == null) _db.Add(f = new HospitalOutboundFeed { CompanyId = ctx.CompanyId, StartFrom = nowUtc });

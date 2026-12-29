@@ -87,7 +87,7 @@ namespace CrossBuy.BL.Hospital
 			var code = input.Code!.Trim().ToUpperInvariant();
 			try
 			{
-				if (await Funds(ctx).AnyAsync(f => f.Code == code && f.ID != (id ?? 0), ct)) return HospitalResult.Fail("Another fund has this code");
+				if (await Funds(ctx).AnyAsync(f => f.Code == code && f.ID != id.GetValueOrDefault(), ct)) return HospitalResult.Fail("Another fund has this code");
 				HospitalCharityFund row;
 				if (id is int fid) { var f = await Funds(ctx).FirstOrDefaultAsync(x => x.ID == fid, ct); if (f == null) return HospitalResult.Fail("not_found"); row = f; }
 				else { row = new HospitalCharityFund { CompanyId = ctx.CompanyId }; _db.Add(row); }
