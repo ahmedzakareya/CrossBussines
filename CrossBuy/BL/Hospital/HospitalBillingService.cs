@@ -322,6 +322,11 @@ namespace CrossBuy.BL.Hospital
 			return prefix + (max + 1).ToString("000000");
 		}
 
+		/// A new bill saved with its number; a number another desk took in the same moment is replaced and saved again.
+		private Task SaveNewBillAsync(BusinessContext ctx, HospitalBill bill, CancellationToken ct)
+			=> HospitalNumberRetry.SaveAsync(_db, HospitalNumberRetry.BillNoIndex, async () =>
+				bill.BillNo = await NextNumberAsync(_db.HospitalBills.Where(b => b.CompanyId == ctx.CompanyId).Select(b => b.BillNo), "BILL-", ct), ct);
+
 		/// Adds a signed visit's charges to the context (no save): the bill, the doctor's consultation
 		/// fee and the orders. Called by the consultation service inside its signing transaction.
 		/// sg94c: returns each order with the line it was charged on, for the caller to link once saved (BillLineId).
@@ -395,13 +400,15 @@ namespace CrossBuy.BL.Hospital
 			};
 			await PriceBillAsync(ctx, bill, now, ct);
 			_db.HospitalBills.Add(bill);
-			try { await _db.SaveChangesAsync(ct); return bill; }
+			try { await SaveNewBillAsync(ctx, bill, ct); return bill; }
 			catch (DbUpdateException)
 			{
 				// another request opened the visit's bill at the same moment (the unique key): use that one
 				_db.Entry(bill).State = EntityState.Detached;
 				var other = await _db.HospitalBills.FirstOrDefaultAsync(b => b.CompanyId == ctx.CompanyId && b.EncounterId == e.ID, ct);
-				return other?.Status == HospitalBillStatus.Open ? other : null;
+				// load test round 2: no such bill means the refusal was something else - never sign a visit without its bill
+				if (other == null) throw;
+				return other.Status == HospitalBillStatus.Open ? other : null;
 			}
 		}
 
@@ -485,7 +492,7 @@ namespace CrossBuy.BL.Hospital
 			};
 			await PriceBillAsync(ctx, bill, now, ct);
 			_db.HospitalBills.Add(bill);
-			await _db.SaveChangesAsync(ct);
+			await SaveNewBillAsync(ctx, bill, ct);
 			return bill;
 		}
 
@@ -590,7 +597,7 @@ namespace CrossBuy.BL.Hospital
 			};
 			await PriceBillAsync(ctx, bill, a.AdmittedAt, ct);
 			_db.HospitalBills.Add(bill);
-			try { await _db.SaveChangesAsync(ct); }
+			try { await SaveNewBillAsync(ctx, bill, ct); }
 			catch (DbUpdateException)
 			{
 				_db.Entry(bill).State = EntityState.Detached;
@@ -1133,7 +1140,8 @@ namespace CrossBuy.BL.Hospital
 				ReceiptNo = await NextNumberAsync(_db.HospitalPayments.Where(p => p.CompanyId == ctx.CompanyId).Select(p => p.ReceiptNo), "RCPT-", ct),
 			};
 			_db.HospitalPayments.Add(pay);
-			await _db.SaveChangesAsync(ct);
+			await HospitalNumberRetry.SaveAsync(_db, HospitalNumberRetry.ReceiptIndex, async () =>
+				pay.ReceiptNo = await NextNumberAsync(_db.HospitalPayments.Where(p => p.CompanyId == ctx.CompanyId).Select(p => p.ReceiptNo), "RCPT-", ct), ct);
 			// sg99: the rounding posts in the same entry, to the account CashRoundingAsync vouched for
 			var postLines = ReceiptLines(debit.Value, s.ReceivableAccountId.Value, s.FxDifferenceAccountId, roundingAccount, baseAmount, receivable, baseRounding, v.Foreign, pay.ReceiptNo);
 			var (ok, error, entryId) = await _ledger.PostAsync(ctx, nowUtc, "إيصال " + pay.ReceiptNo + " — " + v.Bill.BillNo, "Receipt " + pay.ReceiptNo + " — " + v.Bill.BillNo,

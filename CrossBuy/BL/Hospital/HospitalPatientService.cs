@@ -247,10 +247,13 @@ namespace CrossBuy.BL.Hospital
 				{
 					row.Mrn = await NextMrnAsync(ctx, ct);
 					try { await _db.SaveChangesAsync(ct); break; }
-					catch (DbUpdateException) when (attempt < 3)
+					catch (DbUpdateException ex) when (attempt < HospitalNumberRetry.Attempts)
 					{
 						// The ID lost a race too: that is a real refusal, not a number clash to retry.
 						if (await NidTakenAsync(ctx, nid, ct)) { _db.Entry(row).State = EntityState.Detached; return HospitalResult.Fail("This ID number already has a file: {0}", nid!); }
+						if (!HospitalNumberRetry.IsClash(ex, HospitalNumberRetry.MrnIndex)) throw;
+						// load test round 2: three tries lost to ten desks at once; more tries, a short random pause between
+						await HospitalNumberRetry.PauseAsync(attempt + 1, ct);
 					}
 				}
 			}

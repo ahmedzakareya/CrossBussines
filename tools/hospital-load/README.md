@@ -91,3 +91,40 @@ were captured before and after, and are identical. Second run, same conditions:
 19.6 requests a second (was 11.8), 1,173 requests, no failures. Bills is still the slowest screen: what depends on each
 bill itself (running accommodation, the insurer's split) is still read bill by bill. With one user the page takes about
 0.15 s (was 0.7 s).
+
+## Round 2: with writes (`write.mjs`, 2026-12-29)
+
+```
+node tools/hospital-load/write.mjs --user <test user> --password-file <file> --users 10 --seconds 60 --out write-report.json
+```
+
+Each virtual user is one doctor's desk (user N works with practitioner N) and repeats one outpatient journey, each
+step through the screen's own POST: register a patient → walk in → open the visit → save the note with vitals and a
+CBC order → sign → collect the specimen (scan override «LOADTEST») → receive → result → add a line to the visit's bill
+→ take 1 by card. Same guards as round 1: localhost only, and it stops if the database server is the production one.
+
+**What it writes, on purpose:** every patient's English name starts with `LOADTEST`, so all its rows (patients,
+appointments, visits, lab orders and results, bills, bill lines, receipts and their journal entries) are findable from
+the patient. It opens the test user's cashier shift if none is open (desk «LOADTEST desk»). It is test data on a test
+database; nothing is deleted afterwards (corrections are made in code, never by editing rows back). A desk stops when
+its doctor has no free slot left today: that is the day's capacity, so a second run on the same day makes fewer
+journeys.
+
+**What it found (10 users, 60 seconds):**
+
+| | Journeys | Failed steps | What failed |
+|---|---|---|---|
+| Before the fix | 90 | 2 registrations, 2 payments | a raw database error: two desks took the same file number / receipt number |
+| | | **8 of 90 signed visits had no bill** | the bill number clashed, the bill opener read it as "another request opened this visit's bill", found none, and the visit was signed with nothing charged |
+| After the fix | 39 (the doctors' slots were nearly full) | **none** | 0 of 29 signed visits without a bill |
+
+The fix (`HospitalNumberRetry`): the unique index stays the judge; on a clash of the number index the request takes
+the next number and saves again (up to 8 times, with a short random pause), for the file number, every new bill and
+the receipt. Any other refusal is thrown as before, and a visit whose bill cannot be opened is no longer signed.
+
+Step times after the fix (ms, 10 users): register 21 / 492 (p50 / p95), walk-in 47 / 652, open 25 / 172, save note
+40 / 542, sign 199 / 1054, collect 120 / 288, receive 19 / 37, result 32 / 317, bill line 15 / 54, card payment 60 / 819.
+
+Not yet covered: inpatient (admission, MAR doses, pharmacy), radiology, and more than 14 doctors' worth of desks.
+Other running numbers made the same way (ER visit, estimate, deposit receipt, dispense-return receipt, stock disposal)
+were not exercised by this journey; they share the weakness and should take `HospitalNumberRetry` next.
