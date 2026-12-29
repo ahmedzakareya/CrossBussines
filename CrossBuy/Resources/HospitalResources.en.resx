@@ -15562,6 +15562,9 @@
   <data name="The model reads the saved note: write the complaint, history or examination and save." xml:space="preserve">
     <value>The model reads the saved note: write the complaint, history or examination and save.</value>
   </data>
+  <data name="Every code the model read in the note is already on this visit or decided." xml:space="preserve">
+    <value>Every code the model read in the note is already on this visit or decided.</value>
+  </data>
   <data name="The model found no catalogue code the note supports." xml:space="preserve">
     <value>The model found no catalogue code the note supports.</value>
   </data>

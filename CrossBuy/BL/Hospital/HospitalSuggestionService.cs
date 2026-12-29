@@ -186,9 +186,11 @@ namespace CrossBuy.BL.Hospital
 			var settings = await SettingsAsync(ctx, ct);
 			if (settings == null || !settings.IsOn || !settings.ModelOn || _model == null) return (HospitalModelState.Off, none);
 			var decided = await Q<HospitalSuggestionDecision>(ctx).AsNoTracking().Where(d => d.EncounterId == visit.Encounter.ID && d.Source == HospitalSuggestionSource.Model).Select(d => d.RefId).ToListAsync(ct);
-			var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive && !decided.Contains(c.ID)).ToListAsync(ct);
-			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, visit.Diagnoses.Select(d => d.Code), ct);
-			return (state, picks.Select(p => ModelSuggestion(p.Code, p.Evidence)).ToList());
+			var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
+			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);
+			var open = HospitalDiagnosisModelRules.StillOpen(picks, visit.Diagnoses.Select(d => d.Code), decided);
+			if (state == HospitalModelState.Ok && picks.Count > 0 && open.Count == 0) return (HospitalModelState.AllSettled, none);
+			return (state, open.Select(p => ModelSuggestion(p.Code, p.Evidence)).ToList());
 		}
 
 		private static HospitalSuggestion ModelSuggestion(HospitalDiagnosisCode c, string evidence) =>
@@ -258,7 +260,7 @@ namespace CrossBuy.BL.Hospital
 			if (await _db.Set<HospitalRestrictedFile>().AnyAsync(r => r.CompanyId == ctx.CompanyId && r.PatientId == visit.Encounter.PatientId && r.LiftedAt == null, ct))
 				return (HospitalResult.Fail("not_found"), null);
 			var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
-			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, Array.Empty<string>(), ct);   // the doctor's codes hidden: nothing excluded
+			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);   // the doctor's codes are never shown to it
 			if (state == HospitalModelState.Starting) return (HospitalResult.Fail("The model is starting; try again in a minute"), null);
 			if (state is HospitalModelState.NoAnswer or HospitalModelState.Off) return (HospitalResult.Fail("The model did not answer; try again"), null);
 			var (exact, category, off) = HospitalDiagnosisModelRules.Score(picks.Select(p => p.Code.Code), visit.Diagnoses.Select(d => d.Code));

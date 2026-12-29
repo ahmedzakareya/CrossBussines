@@ -19,8 +19,9 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalDiagnosisPick(HospitalDiagnosisCode Code, string Evidence);
 
 	/// What the model's source can say: Off (the setting), Starting (the engine is loading; ask again shortly),
-	/// NoNote / NoMatch (nothing to read, nothing on the list), NoAnswer (the engine failed or was slow), Ok.
-	public enum HospitalModelState { Off, Starting, NoNote, NoMatch, NoAnswer, Ok }
+	/// NoNote / NoMatch (nothing to read, nothing on the list), NoAnswer (the engine failed or was slow), Ok, and
+	/// AllSettled (every code it read in the note is already on the visit or decided in it).
+	public enum HospitalModelState { Off, Starting, NoNote, NoMatch, NoAnswer, Ok, AllSettled }
 
 	public static class HospitalDiagnosisModelRules
 	{
@@ -56,14 +57,13 @@ namespace CrossBuy.BL.Hospital
 		};
 
 		/// The short list: catalogue codes ranked by how many of their words the note shares (a code typed in the note
-		/// counts most); at most 20, none the visit already carries, nothing when no word is shared.
-		public static IReadOnlyList<HospitalDiagnosisCode> Shortlist(string note, IEnumerable<HospitalDiagnosisCode> catalogue, IEnumerable<string> exclude, int max = ShortList)
+		/// counts most); at most 20, nothing when no word is shared. It never leaves out a code because of the visit: see StillOpen.
+		public static IReadOnlyList<HospitalDiagnosisCode> Shortlist(string note, IEnumerable<HospitalDiagnosisCode> catalogue, int max = ShortList)
 		{
 			var noteWords = Words(note).Distinct().ToList();
 			var upper = (note ?? "").ToUpperInvariant();
-			var skip = exclude.Select(x => (x ?? "").Trim().ToUpperInvariant()).ToHashSet();
 			var scored = new List<(HospitalDiagnosisCode Code, int Score)>();
-			foreach (var c in catalogue.Where(c => c.IsActive && !skip.Contains(c.Code.ToUpperInvariant())))
+			foreach (var c in catalogue.Where(c => c.IsActive))
 			{
 				int score = upper.Contains(c.Code.ToUpperInvariant(), StringComparison.Ordinal) ? 10 : 0;
 				foreach (var w in Words(c.Name + " " + c.NameEn).Distinct().Where(w => !Common.Contains(w)))
@@ -141,6 +141,17 @@ namespace CrossBuy.BL.Hospital
 			return kept;
 		}
 
+		/// The picks still to be decided: not a code the visit carries, not one decided in it. They are taken out of the
+		/// model's ANSWER and never out of the list it is shown. Taken out of the list, each decision asked a different
+		/// question and the model filled the gap with a code that does not fit (2026-12-29: gestational hypertension, once
+		/// hypertension was accepted). The question is also the measured one, where nothing is left out.
+		public static IReadOnlyList<HospitalDiagnosisPick> StillOpen(IEnumerable<HospitalDiagnosisPick> picks, IEnumerable<string> onVisit, IEnumerable<int> decided)
+		{
+			var carried = onVisit.Select(x => (x ?? "").Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var done = decided.ToHashSet();
+			return picks.Where(p => !carried.Contains(p.Code.Code.Trim()) && !done.Contains(p.Code.ID)).ToList();
+		}
+
 		/// One measured visit: the picks against the doctor's codes - an exact code, a code of the same category (its
 		/// first three characters), and picks outside every category the doctor chose.
 		public static (bool Exact, bool Category, int Off) Score(IEnumerable<string> picks, IEnumerable<string> doctor)
@@ -164,11 +175,11 @@ namespace CrossBuy.BL.Hospital
 		public string ModelVersion => Path.GetFileNameWithoutExtension(_opt.ModelPath ?? "") is { Length: > 0 } m ? (m.Length > 100 ? m[..100] : m) : "unknown";
 
 		public async Task<(HospitalModelState State, IReadOnlyList<HospitalDiagnosisPick> Picks)> PickAsync(string note, IReadOnlyList<HospitalDiagnosisCode> catalogue,
-			IEnumerable<string> exclude, CancellationToken ct = default)
+			CancellationToken ct = default)
 		{
 			var none = Array.Empty<HospitalDiagnosisPick>();
 			if (string.IsNullOrWhiteSpace(note)) return (HospitalModelState.NoNote, none);
-			var list = HospitalDiagnosisModelRules.Shortlist(note, catalogue, exclude);
+			var list = HospitalDiagnosisModelRules.Shortlist(note, catalogue);
 			if (list.Count == 0) return (HospitalModelState.NoMatch, none);
 			if (!_chat.Ready) { _chat.WarmUp(); return (HospitalModelState.Starting, none); }
 			var filled = await _chat.FillAsync(HospitalDiagnosisModelRules.Turns(note, list), HospitalDiagnosisModelRules.Schema(list.Select(c => c.Code)), 400, ct);

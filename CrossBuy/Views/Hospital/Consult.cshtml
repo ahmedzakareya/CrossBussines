@@ -610,7 +610,7 @@
                 decided: @Json.Serialize(T["Decided in this visit"].Value), none: @Json.Serialize(T["No suggestions for this visit now."].Value),
                 model: @Json.Serialize(Url.Action("ConsultSuggestionsModel", new { id = e.ID })), reading: @Json.Serialize(T["The local model is reading the note…"].Value),
                 starting: @Json.Serialize(T["The local model is starting; it will read the note in a moment…"].Value), noNote: @Json.Serialize(T["The model reads the saved note: write the complaint, history or examination and save."].Value),
-                noPick: @Json.Serialize(T["The model found no catalogue code the note supports."].Value), noAnswer: @Json.Serialize(T["The model did not answer; it will be asked again at the next save."].Value),
+                noPick: @Json.Serialize(T["The model found no catalogue code the note supports."].Value), settled: @Json.Serialize(T["Every code the model read in the note is already on this visit or decided."].Value), noAnswer: @Json.Serialize(T["The model did not answer; it will be asked again at the next save."].Value),
                 quote: @Json.Serialize(T["In the note"].Value),
                 reasons: [['NotSuitable', @Json.Serialize(T["reject:NotSuitable"].Value)], ['AlreadyDone', @Json.Serialize(T["reject:AlreadyDone"].Value)], ['BetterChoice', @Json.Serialize(T["reject:BetterChoice"].Value)], ['Other', @Json.Serialize(T["reject:Other"].Value)]] };
             var sgOpen = [], sgModelTry = 0, sgModelTimer = null;
@@ -638,6 +638,7 @@
                     sgModelTry = 0;
                     if (res.state === 'NoNote') { say(SG.noNote); return; }
                     if (res.state === 'NoAnswer') { say(SG.noAnswer); return; }
+                    if (res.state === 'AllSettled') { say(SG.settled); return; }
                     if (!res.open.length) { say(SG.noPick); return; }
                     sgOpen = sgOpen.slice(0, rulesCount).concat(res.open);
                     box.innerHTML = res.open.map(function (s, j) { return sgRow(s, rulesCount + j); }).join('');

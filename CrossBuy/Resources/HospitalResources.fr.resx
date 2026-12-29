@@ -15590,6 +15590,9 @@
   <data name="The model reads the saved note: write the complaint, history or examination and save." xml:space="preserve">
     <value>Le modèle lit la note enregistrée : saisissez le motif, l'anamnèse ou l'examen puis enregistrez.</value>
   </data>
+  <data name="Every code the model read in the note is already on this visit or decided." xml:space="preserve">
+    <value>Tous les codes lus par le modèle dans la note figurent déjà dans cette visite ou ont été tranchés.</value>
+  </data>
   <data name="The model found no catalogue code the note supports." xml:space="preserve">
     <value>Le modèle n'a trouvé aucun code du catalogue étayé par la note.</value>
   </data>

@@ -15709,6 +15709,9 @@
   <data name="The model reads the saved note: write the complaint, history or examination and save." xml:space="preserve">
     <value>يقرأ النموذج الملاحظة المحفوظة: اكتب الشكوى أو التاريخ المرضي أو الفحص ثم احفظ.</value>
   </data>
+  <data name="Every code the model read in the note is already on this visit or decided." xml:space="preserve">
+    <value>كل رمز قرأه النموذج في الملاحظة موجود في هذه الزيارة أو سبق البتّ فيه.</value>
+  </data>
   <data name="The model found no catalogue code the note supports." xml:space="preserve">
     <value>لم يجد النموذج رمزًا في الدليل تسنده الملاحظة.</value>
   </data>

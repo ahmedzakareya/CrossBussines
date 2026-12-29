@@ -107,7 +107,7 @@ namespace CrossBuy.Tests
 				"The model is starting; try again in a minute", "The model did not answer; try again", "This visit is already measured in this run",
 				"Diagnosis codes the local model reads from the note", "Measuring the model on signed visits", "Measure now", "No signed visit with a note and a diagnosis to measure",
 				"Measuring visit {0} of {1}…", "The local model is reading the note…", "The local model is starting; it will read the note in a moment…",
-				"The model reads the saved note: write the complaint, history or examination and save.", "The model found no catalogue code the note supports.",
+				"The model reads the saved note: write the complaint, history or examination and save.", "The model found no catalogue code the note supports.", "Every code the model read in the note is already on this visit or decided.",
 				"The model did not answer; it will be asked again at the next save.", "In the note",
 				"Not measured yet. The model's source can be turned on after at least {0} signed visits are measured.",
 				"Measure the model on the latest signed visits? It reads each note with the doctor's codes hidden and keeps only the counts.",
@@ -135,19 +135,18 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_short_list_holds_only_codes_whose_words_the_note_shares()
 		{
-			var list = HospitalDiagnosisModelRules.Shortlist("Known hypertension. Sore throat, pharyngitis on examination.", Catalogue, Array.Empty<string>());
+			var list = HospitalDiagnosisModelRules.Shortlist("Known hypertension. Sore throat, pharyngitis on examination.", Catalogue);
 			Assert.Equal(new[] { "I10", "J02.9" }, list.Select(c => c.Code).OrderBy(c => c));
 			// Arabic: the article and a joined «و» are not the word
-			Assert.Contains(HospitalDiagnosisModelRules.Shortlist("مريض بالسكري وارتفاع الضغط", Catalogue, Array.Empty<string>()), c => c.Code == "I10");
-			// a code the visit carries is never offered again; a code typed in the note ranks first
-			Assert.DoesNotContain(HospitalDiagnosisModelRules.Shortlist("hypertension", Catalogue, new[] { "i10" }), c => c.Code == "I10");
-			Assert.Equal("N39.0", HospitalDiagnosisModelRules.Shortlist("treated for N39.0 last year; hypertension", Catalogue, Array.Empty<string>())[0].Code);
+			Assert.Contains(HospitalDiagnosisModelRules.Shortlist("مريض بالسكري وارتفاع الضغط", Catalogue), c => c.Code == "I10");
+			// a code typed in the note ranks first
+			Assert.Equal("N39.0", HospitalDiagnosisModelRules.Shortlist("treated for N39.0 last year; hypertension", Catalogue)[0].Code);
 			// words every name shares do not make a match; an empty note has no list; the list is capped
-			Assert.Empty(HospitalDiagnosisModelRules.Shortlist("unspecified, acute, other", Catalogue, Array.Empty<string>()));
-			Assert.Empty(HospitalDiagnosisModelRules.Shortlist("", Catalogue, Array.Empty<string>()));
+			Assert.Empty(HospitalDiagnosisModelRules.Shortlist("unspecified, acute, other", Catalogue));
+			Assert.Empty(HospitalDiagnosisModelRules.Shortlist("", Catalogue));
 			var many = Enumerable.Range(1, 40).Select(i => Dx(100 + i, "Z" + i, "", "fever variant " + i));
-			Assert.Equal(HospitalDiagnosisModelRules.ShortList, HospitalDiagnosisModelRules.Shortlist("fever", many, Array.Empty<string>()).Count);
-			Assert.DoesNotContain(HospitalDiagnosisModelRules.Shortlist("fever", many.Select(c => { c.IsActive = c.ID % 2 == 0; return c; }).ToList(), Array.Empty<string>()), c => !c.IsActive);
+			Assert.Equal(HospitalDiagnosisModelRules.ShortList, HospitalDiagnosisModelRules.Shortlist("fever", many).Count);
+			Assert.DoesNotContain(HospitalDiagnosisModelRules.Shortlist("fever", many.Select(c => { c.IsActive = c.ID % 2 == 0; return c; }).ToList()), c => !c.IsActive);
 		}
 
 		[Fact]
@@ -188,6 +187,20 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_decision_takes_a_code_out_of_the_answer_and_never_out_of_the_question()
+		{
+			var picks = new[] { new HospitalDiagnosisPick(Catalogue[1], "a"), new HospitalDiagnosisPick(Catalogue[2], "b"), new HospitalDiagnosisPick(Catalogue[3], "c") };
+			Assert.Equal(new[] { "N39.0" }, HospitalDiagnosisModelRules.StillOpen(picks, new[] { " i10 " }, new[] { 3 }).Select(p => p.Code.Code));
+			Assert.Equal(3, HospitalDiagnosisModelRules.StillOpen(picks, Array.Empty<string>(), Array.Empty<int>()).Count);
+			Assert.Empty(HospitalDiagnosisModelRules.StillOpen(picks, new[] { "I10", "J02.9" }, new[] { 4 }));
+			// the panel asks with the whole active catalogue, as the measuring run does: a decision must not change the question
+			var svc = Repo("CrossBuy", "BL", "Hospital", "HospitalSuggestionService.cs").Replace("\r\n", "\n");
+			Assert.Equal(2, svc.Split("Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);").Length - 1);
+			Assert.Equal(2, svc.Split("_model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);").Length - 1);
+			Assert.Contains("HospitalDiagnosisModelRules.StillOpen(picks, visit.Diagnoses.Select(d => d.Code), decided);", svc);
+		}
+
+		[Fact]
 		public void A_measured_visit_counts_exact_codes_categories_and_picks_off_the_doctors()
 		{
 			Assert.Equal((true, true, 0), HospitalDiagnosisModelRules.Score(new[] { "i10" }, new[] { "I10", "E11.9" }));
@@ -217,17 +230,17 @@ namespace CrossBuy.Tests
 			var chat = new FakeChat { Answer = """{"picks":[{"code":"I10","evidence":"hypertension"},{"code":"J02.9","evidence":"tonsillitis"}]}""" };
 			var s = new HospitalDiagnosisSuggester(chat, new LocalChatOptions { ModelPath = @"C:\m\Qwen3-4B.gguf" });
 			Assert.Equal("Qwen3-4B", s.ModelVersion);
-			Assert.Equal(HospitalModelState.NoNote, (await s.PickAsync("  ", Catalogue, Array.Empty<string>())).State);
-			Assert.Equal(HospitalModelState.NoMatch, (await s.PickAsync("bruised knee", Catalogue, Array.Empty<string>())).State);
+			Assert.Equal(HospitalModelState.NoNote, (await s.PickAsync("  ", Catalogue)).State);
+			Assert.Equal(HospitalModelState.NoMatch, (await s.PickAsync("bruised knee", Catalogue)).State);
 			Assert.Equal(0, chat.Warmed + chat.Asked);   // nothing to read: the engine is not even woken
-			Assert.Equal(HospitalModelState.Starting, (await s.PickAsync("hypertension, pharyngitis", Catalogue, Array.Empty<string>())).State);
+			Assert.Equal(HospitalModelState.Starting, (await s.PickAsync("hypertension, pharyngitis", Catalogue)).State);
 			Assert.Equal((1, 0), (chat.Warmed, chat.Asked));
 			chat.Ready = true;
-			var (state, picks) = await s.PickAsync("hypertension, pharyngitis", Catalogue, Array.Empty<string>());
+			var (state, picks) = await s.PickAsync("hypertension, pharyngitis", Catalogue);
 			Assert.Equal(HospitalModelState.Ok, state);
 			Assert.Equal("I10", Assert.Single(picks).Code.Code);   // "tonsillitis" is not in the note
 			chat.Answer = null;
-			Assert.Equal(HospitalModelState.NoAnswer, (await s.PickAsync("hypertension", Catalogue, Array.Empty<string>())).State);
+			Assert.Equal(HospitalModelState.NoAnswer, (await s.PickAsync("hypertension", Catalogue)).State);
 		}
 
 		[Fact]
