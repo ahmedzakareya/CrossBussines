@@ -71,7 +71,9 @@ def main(out):
         st = re.search(r'style="([^"]*)"', rest)
         style = st.group(1) if st else ''
         wm = re.search(r'width:([^;]+)', style)
-        width = wm.group(1).strip() if wm else '100%'   # a picture with no width fills the column
+        # a picture with no width of its own: book.css gives 62% in a figure.tall, and the whole column elsewhere
+        tall = m.string[:m.start()].endswith('<figure class="tall">')
+        width = wm.group(1).strip() if wm else '62%' if tall else '100%'
         others = ';'.join(p for p in style.split(';') if p.strip() and not p.strip().startswith('width:'))
         cap = html.escape(caption(after), quote=True)
         bg = f'url(atlas/{s + 1:02d}.png) {pct(x, sw, w):g}% {pct(y, sh, h):g}%/{sw / w * 100:g}% {sh / h * 100:g}% no-repeat'
