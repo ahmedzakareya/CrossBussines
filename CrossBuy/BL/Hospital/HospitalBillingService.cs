@@ -654,17 +654,79 @@ namespace CrossBuy.BL.Hospital
 			return new HospitalBillLineView(l.ID, l.Code, l.Description, l.DescriptionEn, l.Category, l.Quantity, l.UnitPrice, gross, insurer, patient, vat, l.Source, false, l.RevenueAccountId, l.OutsideList);
 		}
 
-		public async Task<HospitalBillView?> BillAsync(BusinessContext ctx, int billId, DateTime nowUtc, CancellationToken ct = default)
+		public Task<HospitalBillView?> BillAsync(BusinessContext ctx, int billId, DateTime nowUtc, CancellationToken ct = default)
+			=> BillCoreAsync(ctx, billId, nowUtc, null, ct);
+
+		/// What every bill of a list reads the same way, read once for the whole list (the load test of 2026-12-29: the bills
+		/// list computed each bill on its own, about 12-15 queries a bill for up to 300 bills, on every open of the list and
+		/// every page of its table). The bill is still computed by BillCoreAsync, the one copy of the arithmetic; only where
+		/// its rows come from changes. What depends on the bill itself - running accommodation, the payer's split - is still
+		/// read per bill.
+		private sealed class BillBatch
 		{
-			var bill = await _db.HospitalBills.AsNoTracking().FirstOrDefaultAsync(b => b.ID == billId && b.CompanyId == ctx.CompanyId, ct);
+			public required HospitalBillingSettings Settings { get; init; }
+			public required Dictionary<int, HospitalBill> Bills { get; init; }
+			public required Dictionary<int, HospitalPatient> Patients { get; init; }
+			public required ILookup<int, HospitalBillLine> Lines { get; init; }
+			public required Dictionary<int, string> FreeRevisitBillNos { get; init; }
+			public required ILookup<int, HospitalPayment> Payments { get; init; }
+			public required Dictionary<int, decimal> Waived { get; init; }
+			public required Dictionary<int, decimal> Credited { get; init; }
+			public Dictionary<int, HospitalPriceCurrency?> Currencies { get; } = new();
+			public Dictionary<int, HospitalPriceList?> PriceLists { get; } = new();
+		}
+
+		private async Task<BillBatch> BatchAsync(BusinessContext ctx, IReadOnlyList<HospitalBill> bills, IEnumerable<HospitalPatient> patients, CancellationToken ct)
+		{
+			int c = ctx.CompanyId;
+			var ids = bills.Select(b => b.ID).ToList();
+			var lines = await _db.HospitalBillLines.AsNoTracking().Where(l => l.CompanyId == c && ids.Contains(l.BillId)).ToListAsync(ct);
+			var freeOf = lines.Where(l => l.FreeRevisitOfBillId != null).Select(l => l.FreeRevisitOfBillId!.Value).Distinct().ToList();
+			var freeNo = freeOf.Count == 0 ? new Dictionary<int, string>()
+				: await _db.HospitalBills.AsNoTracking().Where(b => b.CompanyId == c && freeOf.Contains(b.ID)).ToDictionaryAsync(b => b.ID, b => b.BillNo, ct);
+			var payments = await _db.HospitalPayments.AsNoTracking().Where(p => p.CompanyId == c && ids.Contains(p.BillId)).ToListAsync(ct);
+			// the same reads as HospitalCharityService.WaivedAsync and CreditedAsync, summed per bill (0 when not installed)
+			Dictionary<int, decimal> waived, credited;
+			try
+			{
+				waived = (await _db.Set<HospitalCharityGrant>().AsNoTracking().Where(g => g.CompanyId == c && ids.Contains(g.BillId) && g.Status == HospitalCharityStatus.Approved)
+					.GroupBy(g => g.BillId).Select(g => new { g.Key, Sum = g.Sum(x => x.Amount) }).ToListAsync(ct)).ToDictionary(x => x.Key, x => x.Sum);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { waived = new(); }
+			try
+			{
+				credited = (await _db.Set<HospitalCreditNote>().AsNoTracking().Where(n => n.CompanyId == c && ids.Contains(n.BillId))
+					.GroupBy(n => n.BillId).Select(g => new { g.Key, Sum = g.Sum(x => x.Total) }).ToListAsync(ct)).ToDictionary(x => x.Key, x => x.Sum);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { credited = new(); }
+			return new BillBatch
+			{
+				Settings = await SettingsAsync(ctx, ct),
+				Bills = bills.ToDictionary(b => b.ID),
+				Patients = patients.GroupBy(p => p.ID).ToDictionary(g => g.Key, g => g.First()),
+				Lines = lines.ToLookup(l => l.BillId),
+				FreeRevisitBillNos = freeNo,
+				Payments = payments.ToLookup(p => p.BillId),
+				Waived = waived,
+				Credited = credited,
+			};
+		}
+
+		private async Task<HospitalBillView?> BillCoreAsync(BusinessContext ctx, int billId, DateTime nowUtc, BillBatch? batch, CancellationToken ct)
+		{
+			var bill = batch != null ? batch.Bills.GetValueOrDefault(billId)
+				: await _db.HospitalBills.AsNoTracking().FirstOrDefaultAsync(b => b.ID == billId && b.CompanyId == ctx.CompanyId, ct);
 			if (bill == null) return null;
-			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(p => p.ID == bill.PatientId && p.CompanyId == ctx.CompanyId, ct);
+			var patient = batch != null ? batch.Patients.GetValueOrDefault(bill.PatientId)
+				: await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(p => p.ID == bill.PatientId && p.CompanyId == ctx.CompanyId, ct);
 			if (patient == null) return null;
-			var settings = await SettingsAsync(ctx, ct);
-			var stored = await _db.HospitalBillLines.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.BillId == bill.ID).OrderBy(l => l.ID).ToListAsync(ct);
+			var settings = batch?.Settings ?? await SettingsAsync(ctx, ct);
+			var stored = batch != null ? batch.Lines[bill.ID].OrderBy(l => l.ID).ToList()
+				: await _db.HospitalBillLines.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.BillId == bill.ID).OrderBy(l => l.ID).ToListAsync(ct);
 			// sg112: a free revisit names the paid bill it came from
 			var freeOf = stored.Where(l => l.FreeRevisitOfBillId != null).Select(l => l.FreeRevisitOfBillId!.Value).Distinct().ToList();
 			var freeNo = freeOf.Count == 0 ? new Dictionary<int, string>()
+				: batch != null ? freeOf.Where(batch.FreeRevisitBillNos.ContainsKey).ToDictionary(id => id, id => batch.FreeRevisitBillNos[id])
 				: await _db.HospitalBills.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && freeOf.Contains(b.ID)).ToDictionaryAsync(b => b.ID, b => b.BillNo, ct);
 			var lines = stored.Select(l => View(l) with { FreeRevisitOf = l.FreeRevisitOfBillId is int fb ? freeNo.GetValueOrDefault(fb) : null }).ToList();
 			// Accommodation is either running (computed now) or frozen (stored at closing) — never both,
@@ -681,13 +743,22 @@ namespace CrossBuy.BL.Hospital
 					decimal pat = amounts[i] - insurer[i];
 					return l with { Insurer = insurer[i], Patient = pat, Vat = rates[i] == 0 ? 0 : Math.Round(pat * rates[i] / 100m, 4) };
 				}).ToList();
-			var payments = await _db.HospitalPayments.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.BillId == bill.ID).OrderBy(p => p.ReceivedAt).ToListAsync(ct);
-			decimal waived = 0;
-			waived = await HospitalCharityService.WaivedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H63
-			var credited = await CreditedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H148
+			var payments = batch != null ? batch.Payments[bill.ID].OrderBy(p => p.ReceivedAt).ToList()
+				: await _db.HospitalPayments.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.BillId == bill.ID).OrderBy(p => p.ReceivedAt).ToListAsync(ct);
+			decimal waived = batch != null ? batch.Waived.GetValueOrDefault(bill.ID)
+				: await HospitalCharityService.WaivedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H63
+			var credited = batch != null ? batch.Credited.GetValueOrDefault(bill.ID) : await CreditedAsync(_db, ctx.CompanyId, bill.ID, ct);   // H148
 			var totals = new HospitalBillTotals(lines.Sum(l => l.Gross), lines.Sum(l => l.Insurer), lines.Sum(l => l.Patient), lines.Sum(l => l.Vat), payments.Sum(p => p.Settled), waived, credited);   // sg99: a payment settles its cash and its rounding
-			HospitalPriceCurrency? currency = _pricing == null ? null : await _pricing.CurrencyOfAsync(ctx, bill.CurrencyId, ct);
-			var list = bill.PriceListId is int lid ? await _db.HospitalPriceLists.AsNoTracking().FirstOrDefaultAsync(l => l.ID == lid && l.CompanyId == ctx.CompanyId, ct) : null;
+			HospitalPriceCurrency? currency;
+			if (_pricing == null) currency = null;
+			else if (batch == null) currency = await _pricing.CurrencyOfAsync(ctx, bill.CurrencyId, ct);
+			else if (!batch.Currencies.TryGetValue(bill.CurrencyId ?? 0, out currency)) batch.Currencies[bill.CurrencyId ?? 0] = currency = await _pricing.CurrencyOfAsync(ctx, bill.CurrencyId, ct);
+			HospitalPriceList? list = null;
+			if (bill.PriceListId is int lid && (batch == null || !batch.PriceLists.TryGetValue(lid, out list)))
+			{
+				list = await _db.HospitalPriceLists.AsNoTracking().FirstOrDefaultAsync(l => l.ID == lid && l.CompanyId == ctx.CompanyId, ct);
+				if (batch != null) batch.PriceLists[lid] = list;
+			}
 			return new HospitalBillView(bill, patient, lines, payments, totals, settings.VatRatePercent, currency, list, cover);
 		}
 
@@ -811,10 +882,11 @@ namespace CrossBuy.BL.Hospital
 			if (patientId != null) q = q.Where(x => x.b.PatientId == patientId);
 			var rows = await q.OrderByDescending(x => x.b.ID).Take(300).ToListAsync(ct);
 			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // step 3: a restricted file the caller may not open shows by its number only
+			var batch = await BatchAsync(ctx, rows.Select(x => x.b).ToList(), rows.Select(x => x.p), ct);
 			var result = new List<HospitalBillRow>();
 			foreach (var x in rows)
 			{
-				var v = await BillAsync(ctx, x.b.ID, nowUtc, ct);
+				var v = await BillCoreAsync(ctx, x.b.ID, nowUtc, batch, ct);
 				result.Add(new HospitalBillRow(x.b.ID, x.b.BillNo, x.p.ID, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, mask.Detail(x.p.ID, x.p.PhotoPath), x.b.AdmissionId != null, x.b.Status, x.b.OpenedAt,
 					v!.Totals.Patient + v.Totals.Vat - v.Totals.Waived - v.Totals.Credited, v.Totals.Paid, v.Currency));   // H63: net of charity (H148: and of credit notes)
 			}
