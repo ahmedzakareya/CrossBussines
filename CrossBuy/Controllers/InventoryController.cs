@@ -861,7 +861,55 @@ namespace CrossBuy.Controllers
 					},
 				});
 
+			// THE SCREEN CHOSEN BY MEANING ANSWERS FIRST (owner 2026-12-29: «الإجابات في معظم الأحيان لا علاقة لها
+			// بالأسئلة»). The fixed catalogue below matches the nearest of its own questions: «ما رصيد الصندوق؟» came back
+			// as an item's stock and «ما المهام المتأخرة عندي؟» as a name search on «عندي». The local engine picks one
+			// screen or none from a closed list (ScreenChooser); that screen answers under its own gate and names itself.
+			var choice = await assistant.ChooseScreenAsync(null, question, HttpContext.RequestAborted);
+			if (choice is { Ran: true, Page: not null }
+				&& await assistant.AnswerAsync(choice.Page, question, HttpContext.RequestAborted) is { Answered: true } screen)
+			{
+				var title = assistant.TitleOf(screen.Page);
+				var lines = new[] { Say(screen.Spoken) }.Concat(screen.Facts).Append(Say(screen.Notes))
+					.Where(s => !string.IsNullOrWhiteSpace(s));
+				return Json(new
+				{
+					ok = true,
+					code = "None",
+					message = "",
+					spoken = string.Join(Environment.NewLine, lines),
+					about = title == null ? "" : (isAr ? $"من شاشة «{title.Ar}»" : $"From the “{title.En}” screen"),
+					understood = "",
+					notes = "",
+					suggestions = Array.Empty<object>(),
+					rows = screen.People.Take(40).Select(p => new Dictionary<string, object?>
+					{
+						["name"] = p.Name, ["code"] = p.Detail, ["photo"] = p.Photo, ["initials"] = p.Initials, ["href"] = p.Url,
+					}).ToList(),
+					screen = screen.Page,
+				});
+			}
+
 			var answer = await ask.AskTextAsync(question, c, HttpContext.RequestAborted);
+
+			// A SEARCH THAT FOUND NOTHING IS NOT AN ANSWER when the engine also found no screen for the question:
+			// «لا أحد بهذا الاسم — بحثت في 605 سجلًا… «عندي»» answers a question nobody asked. Said plainly instead.
+			// Likewise an ITEM the catalogue guessed out of a generic word («الصندوق» → «صندوق كرتون تغليف», «إجازة» → "did
+			// you mean" items) when the engine read the question as being about another screen, or about none.
+			if (CrossBuy.BL.Platform.Ai.ScreenChooser.Distrusts(choice, answer))
+				return Json(new
+				{
+					ok = false,
+					code = "None",
+					message = "",
+					spoken = choice.Page != null && assistant.TitleOf(choice.Page) is { } there
+						? (isAr ? $"هذا من موضوع شاشة «{there.Ar}»، ولم تُرجع تلك الشاشة إجابة عن هذا السؤال بعينه."
+							: $"That belongs to the “{there.En}” screen, which returned no answer to this exact question.")
+						: (isAr ? "لا توجد في النظام شاشة تجيب عن هذا السؤال بعد، فلا أريد أن أخمّن."
+							: "No screen in the system answers this question yet, and I will not guess."),
+					rows = Array.Empty<object>(),
+					suggestions = Array.Empty<object>(),
+				});
 
 			return Json(new
 			{

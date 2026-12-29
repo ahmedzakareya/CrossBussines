@@ -1251,6 +1251,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Plat
 // It chooses from the registered catalogue only, holds no authority, sees no rows and never
 // writes - the gate re-derives everything after it. Local engine, as the standing rule requires.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageRouter, CrossBuy.BL.Platform.Ai.PageRouter>();
+// Which screen's data answers a question, chosen by meaning on the local engine (owner 2026-12-29). Optional in PageAssistant.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IScreenChooser, CrossBuy.BL.Platform.Ai.ScreenChooser>();
 
 // ---- THE CONVERSATION: a LOCAL model, writing from rows the gate already released ----------------
 //

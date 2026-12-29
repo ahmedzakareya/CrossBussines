@@ -644,6 +644,13 @@ namespace CrossBuy.BL.Platform.Ai
 		/// Own screen first, always — the same words mean the screen's own subject where it has one.
 		/// </remarks>
 		Task<PageAnswer?> AnswerAnywhereAsync(string page, string question, CancellationToken ct = default);
+
+		/// <summary>Which screen's data answers this question, chosen by meaning on the local engine (ScreenChooser).
+		/// Ran = false when there is no engine; Page = null when the engine said no screen answers it.</summary>
+		Task<ScreenChoice> ChooseScreenAsync(string? page, string question, CancellationToken ct = default);
+
+		/// <summary>A screen's own title, for naming where an answer came from.</summary>
+		AskText? TitleOf(string? page);
 	}
 
 	/// <summary>A screen that owns a subject, and the way to it.</summary>

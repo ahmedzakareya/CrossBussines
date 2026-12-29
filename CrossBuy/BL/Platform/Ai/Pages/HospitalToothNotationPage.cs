@@ -216,6 +216,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var w = ArabicText.Words(q);
 			return Has(w, "احول", "تحويل", "اغير", "تغيير", "اغيير", "اخلي", "اجعل", "اضبط", "switch", "change");
 		}
+		/// <summary>The sentence is about teeth: a notation, a tooth word, or one of this page's own phrases.</summary>
+		public static bool AboutTeeth(string? q)
+		{
+			if (string.IsNullOrWhiteSpace(q)) return false;
+			if (NotationsSaid(q).Count > 0) return true;
+			var w = ArabicText.Words(q);
+			if (w.Any(x => x is "سن" or "السن" or "لسن" or "بالسن")
+				|| Has(w, "اسنان", "الاسنان", "ضرس", "ضروس", "الضرس", "tooth", "teeth", "molar", "dental", "fdi", "palmer"))
+				return true;
+			var said = ArabicLexicon.Said(q);
+			return new[] { AskVocabulary.ToothNumbering, AskVocabulary.PerioStage, AskVocabulary.ToothImages }
+				.SelectMany(AskVocabulary.Of).Any(p => ArabicLexicon.Weigh(said, p) > 0);
+		}
+
 		public static bool AsksAboutClaims(string? q)
 		{
 			var w = ArabicText.Words(q);
@@ -265,6 +279,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// A tooth's images (the hospital tab's b73d5cbf): every imaging order of the patient tagged with that tooth.
 			if (await _context.TryGetCurrentAsync(ct) is CrossBuy.Models.Platform.BusinessContext ctx1
 				&& await DentalToothImages.AnswerAsync(_sp, ctx1, question, ct) is PageAnswer images) return images;
+			// ONLY A SENTENCE ABOUT TEETH (owner 2026-12-29). Every branch below ended in an answer, the last
+			// one unconditionally, so this page answered «ما رصيد الصندوق؟» and «كم موظف عندنا؟» with how the
+			// facility numbers teeth. A sentence that names no notation, no tooth word and none of this page's
+			// phrases is not this page's to answer.
+			if (!AboutTeeth(question)) return null;
 			var facility = await FacilityAsync(ct);
 			if (facility == null) return null;
 			var mine = NameOf(facility);

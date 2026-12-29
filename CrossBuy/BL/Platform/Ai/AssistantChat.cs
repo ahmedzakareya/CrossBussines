@@ -104,7 +104,8 @@ namespace CrossBuy.BL.Platform.Ai
 	/// </param>
 	public sealed record ChatOpening(ChatMove Move, string? ActQuestion, string Subject, string Screen,
 		string Deterministic, string Ready = "", PageProcedureAnswer? Procedure = null,
-		IReadOnlyList<IReadOnlyDictionary<string, object?>>? Evidence = null, PageBelonging? Elsewhere = null);
+		IReadOnlyList<IReadOnlyDictionary<string, object?>>? Evidence = null, PageBelonging? Elsewhere = null,
+		string Source = "");
 
 	public interface IAssistantChat
 	{
@@ -232,8 +233,15 @@ namespace CrossBuy.BL.Platform.Ai
 
 			// The screen's own answer about itself first — «قائمة المرضى» at a desk means its board.
 			var mine = await _pages.AnswerAnywhereAsync(page, question, ct);
+			// WHICH SCREEN THE ENGINE CHOSE (asked once per request; AnswerAnywhereAsync already asked it).
+			var choice = await _pages.ChooseScreenAsync(page, question, ct);
+			var source = "";
 			if (mine is { Answered: true })
 			{
+				// AN ANSWER FROM ANOTHER SCREEN SAYS WHICH ONE (owner 2026-12-29), so a reader sees at once where it came from.
+				if (!string.IsNullOrWhiteSpace(mine.Page) && !string.Equals(mine.Page, page, StringComparison.OrdinalIgnoreCase)
+					&& _pages.TitleOf(mine.Page) is AskText from)
+					source = IsAr ? $"من شاشة «{from.Ar}»:" : $"From the “{from.En}” screen:";
 				spoken = Say(mine.Spoken);
 				ground.AppendLine(spoken);
 				foreach (var p in mine.People.Take(40))
@@ -293,7 +301,8 @@ namespace CrossBuy.BL.Platform.Ai
 				//
 				// Answered-with-no-rows is therefore treated as NO SUBJECT: the turn falls through
 				// to the screen, or to what the conversation was already looking at.
-				if (answer.Answered && answer.Rows.Count > 0)
+				bool guess = ScreenChooser.Distrusts(choice, answer);
+				if (answer.Answered && answer.Rows.Count > 0 && !guess)
 				{
 					spoken = Say(answer.Spoken);
 					if (spoken.Length > 0) ground.AppendLine(spoken);
@@ -305,7 +314,7 @@ namespace CrossBuy.BL.Platform.Ai
 					}
 					if (answer.Notes != null) ground.AppendLine().AppendLine(Say(answer.Notes));
 				}
-				else if (answer.Answered)
+				else if (answer.Answered && !guess)
 				{
 					// A ROW-LESS CATALOGUE ANSWER IS A LAST RESORT, NOT A DISCARD. It is still the
 					// wrong thing to put in FRONT of a board that could answer better — which is
@@ -332,7 +341,22 @@ namespace CrossBuy.BL.Platform.Ai
 			// Only when the question matched nothing anywhere does the report still go in — that
 			// is «في حاجة محتاجة مني؟», which is genuinely about this screen and has no subject of
 			// its own.
-			if (string.IsNullOrWhiteSpace(ready) && string.IsNullOrWhiteSpace(spoken))
+			// THE ENGINE CHOSE, AND NOTHING ANSWERED: say so plainly. Handing the screen report to the model here is what
+			// produced «25 فاتورة مبيعات اليوم» from a list of patient bills — a fluent answer to a question nobody's data held.
+			if (choice.Ran && string.IsNullOrWhiteSpace(ready) && string.IsNullOrWhiteSpace(spoken)
+				&& !string.Equals(choice.Page, page, StringComparison.OrdinalIgnoreCase))
+			{
+				var named = await _pages.HowToAsync(page, question, ct);
+				if (named.Ways.Count > 0)
+					return new ChatOpening(ChatMove.HowTo, null, "", "", "", Procedure: named);
+				ready = choice.Page != null && _pages.TitleOf(choice.Page) is AskText there
+					? (IsAr ? $"هذا من موضوع شاشة «{there.Ar}»، ولم تُرجع تلك الشاشة إجابة عن هذا السؤال بعينه."
+						: $"That belongs to the “{there.En}” screen, which returned no answer to this exact question.")
+					: (IsAr ? "لا توجد في النظام شاشة تجيب عن هذا السؤال بعد، فلا أريد أن أخمّن."
+						: "No screen in the system answers this question yet, and I will not guess.");
+			}
+
+			if (!choice.Ran && string.IsNullOrWhiteSpace(ready) && string.IsNullOrWhiteSpace(spoken))
 			{
 				// NAMING A JOB IS NOT ASKING A QUESTION, AND IT IS NOT NONSENSE EITHER.
 				//
@@ -390,8 +414,9 @@ namespace CrossBuy.BL.Platform.Ai
 				foreach (var f in report.Findings.Where(f => f.Attention)) screen.AppendLine("- " + Say(f.Text));
 			}
 
+			if (source.Length > 0 && ready.Length > 0) ready = source + " " + ready;
 			return new ChatOpening(ChatMove.Answer, null, ground.ToString().Trim(), screen.ToString().Trim(),
-				spoken, ready, Evidence: evidence);
+				spoken, ready, Evidence: evidence, Source: source);
 		}
 
 		// ---- step two: the words ------------------------------------------------------------------------
@@ -471,6 +496,8 @@ namespace CrossBuy.BL.Platform.Ai
 					_log?.LogWarning("Assistant reply withheld: {Problem}.", problem);
 					said.Clear().Append(ReplyCheck.Fallback(opening.Deterministic, grounding, IsAr));
 				}
+				// WHERE IT CAME FROM, ahead of the words (owner 2026-12-29), added after the check so it is never checked as a claim.
+				if (opening.Source.Length > 0) said.Insert(0, opening.Source + " ");
 				yield return said.ToString();
 			}
 			else
@@ -478,6 +505,7 @@ namespace CrossBuy.BL.Platform.Ai
 				// THE FLOOR. No engine, or it failed: the written answer is shown and the person
 				// gets the figures they asked for. Slower prose is not worth a silent assistant.
 				var fallback = opening.Deterministic.Length > 0 ? opening.Deterministic : NothingToSay;
+				if (opening.Source.Length > 0) fallback = opening.Source + " " + fallback;
 				said.Append(fallback);
 				yield return fallback;
 			}

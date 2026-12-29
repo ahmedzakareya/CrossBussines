@@ -40,6 +40,7 @@ namespace CrossBuy.BL.Platform.Ai
 		private readonly IActCheck? _check;
 		private readonly IAiActRunLog? _runs;
 		private readonly IAiActPolicyGate? _policy;
+		private readonly IScreenChooser? _chooser;
 		private readonly ILogger<PageAssistant> _log;
 
 		public PageAssistant(
@@ -76,7 +77,9 @@ namespace CrossBuy.BL.Platform.Ai
 			IAiActRunLog? runs = null,
 			// THE ADMINISTRATOR'S CONTROLS (AI-3 + AI-4): on/off per company, act and role, and money ceilings. Optional
 			// in a hand-built test host only; the product registers it, and a test pins that registration.
-			IAiActPolicyGate? policy = null)
+			IAiActPolicyGate? policy = null,
+			// WHICH SCREEN ANSWERS, BY MEANING (owner 2026-12-29). Optional: without an engine the word lists decide, as before.
+			IScreenChooser? chooser = null)
 		{
 			_company = company ?? throw new ArgumentNullException(nameof(company));
 			_context = context ?? throw new ArgumentNullException(nameof(context));
@@ -92,6 +95,7 @@ namespace CrossBuy.BL.Platform.Ai
 			_check = check;
 			_runs = runs;
 			_policy = policy;
+			_chooser = chooser;
 			_log = log;
 		}
 
@@ -232,9 +236,51 @@ namespace CrossBuy.BL.Platform.Ai
 		}
 
 		/// <inheritdoc />
+		public async Task<ScreenChoice> ChooseScreenAsync(string? page, string question, CancellationToken ct = default)
+		{
+			if (_chooser == null || string.IsNullOrWhiteSpace(question)) return ScreenChoice.NotRun;
+			return await _chooser.ChooseAsync(question, page, ct);
+		}
+
+		/// <inheritdoc />
+		public AskText? TitleOf(string? page) =>
+			_pages.FirstOrDefault(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase))?.Title;
+
+		/// <inheritdoc />
 		public async Task<PageAnswer?> AnswerAnywhereAsync(string page, string question, CancellationToken ct = default)
 		{
 			if (string.IsNullOrWhiteSpace(question)) return null;
+
+			// THE ENGINE CHOOSES THE SCREEN BY MEANING, WHEN IT CAN (owner 2026-12-29: «الإجابات في معظم الأحيان لا
+			// علاقة لها بالأسئلة»). The word lists below gave patient bills for «كم فاتورة مبيعات اليوم؟» because the
+			// bills screen is titled «الفواتير». The chosen screen answers under its own gate; "none" means no screen
+			// goes hunting — only a screen holding a record the sentence names (a patient's name at the desk) may
+			// still answer. No engine → the word lists, exactly as before.
+			var choice = await ChooseScreenAsync(page, question, ct);
+			if (choice.Ran)
+			{
+				if (choice.Page != null)
+				{
+					var chosen = await AnswerAsync(choice.Page, question, ct);
+					if (chosen is { Answered: true }) return chosen;
+				}
+				// THE SCREEN IN FRONT OF THEM KEEPS ITS OWN ANSWER. Measured: with "none" blocking it, «ما رصيد الصندوق؟»
+				// on the accounting screen lost its correct figure. A screen answering from its own rows, on itself,
+				// is not the defect this guards against — another screen answering was.
+				if (!string.IsNullOrWhiteSpace(page) && !string.Equals(page, choice.Page, StringComparison.OrdinalIgnoreCase))
+				{
+					var own = await AnswerAsync(page, question, ct);
+					if (own is { Answered: true }) return own;
+				}
+				foreach (var holder in _pages.OrderByDescending(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase)))
+				{
+					if (string.Equals(holder.Page, choice.Page, StringComparison.OrdinalIgnoreCase)) continue;
+					if (!await ClaimsAsync(holder.Page, question, ct)) continue;
+					var held = await AnswerAsync(holder.Page, question, ct);
+					if (held is { Answered: true }) return held;
+				}
+				return null;
+			}
 
 			// THE SCREEN IN FRONT OF THEM GETS FIRST REFUSAL — UNLESS THE SENTENCE NAMES ANOTHER.
 			//
@@ -288,15 +334,25 @@ namespace CrossBuy.BL.Platform.Ai
 			//
 			// So a page is now preferred by how much of THIS sentence its own declared subjects
 			// account for, with the title still outranking that: naming a screen is the strongest
-			// statement about where you want to be looking. Nothing is excluded — a page that
-			// claims nothing is asked last instead of never, so no answer that used to be reachable
-			// has become unreachable.
+			// statement about where you want to be looking.
+			//
+			// AND A SCREEN THE SENTENCE DOES NOT TOUCH IS NEVER ASKED (owner 2026-12-29: «الإجابات في
+			// معظم الأحيان لا علاقة لها بالأسئلة»). This loop used to keep pages that claim nothing,
+			// "asked last instead of never" — and the first of them with an unguarded answer won. The
+			// tooth-notation page ends with an unconditional sentence, so «ما رصيد الصندوق؟» on the task
+			// and accounting screens, «كم موظف عندنا؟» on the stock screen and «ما الصفقات المفتوحة؟»
+			// on CRM were all answered with how this facility numbers teeth. A page now qualifies by its
+			// title, by its declared subjects, or by holding a record the sentence names. Nothing
+			// qualifies → no answer here, and the caller says where the subject lives or that it is
+			// not known, which is true, instead of a fluent sentence about something else.
 			var said = ArabicLexicon.Said(question);
 			foreach (var other in _pages
 				.OrderByDescending(p => Names(question, p))
 				.ThenByDescending(p => Claims(said, p)))
 			{
 				if (string.Equals(other.Page, page, StringComparison.OrdinalIgnoreCase)) continue;
+				if (Names(question, other) == 0 && Claims(said, other) == 0
+					&& !await ClaimsAsync(other.Page, question, ct)) continue;
 
 				// EACH PAGE'S OWN GATE, RE-DERIVED. Reaching the pharmacy's answer from the desk
 				// does not borrow the desk's authority: the pharmacy page resolves the company and

@@ -20,6 +20,23 @@ namespace CrossBuy.Tests
         public void Notations_are_read_in_the_order_they_are_said(string q, string[] expected)
             => Assert.Equal(expected, HospitalToothNotationPage.NotationsSaid(q));
 
+        // Owner 2026-12-29: «ما رصيد الصندوق؟» on the task and accounting screens, «كم موظف عندنا؟» on the stock
+        // screen and «ما الصفقات المفتوحة؟» on CRM were all answered with how this facility numbers teeth, because the
+        // page's last branch answered unconditionally. It answers only a sentence about teeth now.
+        [Theory]
+        [InlineData("ما رقم السن 16 في الترقيم الأمريكي؟", true)]
+        [InlineData("ما نظام ترقيم الأسنان عندنا؟", true)]
+        [InlineData("FDI 16 in Palmer", true)]
+        [InlineData("which tooth numbering do we use?", true)]
+        [InlineData("الضرس ده رقمه كام؟", true)]
+        [InlineData("ما رصيد الصندوق؟", false)]
+        [InlineData("كم موظف عندنا؟", false)]
+        [InlineData("ما الصفقات المفتوحة؟", false)]
+        [InlineData("كم فاتورة مبيعات اليوم؟", false)]
+        [InlineData("how many late tasks do I have?", false)]
+        public void Only_a_sentence_about_teeth_is_this_pages_to_answer(string q, bool expected)
+            => Assert.Equal(expected, HospitalToothNotationPage.AboutTeeth(q));
+
         [Theory]
         [InlineData("ما رقم السن 16 في الترقيم الأمريكي؟", "16")]
         [InlineData("السن ١٦ بالأمريكي", "16")]                  // Arabic-Indic digits

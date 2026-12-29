@@ -83,6 +83,9 @@ namespace CrossBuy.BL.Platform.Ai
 					// look rather than having looked.
 					Answered = true,
 					Rows = System.Array.Empty<IReadOnlyDictionary<string, object?>>(),
+					// STILL A LIST OF RECORDS, an empty one (2026-12-29): it marks this as a search that found nothing, so a door
+					// can tell it from a figure stated without rows (ScreenChooser.Guessed).
+					IsRecordList = true,
 					// The surface description is a full sentence with its own colon and list, so it
 					// cannot be dropped into the middle of another sentence. The COUNT carries the
 					// same reassurance better anyway: it says the search really happened.

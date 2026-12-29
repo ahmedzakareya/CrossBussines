@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using CrossBuy.BL;
+using CrossBuy.BL.Platform;
+using CrossBuy.BL.Platform.Ai;
+using CrossBuy.Models.Platform;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// Owner 2026-12-29: «الإجابات في معظم الأحيان لا علاقة لها بالأسئلة». The word lists handed «كم فاتورة مبيعات اليوم؟» to
+	// the hospital's bills (titled «الفواتير»), and a tooth-numbering sentence answered «ما رصيد الصندوق؟». The screen is now
+	// chosen by meaning on the local engine, from a CLOSED list or "none". These pin the contract, with no engine.
+	public class ScreenChooserTests
+	{
+		private sealed class Model : ILocalChat
+		{
+			public Queue<string?> Says = new();
+			public int Calls;
+			public string? Schema;
+			public bool Ready => true;
+			public void WarmUp() { }
+			public async IAsyncEnumerable<string> StreamAsync(IReadOnlyList<ChatTurn> turns, int maxTokens,
+				[EnumeratorCancellation] CancellationToken ct = default, bool exact = false)
+			{ await Task.Yield(); yield break; }
+			public Task<string?> FillAsync(IReadOnlyList<ChatTurn> turns, string jsonSchema, int maxTokens, CancellationToken ct = default)
+			{ Calls++; Schema = jsonSchema; return Task.FromResult(Says.Count > 0 ? Says.Dequeue() : null); }
+		}
+
+		/// A screen whose answer has no guard of its own: it answers whatever it is asked.
+		private sealed class Screen : IPageAi
+		{
+			public Screen(string page, string title, string subject) { Page = page; Title = AskText.Of(title, title); Subjects = new[] { subject }; }
+			public string Page { get; }
+			public string Module => EntityRegistry.ScopeTasks;
+			public string Action => "read";
+			public AskText Title { get; }
+			public IReadOnlyCollection<string> Subjects { get; }
+			public int Asked;
+			public Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default) => Task.FromResult(new PageReport { Answered = false });
+			public Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+			{
+				Asked++;
+				return Task.FromResult<PageAnswer?>(new PageAnswer { Answered = true, Page = Page, Spoken = AskText.Of(Page, Page) });
+			}
+		}
+
+		private sealed class Context : IBusinessContextAccessor
+		{
+			public static readonly BusinessContext Me = new()
+			{ CompanyId = 1, EmployeeId = 7, UserId = "u7", Source = BusinessContextSource.Http, CorrelationId = Guid.NewGuid() };
+			public Task<BusinessContext> GetCurrentAsync(CancellationToken ct = default) => Task.FromResult(Me);
+			public Task<BusinessContext?> TryGetCurrentAsync(CancellationToken ct = default) => Task.FromResult<BusinessContext?>(Me);
+		}
+		private sealed class Company : IRequestCompanyResolver
+		{
+			public Task<CompanyResolution> ResolveAsync(int? requestSuppliedCompanyId = null, CancellationToken cancellationToken = default)
+				=> Task.FromResult(new CompanyResolution { Ok = true, CompanyId = 1, EmployeeId = 7 });
+		}
+		private sealed class Module : IModuleAccessService
+		{
+			public string Scope => EntityRegistry.ScopeTasks;
+			public IReadOnlyCollection<string> Actions => new[] { "read" };
+			public Task<bool> CanAsync(BusinessContext context, string action, PermissionTarget? target = null, CancellationToken cancellationToken = default)
+				=> Task.FromResult(true);
+			public Task<IReadOnlyList<string>> RolesAsync(BusinessContext context, CancellationToken cancellationToken = default)
+				=> Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+		}
+		private sealed class Plans : IPagePlanStore
+		{
+			public void Keep(PagePlan plan) { }
+			public PagePlan? Take(string? planId) => null;
+		}
+
+		// The bills screen claims the word «فاتورة»; the selling screen is what the question means.
+		private static Screen[] Screens() => new[]
+		{
+			new Screen("z.bills", "الفواتير", AskVocabulary.BillsOpen),
+			new Screen("z.selling", "المبيعات", AskVocabulary.SellOpen),
+			new Screen("z.tasks", "مهامي", AskVocabulary.TaskMine),
+		};
+
+		[Fact]
+		public void The_answer_is_closed_to_the_screens_and_none()
+		{
+			var screens = Screens();
+			var (prompt, schema) = ScreenChooser.Catalogue(screens);
+			var ids = JsonDocument.Parse(schema).RootElement.GetProperty("properties").GetProperty("page").GetProperty("enum")
+				.EnumerateArray().Select(e => e.GetString()).ToList();
+			Assert.Equal(new[] { "z.bills", "z.selling", "z.tasks", "none" }, ids);
+			foreach (var s in screens) Assert.Contains(s.Page + " | ", prompt);
+		}
+
+		[Theory]
+		[InlineData("{\"page\":\"z.selling\"}", true, "z.selling")]
+		[InlineData("{\"page\":\"none\"}", true, null)]
+		[InlineData("{\"page\":\"z.invented\"}", false, null)]   // outside the list: not trusted, the word lists decide
+		[InlineData("not json", false, null)]
+		public async Task The_engines_word_is_read_strictly(string says, bool ran, string? page)
+		{
+			var model = new Model(); model.Says.Enqueue(says);
+			var choice = await new ScreenChooser(model, Screens()).ChooseAsync("كم فاتورة مبيعات اليوم؟", null);
+			Assert.Equal(ran, choice.Ran);
+			Assert.Equal(page, choice.Page);
+		}
+
+		[Fact]
+		public async Task A_busy_engine_is_asked_once_more_and_a_question_only_once_per_request()
+		{
+			var model = new Model(); model.Says.Enqueue(null); model.Says.Enqueue("{\"page\":\"z.tasks\"}");
+			var chooser = new ScreenChooser(model, Screens());
+			Assert.Equal("z.tasks", (await chooser.ChooseAsync("ما المهام المتأخرة عندي؟", null)).Page);
+			Assert.Equal("z.tasks", (await chooser.ChooseAsync("ما المهام المتأخرة عندي؟", null)).Page);
+			Assert.Equal(2, model.Calls);
+		}
+
+		// Measured 2026-12-29: «ما رصيد الصندوق؟» came back as the stock of «صندوق كرتون تغليف», «ما المهام المتأخرة عندي؟» as a name
+		// search on «عندي». A figure stated without rows («رصيد الصندوق هذا الشهر: …») must still be shown.
+		[Fact]
+		public void A_guess_is_withheld_when_the_engine_read_another_screen_but_a_rowless_figure_is_not()
+		{
+			var nameSearchFoundNothing = new AskAnswer { Answered = true, IsRecordList = true };
+			var didYouMeanItems = AskAnswer.Refuse(AskRefusal.NoData, AskText.Of("هل تقصد:", "Did you mean:"),
+				new[] { new AskSuggestion { Label = "صندوق كرتون", Question = "رصيد صندوق كرتون" } });
+			var takenToMean = new AskAnswer { Answered = true, Refusal = AskRefusal.NoData, Understood = AskText.Of("فهمت أنك تقصد: صندوق كرتون تغليف", "Taken to mean: carton box") };
+			var figure = new AskAnswer { Answered = true, Spoken = AskText.Of("رصيد الصندوق هذا الشهر: 1,205.982", "Cash this month: 1,205.982") };
+
+			var tasks = new ScreenChoice(true, "tasks.mine");
+			var none = new ScreenChoice(true, null);
+			foreach (var guess in new[] { nameSearchFoundNothing, didYouMeanItems, takenToMean })
+			{
+				Assert.True(ScreenChooser.Distrusts(tasks, guess));
+				Assert.True(ScreenChooser.Distrusts(none, guess));
+				Assert.False(ScreenChooser.Distrusts(new ScreenChoice(true, "inventory.stock"), guess));   // items live there
+				Assert.False(ScreenChooser.Distrusts(ScreenChoice.NotRun, guess));                        // no engine: as before
+			}
+			Assert.False(ScreenChooser.Distrusts(none, figure));
+		}
+
+		private static (PageAssistant Pages, Screen[] Screens) Assistant(string engineSays)
+		{
+			var screens = Screens();
+			var model = new Model(); model.Says.Enqueue(engineSays);
+			var pages = new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module() }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens));
+			return (pages, screens);
+		}
+
+		[Fact]
+		public async Task The_chosen_screen_answers_not_the_one_that_shares_a_word()
+		{
+			var (pages, screens) = Assistant("{\"page\":\"z.selling\"}");
+			var answer = await pages.AnswerAnywhereAsync("z.tasks", "كم فاتورة مبيعات اليوم؟");
+			Assert.Equal("z.selling", answer?.Page);
+			Assert.Equal(0, screens[0].Asked);   // the bills screen was never asked
+		}
+
+		[Fact]
+		public async Task None_sends_no_screen_hunting_but_the_screen_in_front_keeps_its_own_answer()
+		{
+			var (pages, screens) = Assistant("{\"page\":\"none\"}");
+			var answer = await pages.AnswerAnywhereAsync("z.tasks", "ما حالة الطقس اليوم؟");
+			Assert.Equal("z.tasks", answer?.Page);
+			Assert.Equal(0, screens[0].Asked);
+			Assert.Equal(0, screens[1].Asked);
+
+			var (nowhere, others) = Assistant("{\"page\":\"none\"}");
+			Assert.Null(await nowhere.AnswerAnywhereAsync("", "ما حالة الطقس اليوم؟"));
+			Assert.All(others, s => Assert.Equal(0, s.Asked));
+		}
+	}
+}
