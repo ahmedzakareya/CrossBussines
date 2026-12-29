@@ -15508,4 +15508,67 @@
   <data name="No suggestions for this visit now." xml:space="preserve">
     <value>No suggestions for this visit now.</value>
   </data>
+  <data name="suggest:Model" xml:space="preserve">
+    <value>From the note</value>
+  </data>
+  <data name="From your note: «{0}»" xml:space="preserve">
+    <value>From your note: «{0}»</value>
+  </data>
+  <data name="Measure the model on at least {0} signed visits first" xml:space="preserve">
+    <value>Measure the model on at least {0} signed visits first</value>
+  </data>
+  <data name="This measuring run is over; start a new one" xml:space="preserve">
+    <value>This measuring run is over; start a new one</value>
+  </data>
+  <data name="The model is starting; try again in a minute" xml:space="preserve">
+    <value>The model is starting; try again in a minute</value>
+  </data>
+  <data name="The model did not answer; try again" xml:space="preserve">
+    <value>The model did not answer; try again</value>
+  </data>
+  <data name="This visit is already measured in this run" xml:space="preserve">
+    <value>This visit is already measured in this run</value>
+  </data>
+  <data name="Diagnosis codes the local model reads from the note" xml:space="preserve">
+    <value>Diagnosis codes the local model reads from the note</value>
+  </data>
+  <data name="Measuring the model on signed visits" xml:space="preserve">
+    <value>Measuring the model on signed visits</value>
+  </data>
+  <data name="Not measured yet. The model's source can be turned on after at least {0} signed visits are measured." xml:space="preserve">
+    <value>Not measured yet. The model's source can be turned on after at least {0} signed visits are measured.</value>
+  </data>
+  <data name="Run {0} on {1} visits ({2}): the doctor's code among the model's picks in {3}, the same category in {4}; {5} of {6} picks outside every category the doctor chose; no pick in {7} visits." xml:space="preserve">
+    <value>Run {0} on {1} visits ({2}): the doctor's code among the model's picks in {3}, the same category in {4}; {5} of {6} picks outside every category the doctor chose; no pick in {7} visits.</value>
+  </data>
+  <data name="Measure now" xml:space="preserve">
+    <value>Measure now</value>
+  </data>
+  <data name="Measure the model on the latest signed visits? It reads each note with the doctor's codes hidden and keeps only the counts." xml:space="preserve">
+    <value>Measure the model on the latest signed visits? It reads each note with the doctor's codes hidden and keeps only the counts.</value>
+  </data>
+  <data name="No signed visit with a note and a diagnosis to measure" xml:space="preserve">
+    <value>No signed visit with a note and a diagnosis to measure</value>
+  </data>
+  <data name="Measuring visit {0} of {1}…" xml:space="preserve">
+    <value>Measuring visit {0} of {1}…</value>
+  </data>
+  <data name="The local model is reading the note…" xml:space="preserve">
+    <value>The local model is reading the note…</value>
+  </data>
+  <data name="The local model is starting; it will read the note in a moment…" xml:space="preserve">
+    <value>The local model is starting; it will read the note in a moment…</value>
+  </data>
+  <data name="The model reads the saved note: write the complaint, history or examination and save." xml:space="preserve">
+    <value>The model reads the saved note: write the complaint, history or examination and save.</value>
+  </data>
+  <data name="The model found no catalogue code the note supports." xml:space="preserve">
+    <value>The model found no catalogue code the note supports.</value>
+  </data>
+  <data name="The model did not answer; it will be asked again at the next save." xml:space="preserve">
+    <value>The model did not answer; it will be asked again at the next save.</value>
+  </data>
+  <data name="In the note" xml:space="preserve">
+    <value>In the note</value>
+  </data>
 </root>

@@ -9,6 +9,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool IsOn { get; set; }
 		public bool OrderSetsOn { get; set; } = true;
 		public bool CareGapsOn { get; set; } = true;
+		/// SQL-202: the local model's diagnosis codes - off until measured on signed visits and turned on.
+		public bool ModelOn { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -27,8 +29,27 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Decision { get; set; } = "";
 		public string? RejectReason { get; set; }
 		public string? RejectNote { get; set; }
+		/// SQL-202: a model suggestion's words from the note, and the weights that chose it.
+		public string? Evidence { get; set; }
+		public string? ModelVersion { get; set; }
 		public DateTime DecidedAt { get; set; }
 		public int DecidedByEmployeeId { get; set; }
+	}
+
+	/// SQL-202: one signed visit in a measuring run of the model's diagnosis codes (the doctor's codes hidden from it).
+	public class HospitalSuggestionEvaluation
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int RunNo { get; set; }
+		public int EncounterId { get; set; }
+		public string ModelVersion { get; set; } = "";
+		public int Picks { get; set; }
+		public bool ExactHit { get; set; }
+		public bool CategoryHit { get; set; }
+		public int OffPicks { get; set; }
+		public DateTime EvaluatedAt { get; set; }
+		public int EvaluatedByEmployeeId { get; set; }
 	}
 
 	public static class HospitalSuggestionModel
@@ -50,8 +71,16 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Decision).HasMaxLength(10);
 				e.Property(x => x.RejectReason).HasMaxLength(20);
 				e.Property(x => x.RejectNote).HasMaxLength(200);
+				e.Property(x => x.Evidence).HasMaxLength(300);
+				e.Property(x => x.ModelVersion).HasMaxLength(100);
 				e.HasIndex(x => new { x.EncounterId, x.Source, x.RefId }, "UX_HospitalSuggestionDecisions_Once").IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.DecidedAt });
+			});
+			b.Entity<HospitalSuggestionEvaluation>(e =>
+			{
+				e.ToTable("HospitalSuggestionEvaluations");
+				e.Property(x => x.ModelVersion).HasMaxLength(100);
+				e.HasIndex(x => new { x.CompanyId, x.RunNo, x.EncounterId }, "UX_HospitalSuggestionEvaluations_Once").IsUnique();
 			});
 		}
 	}

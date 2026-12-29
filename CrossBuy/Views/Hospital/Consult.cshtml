@@ -204,7 +204,7 @@
                     <div class="card card-flush mb-5 d-none" data-suggest>
                         <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800"><i class="ki-outline ki-technology-4 fs-3 text-primary me-2"></i>@T["Suggestions"]</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["From the hospital's approved rules. You decide; each decision is recorded."]</span></h3></div>
-                        <div class="card-body pt-2"><div data-suggest-open></div><div data-suggest-done></div></div>
+                        <div class="card-body pt-2"><div data-suggest-open></div><div data-suggest-model></div><div data-suggest-done></div></div>
                     </div>
                 }
                 <div class="card card-flush mb-5">
@@ -608,25 +608,48 @@
                 note: @Json.Serialize(T["The reason in words"].Value), send: @Json.Serialize(T["Record the rejection"].Value), cancel: @Json.Serialize(T["Cancel"].Value),
                 ask: @Json.Serialize(T["Add «{0}» to this visit?"].Value), adds: @Json.Serialize(T["Adds"].Value), accepted: @Json.Serialize(T["Accepted"].Value), rejected: @Json.Serialize(T["Rejected"].Value),
                 decided: @Json.Serialize(T["Decided in this visit"].Value), none: @Json.Serialize(T["No suggestions for this visit now."].Value),
+                model: @Json.Serialize(Url.Action("ConsultSuggestionsModel", new { id = e.ID })), reading: @Json.Serialize(T["The local model is reading the note…"].Value),
+                starting: @Json.Serialize(T["The local model is starting; it will read the note in a moment…"].Value), noNote: @Json.Serialize(T["The model reads the saved note: write the complaint, history or examination and save."].Value),
+                noPick: @Json.Serialize(T["The model found no catalogue code the note supports."].Value), noAnswer: @Json.Serialize(T["The model did not answer; it will be asked again at the next save."].Value),
+                quote: @Json.Serialize(T["In the note"].Value),
                 reasons: [['NotSuitable', @Json.Serialize(T["reject:NotSuitable"].Value)], ['AlreadyDone', @Json.Serialize(T["reject:AlreadyDone"].Value)], ['BetterChoice', @Json.Serialize(T["reject:BetterChoice"].Value)], ['Other', @Json.Serialize(T["reject:Other"].Value)]] };
-            var sgOpen = [];
+            var sgOpen = [], sgModelTry = 0, sgModelTimer = null;
+            function sgRow(s, i) {
+                return '<div class="border border-dashed border-gray-300 rounded p-4 mb-4" data-sg-row="' + i + '">' +
+                    '<div class="d-flex align-items-center mb-1"><span class="badge badge-light-primary fs-8 fw-bold me-2">' + esc(s.kind) + '</span><span class="text-gray-900 fw-bold fs-6">' + esc(s.label) + '</span></div>' +
+                    (s.evidence ? '<div class="text-gray-500 fs-8 fw-semibold">' + esc(SG.quote) + '</div><div class="border-start border-3 border-primary ps-3 text-gray-800 fs-7 fst-italic mb-2" data-sg-quote>' + esc(s.evidence) + '</div>'
+                        : '<div class="text-gray-600 fw-semibold fs-7 mb-2">' + esc(s.reason) + '</div>') +
+                    (s.lines.length ? '<div class="text-gray-500 fs-8 fw-semibold mb-1">' + esc(SG.adds) + '</div><ul class="text-gray-700 fs-7 mb-3 ps-5">' + s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
+                    '<div class="d-flex gap-2" data-sg-acts><button type="button" class="btn btn-sm btn-light-primary" data-sg-yes="' + i + '"><i class="ki-outline ki-check fs-4"></i>' + esc(SG.yes) + '</button>' +
+                    '<button type="button" class="btn btn-sm btn-light-danger" data-sg-no="' + i + '"><i class="ki-outline ki-cross fs-4"></i>' + esc(SG.no) + '</button></div>' +
+                    '<div class="d-none mt-3" data-sg-why><label class="fs-7 fw-semibold mb-1 form-label required">' + esc(SG.why) + '</label>' +
+                    '<select class="form-select form-select-solid form-select-sm mb-2" name="reason"><option value="">' + esc(SG.pick) + '</option>' + SG.reasons.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
+                    '<input class="form-control form-control-solid form-control-sm mb-2" name="note" maxlength="200" placeholder="' + esc(SG.note) + '" />' +
+                    '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-danger" data-sg-send="' + i + '">' + esc(SG.send) + '</button><button type="button" class="btn btn-sm btn-light" data-sg-cancel="' + i + '">' + esc(SG.cancel) + '</button></div></div></div>';
+            }
+            // phase 2: the local model's codes come after the rules' list (it takes seconds); a cold engine is waited for
+            function loadModel(rulesCount) {
+                var box = sgCard.querySelector('[data-suggest-model]'), say = function (t) { box.innerHTML = '<div class="text-gray-500 fw-semibold fs-7 py-2" data-sg-model-state>' + esc(t) + '</div>'; };
+                clearTimeout(sgModelTimer); say(SG.reading);
+                fetch(SG.model, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+                    if (!res || !res.ok) { say(SG.noAnswer); return; }
+                    if (res.state === 'Off') { box.innerHTML = ''; return; }
+                    if (res.state === 'Starting') { say(SG.starting); if (sgModelTry++ < 12) sgModelTimer = setTimeout(function () { loadModel(rulesCount); }, 10000); return; }
+                    sgModelTry = 0;
+                    if (res.state === 'NoNote') { say(SG.noNote); return; }
+                    if (res.state === 'NoAnswer') { say(SG.noAnswer); return; }
+                    if (!res.open.length) { say(SG.noPick); return; }
+                    sgOpen = sgOpen.slice(0, rulesCount).concat(res.open);
+                    box.innerHTML = res.open.map(function (s, j) { return sgRow(s, rulesCount + j); }).join('');
+                }).catch(function () { say(SG.noAnswer); });
+            }
             function loadSuggest() {
                 if (!sgCard) return;
                 fetch(SG.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
                     if (!res || !res.ok || !res.on) { sgCard.classList.add('d-none'); return; }
                     sgCard.classList.remove('d-none'); sgOpen = res.open;
-                    sgCard.querySelector('[data-suggest-open]').innerHTML = !res.open.length ? '<div class="text-gray-500 fw-semibold fs-7 py-2">' + esc(SG.none) + '</div>' : res.open.map(function (s, i) {
-                        return '<div class="border border-dashed border-gray-300 rounded p-4 mb-4" data-sg-row="' + i + '">' +
-                            '<div class="d-flex align-items-center mb-1"><span class="badge badge-light-primary fs-8 fw-bold me-2">' + esc(s.kind) + '</span><span class="text-gray-900 fw-bold fs-6">' + esc(s.label) + '</span></div>' +
-                            '<div class="text-gray-600 fw-semibold fs-7 mb-2">' + esc(s.reason) + '</div>' +
-                            (s.lines.length ? '<div class="text-gray-500 fs-8 fw-semibold mb-1">' + esc(SG.adds) + '</div><ul class="text-gray-700 fs-7 mb-3 ps-5">' + s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
-                            '<div class="d-flex gap-2" data-sg-acts><button type="button" class="btn btn-sm btn-light-primary" data-sg-yes="' + i + '"><i class="ki-outline ki-check fs-4"></i>' + esc(SG.yes) + '</button>' +
-                            '<button type="button" class="btn btn-sm btn-light-danger" data-sg-no="' + i + '"><i class="ki-outline ki-cross fs-4"></i>' + esc(SG.no) + '</button></div>' +
-                            '<div class="d-none mt-3" data-sg-why><label class="fs-7 fw-semibold mb-1 form-label required">' + esc(SG.why) + '</label>' +
-                            '<select class="form-select form-select-solid form-select-sm mb-2" name="reason"><option value="">' + esc(SG.pick) + '</option>' + SG.reasons.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
-                            '<input class="form-control form-control-solid form-control-sm mb-2" name="note" maxlength="200" placeholder="' + esc(SG.note) + '" />' +
-                            '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-danger" data-sg-send="' + i + '">' + esc(SG.send) + '</button><button type="button" class="btn btn-sm btn-light" data-sg-cancel="' + i + '">' + esc(SG.cancel) + '</button></div></div></div>';
-                    }).join('');
+                    sgCard.querySelector('[data-suggest-open]').innerHTML = !res.open.length ? (res.model ? '' : '<div class="text-gray-500 fw-semibold fs-7 py-2">' + esc(SG.none) + '</div>') : res.open.map(sgRow).join('');
+                    if (res.model) loadModel(res.open.length); else sgCard.querySelector('[data-suggest-model]').innerHTML = '';
                     sgCard.querySelector('[data-suggest-done]').innerHTML = !res.decided.length ? '' : '<div class="separator separator-dashed my-3"></div><div class="text-gray-500 fs-8 fw-semibold mb-2">' + esc(SG.decided) + '</div>' + res.decided.map(function (d) {
                         return '<div class="d-flex align-items-start mb-2"><span class="badge ' + (d.accepted ? 'badge-light-primary' : 'badge-light-danger') + ' fs-8 fw-bold me-2">' + esc(d.accepted ? SG.accepted : SG.rejected) + '</span>' +
                             '<div class="fs-7"><span class="text-gray-800 fw-semibold">' + esc(d.label) + '</span>' + (d.reason ? '<div class="text-gray-500">' + esc(d.reason) + (d.note ? ': ' + esc(d.note) : '') + '</div>' : '') + '</div></div>';
@@ -643,13 +666,13 @@
                     if (t.hasAttribute('data-sg-send')) {
                         cbFieldError.clear && cbFieldError.clear(row);
                         t.disabled = true;
-                        post(SG.reject, { source: s.source, refId: s.refId, reason: row.querySelector('[name="reason"]').value || null, note: row.querySelector('[name="note"]').value.trim() || null })
+                        post(SG.reject, { source: s.source, refId: s.refId, evidence: s.evidence || null, reason: row.querySelector('[name="reason"]').value || null, note: row.querySelector('[name="note"]').value.trim() || null })
                             .then(function (res) { t.disabled = false; if (!res.ok) { cbFieldError.refusal(row, res, { at: t, failed: W.failed }); return; } toast('success', W.saved); loadSuggest(); });
                         return;
                     }
                     cbConfirm(SG.ask.replace('{0}', s.label)).then(function (ok) { if (!ok) return; t.disabled = true;
                         send(urls.save).then(function (saved) { if (!saved) { t.disabled = false; return; }
-                            post(SG.accept, { source: s.source, refId: s.refId }).then(function (res) { if (!res.ok) { t.disabled = false; cbFieldError.refusal(row, res, { at: t, failed: W.failed }); return; } location.reload(); }); }); });
+                            post(SG.accept, { source: s.source, refId: s.refId, evidence: s.evidence || null }).then(function (res) { if (!res.ok) { t.disabled = false; cbFieldError.refusal(row, res, { at: t, failed: W.failed }); return; } location.reload(); }); }); });
                 });
             }
             // H271: what the page can see is missing is said under its field BEFORE any confirmation (the owner: an empty

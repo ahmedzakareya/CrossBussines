@@ -150,6 +150,7 @@ namespace CrossBuy.BL.Platform
             // AI plan phase 1 (2026-12-29): the visit's suggestion decisions and the company's suggestion settings
             nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionDecision),
             nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionSettings),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionEvaluation),   // AI plan phase 2: the model's measuring runs
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -458,6 +459,9 @@ namespace CrossBuy.BL.Platform
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionDecision>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            // AI plan phase 2: the model's measuring runs, written and read on the order-sets screen by a manager
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionEvaluation>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's

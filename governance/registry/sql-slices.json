@@ -1931,6 +1931,16 @@
       "gatesCorePath": "No: two new tables.",
       "requiredByPublishedCode": "SOFT: the visit's suggestions panel and the order-sets settings card say suggestions are not set up (208 caught) until the slice lands; nothing else reads the tables. Cut-over: apply the slice, then turn suggestions on from the order-sets screen.",
       "note": "HospitalSuggestionSettings (CompanyId PK, IsOn default 0, OrderSetsOn default 1, CareGapsOn default 1, UpdatedAt, UpdatedByEmployeeId FK Employee). HospitalSuggestionDecisions (ID, CompanyId, EncounterId FK HospitalEncounters, Source OrderSet|CareGap, RefId, Label nvarchar(200), Reason nvarchar(300), Decision Accepted|Rejected, RejectReason NotSuitable|AlreadyDone|BetterChoice|Other (Other needs RejectNote) only when Rejected, RejectNote nvarchar(200), DecidedAt, DecidedByEmployeeId FK Employee); UX_HospitalSuggestionDecisions_Once (EncounterId, Source, RefId). No data written. Guard THROW 53980; read-back THROW 53981."
+    },
+    {
+      "sliceId": "SQL-202",
+      "slice": "hospital_visit_suggestions_model.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (local-AI plan phase 2, 2026-12-29): the model on this machine reads the doctor's note and picks up to three diagnosis codes from a short list of the catalogue, each with the note's words it rests on; measured on signed visits (the doctor's codes hidden) before a manager may turn it on.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: held for TARGET (waits for the owner's word). Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice.",
+      "gatesCorePath": "No: three columns on SQL-201's tables, a widened check, and one new table.",
+      "requiredByPublishedCode": "HARD for the visit's suggestions from phase 2 on: HospitalSuggestionDecision and HospitalSuggestionSettings map the new columns, so the suggestions panel and the order-sets settings card read 'not set up' (207 caught) until the slice lands. Cut-over: apply SQL-201 then SQL-202, then start on the phase-2 build.",
+      "note": "HospitalSuggestionSettings.ModelOn bit default 0. HospitalSuggestionDecisions.Evidence nvarchar(300) NULL, ModelVersion nvarchar(100) NULL; CK_HospitalSuggestionDecisions_Source dropped and recreated with 'Model' only while it does not name it; CK_HospitalSuggestionDecisions_Model (a model decision names its evidence and model). HospitalSuggestionEvaluations (ID, CompanyId, RunNo, EncounterId FK HospitalEncounters, ModelVersion, Picks 0..3, ExactHit, CategoryHit, OffPicks 0..Picks, EvaluatedAt, EvaluatedByEmployeeId FK Employee); CK_HospitalSuggestionEvaluations_Counts; UX_HospitalSuggestionEvaluations_Once (CompanyId, RunNo, EncounterId). No data written. Guard THROW 53982; read-back THROW 53983."
     }
 
 

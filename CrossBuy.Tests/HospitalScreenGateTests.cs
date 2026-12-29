@@ -41,6 +41,7 @@ namespace CrossBuy.Tests
 			["pageSize"] = "a page of a list",
 			["pp"] = "a page of a list",
 			["practitioner"] = "a doctor, not a patient",
+			["runNo"] = "a measuring run of the local model (AI plan phase 2): its visit is the record the route names",
 			["shift"] = "a duty shift",
 			["store"] = "a store of the controlled-drug register",
 			["t"] = "a template",
@@ -656,8 +657,8 @@ namespace CrossBuy.Tests
 
 		private static readonly Dictionary<string, string> CheckedByTheService = new(StringComparer.Ordinal)
 		{
-			["ConsultSuggestionAccept.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service accepts only one of the open suggestions it computes for the route's visit",
-			["ConsultSuggestionReject.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service rejects only one of the open suggestions it computes for the route's visit",
+			["ConsultSuggestionAccept.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service accepts only one of the open suggestions it computes for the route's visit; phase 2: a catalogue code the service checks against the route's visit and its saved note",
+			["ConsultSuggestionReject.input.RefId"] = "AI plan phase 1: an order set or a catalogue test - the service rejects only one of the open suggestions it computes for the route's visit; phase 2: a catalogue code the service checks against the route's visit and its saved note",
 			["ErObservations.input.AdmissionId"] = "sg91: an emergency set has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedication.input.AdmissionId"] = "sg93: an emergency order has no admission - the visit is the route's, and the service refuses any admission number",
 			["ErMedicationGive.input.OrderId"] = "sg93: replaced by the route's order, which the record guard opens and the service matches to the visit",

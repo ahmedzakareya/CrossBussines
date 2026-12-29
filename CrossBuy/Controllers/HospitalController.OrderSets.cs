@@ -27,6 +27,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Ready = ready;
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			ViewBag.Suggest = await SuggestSvc.SettingsAsync(ctx, ct);   // AI plan phase 1: the visit's suggestions, on or off
+			ViewBag.SuggestRun = await SuggestSvc.LastRunAsync(ctx, ct);   // phase 2: the model's latest measuring run
 			ViewBag.Departments = await _db.HospitalDepartments.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && d.IsActive).OrderBy(d => d.SortOrder).ToListAsync(ct);
 			return View();
 		}

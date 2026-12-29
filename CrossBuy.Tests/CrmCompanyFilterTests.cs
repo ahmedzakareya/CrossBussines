@@ -138,6 +138,7 @@ namespace CrossBuy.Tests
             "HospitalMilkBag", "HospitalMilkSettings",   // sg115: breast-milk bags and their storage hours, the same
             "HospitalDowntimeEpisode",   // D2: the outages, the same
             "HospitalSuggestionDecision", "HospitalSuggestionSettings",   // AI plan phase 1: suggestion decisions and settings, the same
+            "HospitalSuggestionEvaluation",   // AI plan phase 2: the model's measuring runs, the same
         };
 
         [Fact]
