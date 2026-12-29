@@ -15330,7 +15330,7 @@
   <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>Les jours au congélateur vont de {0} à {1}</value></data>
   <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>Les heures après décongélation vont de {0} à {1}</value></data>
   <data name="bsk:HumanMilk" xml:space="preserve"><value>Lait maternel</value></data>
-  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Poche de lait</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Lait maternel</value></data>
   <data name="emram-missing:HumanMilk" xml:space="preserve"><value>Sans correspondance de poche</value></data>
   <data name="milk:Fridge" xml:space="preserve"><value>Au réfrigérateur</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>Congelé</value></data>

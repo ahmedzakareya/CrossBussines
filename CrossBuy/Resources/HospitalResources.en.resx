@@ -15302,7 +15302,7 @@
   <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>The freezer days are {0} to {1}</value></data>
   <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>The thawed hours are {0} to {1}</value></data>
   <data name="bsk:HumanMilk" xml:space="preserve"><value>Mother's milk</value></data>
-  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Milk bag</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>Human milk</value></data>
   <data name="emram-missing:HumanMilk" xml:space="preserve"><value>With no bag match</value></data>
   <data name="milk:Fridge" xml:space="preserve"><value>In the fridge</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>Frozen</value></data>

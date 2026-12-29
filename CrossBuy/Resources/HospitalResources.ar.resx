@@ -15449,7 +15449,7 @@
   <data name="The freezer days are {0} to {1}" xml:space="preserve"><value>أيام المجمِّد من {0} إلى {1}</value></data>
   <data name="The thawed hours are {0} to {1}" xml:space="preserve"><value>الساعات بعد الإذابة من {0} إلى {1}</value></data>
   <data name="bsk:HumanMilk" xml:space="preserve"><value>حليب الأم</value></data>
-  <data name="emram-short:HumanMilk" xml:space="preserve"><value>كيس الحليب</value></data>
+  <data name="emram-short:HumanMilk" xml:space="preserve"><value>حليب الأم</value></data>
   <data name="emram-missing:HumanMilk" xml:space="preserve"><value>بلا مطابقة للكيس</value></data>
   <data name="milk:Fridge" xml:space="preserve"><value>مبرَّد</value></data>
   <data name="milk:Frozen" xml:space="preserve"><value>مجمَّد</value></data>
