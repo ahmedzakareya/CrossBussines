@@ -15719,4 +15719,7 @@
   <data name="Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits." xml:space="preserve">
     <value>Mesure {0} sur {1} visites ({2}) : un examen du médecin parmi les choix du modèle dans {3} ; {4} choix sur {5} non demandés par le médecin ; aucun choix dans {6} visites.</value>
   </data>
+  <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
+    <value>Des règles de l'hôpital et du modèle sur son serveur. Vous décidez ; chaque décision est enregistrée.</value>
+  </data>
 </root>

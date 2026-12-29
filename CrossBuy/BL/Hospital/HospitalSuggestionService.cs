@@ -434,10 +434,12 @@ namespace CrossBuy.BL.Hospital
 			var withDx = kind == HospitalMeasureKind.Order
 				? Q<HospitalEncounterOrder>(ctx).Where(o => o.CancelledAt == null && HospitalOrderModelRules.Categories.Contains(o.Category)).Select(o => o.EncounterId)
 				: Q<HospitalEncounterDiagnosis>(ctx).Select(d => d.EncounterId);
-			var ids = await Q<HospitalEncounter>(ctx).AsNoTracking()
+			var latest = await Q<HospitalEncounter>(ctx).AsNoTracking()
 				.Where(e => e.Status == HospitalEncounterStatus.Signed && !restricted.Contains(e.PatientId) && withDx.Contains(e.ID)
 					&& ((e.ChiefComplaint ?? "") != "" || (e.History ?? "") != "" || (e.Examination ?? "") != ""))
-				.OrderByDescending(e => e.SignedAt).ThenByDescending(e => e.ID).Select(e => e.ID).Take(RunSize).ToListAsync(ct);
+				.OrderByDescending(e => e.SignedAt).ThenByDescending(e => e.ID).Select(e => new { e.ID, e.ChiefComplaint, e.History, e.Examination }).Take(RunSize * 20).ToListAsync(ct);
+			// a note written many times over is one question: measured once, or it would decide the whole run
+			var ids = latest.DistinctBy(e => HospitalDiagnosisModelRules.SameNote(e.ChiefComplaint, e.History, e.Examination)).Select(e => e.ID).Take(RunSize).ToList();
 			var runNo = (await Q<HospitalSuggestionEvaluation>(ctx).MaxAsync(e => (int?)e.RunNo, ct) ?? 0) + 1;
 			return (HospitalResult.Success(runNo), runNo, ids);
 		}

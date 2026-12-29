@@ -15838,4 +15838,7 @@
   <data name="Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits." xml:space="preserve">
     <value>القياس {0} على {1} زيارة ({2}): ما طلبه الطبيب بين اختيارات النموذج في {3}؛ و{4} من {5} اختيارًا لم يطلبها الطبيب؛ ولا اختيار في {6} زيارات.</value>
   </data>
+  <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
+    <value>من قواعد المستشفى والنموذج الذي يعمل على خادمه. القرار لك، ويُسجَّل كل قرار.</value>
+  </data>
 </root>

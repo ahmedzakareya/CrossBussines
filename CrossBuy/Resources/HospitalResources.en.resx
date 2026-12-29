@@ -15691,4 +15691,7 @@
   <data name="Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits." xml:space="preserve">
     <value>Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits.</value>
   </data>
+  <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
+    <value>From the hospital's rules and the model on its server. You decide; each decision is recorded.</value>
+  </data>
 </root>

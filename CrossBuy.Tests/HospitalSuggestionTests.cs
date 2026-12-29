@@ -392,8 +392,19 @@ namespace CrossBuy.Tests
 			Assert.Empty(HospitalOrderModelRules.Keep(null, list, note));
 			Assert.Equal((true, 1), HospitalOrderModelRules.Score(new[] { 2, 1 }, new[] { 2, 7 }));
 			Assert.Equal((false, 0), HospitalOrderModelRules.Score(Array.Empty<int>(), new[] { 2 }));
-			var ask = HospitalOrderModelRules.Turns(note, new[] { "Pneumonia" }, list)[1].Content;
-			Assert.Contains("Diagnoses: Pneumonia", ask); Assert.Contains("RAD-CXR", ask);
+			var ask = HospitalOrderModelRules.Turns(note, new[] { "Pneumonia" }, list);
+			Assert.Contains("Diagnoses: Pneumonia", ask[1].Content); Assert.Contains(note, ask[1].Content);
+			// the catalogue is in the part that is the same for every visit: the engine reads it once
+			Assert.Contains("RAD-CXR", ask[0].Content);
+			Assert.Equal(ask[0].Content, HospitalOrderModelRules.Turns("another note", Array.Empty<string>(), list)[0].Content);
+		}
+
+		[Fact]
+		public void A_note_repeated_in_many_visits_is_measured_once()
+		{
+			Assert.Equal(HospitalDiagnosisModelRules.SameNote("حُمّى منذ يومين", "", null), HospitalDiagnosisModelRules.SameNote("حمى  منذ يومين"));
+			Assert.NotEqual(HospitalDiagnosisModelRules.SameNote("حمى منذ يومين"), HospitalDiagnosisModelRules.SameNote("حمى منذ ثلاثة أيام"));
+			Assert.Contains("latest.DistinctBy(e => HospitalDiagnosisModelRules.SameNote(", Repo("CrossBuy", "BL", "Hospital", "HospitalSuggestionService.cs"));
 		}
 
 		[Fact]

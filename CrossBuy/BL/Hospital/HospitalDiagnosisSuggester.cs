@@ -32,6 +32,9 @@ namespace CrossBuy.BL.Hospital
 		public static string NoteOf(HospitalEncounter e) =>
 			string.Join("\n", new[] { e.ChiefComplaint, e.History, e.Examination }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()));
 
+		/// The key of a note: two visits whose words are the same once folded have the same note.
+		public static string SameNote(params string?[] parts) => PageReader.Ground(string.Join(" ", parts));
+
 		private static IEnumerable<string> Words(string? s) =>
 			ArabicText.Fold(s).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Bare).Where(w => w.Length >= 3);
 
@@ -74,7 +77,7 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The wall: an object with "picks", at most three, each a code FROM THE LIST and the words it rests on.
-		public static string Schema(IEnumerable<string> codes) => JsonSerializer.Serialize(new
+		public static string Schema(IEnumerable<string> codes, int maxEvidence = MaxEvidence) => JsonSerializer.Serialize(new
 		{
 			type = "object",
 			properties = new
@@ -85,7 +88,7 @@ namespace CrossBuy.BL.Hospital
 					items = new
 					{
 						type = "object",
-						properties = new { code = new { type = "string", @enum = codes.ToArray() }, evidence = new { type = "string", maxLength = MaxEvidence } },
+						properties = new { code = new { type = "string", @enum = codes.ToArray() }, evidence = new { type = "string", maxLength = maxEvidence } },
 						required = new[] { "code", "evidence" }, additionalProperties = false,
 					},
 				},

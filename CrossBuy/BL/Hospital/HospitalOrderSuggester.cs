@@ -15,7 +15,7 @@ namespace CrossBuy.BL.Hospital
 
 	public static class HospitalOrderModelRules
 	{
-		public const int ShortList = 40;
+		public const int ShortList = 40, MaxQuote = 80;
 		public static readonly string[] Categories = { HospitalServiceCategories.Lab, HospitalServiceCategories.Radiology };
 
 		/// The list the model picks from: the catalogue's active tests and exams, the ones the hospital orders most first
@@ -23,21 +23,27 @@ namespace CrossBuy.BL.Hospital
 		public static IReadOnlyList<HospitalService> Shortlist(IEnumerable<HospitalService> catalogue, IReadOnlyDictionary<int, int> timesOrdered, int max = ShortList) =>
 			catalogue.Where(s => s.IsActive && Categories.Contains(s.Category)).OrderByDescending(s => timesOrdered.GetValueOrDefault(s.ID)).ThenBy(s => s.Code, StringComparer.Ordinal).Take(max).ToList();
 
+		/// Measured offline on 21 different notes (2026-12-29, Qwen3-4B), the doctor's orders hidden: the first wording, which
+		/// asked for tests only when the note calls for them, picked nothing on 19 and found a doctor's test on 2; this one
+		/// finds one on 6 and picks nothing on 7, with 16 of its 23 picks not ordered by the doctor. Weak: the source stays
+		/// off until a manager reads the hospital's own run and accepts it.
 		public const string Rules =
-			"You help a doctor choose laboratory tests and imaging for a visit. Read the note and the diagnoses, and pick from the " +
-			"list the tests a doctor would order now to confirm or follow what the note states. Pick at most three, the most useful " +
-			"first. For each pick give the code and copy, character for character, the short phrase of the note that calls for it " +
-			"(never your own words, never a translation, never from the diagnoses). Do not pick a test the note says is already " +
-			"done. Answer an empty list when nothing the note states calls for a test on the list.";
+			"You help a doctor order laboratory tests and imaging. For the note and diagnoses given, pick the one to three tests " +
+			"on the list that a doctor would most likely order at this visit: a follow-up of a chronic disease calls for its " +
+			"monitoring tests, a new complaint for the tests that find its cause. For each pick give the code and copy from the " +
+			"note, character for character, the words that call for it, at most eight words. Never pick a test the note says is " +
+			"already done. Answer an empty list only when the visit needs no test.";
 
 		public static IReadOnlyList<ChatTurn> Turns(string note, IEnumerable<string> diagnoses, IReadOnlyList<HospitalService> list)
 		{
-			var sb = new StringBuilder("The doctor's note:\n").Append(note);
+			// the rules and the catalogue come first and never change between visits, so the engine reads them once and keeps
+			// them: with the catalogue after the note every visit re-read all of it and ran past the reading limit
+			var all = new StringBuilder(Rules).Append("\n\nThe list:");
+			foreach (var s in list) all.Append('\n').Append(s.Code).Append(" - ").Append(s.NameEn);
+			var sb = new StringBuilder("Note:\n").Append(note);
 			var dx = diagnoses.Where(d => !string.IsNullOrWhiteSpace(d)).ToList();
 			if (dx.Count > 0) sb.Append("\n\nDiagnoses: ").Append(string.Join("; ", dx));
-			sb.Append("\n\nTests:\n");
-			foreach (var s in list) sb.Append(s.Code).Append(" - ").Append(s.NameEn).Append(" / ").Append(s.Name).Append('\n');
-			return new[] { new ChatTurn(ChatTurn.System, Rules), new ChatTurn(ChatTurn.User, sb.ToString()) };
+			return new[] { new ChatTurn(ChatTurn.System, all.ToString()), new ChatTurn(ChatTurn.User, sb.ToString()) };
 		}
 
 		public static IReadOnlyList<HospitalOrderPick> Keep(string? filled, IReadOnlyList<HospitalService> list, string note) =>
@@ -64,7 +70,7 @@ namespace CrossBuy.BL.Hospital
 			if (string.IsNullOrWhiteSpace(note)) return (HospitalModelState.NoNote, none);
 			if (list.Count == 0) return (HospitalModelState.NoMatch, none);
 			if (!_chat.Ready) { _chat.WarmUp(); return (HospitalModelState.Starting, none); }
-			var filled = await _chat.FillAsync(HospitalOrderModelRules.Turns(note, diagnoses, list), HospitalDiagnosisModelRules.Schema(list.Select(s => s.Code)), 400, ct);
+			var filled = await _chat.FillAsync(HospitalOrderModelRules.Turns(note, diagnoses, list), HospitalDiagnosisModelRules.Schema(list.Select(s => s.Code), HospitalOrderModelRules.MaxQuote), 300, ct);
 			return filled == null ? (HospitalModelState.NoAnswer, none) : (HospitalModelState.Ok, HospitalOrderModelRules.Keep(filled, list, note));
 		}
 	}
