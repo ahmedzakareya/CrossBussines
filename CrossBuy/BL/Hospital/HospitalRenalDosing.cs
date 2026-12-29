@@ -22,6 +22,9 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalRenalAlert(string Drug, HospitalEgfr Egfr, HospitalDoseLimit Limit, bool Stop, bool Approaching);
 
+	/// AI plan phase 3: a medicine whose kidney rule has no eGFR to read in the approved window of days.
+	public sealed record HospitalRenalGap(string Drug, string DrugEn, int Days);
+
 	public static class HospitalRenalRules
 	{
 		/// LOINC codes of an eGFR result (CKD-EPI 2021 without race, MDRD, CKD-EPI creatinine).
@@ -73,17 +76,39 @@ namespace CrossBuy.BL.Hospital
 			if (!limits.Any(l => l.RenalReviewBelow != null || l.RenalStopBelow != null)) return Array.Empty<HospitalRenalAlert>();
 			var egfr = await EgfrAsync(db, companyId, patientId, nowUtc, ct);
 			if (egfr == null) return Array.Empty<HospitalRenalAlert>();
+			var outp = new List<HospitalRenalAlert>();
+			// a medicine is read by both its names: a prescription may be written in Arabic, a rule in English
+			foreach (var d in await DrugsAsync(db, companyId, patientId, nowUtc, ct))
+				foreach (var (limit, stop, approaching) in Hits(d.Drug + " " + d.DrugEn, null, egfr, limits))
+					if (!outp.Any(a => a.Limit.ID == limit.ID)) outp.Add(new HospitalRenalAlert(d.Drug, egfr, limit, stop, approaching));
+			return outp;
+		}
+
+		/// The medicines prescribed to the patient in the last 180 days.
+		private static async Task<IReadOnlyList<(string Drug, string? DrugEn)>> DrugsAsync(CrossDbContext db, int companyId, int patientId, DateTime nowUtc, CancellationToken ct)
+		{
 			var since = nowUtc.AddDays(-180);
 			var drugs = await (from l in db.Set<HospitalPrescriptionLine>().AsNoTracking()
 							   join e in db.Set<HospitalEncounter>().AsNoTracking() on l.EncounterId equals e.ID
 							   where e.CompanyId == companyId && e.PatientId == patientId && e.StartedAt >= since
 							   select new { l.Drug, l.DrugEn }).Distinct().ToListAsync(ct);
-			var outp = new List<HospitalRenalAlert>();
-			// a medicine is read by both its names: a prescription may be written in Arabic, a rule in English
-			foreach (var d in drugs.Where(x => !string.IsNullOrWhiteSpace(x.Drug)))
-				foreach (var (limit, stop, approaching) in Hits(d.Drug + " " + d.DrugEn, null, egfr, limits))
-					if (!outp.Any(a => a.Limit.ID == limit.ID)) outp.Add(new HospitalRenalAlert(d.Drug, egfr, limit, stop, approaching));
-			return outp;
+			return drugs.Where(x => !string.IsNullOrWhiteSpace(x.Drug)).Select(x => (x.Drug, x.DrugEn)).ToList();
+		}
+
+		/// AI plan phase 3: a medicine with a kidney rule and no eGFR, nor a result it is worked out from (creatinine), in
+		/// the approved window - the rule cannot check its dose until one is there. Null when nothing is missing.
+		public static async Task<HospitalRenalGap?> MissingEgfrAsync(CrossDbContext db, int companyId, int patientId, DateTime nowUtc, CancellationToken ct)
+		{
+			var (_, limits) = await HospitalDrugSafetyService.KbAsync(db, companyId, ct);
+			var needs = (await DrugsAsync(db, companyId, patientId, nowUtc, ct)).Where(d => Rules(d.Drug + " " + d.DrugEn, null, limits).Any()).ToList();
+			if (needs.Count == 0 || await EgfrAsync(db, companyId, patientId, nowUtc, ct) != null) return null;
+			int days = (int)await HospitalClinicalRuleCatalog.ParamAsync(db, companyId, HospitalClinicalRuleCatalog.EgfrDosing, "recencyDays", ct);
+			var since = nowUtc.AddDays(-days);
+			var inputs = (await db.Set<HospitalConcept>().AsNoTracking().Where(c => c.CompanyId == companyId && c.Calculator == HospitalConceptCalculator.EgfrCkdEpi2021).Select(c => c.CalcInputs).ToListAsync(ct))
+				.SelectMany(HospitalConceptRules.Inputs).Distinct().ToList();
+			if (await (from o in db.Set<HospitalClinicalObservation>() join c in db.Set<HospitalConcept>() on o.ConceptId equals c.ID
+					   where o.CompanyId == companyId && o.PatientId == patientId && o.Value != null && o.ObservedAt >= since && inputs.Contains(c.Code) select o.ID).AnyAsync(ct)) return null;
+			return new HospitalRenalGap(needs[0].Drug, string.IsNullOrWhiteSpace(needs[0].DrugEn) ? needs[0].Drug : needs[0].DrugEn!, days);
 		}
 	}
 }

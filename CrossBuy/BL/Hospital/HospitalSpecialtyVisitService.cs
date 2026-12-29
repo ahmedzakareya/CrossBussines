@@ -367,10 +367,25 @@ namespace CrossBuy.BL.Hospital
 			var gapServices = new Dictionary<int, int>();
 			foreach (var g in care.Where(c => c.Kind == "Gap" && c.Concept.LabAnalyteCode != null))
 			{
-				var svc = await Q<HospitalLabAnalyte>(ctx).Where(a => a.Code == g.Concept.LabAnalyteCode).Select(a => (int?)a.ServiceId).FirstOrDefaultAsync(ct);
-				if (svc is int s) gapServices[g.Concept.ID] = s;
+				if (await LabServiceAsync(ctx, g.Concept.LabAnalyteCode!, ct) is int s) gapServices[g.Concept.ID] = s;
 			}
 			return gapServices;
+		}
+
+		/// The catalogue test that measures an analyte, or null.
+		private async Task<int?> LabServiceAsync(BusinessContext ctx, string analyteCode, CancellationToken ct) =>
+			await Q<HospitalLabAnalyte>(ctx).Where(a => a.Code == analyteCode).Select(a => (int?)a.ServiceId).FirstOrDefaultAsync(ct);
+
+		/// AI plan phase 3: the catalogue test an eGFR comes from - the eGFR concept's own test, or the test of the result
+		/// it is worked out from (creatinine). Null when the catalogue has none.
+		public async Task<int?> EgfrServiceAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			var egfr = await Q<HospitalConcept>(ctx).AsNoTracking().Where(c => c.IsActive && c.Calculator == HospitalConceptCalculator.EgfrCkdEpi2021).OrderBy(c => c.ID).ToListAsync(ct);
+			var inputs = egfr.SelectMany(c => HospitalConceptRules.Inputs(c.CalcInputs)).Distinct().ToList();
+			var codes = egfr.Select(c => c.LabAnalyteCode).Concat(await Q<HospitalConcept>(ctx).AsNoTracking().Where(c => c.IsActive && inputs.Contains(c.Code)).OrderBy(c => c.ID).Select(c => c.LabAnalyteCode).ToListAsync(ct));
+			foreach (var code in codes.Where(c => c != null))
+				if (await LabServiceAsync(ctx, code!, ct) is int s) return s;
+			return null;
 		}
 
 		/// The active order sets a visit's diagnoses propose, each with its lines in order. Shared by the specialty visit and

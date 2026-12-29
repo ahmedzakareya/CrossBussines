@@ -21,7 +21,24 @@ namespace CrossBuy.BL.Hospital
 		public const string CareGap = "CareGap";
 		/// Phase 2: a diagnosis code the local model picked from the note (RefId = the catalogue code's ID).
 		public const string Model = "Model";
-		public static readonly string[] All = { OrderSet, CareGap, Model };
+		/// Phase 3: a clinical rule approved in the register, at the version approved (RefId = the test it asks for).
+		public const string Rule = "Rule";
+		/// Phase 4: a test or an imaging exam the local model picked from the note (RefId = the catalogue service).
+		public const string ModelOrder = "ModelOrder";
+		/// Phase 5: a test the hospital's doctors order for the visit's diagnosis (RefId = the catalogue service).
+		public const string History = "History";
+		public static readonly string[] All = { OrderSet, CareGap, Model, Rule, ModelOrder, History };
+		/// The sources whose suggestion is one catalogue test: the same test is offered once, whichever source names it.
+		public static readonly string[] Tests = { CareGap, Rule, ModelOrder, History };
+		/// The local model's sources: each decision keeps the note's words and the weights.
+		public static bool IsModel(string source) => source is Model or ModelOrder;
+	}
+
+	/// What a measuring run measures: the diagnosis codes, or the tests and imaging.
+	public static class HospitalMeasureKind
+	{
+		public const string Diagnosis = "Diagnosis";
+		public const string Order = "Order";
 	}
 
 	public static class HospitalSuggestionRejectReason
@@ -41,13 +58,35 @@ namespace CrossBuy.BL.Hospital
 	{
 		/// Phase 2: the note's words a model suggestion rests on (null for the rules' suggestions).
 		public string? Evidence { get; init; }
+		/// Phase 3: the clinical rule behind the suggestion and its approved version (null for the other sources).
+		public string? RuleCode { get; init; }
+		public string? RuleVersion { get; init; }
+	}
+
+	/// What a manager sets: the suggestions and each source on or off, the most a visit shows at once, the share of
+	/// rejections that marks a rule for review, and the clinics whose visits show none.
+	public sealed class HospitalSuggestionSettingsInput
+	{
+		public bool On { get; set; }
+		public bool OrderSets { get; set; }
+		public bool CareGaps { get; set; }
+		public bool Rules { get; set; }
+		public bool Model { get; set; }
+		public bool ModelOrders { get; set; }
+		public bool History { get; set; }
+		public int? HistoryMinVisits { get; set; }
+		public int? HistorySharePct { get; set; }
+		public int? MaxOpen { get; set; }
+		public int? ReviewRejectPct { get; set; }
+		public List<int>? ClinicsOff { get; set; }
 	}
 
 	/// A decided suggestion with its current name in both languages (the record keeps the English name of the moment).
 	public sealed record HospitalSuggestionDone(HospitalSuggestionDecision Row, string Label, string LabelEn);
 
-	/// The visit's suggestions: on or off (NotReady = the slice is not applied), the open ones, and the ones decided.
-	public sealed record HospitalSuggestionList(bool On, bool NotReady, IReadOnlyList<HospitalSuggestion> Open, IReadOnlyList<HospitalSuggestionDone> Decided, bool ModelOn = false);
+	/// The visit's suggestions: on or off (NotReady = the slice is not applied), the open ones, the ones decided, and how
+	/// many more the limit keeps back.
+	public sealed record HospitalSuggestionList(bool On, bool NotReady, IReadOnlyList<HospitalSuggestion> Open, IReadOnlyList<HospitalSuggestionDone> Decided, bool ModelOn = false, bool ModelOrdersOn = false, int More = 0, int MaxOpen = 0);
 
 	/// Phase 2: the latest measuring run of the model's diagnosis codes on signed visits.
 	public sealed record HospitalSuggestionRun(int RunNo, string ModelVersion, int Visits, int Exact, int Category, int Picks, int Off, int Silent, DateTime At);
@@ -77,6 +116,22 @@ namespace CrossBuy.BL.Hospital
 			return null;
 		}
 
+		/// The limits a manager may set, or the refusal: 1 to 20 suggestions at once, 1 to 100 percent for a review.
+		public static HospitalResult? LimitsRefusal(int? maxOpen, int? reviewRejectPct)
+		{
+			if (maxOpen is not (>= 1 and <= 20)) return HospitalResult.FailAt("maxOpen", "Enter a number from 1 to 20");
+			if (reviewRejectPct is not (>= 1 and <= 100)) return HospitalResult.FailAt("reviewRejectPct", "Enter a number from 1 to 100");
+			return null;
+		}
+
+		/// The history's limits: 5 to 1000 visits, and 1 to 100 percent of them.
+		public static HospitalResult? HistoryRefusal(int? minVisits, int? sharePct)
+		{
+			if (minVisits is not (>= 5 and <= 1000)) return HospitalResult.FailAt("historyMinVisits", "Enter a number from 5 to 1000");
+			if (sharePct is not (>= 1 and <= 100)) return HospitalResult.FailAt("historySharePct", "Enter a number from 1 to 100");
+			return null;
+		}
+
 		/// Clips a text to a column's length, so a long name never fails the save.
 		public static string Clip(string s, int max) => s.Length <= max ? s : s[..max];
 	}
@@ -86,9 +141,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalDiagnosisSuggester? _model;
+		private readonly HospitalOrderSuggester? _orders;
 		public HospitalSuggestionService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
 		[Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
-		public HospitalSuggestionService(CrossDbContext db, IHospitalAccessService access, ILocalChat chat, LocalChatOptions opt) : this(db, access) { _model = new HospitalDiagnosisSuggester(chat, opt); }
+		public HospitalSuggestionService(CrossDbContext db, IHospitalAccessService access, ILocalChat chat, LocalChatOptions opt) : this(db, access) { _model = new HospitalDiagnosisSuggester(chat, opt); _orders = new HospitalOrderSuggester(chat); }
 		/// The model's source needs at least this many measured visits, on the weights in use, before it may be turned on.
 		public const int MinMeasured = 20, RunSize = 30;
 		private IQueryable<T> Q<T>(BusinessContext ctx) where T : class => _db.Set<T>().Where(x => EF.Property<int>(x, "CompanyId") == ctx.CompanyId);
@@ -103,19 +159,59 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// A manager turns the suggestions, or one source, on or off.
-		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, bool on, bool orderSets, bool careGaps, int? employeeId, DateTime nowUtc, CancellationToken ct = default, bool modelOn = false)
+		public async Task<HospitalResult> SaveSettingsAsync(BusinessContext ctx, HospitalSuggestionSettingsInput i, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
-			if (on && !orderSets && !careGaps && !modelOn) return HospitalResult.FailAt("sources", "Keep at least one source on, or turn the suggestions off");
+			if (i.On && !i.OrderSets && !i.CareGaps && !i.Rules && !i.Model && !i.ModelOrders && !i.History) return HospitalResult.FailAt("sources", "Keep at least one source on, or turn the suggestions off");
 			// the model's source opens only on numbers: a run of at least 20 signed visits on the weights in use
-			if (modelOn && !(await LastRunAsync(ctx, ct) is { } run && run.Visits >= MinMeasured && _model != null && run.ModelVersion == _model.ModelVersion))
+			if (i.Model && !(await LastRunAsync(ctx, ct) is { } run && run.Visits >= MinMeasured && _model != null && run.ModelVersion == _model.ModelVersion))
 				return HospitalResult.FailAt("sources", "Measure the model on at least {0} signed visits first", MinMeasured);
+			if (i.ModelOrders && !(await LastRunAsync(ctx, ct, HospitalMeasureKind.Order) is { } tests && tests.Visits >= MinMeasured && _model != null && tests.ModelVersion == _model.ModelVersion))
+				return HospitalResult.FailAt("sources", "Measure the model's tests on at least {0} signed visits first", MinMeasured);
+			if (HospitalSuggestionRules.HistoryRefusal(i.HistoryMinVisits, i.HistorySharePct) is HospitalResult badHistory) return badHistory;
+			if (HospitalSuggestionRules.LimitsRefusal(i.MaxOpen, i.ReviewRejectPct) is HospitalResult bad) return bad;
 			if (await SettingsAsync(ctx, ct) == null) return HospitalResult.Fail("Suggestions are not set up yet");
+			var off = (i.ClinicsOff ?? new()).Distinct().ToList();
+			if (await Q<HospitalDepartment>(ctx).CountAsync(d => off.Contains(d.ID), ct) != off.Count) return HospitalResult.Fail("not_found");
 			var row = await _db.Set<HospitalSuggestionSettings>().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId, ct);
 			if (row == null) { row = new HospitalSuggestionSettings { CompanyId = ctx.CompanyId }; _db.Add(row); }
-			row.IsOn = on; row.OrderSetsOn = orderSets; row.CareGapsOn = careGaps; row.ModelOn = modelOn; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
+			row.IsOn = i.On; row.OrderSetsOn = i.OrderSets; row.CareGapsOn = i.CareGaps; row.RulesOn = i.Rules; row.ModelOn = i.Model;
+			row.ModelOrdersOn = i.ModelOrders; row.HistoryOn = i.History; row.HistoryMinVisits = i.HistoryMinVisits!.Value; row.HistorySharePct = i.HistorySharePct!.Value;
+			row.MaxOpen = i.MaxOpen!.Value; row.ReviewRejectPct = i.ReviewRejectPct!.Value; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
+			var was = await Q<HospitalSuggestionClinicOff>(ctx).ToListAsync(ct);
+			_db.RemoveRange(was.Where(w => !off.Contains(w.DepartmentId)));
+			_db.AddRange(off.Where(o => was.All(w => w.DepartmentId != o)).Select(o => new HospitalSuggestionClinicOff { CompanyId = ctx.CompanyId, DepartmentId = o, OffAt = nowUtc, OffByEmployeeId = employeeId }));
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success();
+		}
+
+		/// The clinics whose visits show no suggestions.
+		public async Task<IReadOnlyList<int>> ClinicsOffAsync(BusinessContext ctx, CancellationToken ct = default) =>
+			await Q<HospitalSuggestionClinicOff>(ctx).AsNoTracking().Select(c => c.DepartmentId).ToListAsync(ct);
+
+		/// Suggestions are on for this visit: on for the hospital and not turned off for the visit's clinic (its doctor's
+		/// department).
+		private async Task<bool> OnForAsync(BusinessContext ctx, HospitalSuggestionSettings s, HospitalEncounter e, CancellationToken ct) => s.IsOn
+			&& !await Q<HospitalPractitioner>(ctx).AnyAsync(p => p.ID == e.PractitionerId && _db.Set<HospitalSuggestionClinicOff>().Any(c => c.CompanyId == ctx.CompanyId && c.DepartmentId == p.DepartmentId), ct);
+
+		/// What was offered is kept once per visit, at its first showing: the measuring screen counts from here what the
+		/// doctors leave without a decision. A signed visit offers nothing, so it records nothing.
+		public async Task RecordShownAsync(BusinessContext ctx, HospitalEncounterView visit, IReadOnlyList<HospitalSuggestion> open, int employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (open.Count == 0 || visit.Encounter.Status != HospitalEncounterStatus.Draft) return;
+			var had = (await Q<HospitalSuggestionShown>(ctx).AsNoTracking().Where(s => s.EncounterId == visit.Encounter.ID).Select(s => new { s.Source, s.RefId }).ToListAsync(ct)).Select(s => (s.Source, s.RefId)).ToHashSet();
+			var rows = open.Where(o => !had.Contains((o.Source, o.RefId))).Select(o => new HospitalSuggestionShown
+			{
+				CompanyId = ctx.CompanyId, EncounterId = visit.Encounter.ID, Source = o.Source, RefId = o.RefId, RuleCode = o.RuleCode, RuleVersion = o.RuleVersion,
+				ModelVersion = HospitalSuggestionSource.IsModel(o.Source) ? _model?.ModelVersion : null, ShownAt = nowUtc, ShownToEmployeeId = employeeId,
+			}).ToList();
+			if (rows.Count == 0) return;
+			_db.AddRange(rows);
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+			{
+				foreach (var r in rows) _db.Entry(r).State = EntityState.Detached;   // the same visit open in two pages: the other one recorded it
+			}
 		}
 
 		/// The visit's suggestions: the order sets its saved diagnoses propose and the overdue care tests not on it yet,
@@ -126,19 +222,24 @@ namespace CrossBuy.BL.Hospital
 			if (settings == null) return new(false, true, Array.Empty<HospitalSuggestion>(), Array.Empty<HospitalSuggestionDone>());
 			var rows = await Q<HospitalSuggestionDecision>(ctx).AsNoTracking().Where(d => d.EncounterId == visit.Encounter.ID).OrderBy(d => d.ID).ToListAsync(ct);
 			var setIds = rows.Where(d => d.Source == HospitalSuggestionSource.OrderSet).Select(d => d.RefId).ToList();
-			var svcIds = rows.Where(d => d.Source == HospitalSuggestionSource.CareGap).Select(d => d.RefId).ToList();
+			var svcIds = rows.Where(d => HospitalSuggestionSource.Tests.Contains(d.Source)).Select(d => d.RefId).ToList();
 			var dxIds = rows.Where(d => d.Source == HospitalSuggestionSource.Model).Select(d => d.RefId).ToList();
 			var dxNames = dxIds.Count == 0 ? new() : await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(x => dxIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID, x => (Name: x.Code + " " + x.Name, NameEn: x.Code + " " + x.NameEn), ct);
 			var setNames = setIds.Count == 0 ? new() : await Q<HospitalOrderSet>(ctx).AsNoTracking().Where(x => setIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID, x => (x.Name, x.NameEn), ct);
 			var svcNames = svcIds.Count == 0 ? new() : await Q<HospitalService>(ctx).AsNoTracking().Where(x => svcIds.Contains(x.ID)).ToDictionaryAsync(x => x.ID, x => (x.Name, x.NameEn), ct);
 			var decided = rows.Select(d => (d.Source == HospitalSuggestionSource.OrderSet ? setNames : d.Source == HospitalSuggestionSource.Model ? dxNames : svcNames).TryGetValue(d.RefId, out var n)
 				? new HospitalSuggestionDone(d, n.Name, n.NameEn) : new HospitalSuggestionDone(d, d.Label, d.Label)).ToList();
-			if (!settings.IsOn) return new(false, false, Array.Empty<HospitalSuggestion>(), decided);
+			if (!await OnForAsync(ctx, settings, visit.Encounter, ct)) return new(false, false, Array.Empty<HospitalSuggestion>(), decided);
 
 			var open = new List<HospitalSuggestion>();
 			var done = rows.Select(d => (d.Source, d.RefId)).ToHashSet();
 			var codes = visit.Diagnoses.Select(d => d.Code).ToList();
+			var settledTests = rows.Where(d => HospitalSuggestionSource.Tests.Contains(d.Source)).Select(d => d.RefId).ToHashSet();
 			var ordered = (visit.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).Select(o => o.ServiceId).ToHashSet();
+
+			// phase 3: the approved clinical rules come first
+			if (settings.RulesOn && await RuleOneAsync(ctx, visit, nowUtc, ct) is HospitalSuggestion rule && !ordered.Contains(rule.RefId)
+				&& !settledTests.Contains(rule.RefId)) open.Add(rule);
 
 			if (settings.OrderSetsOn && codes.Count > 0)
 			{
@@ -168,29 +269,121 @@ namespace CrossBuy.BL.Hospital
 				foreach (var g in care.Where(c => c.Kind == "Gap" && gapServices.ContainsKey(c.Concept.ID)))
 				{
 					var sid = gapServices[g.Concept.ID];
-					if (ordered.Contains(sid) || done.Contains((HospitalSuggestionSource.CareGap, sid)) || open.Any(o => o.Source == HospitalSuggestionSource.CareGap && o.RefId == sid) || !names.TryGetValue(sid, out var sv)) continue;
+					if (ordered.Contains(sid) || settledTests.Contains(sid) || open.Any(o => o.Source != HospitalSuggestionSource.OrderSet && o.RefId == sid) || !names.TryGetValue(sid, out var sv)) continue;
 					var (key, args, argsEn, en) = g.LastAt == null
 						? ("{0}: never recorded", new object[] { g.Text }, new object[] { g.TextEn }, $"{g.TextEn}: never recorded")
 						: ("{0} overdue {1} days", new object[] { g.Text, g.DaysOverdue ?? 0 }, new object[] { g.TextEn, g.DaysOverdue ?? 0 }, $"{g.TextEn} overdue {g.DaysOverdue ?? 0} days");
 					open.Add(new HospitalSuggestion(HospitalSuggestionSource.CareGap, sid, sv.Name, sv.NameEn, key, args, argsEn, en, new[] { sv.Name }, new[] { sv.NameEn }));
 				}
 			}
-			return new(true, false, open, decided, settings.ModelOn);
+
+			// phase 5: what the hospital's doctors order for these diagnoses, once enough signed visits carry them
+			if (settings.HistoryOn && codes.Count > 0)
+			{
+				var usual = (await HistoryAsync(ctx, codes, settings.HistoryMinVisits, settings.HistorySharePct, ct))
+					.Where(h => !ordered.Contains(h.ServiceId) && !settledTests.Contains(h.ServiceId) && !open.Any(o => o.Source != HospitalSuggestionSource.OrderSet && o.RefId == h.ServiceId)).ToList();
+				var ids = usual.Select(h => h.ServiceId).ToList();
+				var names = await Q<HospitalService>(ctx).AsNoTracking().Where(s => ids.Contains(s.ID) && s.IsActive).ToDictionaryAsync(s => s.ID, ct);
+				foreach (var h in usual)
+				{
+					if (!names.TryGetValue(h.ServiceId, out var sv)) continue;
+					var args = new object[] { h.Pct, h.Visits, h.DiagnosisCode };
+					open.Add(new HospitalSuggestion(HospitalSuggestionSource.History, sv.ID, sv.Name, sv.NameEn, "Ordered in {0}% of {1} signed visits with diagnosis {2}", args, args,
+						$"Ordered in {h.Pct}% of {h.Visits} signed visits with diagnosis {h.DiagnosisCode}", new[] { sv.Name }, new[] { sv.NameEn }));
+				}
+			}
+			return new(true, false, open.Take(settings.MaxOpen).ToList(), decided, settings.ModelOn, settings.ModelOrdersOn, Math.Max(0, open.Count - settings.MaxOpen), settings.MaxOpen);
+		}
+
+		/// Phase 5: the laboratory tests and imaging ordered in the signed visits with each of these diagnoses. Counts only.
+		private async Task<IReadOnlyList<HospitalHistoryOrder>> HistoryAsync(BusinessContext ctx, IReadOnlyCollection<string> codes, int minVisits, int sharePct, CancellationToken ct)
+		{
+			var signed = from x in Q<HospitalEncounterDiagnosis>(ctx) join e in Q<HospitalEncounter>(ctx) on x.EncounterId equals e.ID
+						 where e.Status == HospitalEncounterStatus.Signed && codes.Contains(x.Code) select new { x.Code, x.EncounterId };
+			var visits = await signed.Distinct().GroupBy(x => x.Code).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.N, ct);
+			if (!visits.Values.Any(n => n >= minVisits)) return Array.Empty<HospitalHistoryOrder>();
+			var orders = await (from v in signed join o in Q<HospitalEncounterOrder>(ctx) on v.EncounterId equals o.EncounterId
+								where o.CancelledAt == null && HospitalOrderModelRules.Categories.Contains(o.Category)
+								select new { v.Code, o.ServiceId, v.EncounterId }).Distinct().GroupBy(x => new { x.Code, x.ServiceId }).Select(g => new { g.Key.Code, g.Key.ServiceId, N = g.Count() }).ToListAsync(ct);
+			return HospitalHistoryRules.Of(visits, orders.Select(o => (o.Code, o.ServiceId, o.N)), minVisits, sharePct);
+		}
+
+		/// Phase 3: the kidney-dosing rule's suggestion - the test it needs for a medicine it cannot check - and only while
+		/// the register holds an approval of the rule's current version.
+		private async Task<HospitalSuggestion?> RuleOneAsync(BusinessContext ctx, HospitalEncounterView visit, DateTime nowUtc, CancellationToken ct)
+		{
+			var rule = (await new HospitalClinicalRuleService(_db, _access).RegisterAsync(ctx, ct)).First(r => r.Rule.Code == HospitalClinicalRuleCatalog.EgfrDosing);
+			if (!rule.Current) return null;
+			if (await HospitalRenalRules.MissingEgfrAsync(_db, ctx.CompanyId, visit.Encounter.PatientId, nowUtc, ct) is not HospitalRenalGap gap) return null;
+			if (await Visits.EgfrServiceAsync(ctx, ct) is not int sid) return null;
+			var sv = await Q<HospitalService>(ctx).AsNoTracking().FirstOrDefaultAsync(s => s.ID == sid && s.IsActive, ct);
+			if (sv == null) return null;
+			return new HospitalSuggestion(HospitalSuggestionSource.Rule, sid, sv.Name, sv.NameEn, "{0} is dosed by the kidney and there is no eGFR in the last {1} days",
+				new object[] { gap.Drug, gap.Days }, new object[] { gap.DrugEn, gap.Days }, $"{gap.DrugEn} is dosed by the kidney and there is no eGFR in the last {gap.Days} days",
+				new[] { sv.Name }, new[] { sv.NameEn }) { RuleCode = rule.Rule.Code, RuleVersion = rule.Rule.Version };
 		}
 
 		/// Phase 2: the codes the model picks from the visit's saved note, less the visit's own diagnoses and the codes
 		/// already decided in it. Never waits for the engine to load (Starting: ask again shortly).
-		public async Task<(HospitalModelState State, IReadOnlyList<HospitalSuggestion> Open)> ModelAsync(BusinessContext ctx, HospitalEncounterView visit, CancellationToken ct = default)
+		public async Task<(HospitalModelState State, IReadOnlyList<HospitalSuggestion> Open)> ModelAsync(BusinessContext ctx, HospitalEncounterView visit, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var none = Array.Empty<HospitalSuggestion>();
 			var settings = await SettingsAsync(ctx, ct);
-			if (settings == null || !settings.IsOn || !settings.ModelOn || _model == null) return (HospitalModelState.Off, none);
+			if (settings == null || !settings.ModelOn || _model == null || !await OnForAsync(ctx, settings, visit.Encounter, ct)) return (HospitalModelState.Off, none);
+			// the rules fill the panel first; with no room left the engine is not asked at all
+			int room = settings.MaxOpen - (await ListAsync(ctx, visit, nowUtc, ct)).Open.Count;
+			if (room <= 0) return (HospitalModelState.Full, none);
 			var decided = await Q<HospitalSuggestionDecision>(ctx).AsNoTracking().Where(d => d.EncounterId == visit.Encounter.ID && d.Source == HospitalSuggestionSource.Model).Select(d => d.RefId).ToListAsync(ct);
 			var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
 			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);
 			var open = HospitalDiagnosisModelRules.StillOpen(picks, visit.Diagnoses.Select(d => d.Code), decided);
 			if (state == HospitalModelState.Ok && picks.Count > 0 && open.Count == 0) return (HospitalModelState.AllSettled, none);
-			return (state, open.Select(p => ModelSuggestion(p.Code, p.Evidence)).ToList());
+			return (state, open.Take(room).Select(p => ModelSuggestion(p.Code, p.Evidence)).ToList());
+		}
+
+		/// The tests the model may pick from: the catalogue's laboratory and imaging services, the most ordered first.
+		private async Task<IReadOnlyList<HospitalService>> TestsAsync(BusinessContext ctx, CancellationToken ct)
+		{
+			var all = await Q<HospitalService>(ctx).AsNoTracking().Where(s => s.IsActive && HospitalOrderModelRules.Categories.Contains(s.Category)).ToListAsync(ct);
+			var times = all.Count <= HospitalOrderModelRules.ShortList ? new() : await Q<HospitalEncounterOrder>(ctx).Where(o => o.CancelledAt == null).GroupBy(o => o.ServiceId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.N, ct);
+			return HospitalOrderModelRules.Shortlist(all, times);
+		}
+
+		/// Phase 4: the tests and imaging the model picks from the visit's saved note, less what is ordered, decided or
+		/// already offered in it. Taken = how many diagnosis codes the panel shows from the model: the limit covers both.
+		public async Task<(HospitalModelState State, IReadOnlyList<HospitalSuggestion> Open)> ModelOrdersAsync(BusinessContext ctx, HospitalEncounterView visit, int taken, DateTime nowUtc, CancellationToken ct = default)
+		{
+			var none = Array.Empty<HospitalSuggestion>();
+			var settings = await SettingsAsync(ctx, ct);
+			if (settings == null || !settings.ModelOrdersOn || _orders == null || !await OnForAsync(ctx, settings, visit.Encounter, ct)) return (HospitalModelState.Off, none);
+			var list = await ListAsync(ctx, visit, nowUtc, ct);
+			int room = settings.MaxOpen - list.Open.Count - Math.Max(0, taken);
+			if (room <= 0) return (HospitalModelState.Full, none);
+			var (state, picks) = await _orders.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), visit.Diagnoses.Select(d => d.NameEn), await TestsAsync(ctx, ct), ct);
+			// taken out of the model's answer, never out of the question: see HospitalDiagnosisModelRules.StillOpen
+			var have = (visit.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null).Select(o => o.ServiceId)
+				.Concat(list.Decided.Where(d => HospitalSuggestionSource.Tests.Contains(d.Row.Source)).Select(d => d.Row.RefId))
+				.Concat(list.Open.Where(o => o.Source != HospitalSuggestionSource.OrderSet).Select(o => o.RefId)).ToHashSet();
+			var open = picks.Where(p => !have.Contains(p.Service.ID)).ToList();
+			if (state == HospitalModelState.Ok && picks.Count > 0 && open.Count == 0) return (HospitalModelState.AllSettled, none);
+			return (state, open.Take(room).Select(p => OrderSuggestion(p.Service, p.Evidence)).ToList());
+		}
+
+		private static HospitalSuggestion OrderSuggestion(HospitalService s, string evidence) =>
+			new(HospitalSuggestionSource.ModelOrder, s.ID, s.Name, s.NameEn, "From your note: «{0}»", new object[] { evidence }, new object[] { evidence },
+				$"From the note: \"{evidence}\"", Array.Empty<string>(), Array.Empty<string>()) { Evidence = evidence };
+
+		/// A model's test checked again when the doctor decides, as ModelOneAsync does for a code.
+		private async Task<(HospitalSuggestion? S, HospitalResult? Refusal)> ModelOrderOneAsync(BusinessContext ctx, HospitalEncounterView visit, int serviceId, string? evidence, CancellationToken ct)
+		{
+			var settings = await SettingsAsync(ctx, ct);
+			if (settings == null) return (null, HospitalResult.Fail("Suggestions are not set up yet"));
+			if (!settings.ModelOrdersOn || !await OnForAsync(ctx, settings, visit.Encounter, ct)) return (null, HospitalResult.Fail("Suggestions are off"));
+			var sv = await Q<HospitalService>(ctx).AsNoTracking().FirstOrDefaultAsync(s => s.ID == serviceId && s.IsActive && HospitalOrderModelRules.Categories.Contains(s.Category), ct);
+			if (sv == null || (visit.Orders ?? Array.Empty<HospitalEncounterOrder>()).Any(o => o.CancelledAt == null && o.ServiceId == serviceId)
+				|| !HospitalDiagnosisModelRules.Grounded(evidence, HospitalDiagnosisModelRules.NoteOf(visit.Encounter)))
+				return (null, HospitalResult.Fail("This suggestion is no longer offered"));
+			return (OrderSuggestion(sv, HospitalSuggestionRules.Clip(evidence!.Trim(), HospitalDiagnosisModelRules.MaxEvidence)), null);
 		}
 
 		private static HospitalSuggestion ModelSuggestion(HospitalDiagnosisCode c, string evidence) =>
@@ -204,7 +397,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var settings = await SettingsAsync(ctx, ct);
 			if (settings == null) return (null, HospitalResult.Fail("Suggestions are not set up yet"));
-			if (!settings.IsOn || !settings.ModelOn) return (null, HospitalResult.Fail("Suggestions are off"));
+			if (!settings.ModelOn || !await OnForAsync(ctx, settings, visit.Encounter, ct)) return (null, HospitalResult.Fail("Suggestions are off"));
 			var code = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().FirstOrDefaultAsync(c => c.ID == codeId && c.IsActive, ct);
 			if (code == null || visit.Diagnoses.Any(d => string.Equals(d.Code, code.Code, StringComparison.OrdinalIgnoreCase))
 				|| !HospitalDiagnosisModelRules.Grounded(evidence, HospitalDiagnosisModelRules.NoteOf(visit.Encounter)))
@@ -216,11 +409,11 @@ namespace CrossBuy.BL.Hospital
 		// ---- phase 2: measuring the model on signed visits ---------------------------------------------------------
 
 		/// The latest run, or null (none yet, or the slice not applied).
-		public async Task<HospitalSuggestionRun?> LastRunAsync(BusinessContext ctx, CancellationToken ct = default)
+		public async Task<HospitalSuggestionRun?> LastRunAsync(BusinessContext ctx, CancellationToken ct = default, string kind = HospitalMeasureKind.Diagnosis)
 		{
 			try
 			{
-				var q = Q<HospitalSuggestionEvaluation>(ctx).AsNoTracking();
+				var q = Q<HospitalSuggestionEvaluation>(ctx).AsNoTracking().Where(e => e.Kind == kind);
 				var last = await q.MaxAsync(e => (int?)e.RunNo, ct);
 				if (last == null) return null;
 				var rows = await q.Where(e => e.RunNo == last).ToListAsync(ct);
@@ -232,12 +425,15 @@ namespace CrossBuy.BL.Hospital
 
 		/// A new run: its number and the signed visits it measures - the latest 30 with a note and a diagnosis, none of
 		/// a restricted file (its note is read only by whoever opened the file with that right).
-		public async Task<(HospitalResult Result, int RunNo, IReadOnlyList<int> Visits)> StartRunAsync(BusinessContext ctx, CancellationToken ct = default)
+		public async Task<(HospitalResult Result, int RunNo, IReadOnlyList<int> Visits)> StartRunAsync(BusinessContext ctx, CancellationToken ct = default, string kind = HospitalMeasureKind.Diagnosis)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return (HospitalResult.Fail("forbidden"), 0, Array.Empty<int>());
 			if (await SettingsAsync(ctx, ct) == null) return (HospitalResult.Fail("Suggestions are not set up yet"), 0, Array.Empty<int>());
 			var restricted = _db.Set<HospitalRestrictedFile>().Where(r => r.CompanyId == ctx.CompanyId && r.LiftedAt == null).Select(r => r.PatientId);
-			var withDx = Q<HospitalEncounterDiagnosis>(ctx).Select(d => d.EncounterId);
+			// the doctor's own answer to score against: the visit's diagnoses, or its tests and imaging
+			var withDx = kind == HospitalMeasureKind.Order
+				? Q<HospitalEncounterOrder>(ctx).Where(o => o.CancelledAt == null && HospitalOrderModelRules.Categories.Contains(o.Category)).Select(o => o.EncounterId)
+				: Q<HospitalEncounterDiagnosis>(ctx).Select(d => d.EncounterId);
 			var ids = await Q<HospitalEncounter>(ctx).AsNoTracking()
 				.Where(e => e.Status == HospitalEncounterStatus.Signed && !restricted.Contains(e.PatientId) && withDx.Contains(e.ID)
 					&& ((e.ChiefComplaint ?? "") != "" || (e.History ?? "") != "" || (e.Examination ?? "") != ""))
@@ -249,24 +445,37 @@ namespace CrossBuy.BL.Hospital
 		/// Measures one signed visit: the model reads its note with the doctor's codes hidden, and its picks are scored
 		/// against them. Only the counts are kept - never the note, never the picks' words.
 		public async Task<(HospitalResult Result, HospitalSuggestionEvaluation? Row)> EvaluateAsync(BusinessContext ctx, HospitalConsultationService consult, int runNo, int encounterId,
-			int employeeId, DateTime nowUtc, CancellationToken ct = default)
+			int employeeId, DateTime nowUtc, CancellationToken ct = default, string kind = HospitalMeasureKind.Diagnosis)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return (HospitalResult.Fail("forbidden"), null);
-			if (_model == null) return (HospitalResult.Fail("The model did not answer; try again"), null);
+			if (_model == null || _orders == null) return (HospitalResult.Fail("The model did not answer; try again"), null);
 			var last = await Q<HospitalSuggestionEvaluation>(ctx).MaxAsync(e => (int?)e.RunNo, ct) ?? 0;
 			if (runNo < 1 || runNo < last || runNo > last + 1) return (HospitalResult.Fail("This measuring run is over; start a new one"), null);
 			var visit = await consult.GetAsync(ctx, encounterId, ct);
-			if (visit == null || visit.Encounter.Status != HospitalEncounterStatus.Signed || visit.Diagnoses.Count == 0) return (HospitalResult.Fail("not_found"), null);
+			if (visit == null || visit.Encounter.Status != HospitalEncounterStatus.Signed || (kind == HospitalMeasureKind.Diagnosis && visit.Diagnoses.Count == 0)) return (HospitalResult.Fail("not_found"), null);
 			if (await _db.Set<HospitalRestrictedFile>().AnyAsync(r => r.CompanyId == ctx.CompanyId && r.PatientId == visit.Encounter.PatientId && r.LiftedAt == null, ct))
 				return (HospitalResult.Fail("not_found"), null);
-			var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
-			var (state, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);   // the doctor's codes are never shown to it
+			HospitalModelState state; int count; bool exact, category; int off;
+			if (kind == HospitalMeasureKind.Order)
+			{
+				var doctors = (visit.Orders ?? Array.Empty<HospitalEncounterOrder>()).Where(o => o.CancelledAt == null && HospitalOrderModelRules.Categories.Contains(o.Category)).Select(o => o.ServiceId).ToList();
+				if (doctors.Count == 0) return (HospitalResult.Fail("not_found"), null);
+				var (st, tests) = await _orders.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), visit.Diagnoses.Select(d => d.NameEn), await TestsAsync(ctx, ct), ct);   // the doctor's orders are never shown to it
+				(state, count) = (st, tests.Count);
+				(exact, off) = HospitalOrderModelRules.Score(tests.Select(p => p.Service.ID), doctors); category = exact;
+			}
+			else
+			{
+				var catalogue = await Q<HospitalDiagnosisCode>(ctx).AsNoTracking().Where(c => c.IsActive).ToListAsync(ct);
+				var (st, picks) = await _model.PickAsync(HospitalDiagnosisModelRules.NoteOf(visit.Encounter), catalogue, ct);   // the doctor's codes are never shown to it
+				(state, count) = (st, picks.Count);
+				(exact, category, off) = HospitalDiagnosisModelRules.Score(picks.Select(p => p.Code.Code), visit.Diagnoses.Select(d => d.Code));
+			}
 			if (state == HospitalModelState.Starting) return (HospitalResult.Fail("The model is starting; try again in a minute"), null);
 			if (state is HospitalModelState.NoAnswer or HospitalModelState.Off) return (HospitalResult.Fail("The model did not answer; try again"), null);
-			var (exact, category, off) = HospitalDiagnosisModelRules.Score(picks.Select(p => p.Code.Code), visit.Diagnoses.Select(d => d.Code));
 			var row = new HospitalSuggestionEvaluation
 			{
-				CompanyId = ctx.CompanyId, RunNo = runNo, EncounterId = encounterId, ModelVersion = _model.ModelVersion, Picks = picks.Count,
+				CompanyId = ctx.CompanyId, RunNo = runNo, EncounterId = encounterId, Kind = kind, ModelVersion = _model.ModelVersion, Picks = count,
 				ExactHit = exact, CategoryHit = category, OffPicks = off, EvaluatedAt = nowUtc, EvaluatedByEmployeeId = employeeId,
 			};
 			_db.Add(row);
@@ -319,6 +528,7 @@ namespace CrossBuy.BL.Hospital
 			if (visit == null) return (null, null, HospitalResult.Fail("not_found"));
 			if (visit.Encounter.Status != HospitalEncounterStatus.Draft) return (visit, null, HospitalResult.Fail("This visit is signed; it cannot change"));
 			if (source == HospitalSuggestionSource.Model) { var (m, why) = await ModelOneAsync(ctx, visit, refId, evidence, ct); return (visit, m, why); }
+			if (source == HospitalSuggestionSource.ModelOrder) { var (m, why) = await ModelOrderOneAsync(ctx, visit, refId, evidence, ct); return (visit, m, why); }
 			var list = await ListAsync(ctx, visit, nowUtc, ct);
 			if (list.NotReady) return (visit, null, HospitalResult.Fail("Suggestions are not set up yet"));
 			if (!list.On) return (visit, null, HospitalResult.Fail("Suggestions are off"));
@@ -345,8 +555,8 @@ namespace CrossBuy.BL.Hospital
 				Label = HospitalSuggestionRules.Clip(string.IsNullOrWhiteSpace(s.LabelEn) ? s.Label : s.LabelEn, 200),
 				Reason = HospitalSuggestionRules.Clip(s.ReasonEn, 300),
 				Decision = decision, RejectReason = reason, RejectNote = note, DecidedAt = nowUtc, DecidedByEmployeeId = employeeId,
-				Evidence = s.Source == HospitalSuggestionSource.Model ? HospitalSuggestionRules.Clip(s.Evidence ?? "", 300) : null,
-				ModelVersion = s.Source == HospitalSuggestionSource.Model ? _model?.ModelVersion ?? "unknown" : null,
+				Evidence = HospitalSuggestionSource.IsModel(s.Source) ? HospitalSuggestionRules.Clip(s.Evidence ?? "", 300) : null,
+				ModelVersion = HospitalSuggestionSource.IsModel(s.Source) ? _model?.ModelVersion ?? "unknown" : null, RuleCode = s.RuleCode, RuleVersion = s.RuleVersion,
 			};
 			_db.Add(row);
 			try { await _db.SaveChangesAsync(ct); }

@@ -14,6 +14,8 @@
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     var sg = ViewBag.Suggest as HospitalSuggestionSettings;
     var run = ViewBag.SuggestRun as HospitalSuggestionRun;
+    var testsRun = ViewBag.SuggestTestsRun as HospitalSuggestionRun;   // phase 4
+    var clinicsOff = (ViewBag.SuggestClinicsOff as IReadOnlyList<int>) ?? Array.Empty<int>();   // phase 3
     string Pct(int n, int of) => of == 0 ? "0%" : Math.Round(100.0 * n / of) + "%";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -53,23 +55,43 @@
                             <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="orderSets" @(sg.OrderSetsOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Order sets matched by the diagnoses"]</span></label>
                             <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="careGaps" @(sg.CareGapsOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Overdue care-plan tests"]</span></label>
                             <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="model" @(sg.ModelOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Diagnosis codes the local model reads from the note"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="rules" @(sg.RulesOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Clinical rules approved in the register"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="modelOrders" @(sg.ModelOrdersOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["Tests and imaging the local model reads from the note"]</span></label>
+                            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-sg="history" @(sg.HistoryOn ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@T["What our doctors order for the diagnosis"]</span></label>
+                        </div>
+                        @* phase 3: how many at once, when a rule needs a review, and the clinics that show none *@
+                        <div class="row g-5 mt-2">
+                            <div class="col-md-3"><label class="fs-7 fw-semibold mb-2 form-label">@T["Most suggestions a visit shows"]</label><input type="number" min="1" max="20" class="form-control form-control-solid form-control-sm" dir="ltr" name="maxOpen" data-sg-num="maxOpen" value="@sg.MaxOpen" @(canManage ? "" : "disabled") /></div>
+                            <div class="col-md-3"><label class="fs-7 fw-semibold mb-2 form-label">@T["Rejections that mark a rule for review (%)"]</label><input type="number" min="1" max="100" class="form-control form-control-solid form-control-sm" dir="ltr" name="reviewRejectPct" data-sg-num="reviewRejectPct" value="@sg.ReviewRejectPct" @(canManage ? "" : "disabled") /></div>
+                            <div class="col-md-3"><label class="fs-7 fw-semibold mb-2 form-label">@T["Fewest similar visits our history speaks from"]</label><input type="number" min="5" max="1000" class="form-control form-control-solid form-control-sm" dir="ltr" name="historyMinVisits" data-sg-num="historyMinVisits" value="@sg.HistoryMinVisits" @(canManage ? "" : "disabled") /></div>
+                            <div class="col-md-3"><label class="fs-7 fw-semibold mb-2 form-label">@T["Share of those visits that ordered the test (%)"]</label><input type="number" min="1" max="100" class="form-control form-control-solid form-control-sm" dir="ltr" name="historySharePct" data-sg-num="historySharePct" value="@sg.HistorySharePct" @(canManage ? "" : "disabled") /></div>
+                            <div class="col-12"><div class="fs-7 fw-semibold mb-2 text-gray-800">@T["Clinics whose visits show suggestions"]</div>
+                                <div class="d-flex flex-wrap gap-5">@foreach (var d in deps) { <label class="form-check form-check-custom form-check-solid form-check-sm"><input class="form-check-input" type="checkbox" data-sg-clinic="@d.ID" @(clinicsOff.Contains(d.ID) ? "" : "checked") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold text-gray-700">@HospitalUi.Name(d.Name, d.NameEn ?? d.Name)</span></label> }</div></div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mt-5">
+                            <a href="@Url.Action("SuggestionMeasures")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-chart-simple fs-4"></i>@T["Suggestion measures"]</a>
                             @if (canManage) { <button type="button" class="btn btn-sm btn-primary ms-auto" data-sg-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button> }
                         </div>
                         @* phase 2: the model's source opens only on numbers - a run on signed visits, the doctor's codes hidden from it *@
+                        @foreach (var (kind, title, last) in new[] { ("Diagnosis", "Measuring the model on signed visits", run), ("Order", "Measuring the model's tests on signed visits", testsRun) })
+                        {
                         <div class="separator separator-dashed my-5"></div>
-                        <div class="d-flex flex-wrap align-items-center gap-5" data-sg-measure-box>
+                        <div class="d-flex flex-wrap align-items-center gap-5" data-sg-measure-box="@kind">
                             <div class="flex-grow-1">
-                                <div class="fw-bold text-gray-800 fs-6 mb-1">@T["Measuring the model on signed visits"]</div>
-                                @if (run == null) { <div class="text-gray-600 fs-7">@T["Not measured yet. The model's source can be turned on after at least {0} signed visits are measured.", HospitalSuggestionService.MinMeasured]</div> }
+                                <div class="fw-bold text-gray-800 fs-6 mb-1">@T[title]</div>
+                                @if (last == null) { <div class="text-gray-600 fs-7">@T["Not measured yet. The model's source can be turned on after at least {0} signed visits are measured.", HospitalSuggestionService.MinMeasured]</div> }
                                 else
                                 {
-                                    <div class="text-gray-700 fs-7" data-sg-run>@T["Run {0} on {1} visits ({2}): the doctor's code among the model's picks in {3}, the same category in {4}; {5} of {6} picks outside every category the doctor chose; no pick in {7} visits.", run.RunNo, run.Visits, run.At.ToString("yyyy-MM-dd"), Pct(run.Exact, run.Visits), Pct(run.Category, run.Visits), run.Off, run.Picks, run.Silent]</div>
-                                    <div class="text-gray-500 fs-8 mt-1"><bdi dir="ltr">@run.ModelVersion</bdi></div>
+                                    <div class="text-gray-700 fs-7" data-sg-run>@(kind == "Order"
+                                        ? T["Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits.", last.RunNo, last.Visits, last.At.ToString("yyyy-MM-dd"), Pct(last.Exact, last.Visits), last.Off, last.Picks, last.Silent]
+                                        : T["Run {0} on {1} visits ({2}): the doctor's code among the model's picks in {3}, the same category in {4}; {5} of {6} picks outside every category the doctor chose; no pick in {7} visits.", last.RunNo, last.Visits, last.At.ToString("yyyy-MM-dd"), Pct(last.Exact, last.Visits), Pct(last.Category, last.Visits), last.Off, last.Picks, last.Silent])</div>
+                                    <div class="text-gray-500 fs-8 mt-1"><bdi dir="ltr">@last.ModelVersion</bdi></div>
                                 }
                                 <div class="text-gray-600 fs-7 mt-1 d-none" data-sg-progress></div>
                             </div>
-                            @if (canManage) { <button type="button" class="btn btn-sm btn-light-primary" data-sg-measure><i class="ki-outline ki-chart-simple fs-4"></i>@T["Measure now"]</button> }
+                            @if (canManage) { <button type="button" class="btn btn-sm btn-light-primary" data-sg-measure="@kind"><i class="ki-outline ki-chart-simple fs-4"></i>@T["Measure now"]</button> }
                         </div>
+                        }
                     }
                 </div>
             </div>
@@ -121,22 +143,23 @@
             var b = document.querySelector('[data-sg-save]'); if (!b) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, card = b.closest('[data-suggest-card]');
             b.addEventListener('click', function () {
-                var v = function (k) { return card.querySelector('[data-sg="' + k + '"]').checked; };
+                var v = function (k) { return card.querySelector('[data-sg="' + k + '"]').checked; }, n = function (k) { var x = card.querySelector('[data-sg-num="' + k + '"]').value.trim(); return /^\d+$/.test(x) ? Number(x) : null; };
                 cbConfirm(@Json.Serialize(T["Save the suggestion settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                     fetch(@Json.Serialize(Url.Action("OrderSetSuggestionSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token },
-                        body: JSON.stringify({ on: v('on'), orderSets: v('orderSets'), careGaps: v('careGaps'), model: v('model') }) })
+                        body: JSON.stringify({ on: v('on'), orderSets: v('orderSets'), careGaps: v('careGaps'), rules: v('rules'), model: v('model'), modelOrders: v('modelOrders'), history: v('history'), historyMinVisits: n('historyMinVisits'), historySharePct: n('historySharePct'), maxOpen: n('maxOpen'), reviewRejectPct: n('reviewRejectPct'),
+                            clinicsOff: Array.prototype.filter.call(card.querySelectorAll('[data-sg-clinic]'), function (c) { return !c.checked; }).map(function (c) { return Number(c.getAttribute('data-sg-clinic')); }) }) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) { b.disabled = false; if (!res.ok) { cbFieldError.refusal(card, res, { at: b, failed: @Json.Serialize(T["The change could not be saved"].Value) }); return; } location.reload(); });
                 });
             });
             // phase 2: a measuring run, one signed visit at a time (the model takes seconds each); a cold engine is waited
             // for, a refusal goes under the button
-            var mb = card.querySelector('[data-sg-measure]'), prog = card.querySelector('[data-sg-progress]');
-            if (mb) mb.addEventListener('click', function () {
+            card.querySelectorAll('[data-sg-measure]').forEach(function (mb) { var box = mb.closest('[data-sg-measure-box]'), prog = box.querySelector('[data-sg-progress]'), kind = '?kind=' + mb.getAttribute('data-sg-measure');
+            mb.addEventListener('click', function () {
                 cbConfirm(@Json.Serialize(T["Measure the model on the latest signed visits? It reads each note with the doctor's codes hidden and keeps only the counts."].Value)).then(function (ok) { if (!ok) return; mb.disabled = true;
                     var post = function (u) { return fetch(u, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); };
-                    var fail = function (res) { mb.disabled = false; prog.classList.add('d-none'); cbFieldError.refusal(card.querySelector('[data-sg-measure-box]'), res, { at: mb, failed: @Json.Serialize(T["The change could not be saved"].Value) }); };
-                    post(@Json.Serialize(Url.Action("OrderSetSuggestionMeasure"))).then(function (s) {
+                    var fail = function (res) { mb.disabled = false; prog.classList.add('d-none'); cbFieldError.refusal(box, res, { at: mb, failed: @Json.Serialize(T["The change could not be saved"].Value) }); };
+                    post(@Json.Serialize(Url.Action("OrderSetSuggestionMeasure")) + kind).then(function (s) {
                         if (!s.ok) { fail(s); return; }
                         if (!s.visits.length) { fail({ ok: false, error: @Json.Serialize(T["No signed visit with a note and a diagnosis to measure"].Value) }); return; }
                         var i = 0, waits = 0, base = @Json.Serialize(Url.Content("~/Hospital/OrderSets/Suggestions/Measure/"));
@@ -144,7 +167,7 @@
                         (function next() {
                             if (i >= s.visits.length) { location.reload(); return; }
                             prog.textContent = String(@Json.Serialize(T["Measuring visit {0} of {1}…"].Value)).replace('{0}', i + 1).replace('{1}', s.visits.length);
-                            post(base + s.runNo + '/' + s.visits[i]).then(function (r) {
+                            post(base + s.runNo + '/' + s.visits[i] + kind).then(function (r) {
                                 if (r.ok) { i++; waits = 0; next(); return; }
                                 if (r.key === 'The model is starting; try again in a minute' && waits++ < 12) { prog.textContent = r.error; setTimeout(next, 10000); return; }
                                 fail(r);
@@ -152,7 +175,7 @@
                         })();
                     });
                 });
-            });
+            }); });
         })();
         (function () {
             if (!document.getElementById('rows')) return;

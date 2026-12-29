@@ -21,7 +21,7 @@ namespace CrossBuy.BL.Hospital
 	/// What the model's source can say: Off (the setting), Starting (the engine is loading; ask again shortly),
 	/// NoNote / NoMatch (nothing to read, nothing on the list), NoAnswer (the engine failed or was slow), Ok, and
 	/// AllSettled (every code it read in the note is already on the visit or decided in it).
-	public enum HospitalModelState { Off, Starting, NoNote, NoMatch, NoAnswer, Ok, AllSettled }
+	public enum HospitalModelState { Off, Starting, NoNote, NoMatch, NoAnswer, Ok, AllSettled, Full }
 
 	public static class HospitalDiagnosisModelRules
 	{
@@ -118,9 +118,13 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// Keeps the picks that survive the rules - a code on the list, once, with the note's own words - and drops the rest.
-		public static IReadOnlyList<HospitalDiagnosisPick> Keep(string? filled, IReadOnlyList<HospitalDiagnosisCode> list, string note)
+		public static IReadOnlyList<HospitalDiagnosisPick> Keep(string? filled, IReadOnlyList<HospitalDiagnosisCode> list, string note) =>
+			KeepOf(filled, list, c => c.Code, note).Select(k => new HospitalDiagnosisPick(k.Item, k.Evidence)).ToList();
+
+		/// The same walls for any list the model picks from (phase 4: the catalogue's tests).
+		public static IReadOnlyList<(T Item, string Evidence)> KeepOf<T>(string? filled, IReadOnlyList<T> list, Func<T, string> codeOf, string note) where T : class
 		{
-			var kept = new List<HospitalDiagnosisPick>();
+			var kept = new List<(T Item, string Evidence)>();
 			if (string.IsNullOrWhiteSpace(filled)) return kept;
 			try
 			{
@@ -130,10 +134,10 @@ namespace CrossBuy.BL.Hospital
 				{
 					if (p.ValueKind != JsonValueKind.Object || !p.TryGetProperty("code", out var c) || !p.TryGetProperty("evidence", out var ev)) continue;
 					if (c.ValueKind != JsonValueKind.String || ev.ValueKind != JsonValueKind.String) continue;
-					var code = list.FirstOrDefault(x => string.Equals(x.Code, c.GetString(), StringComparison.OrdinalIgnoreCase));
+					var code = list.FirstOrDefault(x => string.Equals(codeOf(x), c.GetString(), StringComparison.OrdinalIgnoreCase));
 					var words = (ev.GetString() ?? "").Trim();
-					if (code == null || kept.Any(k => k.Code.ID == code.ID) || !Grounded(words, note)) continue;
-					kept.Add(new HospitalDiagnosisPick(code, words.Length > MaxEvidence ? words[..MaxEvidence] : words));
+					if (code == null || kept.Any(k => ReferenceEquals(k.Item, code)) || !Grounded(words, note)) continue;
+					kept.Add((code, words.Length > MaxEvidence ? words[..MaxEvidence] : words));
 					if (kept.Count == MaxPicks) break;
 				}
 			}

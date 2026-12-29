@@ -37,7 +37,7 @@ namespace CrossBuy.Tests
 			Assert.Equal(("note", "Write why the suggestion is rejected"), (HospitalSuggestionRules.RejectRefusal("Other", "  ")!.Field, HospitalSuggestionRules.RejectRefusal("Other", "  ")!.Error));
 			Assert.Equal("note", HospitalSuggestionRules.RejectRefusal("AlreadyDone", new string('x', 201))!.Field);
 			Assert.Equal(new[] { "NotSuitable", "AlreadyDone", "BetterChoice", "Other" }, HospitalSuggestionRejectReason.All);
-			Assert.Equal(new[] { "OrderSet", "CareGap", "Model" }, HospitalSuggestionSource.All);
+			Assert.Equal(new[] { "OrderSet", "CareGap", "Model", "Rule", "ModelOrder", "History" }, HospitalSuggestionSource.All);
 		}
 
 		[Fact]
@@ -45,7 +45,7 @@ namespace CrossBuy.Tests
 		{
 			var m = HospitalSliceParity.Model(HospitalSuggestionModel.Configure);
 			// phase 2 (SQL-202) adds columns to both tables: the model is read against every slice that builds them
-			var s = HospitalSliceParity.Slice("hospital_visit_suggestions.sql") + "\n" + HospitalSliceParity.Slice("hospital_visit_suggestions_model.sql");
+			var s = HospitalSliceParity.Slice("hospital_visit_suggestions.sql") + "\n" + HospitalSliceParity.Slice("hospital_visit_suggestions_model.sql") + "\n" + HospitalSliceParity.Slice("hospital_suggestion_measures.sql") + "\n" + HospitalSliceParity.Slice("hospital_suggestion_orders_history.sql");
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSuggestionDecision), "HospitalSuggestionDecisions");
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSuggestionDecision), "HospitalSuggestionDecisions");
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSuggestionSettings), "HospitalSuggestionSettings");
@@ -92,9 +92,10 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Every_text_is_a_key_in_three_languages()
 		{
-			var views = new[] { "Consult.cshtml", "OrderSets.cshtml" }.Select(v => Repo("CrossBuy", "Views", "Hospital", v).Replace("\r\n", "\n")).ToArray();
+			var views = new[] { "Consult.cshtml", "OrderSets.cshtml", "SuggestionMeasures.cshtml" }.Select(v => Repo("CrossBuy", "Views", "Hospital", v).Replace("\r\n", "\n")).ToArray();
 			var keys = views.SelectMany(v => System.Text.RegularExpressions.Regex.Matches(v, @"\bT\[([^\]]*)\]").Select(m => m.Groups[1].Value))
 				.SelectMany(e => System.Text.RegularExpressions.Regex.Matches(e, "\"((?:[^\"\\\\]|\\\\.)*)\"").Select(m => m.Groups[1].Value))
+				.Where(k => !k.EndsWith(":"))   // the start of a key a view completes: each whole key is listed below
 				.Where(k => k.Contains("uggest") || k.Contains("reject", StringComparison.OrdinalIgnoreCase) || k.StartsWith("Why") || k == "Adds" || k.StartsWith("Add «") || k.StartsWith("Decided") || k.StartsWith("The reason") || k.StartsWith("From the hospital") || k.StartsWith("Overdue care") || k.StartsWith("Order sets matched"))
 				.Distinct().ToList();
 			Assert.True(keys.Count >= 18, string.Join(" | ", keys));
@@ -102,6 +103,16 @@ namespace CrossBuy.Tests
 				"Keep at least one source on, or turn the suggestions off", "The visit's diagnosis {0} matches this order set ({1})", "This visit is signed; it cannot change",
 				"Suggestions are not set up yet", "Suggestions are off", "This suggestion is no longer offered", "This suggestion is already decided",
 				"suggest:OrderSet", "suggest:CareGap", "{0}: never recorded", "{0} overdue {1} days",
+				// phases 4 and 5
+				"suggest:ModelOrder", "suggest:History", "Ordered in {0}% of {1} signed visits with diagnosis {2}", "The local model is choosing tests for the note…", "The model found no test on the catalogue the note calls for.",
+				"Every test the model chose is already ordered, offered above or decided.", "Tests and imaging the local model reads from the note", "What our doctors order for the diagnosis",
+				"Fewest similar visits our history speaks from", "Share of those visits that ordered the test (%)", "Enter a number from 5 to 1000", "Measure the model's tests on at least {0} signed visits first",
+				"Measuring the model's tests on signed visits", "Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits.",
+				// phase 3
+				"suggest:Rule", "{0} is dosed by the kidney and there is no eGFR in the last {1} days", "The panel is full. Decide on a suggestion and the model will read the note.",
+				"{0} more are not shown: the panel shows {1} at most.", "Clinical rules approved in the register", "Clinics whose visits show suggestions", "Rejections that mark a rule for review (%)",
+				"Enter a number from 1 to 20", "Enter a number from 1 to 100", "By source", "By rule", "By clinic", "sgm:Shown", "sgm:Left", "sgm:Waiting", "Acceptance", "No clinic",
+				"Acceptance is of the decided ones, and is shown from {0} decisions up. Counts only: no patient and no doctor.", "Accepted almost always: worth a look", "Accepted", "Rejected", "Total", "Source", "Rule", "Clinic", "All clinics",
 				// phase 2
 				"suggest:Model", "From your note: «{0}»", "Measure the model on at least {0} signed visits first", "This measuring run is over; start a new one",
 				"The model is starting; try again in a minute", "The model did not answer; try again", "This visit is already measured in this run",
@@ -247,7 +258,7 @@ namespace CrossBuy.Tests
 		public void The_model_slice_matches_the_model_and_opens_the_source_only_on_measured_numbers()
 		{
 			var m = HospitalSliceParity.Model(HospitalSuggestionModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_visit_suggestions_model.sql");
+			var s = HospitalSliceParity.Slice("hospital_visit_suggestions_model.sql") + "\n" + HospitalSliceParity.Slice("hospital_suggestion_orders_history.sql");
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSuggestionEvaluation), "HospitalSuggestionEvaluations");
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSuggestionEvaluation), "HospitalSuggestionEvaluations");
 			Assert.Contains("ADD ModelOn bit NOT NULL CONSTRAINT DF_HospitalSuggestionSettings_ModelOn DEFAULT (0);", s);
@@ -278,7 +289,140 @@ namespace CrossBuy.Tests
 			Assert.Contains("[HttpPost(\"OrderSets/Suggestions/Measure/{runNo:int}/{encounterId:int}\"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]\n\t\t[HospitalRecord(HospitalRecordKind.Encounter, \"encounterId\")]", c);
 			var v = Repo("CrossBuy", "Views", "Hospital", "Consult.cshtml").Replace("\r\n", "\n");
 			Assert.Contains("post(SG.accept, { source: s.source, refId: s.refId, evidence: s.evidence || null })", v);
-			Assert.Contains("if (res.model) loadModel(res.open.length);", v);
+			Assert.Contains("if (res.model) loadModel(res.open.length, false, tests);", v);
+			Assert.Contains("[HttpGet(\"Consult/{id:int}/Suggestions/ModelOrders\")]\n\t\t[HospitalPerm(HospitalActions.Consult)]\n\t\t[HospitalRecord(HospitalRecordKind.Encounter, \"id\")]", c);
+		}
+
+		// ---- phase 3: measuring, the clinics, the limit and the approved rules -------------------------------------
+
+		private static HospitalSuggestionFact Fact(string source, int refId, string? decision, string? reason = null, bool signed = true, int? clinic = 1, string? rule = null) => new(source, refId, rule, clinic, signed, decision, reason);
+
+		[Fact]
+		public void The_measures_count_what_was_left_and_keep_a_draft_waiting()
+		{
+			var facts = new[]
+			{
+				Fact("OrderSet", 2, "Accepted"), Fact("OrderSet", 2, "Accepted"), Fact("OrderSet", 2, "Rejected", "NotSuitable"), Fact("OrderSet", 2, "Rejected", "AlreadyDone"), Fact("OrderSet", 2, "Rejected", "NotSuitable"),
+				Fact("OrderSet", 3, null), Fact("OrderSet", 3, null, signed: false, clinic: 2), Fact("Model", 9, "Accepted", clinic: null), Fact("Rule", 14, "Rejected", "Other", rule: "egfr-dosing"), Fact("Rule", 15, "Accepted", rule: "egfr-dosing"),
+			};
+			var (total, sources, rules, clinics) = HospitalSuggestionMeasureRules.Build(facts, 60);
+			Assert.Equal((10, 4, 4, 1, 1), (total.Shown, total.Accepted, total.Rejected, total.Left, total.Waiting));
+			Assert.Equal(50, total.Rate);
+			Assert.Equal(new[] { "OrderSet", "Model", "Rule" }, sources.Select(s => s.Source));
+			Assert.All(new[] { sources, clinics }, g => Assert.Equal(total.Shown, g.Sum(x => x.Shown)));                         // nothing counted twice or dropped
+			var two = rules.Single(r => r.Source == "OrderSet" && r.RefId == 2);
+			Assert.Equal((40, "NotSuitable", true), (two.Rate, two.TopReason, two.Review));                                       // 3 of 5 rejected, the manager's 60%
+			Assert.False(HospitalSuggestionMeasureRules.Build(facts, 61).Rules.Single(r => r.RefId == 2).Review);
+			Assert.Equal(("egfr-dosing", 2, (int?)null), rules.Where(r => r.Source == "Rule").Select(r => (r.RuleCode, r.Shown, r.Rate)).Single());   // one rule, whichever test it asked for
+			Assert.DoesNotContain(rules, r => r.Source == "Model");
+			// two decisions, both rejections: too few to judge a rule by
+			Assert.False(HospitalSuggestionMeasureRules.Build(new[] { Fact("CareGap", 1, "Rejected", "Other"), Fact("CareGap", 1, "Rejected", "Other") }, 1).Rules.Single().Review);
+		}
+
+		[Fact]
+		public void A_clinic_that_accepts_almost_everything_is_marked_from_twenty_decisions()
+		{
+			HospitalSuggestionRate Clinic(int yes, int no) => HospitalSuggestionMeasureRules.Build(Enumerable.Range(0, yes).Select(i => Fact("CareGap", i, "Accepted")).Concat(Enumerable.Range(0, no).Select(i => Fact("CareGap", 100 + i, "Rejected", "Other"))).ToList(), 50).Clinics.Single();
+			Assert.True(Clinic(19, 1).Review);
+			Assert.False(Clinic(18, 2).Review);
+			Assert.False(Clinic(19, 0).Review);
+		}
+
+		[Fact]
+		public void The_limits_are_refused_under_their_own_fields()
+		{
+			Assert.Null(HospitalSuggestionRules.LimitsRefusal(1, 100));
+			Assert.Null(HospitalSuggestionRules.LimitsRefusal(20, 1));
+			foreach (var (max, pct, field) in new (int?, int?, string)[] { (0, 50, "maxOpen"), (21, 50, "maxOpen"), (null, 50, "maxOpen"), (5, 0, "reviewRejectPct"), (5, 101, "reviewRejectPct"), (5, null, "reviewRejectPct") })
+				Assert.Equal(field, HospitalSuggestionRules.LimitsRefusal(max, pct)!.Field);
+		}
+
+		[Fact]
+		public void The_measures_slice_matches_the_model_and_starts_with_the_rules_off()
+		{
+			var m = HospitalSliceParity.Model(HospitalSuggestionModel.Configure);
+			var s = HospitalSliceParity.Slice("hospital_suggestion_measures.sql");
+			foreach (var (type, table) in new[] { (typeof(HospitalSuggestionShown), "HospitalSuggestionShown"), (typeof(HospitalSuggestionClinicOff), "HospitalSuggestionClinicsOff") })
+			{
+				HospitalSliceParity.NamesItsTable(m, s, type, table);
+				HospitalSliceParity.ColumnsMatch(m, s, type, table);
+			}
+			Assert.Contains("ADD RulesOn bit NOT NULL CONSTRAINT DF_HospitalSuggestionSettings_RulesOn DEFAULT (0);", s);
+			Assert.Contains("CHECK (Source IN (N'OrderSet', N'CareGap', N'Model', N'Rule'));", s);
+			Assert.Contains("CHECK (MaxOpen BETWEEN 1 AND 20 AND ReviewRejectPct BETWEEN 1 AND 100);", s);
+			Assert.Contains("CREATE UNIQUE INDEX UX_HospitalSuggestionShown_Once ON dbo.HospitalSuggestionShown (EncounterId, Source, RefId);", s);
+			var d = new HospitalSuggestionSettings();
+			Assert.Equal((false, 5, 50), (d.RulesOn, d.MaxOpen, d.ReviewRejectPct));
+			Assert.All(HospitalClinicalRuleCatalog.All, r => Assert.True(r.Code.Length <= 40 && r.Version.Length <= 20));
+		}
+
+		[Fact]
+		public void A_rule_suggests_only_at_its_approved_version_and_the_limit_and_the_clinic_hold_for_the_model_too()
+		{
+			var svc = Repo("CrossBuy", "BL", "Hospital", "HospitalSuggestionService.cs").Replace("\r\n", "\n");
+			Assert.Contains("if (!rule.Current) return null;", svc);
+			Assert.Contains("if (room <= 0) return (HospitalModelState.Full, none);", svc);
+			Assert.Contains("open.Take(settings.MaxOpen).ToList()", svc);
+			Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(svc, @"OnForAsync\(").Count);   // its declaration, the list, the model's two lists and its two decisions
+			Assert.Contains("if (open.Count == 0 || visit.Encounter.Status != HospitalEncounterStatus.Draft) return;", svc);
+			var c = Repo("CrossBuy", "Controllers", "HospitalController.Suggestions.cs").Replace("\r\n", "\n");
+			Assert.Contains("[HttpGet(\"Quality/Suggestions\")]\n\t\t[HospitalPerm(HospitalActions.Read)]", c);
+			Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(c, "RecordShownAsync").Count);
+		}
+
+		// ---- phase 4: the model's tests and imaging; phase 5: the hospital's own history ---------------------------
+
+		private static HospitalService Sv(int id, string code, string category, bool active = true) => new() { ID = id, Code = code, Name = code, NameEn = code, Category = category, IsActive = active };
+
+		[Fact]
+		public void The_models_list_holds_only_active_tests_and_imaging_and_the_most_ordered_when_long()
+		{
+			var all = new[] { Sv(1, "LAB-A", "Lab"), Sv(2, "RAD-B", "Radiology"), Sv(3, "PROC", "Procedure"), Sv(4, "CONS", "Consultation"), Sv(5, "LAB-OLD", "Lab", false), Sv(6, "LAB-C", "Lab") };
+			Assert.Equal(new[] { 1, 6, 2 }, HospitalOrderModelRules.Shortlist(all, new Dictionary<int, int>()).Select(s => s.ID));
+			Assert.Equal(new[] { 2 }, HospitalOrderModelRules.Shortlist(all, new Dictionary<int, int> { [2] = 4, [3] = 99 }, 1).Select(s => s.ID));
+		}
+
+		[Fact]
+		public void A_test_stays_only_from_the_list_and_on_the_notes_own_words()
+		{
+			var list = new[] { Sv(1, "LAB-CRP", "Lab"), Sv(2, "RAD-CXR", "Radiology") };
+			const string note = "سعال منذ أسبوع مع حرارة";
+			var kept = HospitalOrderModelRules.Keep("{\"picks\":[{\"code\":\"RAD-CXR\",\"evidence\":\"سعال منذ أسبوع\"},{\"code\":\"LAB-CRP\",\"evidence\":\"ضيق في التنفس\"},{\"code\":\"DRUG-1\",\"evidence\":\"حرارة\"},{\"code\":\"RAD-CXR\",\"evidence\":\"حرارة\"}]}", list, note);
+			Assert.Equal((2, "سعال منذ أسبوع"), kept.Select(k => (k.Service.ID, k.Evidence)).Single());
+			Assert.Empty(HospitalOrderModelRules.Keep(null, list, note));
+			Assert.Equal((true, 1), HospitalOrderModelRules.Score(new[] { 2, 1 }, new[] { 2, 7 }));
+			Assert.Equal((false, 0), HospitalOrderModelRules.Score(Array.Empty<int>(), new[] { 2 }));
+			var ask = HospitalOrderModelRules.Turns(note, new[] { "Pneumonia" }, list)[1].Content;
+			Assert.Contains("Diagnoses: Pneumonia", ask); Assert.Contains("RAD-CXR", ask);
+		}
+
+		[Fact]
+		public void The_history_is_silent_below_its_fewest_visits_and_names_a_test_once()
+		{
+			var visits = new Dictionary<string, int> { ["I10"] = 30, ["E11.9"] = 29 };
+			var orders = new[] { ("I10", 14, 24), ("I10", 13, 14), ("E11.9", 11, 29), ("I10", 10, 15) };
+			Assert.Equal(new[] { (14, 80), (10, 50) }, HospitalHistoryRules.Of(visits, orders, 30, 50).Select(h => (h.ServiceId, h.Pct)));   // E11.9 has 29 visits: silent, though every one ordered it
+			Assert.Empty(HospitalHistoryRules.Of(visits, orders, 31, 1));
+			var twice = HospitalHistoryRules.Of(new Dictionary<string, int> { ["A"] = 40, ["B"] = 50 }, new[] { ("A", 1, 20), ("B", 1, 45) }, 30, 50).Single();
+			Assert.Equal(("B", 45, 50), (twice.DiagnosisCode, twice.Ordered, twice.Visits));
+			foreach (var (min, pct, field) in new (int?, int?, string)[] { (4, 50, "historyMinVisits"), (1001, 50, "historyMinVisits"), (null, 50, "historyMinVisits"), (30, 0, "historySharePct"), (30, 101, "historySharePct") })
+				Assert.Equal(field, HospitalSuggestionRules.HistoryRefusal(min, pct)!.Field);
+			Assert.Null(HospitalSuggestionRules.HistoryRefusal(30, 50));
+		}
+
+		[Fact]
+		public void The_orders_and_history_slice_widens_the_checks_and_starts_with_both_off()
+		{
+			var s = HospitalSliceParity.Slice("hospital_suggestion_orders_history.sql");
+			Assert.Contains("CHECK (Source IN (N'OrderSet', N'CareGap', N'Model', N'Rule', N'ModelOrder', N'History'));", s);
+			Assert.Contains("CHECK (HistoryMinVisits BETWEEN 5 AND 1000 AND HistorySharePct BETWEEN 1 AND 100);", s);
+			Assert.Contains("CHECK (Kind IN (N'Diagnosis', N'Order'));", s);
+			var d = new HospitalSuggestionSettings();
+			Assert.Equal((false, false, 30, 50), (d.ModelOrdersOn, d.HistoryOn, d.HistoryMinVisits, d.HistorySharePct));
+			Assert.All(HospitalSuggestionSource.All, x => Assert.True(x.Length <= 20));
+			var svc = Repo("CrossBuy", "BL", "Hospital", "HospitalSuggestionService.cs");
+			Assert.Contains("tests.Visits >= MinMeasured && _model != null && tests.ModelVersion == _model.ModelVersion", svc);   // measured before it is turned on
+			Assert.DoesNotContain("HospitalServiceCategories.Medic", Repo("CrossBuy", "BL", "Hospital", "HospitalOrderSuggester.cs"));
 		}
 
 		private static string Repo(params string[] parts)

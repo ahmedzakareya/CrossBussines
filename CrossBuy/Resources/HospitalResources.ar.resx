@@ -15721,4 +15721,121 @@
   <data name="In the note" xml:space="preserve">
     <value>في الملاحظة</value>
   </data>
+  <data name="suggest:Rule" xml:space="preserve">
+    <value>قاعدة معتمدة</value>
+  </data>
+  <data name="{0} is dosed by the kidney and there is no eGFR in the last {1} days" xml:space="preserve">
+    <value>جرعة {0} تتبع وظائف الكلى، ولا توجد قيمة eGFR خلال آخر {1} يومًا</value>
+  </data>
+  <data name="The panel is full. Decide on a suggestion and the model will read the note." xml:space="preserve">
+    <value>اللوحة ممتلئة. بُتّ في اقتراح ليقرأ النموذج الملاحظة.</value>
+  </data>
+  <data name="{0} more are not shown: the panel shows {1} at most." xml:space="preserve">
+    <value>لم يُعرض منها {0}: أقصى ما تعرضه اللوحة {1}.</value>
+  </data>
+  <data name="Clinical rules approved in the register" xml:space="preserve">
+    <value>القواعد السريرية المعتمدة في السجل</value>
+  </data>
+  <data name="Most suggestions a visit shows" xml:space="preserve">
+    <value>أقصى عدد للاقتراحات في الزيارة</value>
+  </data>
+  <data name="Rejections that mark a rule for review (%)" xml:space="preserve">
+    <value>نسبة الرفض التي تحيل القاعدة إلى المراجعة (%)</value>
+  </data>
+  <data name="Clinics whose visits show suggestions" xml:space="preserve">
+    <value>العيادات التي تظهر الاقتراحات في زياراتها</value>
+  </data>
+  <data name="Enter a number from 1 to 20" xml:space="preserve">
+    <value>أدخل عددًا من 1 إلى 20</value>
+  </data>
+  <data name="Enter a number from 1 to 100" xml:space="preserve">
+    <value>أدخل عددًا من 1 إلى 100</value>
+  </data>
+  <data name="Suggestion measures" xml:space="preserve">
+    <value>قياس الاقتراحات</value>
+  </data>
+  <data name="Each suggestion a visit showed is counted once. Left means the visit was signed with no decision on it." xml:space="preserve">
+    <value>يُحسب كل اقتراح ظهر في الزيارة مرة واحدة. و«متروك» يعني أن الزيارة وُقّعت دون البتّ فيه.</value>
+  </data>
+  <data name="Acceptance is of the decided ones, and is shown from {0} decisions up. Counts only: no patient and no doctor." xml:space="preserve">
+    <value>نسبة القبول من الاقتراحات التي بُتّ فيها، وتظهر من {0} قرارات فأكثر. أعداد فقط، بلا مريض ولا طبيب.</value>
+  </data>
+  <data name="By source" xml:space="preserve">
+    <value>حسب المصدر</value>
+  </data>
+  <data name="By rule" xml:space="preserve">
+    <value>حسب القاعدة</value>
+  </data>
+  <data name="By clinic" xml:space="preserve">
+    <value>حسب العيادة</value>
+  </data>
+  <data name="sgm:Shown" xml:space="preserve">
+    <value>عُرض</value>
+  </data>
+  <data name="sgm:Left" xml:space="preserve">
+    <value>متروك</value>
+  </data>
+  <data name="sgm:Waiting" xml:space="preserve">
+    <value>قيد البتّ</value>
+  </data>
+  <data name="Acceptance" xml:space="preserve">
+    <value>نسبة القبول</value>
+  </data>
+  <data name="Most common rejection" xml:space="preserve">
+    <value>أكثر أسباب الرفض</value>
+  </data>
+  <data name="For the clinical lead's review: {0}% or more rejected" xml:space="preserve">
+    <value>لمراجعة المسؤول السريري: رُفض {0}% أو أكثر</value>
+  </data>
+  <data name="Accepted almost always: worth a look" xml:space="preserve">
+    <value>قبول شبه دائم: يستحق النظر</value>
+  </data>
+  <data name="No suggestions were shown in this period." xml:space="preserve">
+    <value>لم تُعرض اقتراحات في هذه المدة.</value>
+  </data>
+  <data name="No clinic" xml:space="preserve">
+    <value>بلا عيادة</value>
+  </data>
+  <data name="suggest:ModelOrder" xml:space="preserve">
+    <value>تحليل من الملاحظة</value>
+  </data>
+  <data name="suggest:History" xml:space="preserve">
+    <value>مما اعتاده أطباؤنا</value>
+  </data>
+  <data name="Ordered in {0}% of {1} signed visits with diagnosis {2}" xml:space="preserve">
+    <value>طُلب في {0}% من {1} زيارة موقَّعة بالتشخيص {2}</value>
+  </data>
+  <data name="The local model is choosing tests for the note…" xml:space="preserve">
+    <value>النموذج المحلي يختار التحاليل المناسبة للملاحظة…</value>
+  </data>
+  <data name="The model found no test on the catalogue the note calls for." xml:space="preserve">
+    <value>لم يجد النموذج في الدليل تحليلًا ولا أشعة تدعو إليها الملاحظة.</value>
+  </data>
+  <data name="Every test the model chose is already ordered, offered above or decided." xml:space="preserve">
+    <value>كل ما اختاره النموذج من تحاليل وأشعة مطلوب بالفعل أو معروض أعلاه أو سبق البتّ فيه.</value>
+  </data>
+  <data name="Tests and imaging the local model reads from the note" xml:space="preserve">
+    <value>التحاليل والأشعة التي يقرؤها النموذج المحلي من الملاحظة</value>
+  </data>
+  <data name="What our doctors order for the diagnosis" xml:space="preserve">
+    <value>ما يطلبه أطباؤنا للتشخيص نفسه</value>
+  </data>
+  <data name="Fewest similar visits our history speaks from" xml:space="preserve">
+    <value>أقل عدد من الزيارات المشابهة ليتكلم التاريخ</value>
+  </data>
+  <data name="Share of those visits that ordered the test (%)" xml:space="preserve">
+    <value>نسبة الزيارات التي طُلب فيها التحليل (%)</value>
+  </data>
+  <data name="Enter a number from 5 to 1000" xml:space="preserve">
+    <value>أدخل عددًا من 5 إلى 1000</value>
+  </data>
+  <data name="Measure the model's tests on at least {0} signed visits first" xml:space="preserve">
+    <value>قِس تحاليل النموذج على {0} زيارة موقَّعة على الأقل أولًا</value>
+  </data>
+  <data name="Measuring the model's tests on signed visits" xml:space="preserve">
+    <value>قياس تحاليل النموذج وأشعته على الزيارات الموقَّعة</value>
+  </data>
+  <data name="Run {0} on {1} visits ({2}): a test the doctor ordered among the model's picks in {3}; {4} of {5} picks were not ordered by the doctor; no pick in {6} visits." xml:space="preserve">
+    <value>القياس {0} على {1} زيارة ({2}): ما طلبه الطبيب بين اختيارات النموذج في {3}؛ و{4} من {5} اختيارًا لم يطلبها الطبيب؛ ولا اختيار في {6} زيارات.</value>
+  </data>
 </root>

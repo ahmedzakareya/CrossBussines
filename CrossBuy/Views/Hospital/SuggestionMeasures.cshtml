@@ -1,0 +1,89 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model CrossBuy.Controllers.HospitalController.HospitalSuggestionMeasuresPage
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    AI plan phase 3 — how the suggestions in the visit fare over a period, read-only: per source, per rule (one rejected at
+    the manager's share or more is marked for review) and per clinic (one that accepts almost everything is marked too).
+    Counts only. A mark carries its icon and its words, never colour alone.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Suggestion measures"].Value;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string from = Model.From.ToString("yyyy-MM-dd", inv), to = Model.ToExclusive.AddDays(-1).ToString("yyyy-MM-dd", inv);
+    var d = Model.Data;
+    string ClinicName(int? id) => id is int x && Model.Clinics.FirstOrDefault(c => c.ID == x) is { } c ? HospitalUi.Name(c.Name, c.NameEn ?? c.Name) : T["No clinic"].Value;
+    string Named(IReadOnlyDictionary<int, (string Name, string NameEn)> names, int id) => names.TryGetValue(id, out var n) ? HospitalUi.Name(n.Name, n.NameEn) : "#" + id.ToString(inv);
+    string RuleName(HospitalSuggestionRate r) => r.RuleCode != null ? T["rule:" + r.RuleCode + ":name"].Value : Named(r.Source == HospitalSuggestionSource.OrderSet ? d!.Sets : d!.Services, r.RefId);
+    string Rate(HospitalSuggestionRate r) => r.Rate is int p ? p.ToString(inv) + "%" : "—";
+}
+@functions {
+    static readonly string[] Heads = { "sgm:Shown", "Accepted", "Rejected", "sgm:Left", "sgm:Waiting", "Acceptance" };
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Suggestion measures"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted">@T["Quality"]</li></ul>
+        </div>
+        <form method="get" action="@Url.Action("SuggestionMeasures")" class="d-flex align-items-center flex-wrap gap-2" data-sgm-filter>
+            <label class="text-gray-600 fw-semibold fs-7" for="sgm_from">@T["From"]</label>
+            <input type="date" id="sgm_from" name="from" class="form-control form-control-solid form-control-sm w-150px" dir="ltr" value="@from" />
+            <label class="text-gray-600 fw-semibold fs-7" for="sgm_to">@T["To"]</label>
+            <input type="date" id="sgm_to" name="to" class="form-control form-control-solid form-control-sm w-150px" dir="ltr" value="@to" />
+            <select name="clinic" class="form-select form-select-solid form-select-sm w-200px" aria-label="@T["Clinic"]">
+                <option value="">@T["All clinics"]</option>
+                @foreach (var c in Model.Clinics) {<option value="@c.ID" selected="@(Model.Clinic == c.ID)">@HospitalUi.Name(c.Name, c.NameEn ?? c.Name)</option>}
+            </select>
+            <button type="submit" class="btn btn-sm btn-light-primary">@T["Show"]</button>
+        </form>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @if (d == null) { <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5"><i class="ki-outline ki-information fs-2tx text-danger me-4"></i><div class="fs-6 text-gray-700 fw-semibold align-self-center">@T["Suggestions are not set up yet"]</div></div> }
+        else
+        {
+            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
+                <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
+                <div class="fw-semibold fs-6 text-gray-700"><div>@T["Each suggestion a visit showed is counted once. Left means the visit was signed with no decision on it."]</div>
+                    <div class="mt-1">@T["Acceptance is of the decided ones, and is shown from {0} decisions up. Counts only: no patient and no doctor.", HospitalSuggestionMeasureRules.MinDecided]</div></div>
+            </div>
+            @if (d.Total.Shown == 0) { <div class="card card-flush"><div class="card-body text-center py-12"><i class="ki-outline ki-chart-simple fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-semibold text-gray-600">@T["No suggestions were shown in this period."]</div></div></div> }
+            else
+            {
+                foreach (var (key, title, rows) in new[] { ("source", "By source", d.Sources.Append(d.Total).ToList()), ("rule", "By rule", d.Rules.ToList()), ("clinic", "By clinic", d.Clinics.ToList()) })
+                {
+                    if (rows.Count == 0) { continue; }
+                    <div class="card card-flush mb-5" data-sgm="@key">
+                        <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800 fs-5">@T[title]</h3></div>
+                        <div class="card-body pt-2"><div class="table-responsive"><table class="table table-row-dashed align-middle fs-7 gy-3">
+                            <thead><tr class="text-gray-500 fw-bold"><th class="min-w-200px">@T[key == "source" ? "Source" : key == "rule" ? "Rule" : "Clinic"]</th>
+                                @foreach (var h in Heads) { <th class="text-center">@T[h]</th> }
+                                <th>@T["Most common rejection"]</th></tr></thead>
+                            <tbody>
+                                @foreach (var r in rows)
+                                {
+                                    bool total = key == "source" && r.Source == "";
+                                    <tr class="@(total ? "fw-bold" : "")" data-sgm-row="@(key == "clinic" ? r.ClinicId?.ToString(inv) : total ? "total" : r.RuleCode ?? r.Source + (key == "rule" ? ":" + r.RefId.ToString(inv) : ""))">
+                                        <td class="text-gray-800 fw-semibold">
+                                            @if (total) {<text>@T["Total"]</text>} else if (key == "source") {<text>@T["suggest:" + r.Source]</text>} else if (key == "clinic") {<text>@ClinicName(r.ClinicId)</text>}
+                                            else {<text>@RuleName(r)</text><div class="text-gray-500 fs-8">@T["suggest:" + r.Source]</div>}
+                                            @if (r.Review) {<div class="mt-1"><span class="badge badge-light-danger fs-8 fw-bold"><i class="ki-outline ki-information fs-7 me-1 text-danger"></i>@(key == "rule" ? T["For the clinical lead's review: {0}% or more rejected", Model.ReviewRejectPct] : T["Accepted almost always: worth a look"])</span></div>}
+                                        </td>
+                                        @foreach (var n in new[] { r.Shown, r.Accepted, r.Rejected, r.Left, r.Waiting }) { <td class="text-center hp-num" dir="ltr">@n</td> }
+                                        <td class="text-center"><span class="hp-num fw-bold @(r.Rate == null ? "text-gray-500" : "text-primary")" dir="ltr">@Rate(r)</span>
+                                            @if (r.Rate is int p) {<div class="progress h-5px bg-light-primary mt-1 mx-auto w-75px"><div class="progress-bar bg-primary" style="width:@p%"></div></div>}</td>
+                                        <td class="text-gray-600">@(r.TopReason == null ? "—" : T["reject:" + r.TopReason].Value)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div></div>
+                    </div>
+                }
+            }
+        }
+    </div></div>
+</div>

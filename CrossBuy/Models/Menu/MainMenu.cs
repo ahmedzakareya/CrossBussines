@@ -716,6 +716,7 @@
 				new() { LabelAr = "السجلات الطبية", LabelEn = "Medical records", Action = "Records", Controller = "Hospital" },   // H80
 				new() { LabelAr = "مؤشرات الجودة", LabelEn = "Quality indicators", Action = "Quality", Controller = "Hospital" },   // H81
 				new() { LabelAr = "الجاهزية الرقمية (HIMSS EMRAM)", LabelEn = "Digital maturity (HIMSS EMRAM)", Action = "DigitalMaturity", Controller = "Hospital" },   // sg107, read only
+				new() { LabelAr = "قياس الاقتراحات", LabelEn = "Suggestion measures", Action = "SuggestionMeasures", Controller = "Hospital" },   // AI plan phase 3, read only
 				new() { LabelAr = "جدول العمليات", LabelEn = "Theatre schedule", Action = "Theatre", Controller = "Hospital" },
 				new() { LabelAr = "أنواع الغرف", LabelEn = "Room types", Action = "RoomTypes", Controller = "Hospital" },
 				new() { LabelAr = "مصمم الأدوار والغرف", LabelEn = "Floor & room designer", Action = "Designer", Controller = "Hospital" },

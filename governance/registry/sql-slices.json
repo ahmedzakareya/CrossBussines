@@ -1941,6 +1941,26 @@
       "gatesCorePath": "No: three columns on SQL-201's tables, a widened check, and one new table.",
       "requiredByPublishedCode": "HARD for the visit's suggestions from phase 2 on: HospitalSuggestionDecision and HospitalSuggestionSettings map the new columns, so the suggestions panel and the order-sets settings card read 'not set up' (207 caught) until the slice lands. Cut-over: apply SQL-201 then SQL-202, then start on the phase-2 build.",
       "note": "HospitalSuggestionSettings.ModelOn bit default 0. HospitalSuggestionDecisions.Evidence nvarchar(300) NULL, ModelVersion nvarchar(100) NULL; CK_HospitalSuggestionDecisions_Source dropped and recreated with 'Model' only while it does not name it; CK_HospitalSuggestionDecisions_Model (a model decision names its evidence and model). HospitalSuggestionEvaluations (ID, CompanyId, RunNo, EncounterId FK HospitalEncounters, ModelVersion, Picks 0..3, ExactHit, CategoryHit, OffPicks 0..Picks, EvaluatedAt, EvaluatedByEmployeeId FK Employee); CK_HospitalSuggestionEvaluations_Counts; UX_HospitalSuggestionEvaluations_Once (CompanyId, RunNo, EncounterId). No data written. Guard THROW 53982; read-back THROW 53983."
+    },
+    {
+      "sliceId": "SQL-203",
+      "slice": "hospital_suggestion_measures.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (local-AI plan phase 3, 2026-12-29): measuring the suggestions in the visit. What was offered is kept once per visit, so a suggestion left without a decision is counted; the approved clinical rules become a source; a manager sets the most a visit shows, the share of rejections that marks a rule for review, and the clinics that show none.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: waits for the owner's word. Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice; refused 547: a rule decision without its rule, MaxOpen 21.",
+      "gatesCorePath": "No: five columns on the suggestion tables, a widened check, and two new tables.",
+      "requiredByPublishedCode": "HARD for the visit's suggestions from phase 3 on: HospitalSuggestionSettings and HospitalSuggestionDecision map the new columns, so the panel, the order-sets settings card and the measuring screen read 'not set up' (207 caught) until the slice lands. Cut-over: apply the slice, then start on the phase-3 build.",
+      "note": "HospitalSuggestionSettings: RulesOn bit default 0, MaxOpen int default 5 (1..20), ReviewRejectPct int default 50 (1..100); CK_HospitalSuggestionSettings_Limits. HospitalSuggestionDecisions: RuleCode nvarchar(40) NULL, RuleVersion nvarchar(20) NULL; CK_HospitalSuggestionDecisions_Source dropped and recreated with 'Rule' only while it does not name it; CK_HospitalSuggestionDecisions_Rule. HospitalSuggestionClinicsOff (CompanyId, DepartmentId PK, OffAt, OffByEmployeeId). HospitalSuggestionShown (ID, CompanyId, EncounterId FK HospitalEncounters, Source, RefId, RuleCode, RuleVersion, ModelVersion, ShownAt, ShownToEmployeeId FK Employee); UX_HospitalSuggestionShown_Once (EncounterId, Source, RefId). No data written. Guard THROW 53984; read-back THROW 53985."
+    },
+    {
+      "sliceId": "SQL-204",
+      "slice": "hospital_suggestion_orders_history.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (local-AI plan phases 4 and 5, 2026-12-29): the model on this machine suggests laboratory tests and imaging from the catalogue (never a medicine), measured on signed visits before it is turned on; and the hospital's own history suggests the tests its doctors order for a diagnosis, silent until enough signed visits carry it.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: waits for the owner's word. Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2 with SQL-203, each slice run twice; refused 547: a model order without its evidence, HistoryMinVisits 4.",
+      "gatesCorePath": "No: five columns on the suggestion tables and widened checks.",
+      "requiredByPublishedCode": "HARD for the visit's suggestions from phase 4 on: HospitalSuggestionSettings and HospitalSuggestionEvaluation map the new columns, so the panel and the order-sets settings card read 'not set up' (207 caught) until the slice lands. Cut-over: apply SQL-203 then SQL-204, then start on the phase-4 build.",
+      "note": "HospitalSuggestionSettings: ModelOrdersOn bit default 0, HistoryOn bit default 0, HistoryMinVisits int default 30 (5..1000), HistorySharePct int default 50 (1..100); CK_HospitalSuggestionSettings_History. HospitalSuggestionEvaluations.Kind nvarchar(10) default 'Diagnosis' (Diagnosis|Order); CK_HospitalSuggestionEvaluations_Kind. CK_HospitalSuggestionDecisions_Source dropped and recreated with 'ModelOrder' and 'History', and CK_HospitalSuggestionDecisions_Model with 'ModelOrder', only while they do not name them. No data written. Guard THROW 53986; read-back THROW 53987."
     }
 
 
