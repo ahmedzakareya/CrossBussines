@@ -46,8 +46,11 @@ Nothing needs to be deleted by hand. A session entry lives 8 hours after it was 
 They are not deleted on the spot because their rows cannot be told apart from the sessions of the people using the
 system at the same time; deleting those would sign them out.
 
-If `written` ever lists any other table, stop: a screen in the list has started writing on a GET, and that is a fault to
-fix, not data to clean up.
+If `written` ever lists any other table, look at its rows before anything else. A scheduled job can land inside the
+load window by chance: on the second run (below) `dbo.IntegrityCheckRuns` grew by 14 and `dbo.Notifications` by 1, and
+every one of those rows was the nightly integrity check (`Source = Scheduled`, one row per company, and its
+notification), not the load. If the rows are not a scheduled job's, stop: a screen in the list has started writing on a
+GET, and that is a fault to fix, not data to clean up.
 
 ## Result, 2026-12-29 (10 users for 60 seconds, local machine)
 
@@ -64,6 +67,27 @@ fix, not data to clean up.
 | Front desk board | 78 | 0 | 82 | 130 | 154 |
 
 11.8 requests a second; no failures. Every screen stays under about one second except **Bills**: about 0.6 s for two users
-and 4.5 s for ten. The bills page computes every bill in full (`BillAsync`, about 12-15 queries each) for up to the latest
-300 bills, only to fill its four summary boxes; the table itself is paged by `Bills/Data`. With 125 bills that is close to
-2,000 queries each time the page opens, and it grows with the number of bills.
+and 4.5 s for ten. The bills page computed every bill in full (`BillAsync`, about 12-15 queries each) for up to the latest
+300 bills, only to fill its four summary boxes, and its table (`Bills/Data`) did the same for every page. With 125 bills
+that was close to 2,000 queries each time.
+
+**Fixed the same day.** The list now reads what every bill reads the same way (lines, payments, charity, credit notes,
+settings, currency, price list) once for all its bills, and still computes each bill through the one copy of the
+arithmetic (`BillCoreAsync`). Proof that nothing changed: the 125 rows of the table (all, open, closed) and the four boxes
+were captured before and after, and are identical. Second run, same conditions:
+
+| Screen | Requests | Failed | 50% (ms) | 95% (ms) | Slowest (ms) |
+|---|---|---|---|---|---|
+| Hospital home | 130 | 0 | 317 | 430 | 682 |
+| Dashboard | 128 | 0 | 718 | 894 | 953 |
+| Emergency | 129 | 0 | 401 | 506 | 1211 |
+| Nursing station | 130 | 0 | 461 | 578 | 1382 |
+| Appointments | 131 | 0 | 326 | 419 | 442 |
+| **Bills** | 132 | 0 | **1372** | **1623** | **1759** |
+| Downtime copies | 133 | 0 | 509 | 663 | 807 |
+| Digital maturity (EMRAM) | 131 | 0 | 367 | 484 | 551 |
+| Front desk board | 129 | 0 | 92 | 128 | 253 |
+
+19.6 requests a second (was 11.8), 1,173 requests, no failures. Bills is still the slowest screen: what depends on each
+bill itself (running accommodation, the insurer's split) is still read bill by bill. With one user the page takes about
+0.15 s (was 0.7 s).
