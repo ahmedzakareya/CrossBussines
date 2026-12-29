@@ -283,7 +283,13 @@ namespace CrossBuy.BL.Platform.Ai
 					// at all — «كم يوم إجازة باقي لي؟» was routed to «إجازاتي» and came back as "no answer", with the balance
 					// sitting in that screen's report. Chosen by meaning, the report is about what was asked; it is the
 					// screen's own figures, said as they are, and the caller names the screen it came from.
-					if (await ReportAnswerAsync(choice.Page, ct) is PageAnswer told) return told;
+					//
+					// ONLY WHEN THE WORDS AGREE WITH THE ENGINE. A wrong choice («ما أوامر البيع التي لم تُشحن؟» → the sales
+					// reps) would otherwise read out a whole unrelated report. The report is said when the sentence also names
+					// that screen or one of its subjects; otherwise the caller says honestly that no answer came back.
+					var picked = _pages.FirstOrDefault(p => string.Equals(p.Page, choice.Page, StringComparison.OrdinalIgnoreCase));
+					if (picked != null && (Names(question, picked) > 0 || Claims(ArabicLexicon.Said(question), picked) > 0)
+						&& await ReportAnswerAsync(choice.Page, ct) is PageAnswer told) return told;
 				}
 				// THE SCREEN IN FRONT OF THEM KEEPS ITS OWN ANSWER. Measured: with "none" blocking it, «ما رصيد الصندوق؟»
 				// on the accounting screen lost its correct figure. A screen answering from its own rows, on itself,

@@ -176,6 +176,40 @@ namespace CrossBuy.Tests
 			Assert.All(others, s => Assert.Equal(0, s.Asked));
 		}
 
+		/// A screen with no answer of its own, only a report (45 of 80 real screens are like this).
+		private sealed class Quiet : IPageAi
+		{
+			public Quiet(string page, string title, params string[] subjects) { Page = page; Title = AskText.Of(title, title); Subjects = subjects; }
+			public string Page { get; }
+			public string Module => EntityRegistry.ScopeTasks;
+			public string Action => "read";
+			public AskText Title { get; }
+			public IReadOnlyCollection<string> Subjects { get; }
+			public Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default) =>
+				Task.FromResult(new PageReport { Answered = true, Spoken = AskText.Of("تقرير " + Page, "report " + Page) });
+		}
+
+		private static PageAssistant QuietAssistant(string engineSays, params IPageAi[] screens)
+		{
+			var model = new Model(); model.Says.Enqueue(engineSays);
+			return new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module() }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens));
+		}
+
+		[Theory]
+		[InlineData("z.staff", "عدد الموظفين كام دلوقتي؟", true)]            // the subject is named: the report is said
+		[InlineData("z.leave", "فاضل لي كام يوم إجازة؟", true)]               // named by the screen's own title «إجازاتي»
+		[InlineData("z.staff", "فين طلبات العملاء اللي لسه ماتشحنتش؟", false)] // a wrong choice reads out nothing
+		public async Task A_chosen_screen_speaks_its_report_only_when_the_words_agree(string engine, string question, bool said)
+		{
+			var pages = QuietAssistant("{\"page\":\"" + engine + "\"}",
+				new Quiet("z.staff", "الموظفون والحضور", AskVocabulary.HrEmployees), new Quiet("z.leave", "إجازاتي"));
+			var answer = await pages.AnswerAnywhereAsync("", question);
+			if (said) Assert.Equal("تقرير " + engine, answer?.Spoken?.Ar);
+			else Assert.Null(answer);
+		}
+
 		// ---- live: the real engine, on a question set kept OUTSIDE the repo -------------------------------
 		// CROSSBUY_SCREENS_EVAL=1 and CROSSBUY_SCREENS_EVAL_SET=<a .jsonl of {"id","q","want"}>, want = page ids
 		// separated by '|' or "none". It measures and writes a report; it asserts nothing about the score, so a
