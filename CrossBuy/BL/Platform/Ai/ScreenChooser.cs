@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL.Platform.Ai
@@ -29,9 +30,15 @@ namespace CrossBuy.BL.Platform.Ai
 	// =================================================================================================
 
 	/// <summary>The engine's choice. <see cref="Ran"/> false: no engine, use the word lists. Page null: none.</summary>
-	public sealed record ScreenChoice(bool Ran, string? Page)
+	public sealed record ScreenChoice(bool Ran, string? Page, string? Alternative = null)
 	{
 		public static readonly ScreenChoice NotRun = new(false, null);
+
+		/// TWO READINGS DISAGREED (AI plan, phase 1). With TwoOrders on, the catalogue is read in two orders; when they
+		/// differ, Page is the first reading and Alternative the second (a screen id or "none"). Measured on the
+		/// development set: the two agree on 156 of 177 questions and are then right 152 times; of the 21 they differ
+		/// on, one of the two is right 17 times - so a disagreement is worth a "did you mean" rather than a guess.
+		public bool Uncertain => Ran && Alternative != null;
 	}
 
 	public interface IScreenChooser
@@ -53,8 +60,14 @@ namespace CrossBuy.BL.Platform.Ai
 		private static readonly ConcurrentDictionary<string, (string Prompt, string Schema)> Built = new(StringComparer.Ordinal);
 		private static int _logged;
 
-		public ScreenChooser(ILocalChat model, IEnumerable<IPageAi> pages, ILogger<ScreenChooser>? log = null)
+		/// Read the catalogue in two orders and report a disagreement (off unless switched on: it doubles the engine's work).
+		public const string TwoOrdersKey = "AiService:ScreenChooser:TwoOrders";
+		private readonly bool _twoOrders;
+
+		public ScreenChooser(ILocalChat model, IEnumerable<IPageAi> pages, ILogger<ScreenChooser>? log = null,
+			IConfiguration? config = null, bool? twoOrders = null)
 		{
+			_twoOrders = twoOrders ?? config?.GetValue(TwoOrdersKey, false) ?? false;
 			_model = model ?? throw new ArgumentNullException(nameof(model));
 			_pages = (pages ?? Array.Empty<IPageAi>())
 				.GroupBy(p => p.Page, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
@@ -89,6 +102,26 @@ namespace CrossBuy.BL.Platform.Ai
 			if (_asked.TryGetValue(memo, out var known)) return known;
 
 			var (prompt, schema) = Catalogue(_pages);
+			var started = DateTime.UtcNow;
+			var choice = await AskOnceAsync(prompt, schema, question, onPage, ct);
+			if (_twoOrders && choice.Ran)
+			{
+				// POSITION BIAS, MEASURED: reversing the list moved the errors to the other screen of each confused pair
+				// (sales orders <-> sales reps, sales invoices <-> selling). Two orders that agree are rarely wrong together.
+				var (back, _) = Catalogue(_pages, reversed: true);
+				var second = await AskOnceAsync(back, schema, question, onPage, ct);
+				if (second.Ran && !string.Equals(second.Page, choice.Page, StringComparison.Ordinal))
+					choice = choice with { Alternative = second.Page ?? None };
+			}
+			_log?.LogInformation("[AI-SCREENS] {Question} @ {On} -> {Page}{Alt} ({Ms} ms){NotRun}", question.Trim(), onPage ?? "-",
+				choice.Page ?? (choice.Ran ? None : "-"), choice.Alternative == null ? "" : " | " + choice.Alternative,
+				(int)(DateTime.UtcNow - started).TotalMilliseconds, choice.Ran ? "" : " not run");
+			_asked[memo] = choice;
+			return choice;
+		}
+
+		private async Task<ScreenChoice> AskOnceAsync(string prompt, string schema, string question, string? onPage, CancellationToken ct)
+		{
 			if (Interlocked.Exchange(ref _logged, 1) == 0)
 				_log?.LogInformation("[AI-SCREENS] catalogue of {Count} screens, {Chars} chars:\n{Prompt}", _pages.Count, prompt.Length, prompt);
 
@@ -119,11 +152,7 @@ namespace CrossBuy.BL.Platform.Ai
 				raw = null;
 			}
 
-			var choice = Parse(raw);
-			_log?.LogInformation("[AI-SCREENS] {Question} @ {On} -> {Page} ({Ms} ms){NotRun}", question.Trim(), onPage ?? "-",
-				choice.Page ?? (choice.Ran ? None : "-"), (int)(DateTime.UtcNow - started).TotalMilliseconds, choice.Ran ? "" : " not run");
-			_asked[memo] = choice;
-			return choice;
+			return Parse(raw);
 		}
 
 		private ScreenChoice Parse(string? raw)
@@ -144,9 +173,9 @@ namespace CrossBuy.BL.Platform.Ai
 		}
 
 		/// <summary>The screens as the engine reads them, and the closed answer it may give. Public for tests.</summary>
-		public static (string Prompt, string Schema) Catalogue(IReadOnlyList<IPageAi> pages)
+		public static (string Prompt, string Schema) Catalogue(IReadOnlyList<IPageAi> pages, bool reversed = false)
 		{
-			var key = string.Join("|", pages.Select(p => p.Page));
+			var key = (reversed ? "R|" : "") + string.Join("|", pages.Select(p => p.Page));
 			return Built.GetOrAdd(key, _ =>
 			{
 				var sb = new StringBuilder();
@@ -163,7 +192,7 @@ namespace CrossBuy.BL.Platform.Ai
 				sb.AppendLine("4. The question may be Arabic (formal, Egyptian or Gulf) or English.");
 				sb.AppendLine();
 				sb.AppendLine("SCREENS (id | area | title | menu path | it answers about):");
-				foreach (var p in pages)
+				foreach (var p in reversed ? pages.Reverse() : pages)
 				{
 					var covers = p.Subjects.SelectMany(s => AskVocabulary.Of(s).Take(3))
 						.Distinct(StringComparer.Ordinal).Take(8);

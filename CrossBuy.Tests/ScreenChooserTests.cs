@@ -120,6 +120,26 @@ namespace CrossBuy.Tests
 			Assert.Equal(2, model.Calls);
 		}
 
+		// Phase 1: the catalogue read in two orders. Agreement is a plain choice; a disagreement keeps the first reading and
+		// carries the second, so a door can ask "did you mean" instead of guessing. Off by default: one engine call only.
+		[Theory]
+		[InlineData("{\"page\":\"z.selling\"}", "{\"page\":\"z.selling\"}", null)]
+		[InlineData("{\"page\":\"z.selling\"}", "{\"page\":\"z.bills\"}", "z.bills")]
+		[InlineData("{\"page\":\"z.selling\"}", "{\"page\":\"none\"}", "none")]
+		public async Task Two_orders_that_disagree_say_so(string first, string second, string? alternative)
+		{
+			var model = new Model(); model.Says.Enqueue(first); model.Says.Enqueue(second);
+			var choice = await new ScreenChooser(model, Screens(), twoOrders: true).ChooseAsync("كم أمر بيع لم يُسلَّم؟", null);
+			Assert.Equal("z.selling", choice.Page);
+			Assert.Equal(alternative, choice.Alternative);
+			Assert.Equal(alternative != null, choice.Uncertain);
+			Assert.Equal(2, model.Calls);
+
+			var once = new Model(); once.Says.Enqueue(first);
+			Assert.False((await new ScreenChooser(once, Screens()).ChooseAsync("كم أمر بيع لم يُسلَّم؟", null)).Uncertain);
+			Assert.Equal(1, once.Calls);                                   // off by default: the engine is asked once
+		}
+
 		// Measured 2026-12-29: «ما رصيد الصندوق؟» came back as the stock of «صندوق كرتون تغليف», «ما المهام المتأخرة عندي؟» as a name
 		// search on «عندي». A figure stated without rows («رصيد الصندوق هذا الشهر: …») must still be shown.
 		[Fact]
@@ -245,6 +265,9 @@ namespace CrossBuy.Tests
 			var chat = new LocalChat(new LocalChatOptions { Port = port }, http, NullLogger<LocalChat>.Instance);
 			Skip.IfNot(chat.Ready, $"No model answers on port {port}.");
 			var pages = PageAiInstances.All<IPageAi>();
+			// CROSSBUY_SCREENS_TWO=1 reads the catalogue in two orders; a disagreement is scored as a "did you mean".
+			bool two = Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_TWO") == "1";
+			int sureRight = 0, sureWrong = 0, unsure = 0, unsureCovered = 0;
 
 			var lines = new List<string>();
 			int right = 0, total = 0;
@@ -260,10 +283,17 @@ namespace CrossBuy.Tests
 				var q = doc.RootElement.GetProperty("q").GetString()!;
 				var want = doc.RootElement.GetProperty("want").GetString()!.Split('|');
 				var sw = System.Diagnostics.Stopwatch.StartNew();
-				var choice = await new ScreenChooser(chat, pages).ChooseAsync(q, null);   // a fresh chooser: no memo
+				var choice = await new ScreenChooser(chat, pages, twoOrders: two).ChooseAsync(q, null);   // a fresh chooser: no memo
 				var got = !choice.Ran ? "(not run)" : choice.Page ?? "none";
 				bool ok = want.Contains(got, StringComparer.Ordinal);
 				total++; if (ok) right++;
+				if (choice.Uncertain)
+				{
+					unsure++;
+					if (ok || want.Contains(choice.Alternative!, StringComparer.Ordinal)) unsureCovered++;
+					got += " | " + choice.Alternative;
+				}
+				else if (ok) sureRight++; else sureWrong++;
 				var bad = want.Where(w => !known.Contains(w)).ToList();
 				if (bad.Count > 0) lines.Add($"BADWANT {id}: {string.Join(",", bad)} is not a screen id");
 				var area = want[0] == ScreenChooser.None ? ScreenChooser.None : want[0].Split('.')[0];
@@ -276,6 +306,7 @@ namespace CrossBuy.Tests
 			}
 			foreach (var kv in byArea) lines.Add($"  {kv.Key,-12} {kv.Value.Right}/{kv.Value.Total}");
 			lines.Add($"  none recall {noneFound}/{noneWanted}, none precision {noneSaidRight}/{noneSaid}");
+			if (two) lines.Add($"  two orders: sure-right {sureRight}, sure-wrong {sureWrong}, unsure {unsure} (right one offered {unsureCovered})");
 			lines.Add($"{right}/{total}");
 			var outDir = Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_OUT") is { Length: > 0 } o ? o : @"C:\temp\cb-ai-eval";
 			System.IO.Directory.CreateDirectory(outDir);

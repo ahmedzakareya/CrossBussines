@@ -1270,7 +1270,10 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IScreenChooser, CrossBuy.BL.P
 // Singleton, because the engine it speaks to is one process that costs the better part of a minute
 // to load onto the card; a scoped client would re-probe it on every request.
 builder.Services.AddHttpClient("localchat");
-builder.Services.AddSingleton(new CrossBuy.BL.Platform.Ai.LocalChatOptions());
+// The engine's slots and context can now be set in AiService:LocalChat (defaults unchanged: 1 slot, 8192). Two slots let the
+// screen chooser keep both catalogue orders cached (AiService:ScreenChooser:TwoOrders) — AI plan, phase 1/3, 2026-12-29.
+builder.Services.AddSingleton(builder.Configuration.GetSection("AiService:LocalChat").Get<CrossBuy.BL.Platform.Ai.LocalChatOptions>()
+    ?? new CrossBuy.BL.Platform.Ai.LocalChatOptions());
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.ILocalChat, CrossBuy.BL.Platform.Ai.LocalChat>();
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IChatMemory, CrossBuy.BL.Platform.Ai.ChatMemory>();
 
