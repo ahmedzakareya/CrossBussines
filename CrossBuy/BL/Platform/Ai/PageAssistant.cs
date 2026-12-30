@@ -290,6 +290,18 @@ namespace CrossBuy.BL.Platform.Ai
 					var picked = _pages.FirstOrDefault(p => string.Equals(p.Page, choice.Page, StringComparison.OrdinalIgnoreCase));
 					if (picked != null && (Names(question, picked) > 0 || Claims(ArabicLexicon.Said(question), picked) > 0)
 						&& await ReportAnswerAsync(choice.Page, ct) is PageAnswer told) return told;
+
+					// THE SECOND READING GETS ITS TURN (AI plan, phase 1, owner 2026-12-30 «نعم»). With the catalogue read in two
+					// orders, a disagreement means one of the two is right in 17 of 21 measured cases. When the first screen has
+					// nothing to say, the other reading's screen is asked the same way, under its own gate, words and all.
+					if (choice.Uncertain && choice.Alternative != ScreenChooser.None
+						&& _pages.FirstOrDefault(p => string.Equals(p.Page, choice.Alternative, StringComparison.OrdinalIgnoreCase)) is IPageAi other)
+					{
+						var second = await AnswerAsync(other.Page, question, ct);
+						if (second is { Answered: true }) return second;
+						if ((Names(question, other) > 0 || Claims(ArabicLexicon.Said(question), other) > 0)
+							&& await ReportAnswerAsync(other.Page, ct) is PageAnswer heard) return heard;
+					}
 				}
 				// THE SCREEN IN FRONT OF THEM KEEPS ITS OWN ANSWER. Measured: with "none" blocking it, «ما رصيد الصندوق؟»
 				// on the accounting screen lost its correct figure. A screen answering from its own rows, on itself,

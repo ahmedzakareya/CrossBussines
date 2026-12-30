@@ -103,14 +103,20 @@ namespace CrossBuy.BL.Platform.Ai
 
 			var (prompt, schema) = Catalogue(_pages);
 			var started = DateTime.UtcNow;
-			var choice = await AskOnceAsync(prompt, schema, question, onPage, ct);
-			if (_twoOrders && choice.Ran)
+			ScreenChoice choice;
+			if (!_twoOrders) choice = await AskOnceAsync(prompt, schema, question, onPage, ct);
+			else
 			{
 				// POSITION BIAS, MEASURED: reversing the list moved the errors to the other screen of each confused pair
 				// (sales orders <-> sales reps, sales invoices <-> selling). Two orders that agree are rarely wrong together.
+				// ASKED TOGETHER, not one after the other: on an engine with two slots each order keeps its own cached
+				// prompt and the pair costs about one reading (one after the other on one slot measured 8.6 s).
 				var (back, _) = Catalogue(_pages, reversed: true);
-				var second = await AskOnceAsync(back, schema, question, onPage, ct);
-				if (second.Ran && !string.Equals(second.Page, choice.Page, StringComparison.Ordinal))
+				var both = await Task.WhenAll(AskOnceAsync(prompt, schema, question, onPage, ct),
+					AskOnceAsync(back, schema, question, onPage, ct));
+				choice = both[0].Ran ? both[0] : both[1];
+				var second = both[0].Ran ? both[1] : both[0];
+				if (both[0].Ran && second.Ran && !string.Equals(second.Page, choice.Page, StringComparison.Ordinal))
 					choice = choice with { Alternative = second.Page ?? None };
 			}
 			_log?.LogInformation("[AI-SCREENS] {Question} @ {On} -> {Page}{Alt} ({Ms} ms){NotRun}", question.Trim(), onPage ?? "-",

@@ -243,6 +243,24 @@ namespace CrossBuy.Tests
 			else Assert.Null(answer);
 		}
 
+		// THE SECOND READING GETS ITS TURN: the forward order says «إجازاتي», the reversed order the staff screen. The
+		// sentence names the staff, so with two orders the staff screen's report is said; with one order nothing is.
+		[Theory]
+		[InlineData(true, "تقرير z.staff")]
+		[InlineData(false, null)]
+		public async Task When_the_two_readings_differ_the_second_screen_answers_if_the_first_has_nothing(bool two, string? said)
+		{
+			var screens = new IPageAi[] { new Quiet("z.staff", "الموظفون والحضور", AskVocabulary.HrEmployees), new Quiet("z.leave", "إجازاتي") };
+			var model = new Model();
+			model.Says.Enqueue("{\"page\":\"z.leave\"}");
+			model.Says.Enqueue("{\"page\":\"z.staff\"}");
+			var pages = new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module() }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens, twoOrders: two));
+			var answer = await pages.AnswerAnywhereAsync("", "عدد الموظفين كام دلوقتي؟");
+			Assert.Equal(said, answer?.Spoken?.Ar);
+		}
+
 		private sealed class Unanswering : IAskService
 		{
 			public Task<AskAnswer> AskAsync(AskRequest request, CancellationToken ct = default) => AskTextAsync("", null, ct);
