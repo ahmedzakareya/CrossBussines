@@ -132,6 +132,15 @@ namespace CrossBuy.BL.Platform.Ai
 			"receivable", "receivables", "owed", "owe", "debtors", "outstanding", "collection", "ar",
 		};
 
+		// WHAT WE OWE, AND WHAT CAME IN, ARE OTHER QUESTIONS (live 2026-12-30): «كم الذمم الدائنة علينا؟» and «كم دفعة
+		// استلمناها من العملاء امبارح؟» were both answered with the customers' open balance.
+		public IReadOnlyCollection<string> NotWhen { get; } = new[]
+		{
+			"الدائنة", "دائنة", "الدائنون", "دائنون", "الدائنين", "للموردين", "الموردين", "موردين", "علينا",
+			"استلمنا", "استلمناها", "قبضنا", "حصلنا", "حصّلنا",
+			"payable", "payables", "creditors", "suppliers", "vendors", "we owe", "received", "collected",
+		};
+
 		public async Task<AskAnswer> AnswerAsync(AskRequest request, AskScope scope, CancellationToken ct = default)
 		{
 			var settled = (await _db.ReceiptAllocations.AsNoTracking()

@@ -355,8 +355,10 @@ namespace CrossBuy.BL.Platform.Ai
 			// the choice carries no authority: `available` is already filtered to intents this asker
 			// may use, and whatever comes back is re-checked by AskAsync below. See
 			// AskIntentResolvers.cs.
+			// A handler whose NotWhen phrases the sentence holds is not offered to any resolver (AskHandlerRules).
+			var eligible = available.Where(h => !AskHandlerRules.RuledOut(h, question)).ToList();
 			var choice = clarifiedIntent == null
-				? await _resolver.ChooseAsync(question, available, ct)
+				? await _resolver.ChooseAsync(question, eligible, ct)
 				: new AskIntentChoice(clarifiedIntent, 1d,
 					new[] { new AskIntentScore(clarifiedIntent, 1d) }, "clarification", true);
 			var best = choice.Intent == null

@@ -304,6 +304,14 @@ namespace CrossBuy.BL.Platform.Ai
 		/// still reach nothing else.
 		IReadOnlyCollection<string> Keywords { get; }
 
+		/// <summary>Phrases that mean the question is NOT this handler's, though it shares its words.</summary>
+		/// <remarks>
+		/// «كم الذمم الدائنة علينا؟» (what WE owe) matched the receivables handler on «الذمم» and was answered with
+		/// what customers owe (measured live 2026-12-30). A handler that shares a word with its opposite says so here,
+		/// and the matcher never offers it for a sentence holding one of these (AskHandlerRules.RuledOut).
+		/// </remarks>
+		IReadOnlyCollection<string> NotWhen => System.Array.Empty<string>();
+
 		/// A question a person can click instead of typing, so the catalogue is discoverable without
 		/// guessing at phrasing.
 		AskText Example { get; }
@@ -328,5 +336,22 @@ namespace CrossBuy.BL.Platform.Ai
 		/// The catalogue the asker is actually allowed to use — already filtered by their authority,
 		/// so a question they cannot ask is never offered to them in the first place.
 		Task<IReadOnlyList<IAskHandler>> AvailableAsync(CancellationToken ct = default);
+	}
+
+	/// <summary>Rules over a handler's declared vocabulary that every resolver honours alike.</summary>
+	public static class AskHandlerRules
+	{
+		/// <summary>The sentence holds one of the handler's NotWhen phrases, so it is not offered that handler.</summary>
+		public static bool RuledOut(IAskHandler handler, string? question)
+		{
+			if (handler.NotWhen.Count == 0 || string.IsNullOrWhiteSpace(question)) return false;
+			var text = AskSearch.Normalise(question);
+			foreach (var phrase in handler.NotWhen)
+			{
+				var p = AskSearch.Normalise(phrase);
+				if (p.Length > 0 && text.Contains(p, System.StringComparison.Ordinal)) return true;
+			}
+			return false;
+		}
 	}
 }
