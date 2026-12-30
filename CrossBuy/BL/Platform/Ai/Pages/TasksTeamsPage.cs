@@ -291,6 +291,29 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				};
 			}
 
+			// 1b. WHICH TEAM CARRIES THE MOST (live 2026-12-30: «أي فريق عليه شغل أكثر؟» was read the unclaimed-work summary).
+			//     Ranked by the screen's own open count per team, the same figure each team's card shows.
+			var folded = AskSearch.Normalise(question);
+			bool askMost = !askedWho && new[] { "اكثر", "الاكثر", "most", "busiest", "heaviest" }
+				.Any(w => folded.Contains(w, StringComparison.Ordinal));
+			if (askMost && !Says(AskVocabulary.TaskWaiting) && rows.Count > 0)
+			{
+				var ranked = rows.OrderByDescending(t => t.Open).ToList();
+				var top = ranked[0];
+				return new PageAnswer
+				{
+					Answered = true,
+					Page = PageKey,
+					Spoken = top.Open == 0
+						? AskText.Of("لا مهام مفتوحة في أي فريق.", "No team has an open task.")
+						: AskText.Of($"أكثر الفرق مهامًا مفتوحة «{Name(top, true)}» بـ{PageSay.Ar(top.Open, PageSay.Tasks)}.",
+							$"The team with the most open tasks is “{Name(top, false)}” with {N(top.Open)}."),
+					Notes = AskText.Of(
+						string.Join(" · ", ranked.Take(6).Select(t => $"«{Name(t, true)}»: {N(t.Open)}")),
+						string.Join(" · ", ranked.Take(6).Select(t => $"“{Name(t, false)}”: {N(t.Open)}"))),
+				};
+			}
+
 			// 2. WHICH TEAM HAS WORK NOBODY IS HOLDING.
 			if (Says(AskVocabulary.TaskWaiting))
 			{
