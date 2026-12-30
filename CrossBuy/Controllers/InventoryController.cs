@@ -890,7 +890,8 @@ namespace CrossBuy.Controllers
 				&& await assistant.AnswerAnywhereAsync("", question, HttpContext.RequestAborted) is { Answered: true } screen)
 			{
 				var title = assistant.TitleOf(screen.Page);
-				var lines = new[] { Say(screen.Spoken) }.Concat(screen.Facts).Append(Say(screen.Notes))
+				var also = await assistant.AlsoAsync(choice, screen.Page, HttpContext.RequestAborted);
+				var lines = new[] { Say(screen.Spoken) }.Concat(screen.Facts).Append(Say(screen.Notes)).Append(Say(also))
 					.Where(s => !string.IsNullOrWhiteSpace(s));
 				return Json(new
 				{

@@ -433,6 +433,8 @@ namespace CrossBuy.BL.Platform.Ai
 			}
 
 			if (source.Length > 0 && ready.Length > 0) ready = source + " " + ready;
+			if (ready.Length > 0 && answeredBy != null && await _pages.AlsoAsync(choice, answeredBy, ct) is AskText also)
+				ready = ready + Environment.NewLine + Say(also);
 			return new ChatOpening(ChatMove.Answer, null, ground.ToString().Trim(), screen.ToString().Trim(),
 				spoken, ready, Evidence: evidence, Source: source,
 				Chosen: choice.Ran ? choice.Page ?? ScreenChooser.None : null, AnsweredBy: answeredBy, Outcome: outcome);

@@ -298,6 +298,28 @@ namespace CrossBuy.Tests
 			Assert.False(ScreenChooser.Distrusts(ScreenChoice.NotRun, From(EntityRegistry.ScopeInventory)));
 		}
 
+		// "DID YOU MEAN": an answer from the first reading is followed by the second reading's screen, by name — only
+		// when the two disagreed, and never naming the screen that answered.
+		[Theory]
+		[InlineData("{\"page\":\"z.staff\"}", "الموظفون والحضور")]
+		[InlineData("{\"page\":\"z.leave\"}", null)]
+		public async Task A_disagreeing_second_reading_is_offered_by_name_under_the_answer(string second, string? offered)
+		{
+			var screens = new IPageAi[] { new Quiet("z.staff", "الموظفون والحضور", AskVocabulary.HrEmployees), new Quiet("z.leave", "إجازاتي") };
+			var model = new Model();
+			model.Says.Enqueue("{\"page\":\"z.leave\"}");
+			model.Says.Enqueue(second);
+			IPageAssistant pages = new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module() }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens, twoOrders: true));
+			const string q = "فاضل لي كام يوم إجازة؟";
+			var answer = await pages.AnswerAnywhereAsync("", q);
+			Assert.Equal("z.leave", answer?.Page);
+			var also = await pages.AlsoAsync(await pages.ChooseScreenAsync("", q), answer!.Page);
+			if (offered == null) Assert.Null(also);
+			else Assert.Contains(offered, also!.Ar);
+		}
+
 		private sealed class Unanswering : IAskService
 		{
 			public Task<AskAnswer> AskAsync(AskRequest request, CancellationToken ct = default) => AskTextAsync("", null, ct);

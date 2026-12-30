@@ -510,6 +510,20 @@ namespace CrossBuy.BL.Platform.Ai
 		/// </remarks>
 		Task<bool> MayReadAsync(string page, CancellationToken ct = default);
 
+		/// <summary>"Did you mean…": the other reading's screen, said under an answer from a different one; null when none.</summary>
+		/// <remarks>
+		/// When the two catalogue orders disagree (ScreenChoice.Uncertain), one of the two is right in 17 of 21 measured
+		/// cases — so an answer from the first is followed by the second's name, when the asker may open it.
+		/// </remarks>
+		async Task<AskText?> AlsoAsync(ScreenChoice choice, string? answeredBy, CancellationToken ct = default)
+		{
+			if (!choice.Uncertain || choice.Alternative is not string alt || alt == ScreenChooser.None) return null;
+			if (string.Equals(alt, answeredBy, StringComparison.OrdinalIgnoreCase)) return null;
+			if (TitleOf(alt) is not AskText title || !await MayReadAsync(alt, ct)) return null;
+			return AskText.Of($"وإن كان سؤالك عن «{title.Ar}»، فاسألني عنها بالاسم.",
+				$"If you meant “{title.En}”, ask me about it by name.");
+		}
+
 		/// <summary>«ما هذه الشاشة؟» — the screen introduced from its own declaration, or null.</summary>
 		/// <remarks>Null when the sentence is anything else, or the caller may not read this screen.</remarks>
 		Task<AskText?> IntroduceAsync(string page, string question, CancellationToken ct = default);
