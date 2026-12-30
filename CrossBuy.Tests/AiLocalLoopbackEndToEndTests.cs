@@ -262,5 +262,38 @@ namespace CrossBuy.Tests
             Assert.Equal(AiEgressDenyReason.ProviderNotApproved, decision.Reason);
             Assert.Equal(0, python.Requests);
         }
+
+        // A STOPPED SERVICE COSTS ONE WAIT, NOT ONE PER QUESTION (2026-12-30): a refused connection takes ~2 s on
+        // Windows, and every question paid it. The second call fails at once, with the exception callers already catch.
+        [Fact]
+        public async Task A_refused_connection_is_not_retried_on_the_next_call()
+        {
+            var port = FreePort();                              // nothing listens here
+            var baseUrl = $"http://127.0.0.1:{port}";
+            var config = DevConfig(baseUrl);
+            var policy = new AiEgressPolicy(
+                new FixedContext(new BusinessContext { CompanyId = Company, EmployeeId = 7, UserId = "u7", Source = BusinessContextSource.Http }),
+                config, NullLogger<AiEgressPolicy>.Instance, new AiProviderAuthority());
+            var payload = new { question = "x" };
+            var decision = await policy.EvaluateAsync(new AiEgressRequest
+            {
+                Purpose = AiEgressPurpose.CashflowForecast,
+                Destination = AiDestinationResolver.Resolve(config, AiEgressPurpose.CashflowForecast),
+                Classification = AiDataClassification.FinancialAggregate,
+                DataCompanyId = Company,
+                PayloadBytes = Encoding.UTF8.GetByteCount(System.Text.Json.JsonSerializer.Serialize(payload)),
+            });
+            Assert.True(decision.Allowed, decision.Reason?.ToString());
+
+            using var http = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(15) };
+            var ai = new AiService(http);
+            var first = await Assert.ThrowsAsync<HttpRequestException>(() => ai.PostAsync(decision.Approval!, "/understand", payload));
+            Assert.IsType<System.Net.Sockets.SocketException>(first.InnerException);
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var second = await Assert.ThrowsAsync<HttpRequestException>(() => ai.PostAsync(decision.Approval!, "/understand", payload));
+            Assert.Null(second.InnerException);                 // not a socket attempt: remembered
+            Assert.True(clock.ElapsedMilliseconds < 500, clock.ElapsedMilliseconds + " ms");
+        }
     }
 }

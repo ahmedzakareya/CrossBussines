@@ -15,6 +15,8 @@ namespace CrossBuy.BL
 	public class AiService : IAiService
 	{
 		private readonly HttpClient _http;
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> Down = new();
+		private static readonly TimeSpan DownFor = TimeSpan.FromSeconds(30);
 
 		public AiService(HttpClient http)
 		{
@@ -49,8 +51,25 @@ namespace CrossBuy.BL
 			// `PostAsync(...)` + `ReadAsStringAsync(...)` pair did the opposite: it downloaded the entire
 			// body first and would only then have been able to measure it, which is no protection at all
 			// against an unbounded response.
+			// A SERVICE THAT REFUSED THE CONNECTION IS NOT ASKED AGAIN FOR A WHILE (measured 2026-12-30). On Windows a
+			// refused connection to a stopped local service takes ~2 s to fail, and every question then paid it: «ما حالة
+			// الطقس اليوم؟» took 5.4 s, all of it waiting on a port nobody was listening on. Failing at once raises the same
+			// HttpRequestException a caller already handles, so nothing changes but the wait.
+			var key = _http.BaseAddress?.ToString() ?? "";
+			if (Down.TryGetValue(key, out var until) && DateTime.UtcNow < until)
+				throw new HttpRequestException("The AI service refused a connection moments ago; not asked again yet.");
+
 			using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
-			using var resp = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+			HttpResponseMessage sent;
+			try { sent = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct); }
+			catch (HttpRequestException e) when (e.InnerException is System.Net.Sockets.SocketException
+				{ SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused })
+			{
+				Down[key] = DateTime.UtcNow.Add(DownFor);
+				throw;
+			}
+			Down.TryRemove(key, out _);
+			using var resp = sent;
 
 			var body = await ReadBoundedBodyAsync(resp, ct);
 			return new AiProxyResult((int)resp.StatusCode, body);
