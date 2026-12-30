@@ -949,6 +949,8 @@ namespace CrossBuy.BL.Platform.Ai
 				"تحت حد الطلب", "حد الطلب", "نقطة الطلب", "تحت الحد", "تحت الحد الادنى", "الحد الادنى",
 				"ناقص", "نواقص", "النواقص", "نقص", "قارب ينتهي", "قرب يخلص", "خلص", "خلصان", "منتهي من المخزن",
 				"نفد", "نفذ", "مش موجود", "غير متوفر", "محتاج طلب", "محتاج شراء", "اطلب", "يعاد طلبه",
+				// Fusha «النفاد» and a zero balance said outright (live 2026-12-30: «كم صنف رصيده صفر؟» was read the item count).
+				"النفاد", "نفاد", "رصيده صفر", "رصيدها صفر", "رصيد صفر", "بدون رصيد", "zero stock", "zero balance", "nothing left",
 				"low stock", "below reorder", "reorder point", "out of stock", "stockout", "stock out",
 				"running out", "short", "shortage", "needs ordering", "to order", "replenish",
 			}, Asks: true),
