@@ -497,6 +497,7 @@ namespace CrossBuy.BL.Reporting
                 HospitalReportPermissions.View => HospitalActions.Read,
                 HospitalReportPermissions.Clinical => HospitalActions.ClinicalRead,   // H156
                 HospitalReportPermissions.Finance => HospitalActions.Bill,
+                HospitalReportPermissions.Cash => HospitalActions.CashSupervise,   // SQL-205
                 _ => null,
             };
             if (action is null) return Task.FromResult<bool?>(null);

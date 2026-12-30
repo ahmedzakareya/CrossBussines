@@ -9,13 +9,13 @@ namespace CrossBuy.BL.Hospital
 	// HOSPITAL H165 — the desk's shift handover (see HospitalDeskHandovers.cs).
 	//   · WHAT I HOLD: the queue items I took (H164), the check-in gaps I own (H159), how many of them are overdue, and the
 	//     handoffs I sent that are still open (H158, for the note: they stay mine on record).
-	//   · CASH FIRST: an open cashier shift of mine must be closed (counted) at the cashier before the handover; the last
-	//     shift I closed today is copied in — expected, counted, the difference.
+	//   · CASH FIRST: a drawer of mine must be counted at the cashier before the handover; the last shift I counted today is
+	//     named on it. SQL-205: its amounts are not copied - only the supervisor who closes the shift sees them.
 	//   · HAND OVER: to a colleague of the company (never myself); my items and gaps become theirs in one transaction.
 	//   · ACKNOWLEDGE: only the receiver, once; until then the desk shows it to them.
 	// ==========================================================================================
 
-	public sealed record HospitalHoldings(int QueueItems, int Gaps, int Overdue, int OpenHandoffs, HospitalCashierShift? OpenShift, HospitalCashierShift? ClosedShift);
+	public sealed record HospitalHoldings(int QueueItems, int Gaps, int Overdue, int OpenHandoffs, HospitalCashierShift? OpenShift, HospitalCashierShift? CountedShift);
 	public sealed record HospitalHandoverRow(HospitalDeskHandover H, string? From, string? To);
 
 	public sealed class HospitalDeskHandoverService
@@ -34,9 +34,9 @@ namespace CrossBuy.BL.Hospital
 			int queue = await Safe(() => _db.Set<HospitalDeskClaim>().CountAsync(c => c.CompanyId == cid && c.OwnerEmployeeId == me, ct), 0);
 			var gaps = await Safe(() => _db.Set<HospitalCheckinGap>().AsNoTracking().Where(g => g.CompanyId == cid && g.OwnerEmployeeId == me && g.Status == HospitalCheckinGapStatus.Open).Select(g => g.DueDate).ToListAsync(ct), new List<DateTime>());
 			int handoffs = await Safe(() => _db.Set<HospitalDeskHandoff>().CountAsync(h => h.CompanyId == cid && h.SentByEmployeeId == me && (h.Status == HospitalHandoffStatus.Sent || h.Status == HospitalHandoffStatus.Accepted), ct), 0);
-			var open = await _db.HospitalCashierShifts.AsNoTracking().Where(s => s.CompanyId == cid && s.CashierEmployeeId == me && s.Status == HospitalShiftStatus.Open).OrderByDescending(s => s.ID).FirstOrDefaultAsync(ct);
-			var closed = await _db.HospitalCashierShifts.AsNoTracking().Where(s => s.CompanyId == cid && s.CashierEmployeeId == me && s.Status == HospitalShiftStatus.Closed && s.ClosedAt >= dayStartUtc).OrderByDescending(s => s.ClosedAt).FirstOrDefaultAsync(ct);
-			return new HospitalHoldings(queue, gaps.Count, gaps.Count(d => d.Date < todayLocal.Date), handoffs, open, closed);
+			var open = await _db.HospitalCashierShifts.AsNoTracking().Where(s => s.CompanyId == cid && s.CashierEmployeeId == me && (s.Status == HospitalShiftStatus.Open || s.Status == HospitalShiftStatus.Recount)).OrderByDescending(s => s.ID).FirstOrDefaultAsync(ct);
+			var counted = await _db.HospitalCashierShifts.AsNoTracking().Where(s => s.CompanyId == cid && s.CashierEmployeeId == me && (s.Status == HospitalShiftStatus.Counted || s.Status == HospitalShiftStatus.Closed) && s.CountedAt >= dayStartUtc).OrderByDescending(s => s.CountedAt).FirstOrDefaultAsync(ct);
+			return new HospitalHoldings(queue, gaps.Count, gaps.Count(d => d.Date < todayLocal.Date), handoffs, open, counted);
 		}
 
 		public async Task<HospitalResult> HandOverAsync(BusinessContext ctx, int me, int? to, string? note, DateTime dayStartUtc, DateTime todayLocal, DateTime nowUtc, CancellationToken ct = default)
@@ -46,8 +46,8 @@ namespace CrossBuy.BL.Hospital
 			if (target == me) return HospitalResult.Fail("Hand over to a colleague, not to yourself");
 			if (!await _db.Employee.AnyAsync(e => e.ID == target && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("Choose someone from this company");
 			var h = await HoldingsAsync(ctx, me, dayStartUtc, todayLocal, nowUtc, ct);
-			if (h.OpenShift != null) return HospitalResult.Fail("Close your cash shift at the cashier first: count the drawer, then hand over");
-			if (h.QueueItems + h.Gaps + h.OpenHandoffs == 0 && h.ClosedShift == null && string.IsNullOrWhiteSpace(note)) return HospitalResult.Fail("Nothing to hand over: write a note if there is something to say");
+			if (h.OpenShift != null) return HospitalResult.Fail("Count your drawer at the cashier first, then hand over");
+			if (h.QueueItems + h.Gaps + h.OpenHandoffs == 0 && h.CountedShift == null && string.IsNullOrWhiteSpace(note)) return HospitalResult.Fail("Nothing to hand over: write a note if there is something to say");
 			var nos = await Safe(() => _db.Set<HospitalDeskHandover>().Where(x => x.CompanyId == ctx.CompanyId).Select(x => x.HandoverNo).ToListAsync(ct), new List<string>());
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			await Safe(() => _db.Set<HospitalDeskClaim>().Where(c => c.CompanyId == ctx.CompanyId && c.OwnerEmployeeId == me)
@@ -59,7 +59,7 @@ namespace CrossBuy.BL.Hospital
 				CompanyId = ctx.CompanyId, HandoverNo = HospitalDentalPracticeRules.NextNo(nos, "HV-", 6), FromEmployeeId = me, ToEmployeeId = target, At = nowUtc,
 				Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(500, note.Trim().Length)],
 				QueueItems = h.QueueItems, Gaps = h.Gaps, Overdue = h.Overdue, OpenHandoffs = h.OpenHandoffs,
-				ShiftId = h.ClosedShift?.ID, CashExpected = h.ClosedShift?.ExpectedCash, CashCounted = h.ClosedShift?.CountedCash, CashVariance = h.ClosedShift?.Variance,
+				ShiftId = h.CountedShift?.ID,   // SQL-205: no amounts
 			};
 			_db.Add(row);
 			await _db.SaveChangesAsync(ct);

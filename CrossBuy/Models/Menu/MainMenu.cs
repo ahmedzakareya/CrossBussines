@@ -786,6 +786,7 @@
 			{
 				new() { LabelAr = "الفوترة والخزينة", LabelEn = "Billing & cashier", Action = "Bills", Controller = "Hospital" },
 				new() { LabelAr = "إغلاق الخزينة", LabelEn = "Cashier closing", Action = "Cashier", Controller = "Hospital" },
+				new() { LabelAr = "مراجعة ورديات الخزينة", LabelEn = "Cashier shift review", Action = "CashierReview", Controller = "Hospital" },   // SQL-205: the supervisor's
 				new() { LabelAr = "الحالات الخيرية", LabelEn = "Charity cases", Action = "Charity", Controller = "Hospital" },
 				new() { LabelAr = "الخدمات والأصناف", LabelEn = "Services & items", Action = "Catalog", Controller = "Hospital" },
 				new() { LabelAr = "قوائم الأسعار", LabelEn = "Price lists", Action = "PriceLists", Controller = "Hospital" },

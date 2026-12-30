@@ -47,6 +47,9 @@ namespace CrossBuy.BL
 		/// H6: the cashier's work - add services to a bill, take payments, open and close a shift, close
 		/// a bill. Staff and administrators; the catalogue and billing settings stay with `manage`.
 		public const string Bill = "bill";
+		/// SQL-205: the cashiers' supervisor - sees what a counted drawer was expected to hold, closes the shift or asks for the
+		/// count again. The cash supervisor and administrators; the service refuses the shift's own cashier whatever they hold.
+		public const string CashSupervise = "cash-supervise";
 		/// H8: the laboratory bench - collect and receive specimens, enter results. Lab technicians,
 		/// specialists and administrators.
 		public const string Lab = "lab";
@@ -77,7 +80,7 @@ namespace CrossBuy.BL
 			EntityRegistry.HospitalPregnancy, EntityRegistry.HospitalRehabEpisode, EntityRegistry.HospitalMorgueCase,
 		};
 
-		public static readonly IReadOnlyCollection<string> All = new[] { Read, ClinicalRead, ConfidentialView, Manage, Register, Admit, Book, Consult, Bill, Lab, LabVerify, Rad, RadReport, Pharmacy, CallRecordings };
+		public static readonly IReadOnlyCollection<string> All = new[] { Read, ClinicalRead, ConfidentialView, Manage, Register, Admit, Book, Consult, Bill, CashSupervise, Lab, LabVerify, Rad, RadReport, Pharmacy, CallRecordings };
 	}
 
 	public static class HospitalRoles
@@ -108,7 +111,11 @@ namespace CrossBuy.BL
 		/// H192: the cashier — bills and payments in their shift only; reads the administrative file, never the clinical content.
 		public const string HospitalCashier = "HospitalCashier";
 
-		public static readonly IReadOnlyList<string> All = new[] { HospitalAdministrator, HospitalStaff, HospitalDoctor, HospitalLabTechnician, HospitalLabSpecialist, HospitalRadiographer, HospitalRadiologist, HospitalPharmacist, HospitalReception, HospitalNurse, HospitalCashier };
+		/// SQL-205: the cashiers' supervisor — reviews the counted drawers and closes the shifts; reads the administrative file,
+		/// takes no money and never reads the clinical content.
+		public const string HospitalCashSupervisor = "HospitalCashSupervisor";
+
+		public static readonly IReadOnlyList<string> All = new[] { HospitalAdministrator, HospitalStaff, HospitalDoctor, HospitalLabTechnician, HospitalLabSpecialist, HospitalRadiographer, HospitalRadiologist, HospitalPharmacist, HospitalReception, HospitalNurse, HospitalCashier, HospitalCashSupervisor };
 	}
 
 	public sealed class HospitalAccessService : ModuleAccessServiceBase, IHospitalAccessService
@@ -136,13 +143,14 @@ namespace CrossBuy.BL
 			bool reception = Holds(grants, HospitalRoles.HospitalReception);
 			bool nurse = Holds(grants, HospitalRoles.HospitalNurse);       // H192
 			bool cashier = Holds(grants, HospitalRoles.HospitalCashier);   // H192
+			bool cashSupervisor = Holds(grants, HospitalRoles.HospitalCashSupervisor);   // SQL-205
 			bool clinical = admin || staff || doctor || labTech || radiographer || pharmacist || nurse;
 
 			// Facility rows carry no per-record owner, so every decision is a module-level one; the
 			// company of a named record is enforced by the base gate and by the service's own WHERE.
 			return Task.FromResult(action switch
 			{
-				HospitalActions.Read => clinical || ((reception || cashier) && !(target?.EntityType is string code && HospitalActions.ClinicalRecords.Contains(code))),
+				HospitalActions.Read => clinical || ((reception || cashier || cashSupervisor) && !(target?.EntityType is string code && HospitalActions.ClinicalRecords.Contains(code))),
 				HospitalActions.ClinicalRead => clinical,   // H155: a reception-only person reads the administrative file
 				HospitalActions.ConfidentialView => admin,
 				HospitalActions.Manage => admin,
@@ -151,6 +159,7 @@ namespace CrossBuy.BL
 				HospitalActions.Book => admin || staff || doctor || reception,
 				HospitalActions.Consult => admin || doctor,
 				HospitalActions.Bill => admin || staff || reception || cashier,
+				HospitalActions.CashSupervise => admin || cashSupervisor,
 				HospitalActions.Lab => admin || labTech,
 				HospitalActions.LabVerify => admin || labSpecialist,
 				HospitalActions.Rad => admin || radiographer,

@@ -27,7 +27,8 @@ namespace CrossBuy.Tests
 		{
 			// H156: the clinical and operational analyses carry patients and diagnoses — never a reception-only reader's
 			foreach (var r in Reports)
-				Assert.Equal(r.Group is HospitalReportGroups.Financial or HospitalReportGroups.Insurance ? HospitalReportPermissions.Finance : HospitalReportPermissions.Clinical,
+				Assert.Equal(r.Dataset.DatasetCode == HospitalReportCodes.CashierCollection ? HospitalReportPermissions.Cash   // SQL-205: the cash supervisor's
+					: r.Group is HospitalReportGroups.Financial or HospitalReportGroups.Insurance ? HospitalReportPermissions.Finance : HospitalReportPermissions.Clinical,
 					r.Dataset.RequiredPermissionKey);
 		}
 

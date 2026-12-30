@@ -1,4 +1,3 @@
-using System.Text.Json;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
@@ -106,6 +105,11 @@ namespace CrossBuy.BL.Hospital
 	/// sg114: Rounding is what cash rounding settled on this shift's receipts besides the coins, in the facility's currency
 	/// (a foreign bill's at the day's rate). It is not in the drawer: Expected counts only the coins taken.
 	public sealed record HospitalShiftSummary(HospitalCashierShift Shift, IReadOnlyDictionary<string, decimal> ByMethod, decimal CashReceipts, decimal Expected, int Receipts, decimal Rounding = 0m);
+
+	/// SQL-205: a shift as its own cashier sees it. The cash is a number of receipts, never an amount: the drawer is counted
+	/// blind, and only the supervisor who closes the shift sees what was expected (HospitalCashierShiftService).
+	public sealed record HospitalShiftFace(int Id, string Desk, int CashierEmployeeId, string Status, DateTime OpenedAt, string? RecountNote,
+		IReadOnlyDictionary<string, decimal> NonCash, int CashReceipts, int Receipts);
 
 	public sealed class HospitalBillingService
 	{
@@ -1132,6 +1136,7 @@ namespace CrossBuy.BL.Hospital
 				if (HospitalCashLimitRules.Refusal(s.CashLimit, cashAlready, baseAmount, deposit: false) is (string capKey, object[] capArgs)) return HospitalResult.Fail(capKey, capArgs);
 			}
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			if (!await HospitalShiftGuard.HoldOpenAsync(_db, ctx.CompanyId, shift.ID, ct)) return HospitalResult.Fail(HospitalShiftGuard.Counted);   // SQL-205
 			var pay = new HospitalPayment
 			{
 				CompanyId = ctx.CompanyId, BillId = v.Bill.ID, ShiftId = shift.ID, Amount = amountIn, Method = method, ReceivedAt = nowUtc, CashierEmployeeId = employeeId,
@@ -1227,17 +1232,32 @@ namespace CrossBuy.BL.Hospital
 		public Task<HospitalCashierShift?> OpenShiftOfAsync(BusinessContext ctx, int employeeId, CancellationToken ct = default)
 			=> _db.HospitalCashierShifts.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == ctx.CompanyId && s.CashierEmployeeId == employeeId && s.Status == HospitalShiftStatus.Open, ct);
 
-		public async Task<HospitalResult> OpenShiftAsync(BusinessContext ctx, string desk, decimal openingFloat, int employeeId, DateTime nowUtc, CancellationToken ct = default)
+		/// `takeFromShiftId`: the drawer a colleague left for this employee (SQL-205). `openingFloat` is then what they counted in
+		/// it; the gap to what was left is kept for the supervisor and never answered here.
+		public async Task<HospitalResult> OpenShiftAsync(BusinessContext ctx, string desk, decimal openingFloat, int employeeId, DateTime nowUtc, CancellationToken ct = default, int? takeFromShiftId = null)
 		{
 			if (!await Can(ctx, HospitalActions.Bill, ct)) return HospitalResult.Fail("forbidden");
 			desk = (desk ?? "").Trim();
 			if (desk.Length is 0 or > 100) return HospitalResult.Fail("Name the cashier desk");
 			if (openingFloat < 0) return HospitalResult.Fail("A float cannot be negative");
 			if (await OpenShiftOfAsync(ctx, employeeId, ct) != null) return HospitalResult.Fail("You already have an open shift");
+			var shifts = _db.HospitalCashierShifts.Where(x => x.CompanyId == ctx.CompanyId);
+			if (await shifts.AnyAsync(x => x.CashierEmployeeId == employeeId && x.Status == HospitalShiftStatus.Recount, ct))
+				return HospitalResult.Fail("The supervisor asked for your last drawer to be counted again: count it first");
 			var s = new HospitalCashierShift { CompanyId = ctx.CompanyId, Desk = desk, CashierEmployeeId = employeeId, Status = HospitalShiftStatus.Open, OpenedAt = nowUtc, OpeningFloat = Math.Round(openingFloat, 4) };
+			await using var tx = takeFromShiftId == null ? null : await _db.Database.BeginTransactionAsync(ct);
+			if (takeFromShiftId is int from)
+			{
+				// holds the row left behind, so a recount asked for at the same moment waits or refuses
+				if (await Waiting(shifts, employeeId).Where(x => x.ID == from).ExecuteUpdateAsync(u => u.SetProperty(x => x.Desk, x => x.Desk), ct) != 1)
+					return HospitalResult.Fail("This drawer is no longer waiting for you");
+				s.TakenFromShiftId = from;
+				s.FloatVariance = s.OpeningFloat - await shifts.Where(x => x.ID == from).Select(x => x.LeftInDrawer!.Value).FirstAsync(ct);
+			}
 			_db.HospitalCashierShifts.Add(s);
 			try { await _db.SaveChangesAsync(ct); }
 			catch (DbUpdateException) { _db.Entry(s).State = EntityState.Detached; return HospitalResult.Fail("You already have an open shift"); }
+			if (tx != null) await tx.CommitAsync(ct);
 			return HospitalResult.Success(s.ID);
 		}
 
@@ -1258,49 +1278,21 @@ namespace CrossBuy.BL.Hospital
 			return new HospitalShiftSummary(s, byMethod, cash, s.OpeningFloat + cash, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + deposits, rounding);
 		}
 
-		public async Task<IReadOnlyList<HospitalShiftSummary>> ShiftsOfDayAsync(BusinessContext ctx, DateTime dayStartUtc, CancellationToken ct = default)
+		/// What the cashier may see of their own shift (SQL-205): never the cash taken or the amount expected.
+		public async Task<HospitalShiftFace?> ShiftFaceAsync(BusinessContext ctx, int shiftId, CancellationToken ct = default)
 		{
-			var ids = await _db.HospitalCashierShifts.AsNoTracking()
-				.Where(s => s.CompanyId == ctx.CompanyId && (s.OpenedAt >= dayStartUtc || s.Status == HospitalShiftStatus.Open))
-				.OrderByDescending(s => s.OpenedAt).Select(s => s.ID).ToListAsync(ct);
-			var list = new List<HospitalShiftSummary>();
-			foreach (var id in ids) list.Add((await ShiftSummaryAsync(ctx, id, ct))!);
-			return list;
+			if (await ShiftSummaryAsync(ctx, shiftId, ct) is not HospitalShiftSummary s) return null;
+			int cash = await _db.HospitalPayments.CountAsync(p => p.CompanyId == ctx.CompanyId && p.ShiftId == shiftId && p.Method == HospitalPaymentMethods.Cash, ct)
+				+ await _db.Set<HospitalPatientDeposit>().CountAsync(d => d.CompanyId == ctx.CompanyId && d.ShiftId == shiftId && d.Method == HospitalPaymentMethods.Cash, ct);
+			var x = s.Shift;
+			return new HospitalShiftFace(x.ID, x.Desk, x.CashierEmployeeId, x.Status, x.OpenedAt, x.RecountNote,
+				s.ByMethod.Where(m => m.Key != HospitalPaymentMethods.Cash).ToDictionary(m => m.Key, m => m.Value), cash, s.Receipts);
 		}
 
-		/// Counts and closes a shift. `counts` maps a denomination to how many were counted.
-		public async Task<HospitalResult> CloseShiftAsync(BusinessContext ctx, int shiftId, IReadOnlyDictionary<decimal, int> counts, string? handoverTo, int employeeId, DateTime nowUtc, CancellationToken ct = default)
-		{
-			if (!await Can(ctx, HospitalActions.Bill, ct)) return HospitalResult.Fail("forbidden");
-			var s = await _db.HospitalCashierShifts.FirstOrDefaultAsync(x => x.ID == shiftId && x.CompanyId == ctx.CompanyId, ct);
-			if (s == null) return HospitalResult.Fail("not_found");
-			if (s.Status != HospitalShiftStatus.Open) return HospitalResult.Fail("This shift is already closed");
-			if (s.CashierEmployeeId != employeeId && !await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("Only the shift's cashier or a supervisor closes it");
-			if (counts.Any(c => c.Value < 0 || c.Key <= 0)) return HospitalResult.Fail("A count cannot be negative");
-
-			var summary = (await ShiftSummaryAsync(ctx, s.ID, ct))!;
-			decimal counted = Math.Round(counts.Sum(c => c.Key * c.Value), 4);
-			decimal variance = counted - summary.Expected;
-			await using var tx = await _db.Database.BeginTransactionAsync(ct);
-			if (variance != 0)
-			{
-				var set = await SettingsAsync(ctx, ct);
-				if (set.CashAccountId == null || set.CashOverShortAccountId == null) return HospitalResult.Fail("Map the cash and cash over/short accounts in billing settings");
-				var abs = Math.Abs(variance);
-				var lines = variance > 0
-					? new[] { new HospitalLedgerLine(set.CashAccountId.Value, abs, 0), new HospitalLedgerLine(set.CashOverShortAccountId.Value, 0, abs) }
-					: new[] { new HospitalLedgerLine(set.CashOverShortAccountId.Value, abs, 0), new HospitalLedgerLine(set.CashAccountId.Value, 0, abs) };
-				var (ok, error, entryId) = await _ledger.PostAsync(ctx, nowUtc, "فرق خزينة — " + s.Desk, "Cash over/short — " + s.Desk, "HospitalShift", s.ID, lines, ct);
-				if (!ok) return HospitalResult.Fail("The ledger refused the posting: {0}", error ?? "");
-				s.JournalEntryId = entryId;
-			}
-			s.Status = HospitalShiftStatus.Closed; s.ClosedAt = nowUtc; s.ExpectedCash = summary.Expected; s.CountedCash = counted; s.Variance = variance;
-			s.CountJson = JsonSerializer.Serialize(counts.Where(c => c.Value > 0).ToDictionary(c => c.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), c => c.Value));
-			s.HandoverTo = string.IsNullOrWhiteSpace(handoverTo) ? null : handoverTo.Trim()[..Math.Min(200, handoverTo.Trim().Length)];
-			await _db.SaveChangesAsync(ct);
-			await tx.CommitAsync(ct);
-			return HospitalResult.Success(s.ID);
-		}
+		/// The drawers counted, left for this employee and not taken yet (SQL-205).
+		internal static IQueryable<HospitalCashierShift> Waiting(IQueryable<HospitalCashierShift> shifts, int employeeId) =>
+			shifts.Where(s => s.HandoverToEmployeeId == employeeId && s.LeftInDrawer > 0 && (s.Status == HospitalShiftStatus.Counted || s.Status == HospitalShiftStatus.Closed)
+				&& !shifts.Any(t => t.TakenFromShiftId == s.ID));
 	}
 
 	/// Batch 2b: the stay taking over an ER visit's open bill, pure (CrossBuy.Tests/HospitalErEncounterRulesTests). It sets

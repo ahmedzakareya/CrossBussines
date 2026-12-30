@@ -18,8 +18,9 @@ namespace CrossBuy.Controllers
 	{
 		public sealed class HospitalAddLineInput { public int ServiceId { get; set; } public decimal Quantity { get; set; } = 1; }
 		public sealed class HospitalCollectInput { public decimal Amount { get; set; } public string Method { get; set; } = "Cash"; }
-		public sealed class HospitalOpenShiftInput { public string Desk { get; set; } = ""; public decimal OpeningFloat { get; set; } }
-		public sealed class HospitalCloseShiftInput { public Dictionary<string, int> Counts { get; set; } = new(); public string? HandoverTo { get; set; } }
+		public sealed class HospitalOpenShiftInput { public string Desk { get; set; } = ""; public decimal? OpeningFloat { get; set; } public int? TakeFrom { get; set; } }
+		public sealed class HospitalCountShiftInput { public Dictionary<string, int> Counts { get; set; } = new(); public decimal LeftInDrawer { get; set; } public int? HandoverTo { get; set; } public string? Note { get; set; } }
+		public sealed class HospitalReviewShiftInput { public string? Reason { get; set; } public string? RecountNote { get; set; } }
 
 		private async Task<List<HospitalChoice>> PostingAccountsAsync(BusinessContext ctx, CancellationToken ct)
 			=> await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable).OrderBy(a => a.Code)
@@ -259,51 +260,119 @@ namespace CrossBuy.Controllers
 			return Result(await _billing.CloseAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
-		// ---------------- the cashier ----------------
+		// ---------------- the cashier: counts blind (SQL-205) ----------------
 
-		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
-		[HttpGet("Cashier")]
-		[HospitalPerm(HospitalActions.Read)]
-		public async Task<IActionResult> Cashier(CancellationToken ct = default)
+		private HospitalCashierShiftService? _shifts;
+		private HospitalCashierShiftService ShiftSvc => _shifts ??= ActivatorUtilities.CreateInstance<HospitalCashierShiftService>(HttpContext.RequestServices, _billing);
+
+		private static Dictionary<decimal, int> CountsOf(HospitalCountShiftInput? input)
 		{
-			var ctx = await ContextAsync(ct);
-			if (ctx == null) return RedirectToAction("Index", "Home");
-			Chrome();
+			var counts = new Dictionary<decimal, int>();
+			foreach (var kv in input?.Counts ?? new())
+				if (decimal.TryParse(kv.Key, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d)) counts[d] = kv.Value;
+			return counts;
+		}
+
+		/// The people named on the shifts, and what the count form needs: the notes and coins, and who may take the drawer.
+		private async Task DrawerBagAsync(BusinessContext ctx, IEnumerable<int?> people, CancellationToken ct)
+		{
 			var currency = await _facility.CurrencyAsync(ctx, ct);
 			ViewBag.Currency = currency;
 			ViewBag.Denominations = HospitalBillingService.Denominations(currency?.Code);
-			ViewBag.CanBill = await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);
-			var mine = ctx.EmployeeId is int me ? await _billing.OpenShiftOfAsync(ctx, me, ct) : null;
-			ViewBag.Mine = mine == null ? null : await _billing.ShiftSummaryAsync(ctx, mine.ID, ct);
-			var today = await _billing.ShiftsOfDayAsync(ctx, DateTime.UtcNow.Date, ct);
-			var ids = today.Select(s => s.Shift.CashierEmployeeId).Append(ctx.EmployeeId ?? 0).Distinct().ToList();
+			ViewBag.CashStaff = await ShiftSvc.CashStaffAsync(ctx, DateTime.UtcNow, ct);
+			var ids = people.OfType<int>().Append(ctx.EmployeeId ?? 0).Distinct().ToList();
 			ViewBag.People = (await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync(ct)).ToDictionary(e => e.ID, e => (Name: DisplayName.Of(e.FullName, e.FullNameEn), En: e.FullNameEn ?? e.FullName));
 			ViewBag.Photos = await EmployeePhotos.ResolveAsync(_db, ctx, ids, ct);
 			ViewBag.Me = ctx.EmployeeId;
-			return View(today);
+		}
+
+		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
+		[HttpGet("Cashier")]
+		[HospitalPerm(HospitalActions.Bill)]
+		public async Task<IActionResult> Cashier(CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return RedirectToAction("Index", "Home");
+			Chrome();
+			var mine = await ShiftSvc.MineAsync(ctx, me, DayStartUtc(DateTime.UtcNow), ct);
+			var waiting = await ShiftSvc.WaitingForAsync(ctx, me, ct);
+			ViewBag.Waiting = waiting;
+			ViewBag.Current = await ShiftSvc.CurrentAsync(ctx, me, ct) is { } cur ? await _billing.ShiftFaceAsync(ctx, cur.ID, ct) : null;
+			ViewBag.CanSupervise = await _access.CanAsync(ctx, HospitalActions.CashSupervise, null, ct);
+			await DrawerBagAsync(ctx, waiting.Select(w => (int?)w.FromEmployeeId), ct);
+			return View(mine);
 		}
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Cashier/Open"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a cashier's drawer to take over")]
 		public async Task<IActionResult> OpenShift([FromBody] HospitalOpenShiftInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await _billing.OpenShiftAsync(ctx, input?.Desk ?? "", input?.OpeningFloat ?? 0, me, DateTime.UtcNow, ct));
+			if (input?.OpeningFloat is not decimal f) return Result(HospitalResult.FailAt("openingFloat", "Write what you counted in the drawer; zero when it is empty"));
+			return Result(await _billing.OpenShiftAsync(ctx, input.Desk ?? "", f, me, DateTime.UtcNow, ct, input.TakeFrom));
 		}
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
-		[HttpPost("Cashier/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HttpPost("Cashier/{id:int}/Count"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
 		[NotAPatientRecord("a cashier's shift")]
-		public async Task<IActionResult> CloseShift(int id, [FromBody] HospitalCloseShiftInput input, CancellationToken ct = default)
+		public async Task<IActionResult> CountShift(int id, [FromBody] HospitalCountShiftInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
-			var counts = new Dictionary<decimal, int>();
-			foreach (var kv in input?.Counts ?? new())
-				if (decimal.TryParse(kv.Key, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d)) counts[d] = kv.Value;
-			return Result(await _billing.CloseShiftAsync(ctx, id, counts, input?.HandoverTo, me, DateTime.UtcNow, ct));
+			return Result(await ShiftSvc.CountAsync(ctx, id, CountsOf(input), input?.LeftInDrawer ?? 0, input?.HandoverTo, null, me, DateTime.UtcNow, ct));
+		}
+
+		// ---------------- the cashiers' supervisor: sees the expected amount and closes (SQL-205) ----------------
+
+		public sealed record HospitalCashierReviewPage(IReadOnlyList<HospitalShiftReview> Shifts, int Days, DateTime NowUtc);
+
+		[HospitalReceptionAllowed]   // administrative: a cash supervisor reads no clinical content
+		[HttpGet("CashierReview")]
+		[HospitalPerm(HospitalActions.CashSupervise)]
+		public async Task<IActionResult> CashierReview(int days = 7, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return RedirectToAction("Index", "Home");
+			Chrome();
+			if (days is not (1 or 7 or 30)) days = 7;
+			var now = DateTime.UtcNow;
+			var rows = await ShiftSvc.ReviewAsync(ctx, me, DayStartUtc(now).AddDays(1 - days), ct) ?? Array.Empty<HospitalShiftReview>();
+			await DrawerBagAsync(ctx, rows.SelectMany(r => new int?[] { r.Shift.CashierEmployeeId, r.Shift.ClosedByEmployeeId, r.Shift.HandoverToEmployeeId, r.TakenByEmployeeId }
+				.Concat(r.Counts.Select(c => (int?)c.ByEmployeeId))), ct);
+			return View(new HospitalCashierReviewPage(rows, days, now));
+		}
+
+		[HospitalReceptionAllowed]   // administrative
+		[HttpPost("CashierReview/{id:int}/Count"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.CashSupervise)]
+		[NotAPatientRecord("a cashier's shift")]
+		public async Task<IActionResult> CountAbsentShift(int id, [FromBody] HospitalCountShiftInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ShiftSvc.CountAsync(ctx, id, CountsOf(input), input?.LeftInDrawer ?? 0, input?.HandoverTo, input?.Note, me, DateTime.UtcNow, ct));
+		}
+
+		[HospitalReceptionAllowed]   // administrative
+		[HttpPost("CashierReview/{id:int}/Recount"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.CashSupervise)]
+		[NotAPatientRecord("a cashier's shift")]
+		public async Task<IActionResult> RecountShift(int id, [FromBody] HospitalReviewShiftInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ShiftSvc.RecountAsync(ctx, id, input?.RecountNote, me, DateTime.UtcNow, ct));
+		}
+
+		[HospitalReceptionAllowed]   // administrative
+		[HttpPost("CashierReview/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.CashSupervise)]
+		[NotAPatientRecord("a cashier's shift")]
+		public async Task<IActionResult> CloseShift(int id, [FromBody] HospitalReviewShiftInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ShiftSvc.CloseAsync(ctx, id, input?.Reason, me, DateTime.UtcNow, ct));
 		}
 	}
 }

@@ -200,33 +200,6 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public async Task Closing_a_shift_counts_the_till_and_posts_a_shortage_or_nothing_when_it_balances()
-		{
-			using var host = new PlatformTestHost(); var w = Make(host);
-			await SetUpBooksAsync(w);
-			var billId = await SignedVisitAsync(w);
-			var shift = (await w.Billing.OpenShiftAsync(Ctx(7), "Clinics desk", 50m, 7, Now)).Id!.Value;
-			Assert.True((await w.Billing.CollectAsync(Ctx(7), billId, 20m, HospitalPaymentMethods.Cash, 7, Now)).Ok);   // expected 70.000
-			int before = w.Ledger.Posted.Count;
-
-			// 3 × 20 + 1 × 5 + 4 × 1 = 69.000 → one dinar short
-			Assert.True((await w.Billing.CloseShiftAsync(Ctx(7), shift, new Dictionary<decimal, int> { [20m] = 3, [5m] = 1, [1m] = 4 }, "Main treasury", 7, Now)).Ok);
-			var s = await host.Db.HospitalCashierShifts.AsNoTracking().SingleAsync();
-			Assert.Equal((70m, 69m, -1m, HospitalShiftStatus.Closed), (s.ExpectedCash!.Value, s.CountedCash!.Value, s.Variance!.Value, s.Status));
-			var post = w.Ledger.Posted[before];
-			Assert.Equal(("HospitalShift", A(OverShort), 1m), (post.Source, post.Lines[0].AccountId, post.Lines[0].Debit));
-			Assert.Equal((A(Cash), 1m), (post.Lines[1].AccountId, post.Lines[1].Credit));
-			Assert.Equal("This shift is already closed", (await w.Billing.CloseShiftAsync(Ctx(7), shift, new Dictionary<decimal, int>(), null, 7, Now)).Error);
-
-			// A balanced till posts nothing.
-			var second = (await w.Billing.OpenShiftAsync(Ctx(7), "Clinics desk", 10m, 7, Now)).Id!.Value;
-			int count = w.Ledger.Posted.Count;
-			Assert.True((await w.Billing.CloseShiftAsync(Ctx(7), second, new Dictionary<decimal, int> { [10m] = 1 }, null, 7, Now)).Ok);
-			Assert.Equal(count, w.Ledger.Posted.Count);
-			Assert.Equal(new[] { 20m, 10m, 5m, 1m, 0.5m, 0.25m, 0.1m, 0.05m, 0.02m, 0.01m, 0.005m }, HospitalBillingService.Denominations("KWD").ToArray());
-		}
-
-		[Fact]
 		public async Task A_stay_is_charged_one_night_per_midnight_to_the_bed_slept_in_and_its_bill_waits_for_discharge()
 		{
 			using var host = new PlatformTestHost(); var w = Make(host);

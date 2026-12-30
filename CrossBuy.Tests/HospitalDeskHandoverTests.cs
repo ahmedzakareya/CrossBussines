@@ -53,16 +53,16 @@ namespace CrossBuy.Tests
 			Assert.Equal((2, 1, 1), (h.QueueItems, h.Gaps, h.Overdue));   // the finished gap is not held; yesterday's due date is late
 			host.Db.Add(new HospitalCashierShift { CompanyId = 1, Desk = "OPD", CashierEmployeeId = 7, Status = HospitalShiftStatus.Open, OpenedAt = Now.AddHours(-6) });
 			await host.Db.SaveChangesAsync();
-			Assert.Equal("Close your cash shift at the cashier first: count the drawer, then hand over", (await svc.HandOverAsync(Ctx(), 7, 8, null, DayStart, Today, Now)).Error);
+			Assert.Equal("Count your drawer at the cashier first, then hand over", (await svc.HandOverAsync(Ctx(), 7, 8, null, DayStart, Today, Now)).Error);
 			Assert.Equal("Hand over to a colleague, not to yourself", (await svc.HandOverAsync(Ctx(), 7, 7, null, DayStart, Today, Now)).Error);
 			Assert.Equal("Choose someone from this company", (await svc.HandOverAsync(Ctx(), 7, 50, null, DayStart, Today, Now)).Error);
 		}
 
 		[Fact]
-		public async Task Handing_over_moves_my_work_only_and_carries_the_counted_cash()
+		public async Task Handing_over_moves_my_work_only_and_names_the_counted_shift_without_its_amounts()
 		{
 			var (host, svc) = await World(); using var _h = host;
-			host.Db.Add(new HospitalCashierShift { CompanyId = 1, Desk = "OPD", CashierEmployeeId = 7, Status = HospitalShiftStatus.Closed, OpenedAt = Now.AddHours(-6), ClosedAt = Now.AddMinutes(-5),
+			host.Db.Add(new HospitalCashierShift { CompanyId = 1, Desk = "OPD", CashierEmployeeId = 7, Status = HospitalShiftStatus.Closed, OpenedAt = Now.AddHours(-6), ClosedAt = Now.AddMinutes(-5), CountedAt = Now.AddMinutes(-9),
 				ExpectedCash = 120.5m, CountedCash = 120m, Variance = -0.5m });
 			await host.Db.SaveChangesAsync();
 			var r = await svc.HandOverAsync(Ctx(), 7, 8, "two portal requests promised a call back", DayStart, Today, Now);
@@ -70,7 +70,9 @@ namespace CrossBuy.Tests
 			Assert.Equal(new[] { 8, 9, 8 }, await host.Db.Set<HospitalDeskClaim>().AsNoTracking().OrderBy(c => c.ItemKey).Select(c => c.OwnerEmployeeId!.Value).ToArrayAsync());
 			Assert.Equal(8, (await host.Db.Set<HospitalCheckinGap>().AsNoTracking().SingleAsync(g => g.Status == HospitalCheckinGapStatus.Open)).OwnerEmployeeId);
 			var row = await host.Db.Set<HospitalDeskHandover>().AsNoTracking().SingleAsync();
-			Assert.Equal((2, 1, 1, -0.5m, "HV-000001"), (row.QueueItems, row.Gaps, row.Overdue, row.CashVariance!.Value, row.HandoverNo));
+			Assert.Equal((2, 1, 1, "HV-000001"), (row.QueueItems, row.Gaps, row.Overdue, row.HandoverNo));
+			Assert.NotNull(row.ShiftId);
+			Assert.Equal((null, null, null), (row.CashExpected, row.CashCounted, row.CashVariance));   // SQL-205: the supervisor's to see
 
 			Assert.Single((await svc.ForMeAsync(Ctx(8), 8)).Pending);
 			Assert.Equal("Only the colleague who takes over acknowledges", (await svc.AcknowledgeAsync(Ctx(9), row.ID, 9, Now)).Error);

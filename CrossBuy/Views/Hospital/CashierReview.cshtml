@@ -1,0 +1,231 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model CrossBuy.Controllers.HospitalController.HospitalCashierReviewPage
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    SQL-205 — the cashiers' supervisor (owner 2026-12-30: only the supervisor who closes the shift sees the amount). A drawer
+    already counted shows what was expected beside the count: the supervisor closes it, with a reason when there is a
+    difference, or asks for the count again. A drawer NOT counted yet shows no amount, not even here, so a supervisor who
+    counts it for an absent cashier counts blind too. A supervisor's own shift is another supervisor's to review.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Cashier shift review"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.BillingPage.PageKey;
+    ViewData["PageAiTitle"] = T["Cashier shift review"].Value;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var currency = ViewBag.Currency as HospitalCurrency;
+    var people = (ViewBag.People as Dictionary<int, (string Name, string En)>) ?? new();
+    var photos = (ViewBag.Photos as Dictionary<int, string>) ?? new();
+    string cur = currency?.Label(DisplayName.IsArabic) ?? "";
+    string M(decimal v) => currency == null ? v.ToString("N2") : currency.Format(v);
+    string Signed(decimal v) => v == 0 ? M(0) : (v > 0 ? "+" : "−") + M(Math.Abs(v));
+    string Who(int? id) => id is int i && people.TryGetValue(i, out var p) ? p.Name : "—";
+    string When(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
+    var counted = Model.Shifts.Where(r => r.Shift.Status == HospitalShiftStatus.Counted).OrderBy(r => r.Shift.CountedAt).ToList();
+    var running = Model.Shifts.Where(r => r.Shift.Status is HospitalShiftStatus.Open or HospitalShiftStatus.Recount).OrderBy(r => r.Shift.OpenedAt).ToList();
+    var closed = Model.Shifts.Where(r => r.Shift.Status == HospitalShiftStatus.Closed).OrderByDescending(r => r.Shift.ClosedAt).ToList();
+    var byPerson = closed.Where(r => r.Money != null).GroupBy(r => r.Shift.CashierEmployeeId).Select(g => (Id: g.Key, Shifts: g.Count(),
+        Short: g.Sum(r => Math.Min(0, r.Variance ?? 0) + Math.Min(0, r.Shift.FloatVariance ?? 0)), Over: g.Sum(r => Math.Max(0, r.Variance ?? 0) + Math.Max(0, r.Shift.FloatVariance ?? 0)),
+        With: g.Count(r => (r.Variance ?? 0) != 0 || (r.Shift.FloatVariance ?? 0) != 0))).OrderBy(x => x.Short).ToList();
+    void Person(int id)
+    {
+        var n = people.TryGetValue(id, out var p) ? p : ("—", "");
+        <div class="symbol symbol-45px symbol-circle flex-shrink-0 me-4">@if (photos.TryGetValue(id, out var ph)) {<img src="@ph" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(n.Item2)" />} else {<span class="symbol-label bg-light-primary text-primary fw-bold fs-7">@HospitalUi.Initials(n.Item2)</span>}</div>
+    }
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Cashier shift review"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted">@T["Finance"]</li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Cashier"]</li>
+            </ul>
+        </div>
+        <div class="d-flex align-items-center gap-2 d-print-none">
+            @foreach (var (d, label) in new[] { (1, T["Today"].Value), (7, T["days:7"].Value), (30, T["days:30"].Value) })
+            {<a href="@Url.Action("CashierReview", new { days = d })" class="btn btn-sm @(Model.Days == d ? "btn-primary" : "btn-light")">@label</a>}
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" id="reviewRoot">
+        <h2 class="fs-4 fw-bold text-gray-900 mb-4">@T["Counted, waiting for you"] <span class="badge badge-light-@(counted.Count > 0 ? "danger" : "primary") fs-7 hp-num ms-2">@counted.Count</span></h2>
+        @if (counted.Count == 0) {<div class="card card-flush mb-8"><div class="card-body text-center py-10"><i class="ki-outline ki-shield-tick fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No drawer is waiting for a review."]</div></div></div>}
+        @foreach (var r in counted)
+        {
+            var s = r.Shift;
+            <div class="card card-flush mb-5" data-shift="@s.ID"><div class="card-body">
+                <div class="d-flex align-items-center flex-wrap gap-4 mb-6">
+                    <div class="d-flex align-items-center flex-grow-1">@{ Person(s.CashierEmployeeId); }
+                        <div><div class="fw-bold fs-5 text-gray-900"><bdi>@Who(s.CashierEmployeeId)</bdi></div>
+                            <div class="text-muted fs-7 fw-semibold"><bdi>@HospitalUi.DeskName(s.Desk, T["Clinics desk"].Value)</bdi> · @T["shift:opened"] <span class="hp-num" dir="ltr">@When(s.OpenedAt)</span> · @T["Counted at"] <span class="hp-num" dir="ltr">@When(s.CountedAt!.Value)</span></div></div></div>
+                    <span class="badge badge-light-info fs-7 fw-bold">@T["shift:Counted"]</span>
+                </div>
+                @if (r.Mine || r.Money == null)
+                {
+                    <div class="notice d-flex align-items-center bg-light rounded border border-dashed border-gray-300 p-5"><i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i><div class="fs-6 fw-semibold text-gray-800">@T["This is your own shift: another supervisor reviews it, and its amounts are not shown to you."]</div></div>
+                }
+                else
+                {
+                    decimal v = r.Variance ?? 0, gap = s.FloatVariance ?? 0; bool differs = v != 0 || gap != 0;
+                    <div class="row g-5 mb-5">
+                        @foreach (var (label, val, tone) in new[] { (T["Opening float"].Value, M(s.OpeningFloat), "gray-900"), (T["Net cash taken"].Value, M(r.Money.CashReceipts), "gray-900"), (T["Expected cash"].Value, M(r.Money.Expected), "primary"),
+                            (T["Counted"].Value, M(s.CountedCash ?? 0), "gray-900"), (T["Difference"].Value, Signed(v), v < 0 ? "danger" : "gray-900") })
+                        {
+                            <div class="col-6 col-md"><div class="border border-dashed border-gray-300 rounded p-4 h-100"><div class="fs-3 fw-bold text-@tone hp-num" dir="ltr">@val</div><div class="fs-7 text-gray-600 fw-semibold">@label · @cur</div></div></div>
+                        }
+                    </div>
+                    <div class="d-flex flex-wrap gap-6 fs-7 fw-semibold text-gray-700 mb-5">
+                        <span>@T["To the treasury"]: <span class="fw-bold text-gray-900 hp-num" dir="ltr">@M(r.ToTreasury)</span> @cur</span>
+                        @if (s.LeftInDrawer > 0) {<span>@T["Stays in the drawer"]: <span class="fw-bold text-gray-900 hp-num" dir="ltr">@M(s.LeftInDrawer.Value)</span> @cur · @T["drawer:for"] <bdi class="fw-bold text-gray-900">@Who(s.HandoverToEmployeeId)</bdi> · @(r.TakenByEmployeeId != null ? T["drawer:taken"] : T["drawer:waiting"])</span>}
+                        @foreach (var pm in r.Money.ByMethod.Where(x => x.Key != HospitalPaymentMethods.Cash && x.Value != 0)) {<span>@T["pm:" + pm.Key]: <span class="fw-bold text-gray-900 hp-num" dir="ltr">@M(pm.Value)</span> @cur</span>}
+                        @* sg114: what cash rounding settled besides the coins, in the facility's currency; not counted in the drawer *@
+                        @if (r.Money.Rounding != 0m) {<span data-shift-rounding>@T["Cash rounding (settled besides the coins; not in the drawer)"]: <span class="fw-bold text-gray-900 hp-num" dir="ltr">@Signed(r.Money.Rounding)</span> @cur</span>}
+                    </div>
+                    @if (gap != 0)
+                    {
+                        <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-4 mb-5"><i class="ki-outline ki-arrow-right-left fs-2x text-danger me-4"></i>
+                            <div class="fs-6 fw-semibold text-gray-800">@T["When this cashier took the drawer, the count differed from what was left in it by"] <span class="fw-bold hp-num" dir="ltr">@Signed(gap)</span> @cur</div></div>
+                    }
+                    <div class="fs-7 text-gray-600 mb-6">
+                        @foreach (var c in r.Counts) {<div><span class="hp-num" dir="ltr">@When(c.At)</span> · @T["count:" + c.Kind] · <bdi>@Who(c.ByEmployeeId)</bdi> · <span class="fw-bold hp-num" dir="ltr">@M(c.Counted)</span> @cur @if (c.Note != null) {<text>· <bdi>@c.Note</bdi></text>}</div>}
+                    </div>
+                    <div class="row g-5">
+                        <div class="col-lg-6"><label class="fs-6 fw-semibold mb-2 @(differs ? "required" : "")">@T["The reason for the difference"]</label>
+                            <input class="form-control form-control-solid mb-3" maxlength="300" data-f="reason" @(differs ? "" : "disabled") placeholder="@(differs ? "" : T["The count matches: no reason is needed"].Value)" />
+                            <button type="button" class="btn btn-primary" data-close="@s.ID" data-ask="@(differs ? string.Format(T["Close this shift? A difference of {0} {1} posts to the cash over/short account."].Value, Signed(v + gap), cur) : T["Close this shift? The count matches."].Value)"><i class="ki-outline ki-lock-2 fs-4"></i>@T["Close the shift"]</button></div>
+                        @if (r.TakenByEmployeeId == null)
+                        {
+                            <div class="col-lg-6"><label class="fs-6 fw-semibold mb-2">@T["Why it is counted again"]</label>
+                                <input class="form-control form-control-solid mb-3" maxlength="300" data-f="recountNote" />
+                                <button type="button" class="btn btn-light-danger" data-recount="@s.ID"><i class="ki-outline ki-arrows-circle fs-4"></i>@T["Ask for the count again"]</button></div>
+                        }
+                    </div>
+                }
+            </div></div>
+        }
+
+        <div class="card card-flush my-8">
+            <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Drawers not counted yet"]</span>
+                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["No amount is shown before the count."]</span></h3></div>
+            <div class="card-body pt-2">
+                @if (running.Count == 0) {<div class="text-center text-muted fs-6 py-6">@T["No shift is open."]</div>}
+                else
+                {
+                    <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cashier"]</th><th>@T["shift:opened"]</th><th>@T["Status"]</th><th class="pe-4 rounded-end"></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in running)
+                            {
+                                var s = r.Shift; bool late = Model.NowUtc - s.OpenedAt > TimeSpan.FromHours(24);
+                                <tr><td class="ps-4"><div class="d-flex align-items-center">@{ Person(s.CashierEmployeeId); }<div><div class="fw-bold fs-6 text-gray-900"><bdi>@Who(s.CashierEmployeeId)</bdi></div><div class="text-muted fs-7"><bdi>@HospitalUi.DeskName(s.Desk, T["Clinics desk"].Value)</bdi></div></div></div></td>
+                                    <td><span class="hp-num" dir="ltr">@When(s.OpenedAt)</span>@if (late) {<span class="badge badge-light-danger fs-8 fw-bold ms-2"><i class="ki-outline ki-time fs-7 text-danger me-1"></i>@T["Open for more than a day"]</span>}</td>
+                                    <td><span class="badge badge-light-@(s.Status == HospitalShiftStatus.Recount ? "danger" : "info") fs-7 fw-bold">@T["shift:" + s.Status]</span>@if (s.Status == HospitalShiftStatus.Recount) {<div class="fs-7 text-gray-700 mt-1"><bdi>@s.RecountNote</bdi></div>}</td>
+                                    <td class="pe-4 text-end">@if (!r.Mine) {<button type="button" class="btn btn-sm btn-light-primary" data-absent="@s.ID" data-name="@Who(s.CashierEmployeeId)"><i class="ki-outline ki-calculator fs-5"></i>@T["Count it for the cashier"]</button>}</td></tr>
+                            }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
+
+        @if (byPerson.Count > 0)
+        {
+            <div class="card card-flush mb-8">
+                <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800">@T["Differences by cashier"]</h3></div>
+                <div class="card-body pt-2"><div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                    <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cashier"]</th><th class="text-end">@T["Closed shifts"]</th><th class="text-end">@T["With a difference"]</th><th class="text-end">@T["Short"]</th><th class="text-end pe-4 rounded-end">@T["Over"]</th></tr></thead>
+                    <tbody>@foreach (var x in byPerson) {<tr><td class="ps-4 fw-bold text-gray-900"><bdi>@Who(x.Id)</bdi></td><td class="text-end hp-num">@x.Shifts</td><td class="text-end hp-num">@x.With</td><td class="text-end hp-num fw-bold @(x.Short < 0 ? "text-danger" : "")" dir="ltr">@Signed(x.Short)</td><td class="text-end pe-4 hp-num fw-bold" dir="ltr">@Signed(x.Over)</td></tr>}</tbody>
+                </table></div></div>
+            </div>
+        }
+
+        <div class="card card-flush">
+            <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800">@T["Closed shifts"]</h3></div>
+            <div class="card-body pt-2">
+                @if (closed.Count == 0) {<div class="text-center text-muted fs-6 py-6">@T["No shift was closed in this period."]</div>}
+                else
+                {
+                    <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cashier"]</th><th>@T["Closed at"]</th><th class="text-end">@T["Expected"]</th><th class="text-end">@T["Counted"]</th><th class="text-end">@T["Difference"]</th><th class="pe-4 rounded-end">@T["Closed by"]</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in closed)
+                            {
+                                var s = r.Shift; decimal gap = s.FloatVariance ?? 0;
+                                <tr><td class="ps-4"><div class="fw-bold fs-6 text-gray-900"><bdi>@Who(s.CashierEmployeeId)</bdi></div><div class="text-muted fs-7"><bdi>@HospitalUi.DeskName(s.Desk, T["Clinics desk"].Value)</bdi>@if (r.DrawerWaits) {<span class="text-danger"> · @T["drawer:waiting"]: <span class="hp-num" dir="ltr">@M(s.LeftInDrawer!.Value)</span> · <bdi>@Who(s.HandoverToEmployeeId)</bdi></span>}</div></td>
+                                    <td><span class="hp-num" dir="ltr">@When(s.ClosedAt!.Value)</span></td>
+                                    @if (r.Money == null) {<td colspan="3" class="text-end text-muted fs-7">@T["Your own shift: its amounts are not shown"]</td>}
+                                    else
+                                    {
+                                        <td class="text-end hp-num" dir="ltr">@M(s.ExpectedCash ?? 0)</td><td class="text-end hp-num" dir="ltr">@M(s.CountedCash ?? 0)</td>
+                                        <td class="text-end"><span class="hp-num fw-bold @(r.Variance < 0 ? "text-danger" : "")" dir="ltr">@Signed(r.Variance ?? 0)</span>@if (gap != 0) {<div class="fs-7 text-muted">@T["On taking the drawer"] <span class="hp-num" dir="ltr">@Signed(gap)</span></div>}</td>
+                                    }
+                                    <td class="pe-4"><bdi>@Who(s.ClosedByEmployeeId)</bdi>@if (s.VarianceReason != null) {<div class="fs-7 text-muted"><bdi>@s.VarianceReason</bdi></div>}</td></tr>
+                            }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="absentModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h3 class="fw-bold m-0">@T["Count it for the cashier"]: <bdi data-absent-name></bdi></h3><button type="button" class="btn btn-sm btn-icon btn-light" data-bs-dismiss="modal" aria-label="@T["Close"]"><i class="ki-outline ki-cross fs-2"></i></button></div>
+    <div class="modal-body">
+        <partial name="_DrawerCount" />
+        <label class="fs-6 fw-semibold mb-2 mt-5">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" data-f="note" />
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-absent-go><i class="ki-outline ki-send fs-4"></i>@T["Save the count"]</button></div>
+</div></div></div>
+
+@section Scripts {
+    <script src="~/js/hospital/drawer-count.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, modal = document.getElementById('absentModal'), absent = 0;
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), recountAsk: @Json.Serialize(T["Send the drawer back to be counted again?"].Value) };
+            var U = { close: @Json.Serialize(Url.Action("CloseShift", new { id = 0 })), recount: @Json.Serialize(Url.Action("RecountShift", new { id = 0 })), count: @Json.Serialize(Url.Action("CountAbsentShift", new { id = 0 })) };
+            function at(url, id) { return url.replace(/\/0\/(\w+)$/, '/' + id + '/$1'); }
+            // a refusal in red under its field when the server names one, else under the button that was pressed - never a toast
+            function send(btn, url, body, root) {
+                btn.disabled = true;
+                return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                    .then(function (res) { btn.disabled = false; if (!res.ok) { cbFieldError.refusal(root, res, { at: btn, failed: W.failed }); return false; } toastr.success(W.saved); return swap(); });
+            }
+            function swap() {
+                return fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
+                    var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content');
+                    if (fresh) document.getElementById('kt_app_content').innerHTML = fresh.innerHTML;
+                    return true;
+                });
+            }
+            document.addEventListener('click', function (e) {
+                var t, card;
+                if ((t = e.target.closest('[data-close]'))) {
+                    card = t.closest('[data-shift]');
+                    cbConfirm(t.getAttribute('data-ask')).then(function (ok) { if (ok) send(t, at(U.close, t.getAttribute('data-close')), { reason: card.querySelector('[data-f="reason"]').value }, card); });
+                } else if ((t = e.target.closest('[data-recount]'))) {
+                    card = t.closest('[data-shift]');
+                    cbConfirm(W.recountAsk).then(function (ok) { if (ok) send(t, at(U.recount, t.getAttribute('data-recount')), { recountNote: card.querySelector('[data-f="recountNote"]').value }, card); });
+                } else if ((t = e.target.closest('[data-absent]'))) {
+                    absent = +t.getAttribute('data-absent'); modal.querySelector('[data-absent-name]').textContent = t.getAttribute('data-name');
+                    modal.querySelectorAll('[data-denom], [data-f="leftInDrawer"]').forEach(function (i) { i.value = 0; }); modal.querySelector('[data-f="note"]').value = '';
+                    if (window.jQuery) jQuery(modal).find('select').val('').trigger('change');
+                    hpDrawer.add(modal.querySelector('[data-drawer]'));
+                    bootstrap.Modal.getOrCreateInstance(modal).show();
+                } else if ((t = e.target.closest('[data-absent-go]'))) {
+                    var body = hpDrawer.read(modal.querySelector('[data-drawer]')); body.note = modal.querySelector('[data-f="note"]').value;
+                    send(t, at(U.count, absent), body, modal.querySelector('.modal-content')).then(function (ok) { if (ok) bootstrap.Modal.getOrCreateInstance(modal).hide(); });
+                }
+            });
+        })();
+    </script>
+}

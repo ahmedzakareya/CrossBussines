@@ -125,6 +125,7 @@ namespace CrossBuy.BL.Hospital
 			if (note?.Length > 300) note = note[..300];
 
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			if (!await HospitalShiftGuard.HoldOpenAsync(_db, ctx.CompanyId, shift.ID, ct)) return HospitalResult.Fail(HospitalShiftGuard.Counted);   // SQL-205
 			var d = new HospitalPatientDeposit
 			{
 				CompanyId = ctx.CompanyId, PatientId = patientId, Purpose = purpose!, Note = note, Amount = amount, Method = method!, ShiftId = shift.ID,
@@ -161,6 +162,7 @@ namespace CrossBuy.BL.Hospital
 			if (plan == null) return HospitalResult.Fail("The deposits hold less than that ({0})", held.Sum(h => Math.Max(0, h.Left)).ToString("0.###"));
 
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			if (!await HospitalShiftGuard.HoldOpenAsync(_db, ctx.CompanyId, shift.ID, ct)) return HospitalResult.Fail(HospitalShiftGuard.Counted);   // SQL-205
 			foreach (var (depositId, take) in plan)
 			{
 				// only while that much is still left: a deposit spent by another counter meanwhile refuses here
@@ -204,6 +206,7 @@ namespace CrossBuy.BL.Hospital
 			reason = reason!.Trim(); if (reason.Length > 300) reason = reason[..300];
 
 			await using var tx = await _db.Database.BeginTransactionAsync(ct);
+			if (!await HospitalShiftGuard.HoldOpenAsync(_db, ctx.CompanyId, shift.ID, ct)) return HospitalResult.Fail(HospitalShiftGuard.Counted);   // SQL-205
 			int changed = await Deposits(ctx).Where(x => x.ID == depositId && x.Amount - x.Used - x.Refunded >= amount)
 				.ExecuteUpdateAsync(u => u.SetProperty(x => x.Refunded, x => x.Refunded + amount), ct);
 			if (changed != 1) return HospitalResult.Fail("The deposit changed meanwhile; try again");

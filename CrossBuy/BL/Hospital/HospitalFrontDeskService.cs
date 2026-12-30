@@ -46,10 +46,9 @@ namespace CrossBuy.BL.Hospital
 	/// H140: a clinic as the desk sees it: the board card, how full the day is and the next free slot.
 	public sealed record HospitalDeskClinic(HospitalClinicCard Card, int Booked, int FreeLeft, int? NextFree);
 
-	/// H140: the desk's own strip: who sits here, the shift, the day's collections and the last receipts.
+	/// H140: the desk's own strip: who sits here, the shift and the last receipts. SQL-205: no amount of cash is carried - the drawer is counted blind.
 	public sealed record HospitalDeskReceipt(string ReceiptNo, string Patient, string? PatientEn, decimal Amount, string Method, DateTime At);
-	public sealed record HospitalDeskMe(string Name, string? Photo, HospitalShiftSummary? Shift, IReadOnlyList<HospitalDeskReceipt> Receipts, int? LastCalled,
-		IReadOnlyDictionary<string, decimal> CollectedToday, int ReceiptsToday);
+	public sealed record HospitalDeskMe(string Name, string? Photo, HospitalShiftFace? Shift, IReadOnlyList<HospitalDeskReceipt> Receipts, int? LastCalled, int ReceiptsToday);
 
 	/// H140: the time grid: doctors across, the day's times down; a cell is an appointment, a free slot or nothing.
 	public sealed record HospitalDeskGrid(IReadOnlyList<HospitalPractitionerView> Doctors, IReadOnlyList<int> Minutes,
@@ -421,33 +420,26 @@ namespace CrossBuy.BL.Hospital
 			return list.OrderBy(s => s.Free.Count == 0 ? 1 : 0).ThenBy(s => s.Free.FirstOrDefault()).ToList();
 		}
 
-		/// The desk's strip and drawer: who sits here, their open shift, the day's collections (everyone's, by method),
-		/// their last receipts, and the last queue number called into a room.
+		/// The desk's strip and drawer: who sits here, their open shift (never its cash: SQL-205), how many
+		/// receipts the day has, their last receipts, and the last queue number called into a room.
 		public async Task<HospitalDeskMe> MeAsync(BusinessContext ctx, DateTime todayLocal, CancellationToken ct = default)
 		{
 			int cid = ctx.CompanyId;
 			string name = "-"; string? photo = null;
-			HospitalShiftSummary? summary = null;
+			HospitalShiftFace? face = null;
 			if (ctx.EmployeeId is int me)
 			{
 				var e = await _db.Employee.AsNoTracking().Where(x => x.ID == me && x.EmpCompanyID == cid).Select(x => new { x.FullName, x.FullNameEn }).FirstOrDefaultAsync(ct);
 				if (e != null) name = DisplayName.Of(e.FullName, e.FullNameEn);
 				photo = (await EmployeePhotos.ResolveAsync(_db, ctx, new[] { me }, ct)).GetValueOrDefault(me);
 				var shift = await _billing.OpenShiftOfAsync(ctx, me, ct);
-				if (shift != null) summary = await _billing.ShiftSummaryAsync(ctx, shift.ID, ct);
+				if (shift != null) face = await _billing.ShiftFaceAsync(ctx, shift.ID, ct);
 			}
 			var startUtc = HospitalNursingService.WardToUtc(todayLocal.Date);
 			var pays = await _db.HospitalPayments.AsNoTracking().Where(p => p.CompanyId == cid && p.ReceivedAt >= startUtc).ToListAsync(ct);
-			var by = HospitalPaymentMethods.All.ToDictionary(x => x, x => pays.Where(p => p.Method == x).Sum(p => p.BaseAmount ?? p.Amount));
-			// H143: deposits taken today are money in, refunds money out; a deposit used on a bill moved no money
+			// H143, H146: a deposit taken today is a receipt too; a return's credit is none
 			int depositsToday = 0;
-			try
-			{
-				var dIn = await _db.Set<HospitalPatientDeposit>().AsNoTracking().Where(d => d.CompanyId == cid && d.ReceivedAt >= startUtc).Select(d => new { d.Method, d.Amount }).ToListAsync(ct);
-				var dOut = await _db.Set<HospitalDepositMove>().AsNoTracking().Where(m => m.CompanyId == cid && m.At >= startUtc && m.Kind == HospitalDepositMoveKind.Refund && m.Method != null).Select(m => new { m.Method, m.Amount }).ToListAsync(ct);
-				foreach (var x in HospitalPaymentMethods.All) by[x] += dIn.Where(d => d.Method == x).Sum(d => d.Amount) - dOut.Where(d => d.Method == x).Sum(d => d.Amount);
-				depositsToday = dIn.Count(x => HospitalPaymentMethods.IsKnown(x.Method));   // H146: a return's credit is no receipt
-			}
+			try { depositsToday = await _db.Set<HospitalPatientDeposit>().CountAsync(d => d.CompanyId == cid && d.ReceivedAt >= startUtc && HospitalPaymentMethods.All.Contains(d.Method), ct); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { }
 			var mine = pays.Where(p => p.CashierEmployeeId == ctx.EmployeeId).OrderByDescending(p => p.ReceivedAt).Take(5).ToList();
 			var billIds = mine.Select(p => p.BillId).ToList();
@@ -462,7 +454,7 @@ namespace CrossBuy.BL.Hospital
 			var day = todayLocal.Date;
 			int? last = await _db.HospitalAppointments.AsNoTracking().Where(a => a.CompanyId == cid && a.AppointmentDate == day && a.StartedAt != null && a.QueueNumber != null)
 				.OrderByDescending(a => a.StartedAt).Select(a => a.QueueNumber).FirstOrDefaultAsync(ct);
-			return new HospitalDeskMe(name, photo, summary, receipts, last, by, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + depositsToday);
+			return new HospitalDeskMe(name, photo, face, receipts, last, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + depositsToday);
 		}
 
 		/// The patient's open bills for the counter's payment window.

@@ -77,6 +77,9 @@ namespace CrossBuy.BL.Reporting
         public const string Clinical = "hospital.reports.clinical";
         /// H49: the financial and insurance management reports — the billing desk's (`bill`), not every reader's.
         public const string Finance = "hospital.reports.finance";
+        /// SQL-205: the money taken by the cashiers, by shift and method — it adds up to what a drawer should hold, so it is the
+        /// cash supervisor's (`cash-supervise`), not every billing desk's.
+        public const string Cash = "hospital.reports.cash";
     }
 
     public static class HospitalDocumentDatasets

@@ -153,6 +153,7 @@ namespace CrossBuy.BL.Platform
             nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionEvaluation),   // AI plan phase 2: the model's measuring runs
             nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionClinicOff),   // AI plan phase 3: the clinics with no suggestions, and what was offered
             nameof(CrossBuy.Models.Context.Hospital.HospitalSuggestionShown),
+            nameof(CrossBuy.Models.Context.Hospital.HospitalShiftCount),   // SQL-205: the counts of the cashiers' drawers
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -469,6 +470,10 @@ namespace CrossBuy.BL.Platform
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionClinicOff>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
             builder.Entity<CrossBuy.Models.Context.Hospital.HospitalSuggestionShown>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+
+            // SQL-205: written and read by the cashier shift service only, in the employee's scope
+            builder.Entity<CrossBuy.Models.Context.Hospital.HospitalShiftCount>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // sg108: restore drills and their interval. Read and written only on the downtime screen (the employee's

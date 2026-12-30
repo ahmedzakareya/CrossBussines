@@ -149,12 +149,12 @@ namespace CrossBuy.Tests
 			var shift = Body(Billing, "public async Task<HospitalShiftSummary?> ShiftSummaryAsync(");
 			Assert.Contains("var rounding = pays.Sum(p => p.BaseRounding ?? (p.BaseAmount == null ? p.Rounding ?? 0m : 0m));", shift, StringComparison.Ordinal);
 			Assert.Contains("s.OpeningFloat + cash, pays.Count(p => p.Method != HospitalPaymentMethods.Deposit) + deposits, rounding);", shift, StringComparison.Ordinal);
-			var v = Src("Views", "Hospital", "Cashier.cshtml");
-			Assert.Contains("@if (mine.Rounding != 0m)", v, StringComparison.Ordinal);
-			Assert.Contains("<div class=\"d-flex flex-stack\" data-shift-rounding>", v, StringComparison.Ordinal);
+			var v = Src("Views", "Hospital", "CashierReview.cshtml");   // SQL-205: the supervisor's screen; the cashier sees no amount
+			Assert.Contains("@if (r.Money.Rounding != 0m)", v, StringComparison.Ordinal);
+			Assert.Contains("<span data-shift-rounding>", v, StringComparison.Ordinal);
 			Assert.Contains("@T[\"Cash rounding (settled besides the coins; not in the drawer)\"]", v, StringComparison.Ordinal);
 			// the variance is still counted against the float and the coins only
-			Assert.Contains("data-variance-box data-expected=\"@mine.Expected.ToString(System.Globalization.CultureInfo.InvariantCulture)\"", v, StringComparison.Ordinal);
+			Assert.Contains("HospitalShiftRules.Difference(s.CountedCash!.Value, money.Expected, s.FloatVariance)", Src("BL", "Hospital", "HospitalCashierShiftService.cs"), StringComparison.Ordinal);
 		}
 
 		[Fact]

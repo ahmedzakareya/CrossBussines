@@ -140,6 +140,7 @@ namespace CrossBuy.Tests
             "HospitalSuggestionDecision", "HospitalSuggestionSettings",   // AI plan phase 1: suggestion decisions and settings, the same
             "HospitalSuggestionEvaluation",   // AI plan phase 2: the model's measuring runs, the same
             "HospitalSuggestionClinicOff", "HospitalSuggestionShown",   // AI plan phase 3: the clinics with no suggestions and what was offered, the same
+            "HospitalShiftCount",   // SQL-205: the counts of the cashiers' drawers, the same
         };
 
         [Fact]

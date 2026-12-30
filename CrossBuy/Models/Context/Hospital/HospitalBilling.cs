@@ -59,7 +59,18 @@ namespace CrossBuy.Models.Context.Hospital
 	public static class HospitalShiftStatus
 	{
 		public const string Open = "Open";
+		/// SQL-205: counted, waiting for the supervisor who closes it.
+		public const string Counted = "Counted";
+		/// SQL-205: the supervisor asked for the count again.
+		public const string Recount = "Recount";
 		public const string Closed = "Closed";
+	}
+
+	public static class HospitalShiftCountKind
+	{
+		public const string Cashier = "Cashier";
+		public const string Recount = "Recount";
+		public const string Supervisor = "Supervisor";
 	}
 
 	public class HospitalBillingSettings
@@ -230,8 +241,37 @@ namespace CrossBuy.Models.Context.Hospital
 		public decimal? CountedCash { get; set; }
 		public decimal? Variance { get; set; }
 		public string? CountJson { get; set; }
+		/// The free words written before SQL-205; HandoverToEmployeeId names the person since.
 		public string? HandoverTo { get; set; }
 		public int? JournalEntryId { get; set; }
+		// SQL-205: the cashier counts blind, the supervisor closes. ExpectedCash, Variance and FloatVariance are the
+		// supervisor's to see: no screen or answer of the cashier's carries them.
+		public DateTime? CountedAt { get; set; }
+		public int? CountedByEmployeeId { get; set; }
+		public string? RecountNote { get; set; }
+		public int? ClosedByEmployeeId { get; set; }
+		public string? VarianceReason { get; set; }
+		/// What stays in the drawer for HandoverToEmployeeId; the rest of the count goes to the treasury.
+		public decimal? LeftInDrawer { get; set; }
+		public int? HandoverToEmployeeId { get; set; }
+		/// The shift whose drawer this one took over, and the gap: what its cashier counted less what was left.
+		public int? TakenFromShiftId { get; set; }
+		public decimal? FloatVariance { get; set; }
+	}
+
+	/// SQL-205: one count of a drawer, as it was entered. Never changed: a second count is a second row.
+	public class HospitalShiftCount
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int ShiftId { get; set; }
+		public string Kind { get; set; } = HospitalShiftCountKind.Cashier;
+		public decimal Counted { get; set; }
+		public string CountJson { get; set; } = "";
+		/// Why it was counted: the supervisor's words that asked for a recount, or their note on a count for an absent cashier.
+		public string? Note { get; set; }
+		public DateTime At { get; set; }
+		public int ByEmployeeId { get; set; }
 	}
 
 	public class HospitalPayment
@@ -295,8 +335,19 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.ExpectedCash).HasPrecision(18, 4);
 				e.Property(x => x.CountedCash).HasPrecision(18, 4);
 				e.Property(x => x.Variance).HasPrecision(18, 4);
+				e.Property(x => x.LeftInDrawer).HasPrecision(18, 4);
+				e.Property(x => x.FloatVariance).HasPrecision(18, 4);
 				e.HasIndex(x => new { x.CompanyId, x.CashierEmployeeId }).IsUnique().HasFilter("[Status] = 'Open'");
 				e.HasIndex(x => new { x.CompanyId, x.OpenedAt });
+				e.HasIndex(x => x.TakenFromShiftId).IsUnique().HasFilter("[TakenFromShiftId] IS NOT NULL");   // a drawer is taken once
+				e.HasOne<HospitalCashierShift>().WithMany().HasForeignKey(x => x.TakenFromShiftId).OnDelete(DeleteBehavior.NoAction);
+			});
+			b.Entity<HospitalShiftCount>(e =>
+			{
+				e.ToTable("HospitalShiftCounts");
+				e.Property(x => x.Counted).HasPrecision(18, 4);
+				e.HasOne<HospitalCashierShift>().WithMany().HasForeignKey(x => x.ShiftId).OnDelete(DeleteBehavior.NoAction);
+				e.HasIndex(x => new { x.CompanyId, x.ShiftId });
 			});
 			b.Entity<HospitalPayment>(e =>
 			{

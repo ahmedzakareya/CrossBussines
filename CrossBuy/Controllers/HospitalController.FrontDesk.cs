@@ -9,7 +9,7 @@ namespace CrossBuy.Controllers
 	// ==========================================================================================
 	// HOSPITAL H139/H140: the front desk, one workspace, as the approved prototype lays it out
 	// (design-output/hospital-prototype, route #/frontdesk). The screen carries:
-	//   · the desk strip: who sits here, the shift, the cash in the drawer, the last number called, the clock;
+	//   · the desk strip: who sits here, the shift, the last number called, the clock;
 	//   · the one search, narrowed by kind (name, file, ID, phone, queue);
 	//   · eight figures; the clinics right now (serving, waiting, delay, next free slot, how full);
 	//   · today's board as a list (searched, filtered, paged, flagged) or as a time grid;

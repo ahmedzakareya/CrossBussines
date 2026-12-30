@@ -3029,4 +3029,5 @@
   <data name="The smallest coin is one of the coins the till is counted in: {0}" xml:space="preserve">
     <value>The smallest coin is one of the coins the till is counted in: {0}</value>
   </data>
+  <data name="Cashier shift review" xml:space="preserve"><value>Cashier shift review</value></data>
 </root>

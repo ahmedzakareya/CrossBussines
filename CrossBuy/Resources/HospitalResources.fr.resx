@@ -15722,4 +15722,79 @@
   <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
     <value>Des règles de l'hôpital et du modèle sur son serveur. Vous décidez ; chaque décision est enregistrée.</value>
   </data>
+  <data name="A drawer was left for you. Count what is in it before you start: the supervisor compares your count with what was left." xml:space="preserve"><value>Un tiroir vous a été laissé. Comptez son contenu avant de commencer : le superviseur compare votre compte à ce qui a été laissé.</value></data>
+  <data name="Another drawer, with a new float" xml:space="preserve"><value>Un autre tiroir, avec un nouveau fonds</value></data>
+  <data name="Another supervisor reviews and closes your own shift" xml:space="preserve"><value>Un autre superviseur vérifie et clôture votre propre service</value></data>
+  <data name="Ask for the count again" xml:space="preserve"><value>Demander un nouveau comptage</value></data>
+  <data name="Cashier shift review" xml:space="preserve"><value>Contrôle des services de caisse</value></data>
+  <data name="Choose someone who works at the cashier" xml:space="preserve"><value>Choisissez une personne qui travaille à la caisse</value></data>
+  <data name="Choose who takes the drawer" xml:space="preserve"><value>Choisissez qui reprend le tiroir</value></data>
+  <data name="Close this shift? A difference of {0} {1} posts to the cash over/short account." xml:space="preserve"><value>Clôturer ce service ? Un écart de {0} {1} est comptabilisé au compte des écarts de caisse.</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>Clôturer ce service ? Le compte est juste.</value></data>
+  <data name="Closed by" xml:space="preserve"><value>Clôturé par</value></data>
+  <data name="Closed shifts" xml:space="preserve"><value>Services clôturés</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>Compter à la place du caissier</value></data>
+  <data name="Count the notes and coins in the drawer. The supervisor reviews the count and closes the shift." xml:space="preserve"><value>Comptez les billets et les pièces du tiroir. Le superviseur vérifie le compte et clôture le service.</value></data>
+  <data name="Count your drawer at the cashier first, then hand over" xml:space="preserve"><value>Comptez d'abord votre tiroir à la caisse, puis passez le relais</value></data>
+  <data name="Counted at" xml:space="preserve"><value>Compté à</value></data>
+  <data name="Counted, waiting for you" xml:space="preserve"><value>Comptés, en attente de votre contrôle</value></data>
+  <data name="Differences by cashier" xml:space="preserve"><value>Écarts par caissier</value></data>
+  <data name="Drawers not counted yet" xml:space="preserve"><value>Tiroirs pas encore comptés</value></data>
+  <data name="days:7" xml:space="preserve"><value>Les 7 derniers jours</value></data>
+  <data name="days:30" xml:space="preserve"><value>Les 30 derniers jours</value></data>
+  <data name="My count" xml:space="preserve"><value>Mon compte</value></data>
+  <data name="My receipts in this shift" xml:space="preserve"><value>Mes reçus pendant ce service</value></data>
+  <data name="My shifts" xml:space="preserve"><value>Mes services</value></data>
+  <data name="Net cash taken" xml:space="preserve"><value>Espèces nettes encaissées</value></data>
+  <data name="No amount is shown before the count." xml:space="preserve"><value>Aucun montant n'est affiché avant le comptage.</value></data>
+  <data name="No drawer is waiting for a review." xml:space="preserve"><value>Aucun tiroir n'attend de contrôle.</value></data>
+  <data name="No shift is open." xml:space="preserve"><value>Aucun service ouvert.</value></data>
+  <data name="No shift was closed in this period." xml:space="preserve"><value>Aucun service clôturé sur cette période.</value></data>
+  <data name="Nobody: it all goes to the treasury" xml:space="preserve"><value>Personne : tout va à la trésorerie</value></data>
+  <data name="On taking the drawer" xml:space="preserve"><value>À la reprise du tiroir</value></data>
+  <data name="Open for more than a day" xml:space="preserve"><value>Ouvert depuis plus d'un jour</value></data>
+  <data name="Over" xml:space="preserve"><value>Excédent</value></data>
+  <data name="Receipts today" xml:space="preserve"><value>Reçus du jour</value></data>
+  <data name="Save the count" xml:space="preserve"><value>Enregistrer le compte</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>Envoyer un compte de {0} ? Il ne peut plus être modifié après l'envoi.</value></data>
+  <data name="Send the count to the supervisor" xml:space="preserve"><value>Envoyer le compte au superviseur</value></data>
+  <data name="Send the drawer back to be counted again?" xml:space="preserve"><value>Renvoyer le tiroir pour un nouveau comptage ?</value></data>
+  <data name="Short" xml:space="preserve"><value>Manque</value></data>
+  <data name="Stays in the drawer" xml:space="preserve"><value>Reste dans le tiroir</value></data>
+  <data name="The count matches: no reason is needed" xml:space="preserve"><value>Le compte est juste : aucun motif requis</value></data>
+  <data name="The drawer" xml:space="preserve"><value>Le tiroir</value></data>
+  <data name="The drawer is not counted yet" xml:space="preserve"><value>Le tiroir n'est pas encore compté</value></data>
+  <data name="The next cashier has taken this drawer: it can no longer be counted again" xml:space="preserve"><value>Le caissier suivant a repris ce tiroir : il ne peut plus être recompté</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>Motif de l'écart</value></data>
+  <data name="The shift changed meanwhile; open the page again" xml:space="preserve"><value>Le service a changé entre-temps ; rouvrez la page</value></data>
+  <data name="The supervisor asked for the drawer to be counted again" xml:space="preserve"><value>Le superviseur a demandé un nouveau comptage du tiroir</value></data>
+  <data name="The supervisor asked for your last drawer to be counted again: count it first" xml:space="preserve"><value>Le superviseur a demandé un nouveau comptage de votre dernier tiroir : comptez-le d'abord</value></data>
+  <data name="This drawer is counted already: the supervisor reviews it" xml:space="preserve"><value>Ce tiroir est déjà compté : le superviseur le vérifie</value></data>
+  <data name="This drawer is no longer waiting for you" xml:space="preserve"><value>Ce tiroir ne vous attend plus</value></data>
+  <data name="This is your own shift: another supervisor reviews it, and its amounts are not shown to you." xml:space="preserve"><value>C'est votre propre service : un autre superviseur le vérifie, et ses montants ne vous sont pas affichés.</value></data>
+  <data name="To the treasury" xml:space="preserve"><value>À la trésorerie</value></data>
+  <data name="What I counted in the drawer" xml:space="preserve"><value>Ce que j'ai compté dans le tiroir</value></data>
+  <data name="What stays in the drawer is between nothing and what was counted" xml:space="preserve"><value>Ce qui reste dans le tiroir est compris entre zéro et ce qui a été compté</value></data>
+  <data name="When this cashier took the drawer, the count differed from what was left in it by" xml:space="preserve"><value>À la reprise du tiroir, le compte différait de ce qui y avait été laissé de</value></data>
+  <data name="Who takes the drawer" xml:space="preserve"><value>Qui reprend le tiroir</value></data>
+  <data name="Why it is counted again" xml:space="preserve"><value>Motif du nouveau comptage</value></data>
+  <data name="With a difference" xml:space="preserve"><value>Avec un écart</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>Indiquez le motif de l'écart</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>Indiquez ce que vous avez compté dans le tiroir ; zéro s'il est vide</value></data>
+  <data name="Write why the drawer is counted again" xml:space="preserve"><value>Indiquez pourquoi le tiroir est recompté</value></data>
+  <data name="Your cash shift is still open: count the drawer at the cashier, then hand over." xml:space="preserve"><value>Votre service de caisse est encore ouvert : comptez le tiroir à la caisse, puis passez le relais.</value></data>
+  <data name="Your drawer is counted: open a new shift before taking a payment" xml:space="preserve"><value>Votre tiroir est compté : ouvrez un nouveau service avant d'encaisser</value></data>
+  <data name="Your own shift: its amounts are not shown" xml:space="preserve"><value>Votre propre service : ses montants ne sont pas affichés</value></data>
+  <data name="Zero when the whole drawer goes to the treasury" xml:space="preserve"><value>Zéro si tout le tiroir va à la trésorerie</value></data>
+  <data name="drawer:for" xml:space="preserve"><value>pour</value></data>
+  <data name="drawer:taken" xml:space="preserve"><value>repris</value></data>
+  <data name="drawer:waiting" xml:space="preserve"><value>pas encore repris</value></data>
+  <data name="every desk of the hospital" xml:space="preserve"><value>tous les guichets de l'hôpital</value></data>
+  <data name="shift:Counted" xml:space="preserve"><value>En attente du superviseur</value></data>
+  <data name="shift:Recount" xml:space="preserve"><value>À recompter</value></data>
+  <data name="count:Cashier" xml:space="preserve"><value>Compte du caissier</value></data>
+  <data name="count:Recount" xml:space="preserve"><value>Nouveau comptage</value></data>
+  <data name="count:Supervisor" xml:space="preserve"><value>Compte du superviseur à sa place</value></data>
+  <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>Superviseur de caisse</value></data>
+  <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0} : de {1}, compté à {2}</value></data>
 </root>

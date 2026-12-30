@@ -129,9 +129,10 @@ namespace CrossBuy.Tests
 			// reception and the cashier read the administrative file only: an alert about values never goes to them
 			Assert.DoesNotContain(HospitalRoles.HospitalReception, HospitalHomeAlertRules.ClinicalRoles);
 			Assert.DoesNotContain(HospitalRoles.HospitalCashier, HospitalHomeAlertRules.ClinicalRoles);
+			Assert.DoesNotContain(HospitalRoles.HospitalCashSupervisor, HospitalHomeAlertRules.ClinicalRoles);   // SQL-205
 			foreach (var r in new[] { HospitalRoles.HospitalDoctor, HospitalRoles.HospitalNurse, HospitalRoles.HospitalAdministrator, HospitalRoles.HospitalStaff })
 				Assert.Contains(r, HospitalHomeAlertRules.ClinicalRoles);
-			Assert.Equal(HospitalRoles.All.Count - 2, HospitalHomeAlertRules.ClinicalRoles.Count);
+			Assert.Equal(HospitalRoles.All.Count - 3, HospitalHomeAlertRules.ClinicalRoles.Count);
 			var src = Src(Path.Combine("BL", "Hospital", "HospitalHomeAlerts.cs"));
 			var raise = Body(src, "public async Task<bool> RaiseAsync(");
 			Assert.Contains("s.HomeAlertEmployeeId is int named && await QualifiesAsync(_db, _roles, companyId, named, nowUtc, ct) ? named : null", raise);   // a role taken away since: unassigned

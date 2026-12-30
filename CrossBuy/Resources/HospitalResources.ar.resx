@@ -15841,4 +15841,79 @@
   <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
     <value>من قواعد المستشفى والنموذج الذي يعمل على خادمه. القرار لك، ويُسجَّل كل قرار.</value>
   </data>
+  <data name="A drawer was left for you. Count what is in it before you start: the supervisor compares your count with what was left." xml:space="preserve"><value>تُرك لك درج. عُدّ ما فيه قبل أن تبدأ: يقارن المشرف عدّك بما تُرك فيه.</value></data>
+  <data name="Another drawer, with a new float" xml:space="preserve"><value>درج آخر بعهدة جديدة</value></data>
+  <data name="Another supervisor reviews and closes your own shift" xml:space="preserve"><value>ورديتك أنت يراجعها ويغلقها مشرف آخر</value></data>
+  <data name="Ask for the count again" xml:space="preserve"><value>طلب إعادة العدّ</value></data>
+  <data name="Cashier shift review" xml:space="preserve"><value>مراجعة ورديات الخزينة</value></data>
+  <data name="Choose someone who works at the cashier" xml:space="preserve"><value>اختر شخصًا يعمل على الخزينة</value></data>
+  <data name="Choose who takes the drawer" xml:space="preserve"><value>اختر من يستلم الدرج</value></data>
+  <data name="Close this shift? A difference of {0} {1} posts to the cash over/short account." xml:space="preserve"><value>هل تُغلق الوردية؟ يُرحَّل فرق قدره ⁦{0}⁩ {1} إلى حساب عجز وزيادة الخزينة.</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>هل تُغلق الوردية؟ العدّ مطابق.</value></data>
+  <data name="Closed by" xml:space="preserve"><value>أغلقها</value></data>
+  <data name="Closed shifts" xml:space="preserve"><value>الورديات المغلقة</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>عدّ الدرج نيابةً عن أمين الخزينة</value></data>
+  <data name="Count the notes and coins in the drawer. The supervisor reviews the count and closes the shift." xml:space="preserve"><value>عُدّ ما في الدرج من أوراق وعملات. يراجع المشرف العدّ ويغلق الوردية.</value></data>
+  <data name="Count your drawer at the cashier first, then hand over" xml:space="preserve"><value>عُدّ درجك في شاشة الخزينة أولًا، ثم سلّم الوردية</value></data>
+  <data name="Counted at" xml:space="preserve"><value>وقت العدّ</value></data>
+  <data name="Counted, waiting for you" xml:space="preserve"><value>معدودة وتنتظر مراجعتك</value></data>
+  <data name="Differences by cashier" xml:space="preserve"><value>الفروق حسب أمين الخزينة</value></data>
+  <data name="Drawers not counted yet" xml:space="preserve"><value>أدراج لم تُعدّ بعد</value></data>
+  <data name="days:7" xml:space="preserve"><value>آخر 7 أيام</value></data>
+  <data name="days:30" xml:space="preserve"><value>آخر 30 يومًا</value></data>
+  <data name="My count" xml:space="preserve"><value>ما عددته</value></data>
+  <data name="My receipts in this shift" xml:space="preserve"><value>إيصالاتي في هذه الوردية</value></data>
+  <data name="My shifts" xml:space="preserve"><value>وردياتي</value></data>
+  <data name="Net cash taken" xml:space="preserve"><value>صافي النقد المحصَّل</value></data>
+  <data name="No amount is shown before the count." xml:space="preserve"><value>لا يظهر أي مبلغ قبل العدّ.</value></data>
+  <data name="No drawer is waiting for a review." xml:space="preserve"><value>لا درج ينتظر المراجعة.</value></data>
+  <data name="No shift is open." xml:space="preserve"><value>لا وردية مفتوحة.</value></data>
+  <data name="No shift was closed in this period." xml:space="preserve"><value>لم تُغلق وردية في هذه المدة.</value></data>
+  <data name="Nobody: it all goes to the treasury" xml:space="preserve"><value>لا أحد: يذهب كله إلى الخزينة الرئيسية</value></data>
+  <data name="On taking the drawer" xml:space="preserve"><value>عند استلام الدرج</value></data>
+  <data name="Open for more than a day" xml:space="preserve"><value>مفتوحة منذ أكثر من يوم</value></data>
+  <data name="Over" xml:space="preserve"><value>زيادة</value></data>
+  <data name="Receipts today" xml:space="preserve"><value>إيصالات اليوم</value></data>
+  <data name="Save the count" xml:space="preserve"><value>حفظ العدّ</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>هل تُرسل عدًّا قدره {0}؟ لا يمكن تعديله بعد الإرسال.</value></data>
+  <data name="Send the count to the supervisor" xml:space="preserve"><value>إرسال العدّ إلى المشرف</value></data>
+  <data name="Send the drawer back to be counted again?" xml:space="preserve"><value>هل يُعاد الدرج ليُعدّ مرة أخرى؟</value></data>
+  <data name="Short" xml:space="preserve"><value>عجز</value></data>
+  <data name="Stays in the drawer" xml:space="preserve"><value>يبقى في الدرج</value></data>
+  <data name="The count matches: no reason is needed" xml:space="preserve"><value>العدّ مطابق: لا حاجة إلى سبب</value></data>
+  <data name="The drawer" xml:space="preserve"><value>الدرج</value></data>
+  <data name="The drawer is not counted yet" xml:space="preserve"><value>لم يُعدّ الدرج بعد</value></data>
+  <data name="The next cashier has taken this drawer: it can no longer be counted again" xml:space="preserve"><value>استلم أمين الخزينة التالي هذا الدرج، فلا يمكن إعادة عدّه</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>سبب الفرق</value></data>
+  <data name="The shift changed meanwhile; open the page again" xml:space="preserve"><value>تغيّرت الوردية في هذه الأثناء؛ أعد فتح الصفحة</value></data>
+  <data name="The supervisor asked for the drawer to be counted again" xml:space="preserve"><value>طلب المشرف إعادة عدّ الدرج</value></data>
+  <data name="The supervisor asked for your last drawer to be counted again: count it first" xml:space="preserve"><value>طلب المشرف إعادة عدّ درجك السابق: عُدّه أولًا</value></data>
+  <data name="This drawer is counted already: the supervisor reviews it" xml:space="preserve"><value>هذا الدرج معدود بالفعل، والمشرف يراجعه</value></data>
+  <data name="This drawer is no longer waiting for you" xml:space="preserve"><value>هذا الدرج لم يعد في انتظارك</value></data>
+  <data name="This is your own shift: another supervisor reviews it, and its amounts are not shown to you." xml:space="preserve"><value>هذه ورديتك أنت: يراجعها مشرف آخر، ولا تظهر لك مبالغها.</value></data>
+  <data name="To the treasury" xml:space="preserve"><value>إلى الخزينة الرئيسية</value></data>
+  <data name="What I counted in the drawer" xml:space="preserve"><value>ما عددته في الدرج</value></data>
+  <data name="What stays in the drawer is between nothing and what was counted" xml:space="preserve"><value>ما يبقى في الدرج لا يقل عن صفر ولا يزيد على ما عُدّ</value></data>
+  <data name="When this cashier took the drawer, the count differed from what was left in it by" xml:space="preserve"><value>عند استلام أمين الخزينة هذا الدرج اختلف عدّه عمّا تُرك فيه بمقدار</value></data>
+  <data name="Who takes the drawer" xml:space="preserve"><value>من يستلم الدرج</value></data>
+  <data name="Why it is counted again" xml:space="preserve"><value>سبب إعادة العدّ</value></data>
+  <data name="With a difference" xml:space="preserve"><value>بها فرق</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>اكتب سبب الفرق</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>اكتب ما عددته في الدرج، أو صفرًا إن كان فارغًا</value></data>
+  <data name="Write why the drawer is counted again" xml:space="preserve"><value>اكتب سبب إعادة عدّ الدرج</value></data>
+  <data name="Your cash shift is still open: count the drawer at the cashier, then hand over." xml:space="preserve"><value>وردية النقدية لديك ما زالت مفتوحة: عُدّ الدرج في شاشة الخزينة، ثم سلّم الوردية.</value></data>
+  <data name="Your drawer is counted: open a new shift before taking a payment" xml:space="preserve"><value>دُرجك معدود: افتح وردية جديدة قبل استلام أي دفعة</value></data>
+  <data name="Your own shift: its amounts are not shown" xml:space="preserve"><value>ورديتك أنت: لا تظهر مبالغها</value></data>
+  <data name="Zero when the whole drawer goes to the treasury" xml:space="preserve"><value>صفر إذا ذهب كل ما في الدرج إلى الخزينة الرئيسية</value></data>
+  <data name="drawer:for" xml:space="preserve"><value>لـ</value></data>
+  <data name="drawer:taken" xml:space="preserve"><value>تم الاستلام</value></data>
+  <data name="drawer:waiting" xml:space="preserve"><value>لم يُستلم بعد</value></data>
+  <data name="every desk of the hospital" xml:space="preserve"><value>كل مكاتب المستشفى</value></data>
+  <data name="shift:Counted" xml:space="preserve"><value>بانتظار المشرف</value></data>
+  <data name="shift:Recount" xml:space="preserve"><value>إعادة عدّ</value></data>
+  <data name="count:Cashier" xml:space="preserve"><value>عدّ أمين الخزينة</value></data>
+  <data name="count:Recount" xml:space="preserve"><value>إعادة العدّ</value></data>
+  <data name="count:Supervisor" xml:space="preserve"><value>عدّ المشرف نيابةً عنه</value></data>
+  <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>مشرف الخزينة</value></data>
+  <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0}: من {1}، عُدّ ⁦{2}⁩</value></data>
 </root>

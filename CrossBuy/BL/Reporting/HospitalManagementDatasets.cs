@@ -331,7 +331,8 @@ namespace CrossBuy.BL.Reporting
                     F("Days61To90", "61–90", "61–90", ReportFieldType.Money, 24), F("Over90", "أكثر من 90", "Over 90", ReportFieldType.Money, 24),
                     F("Total", "الإجمالي", "Total", ReportFieldType.Money, 26),
                 }, new[] { AsOf(), AccountingDatasets.CompanyParam() }), "Total", true),
-            new HospitalManagementReport(HospitalReportGroups.Financial, D(HospitalReportCodes.CashierCollection, M,
+            new HospitalManagementReport(HospitalReportGroups.Financial, D(HospitalReportCodes.CashierCollection, HospitalReportPermissions.Cash,   // SQL-205
+               
                 "تحصيل الخزينة اليومي", "Daily cashier collection",
                 "كل سند قبض في الفترة: اليوم والخزينة والوردية وطريقة الدفع والمبلغ؛ يُجمّع حسب اليوم أو الطريقة.",
                 "Every receipt in the period: the day, the desk and shift, the method and the amount; grouped by day or by method.",

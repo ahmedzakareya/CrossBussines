@@ -1961,6 +1961,16 @@
       "gatesCorePath": "No: five columns on the suggestion tables and widened checks.",
       "requiredByPublishedCode": "HARD for the visit's suggestions from phase 4 on: HospitalSuggestionSettings and HospitalSuggestionEvaluation map the new columns, so the panel and the order-sets settings card read 'not set up' (207 caught) until the slice lands. Cut-over: apply SQL-203 then SQL-204, then start on the phase-4 build.",
       "note": "HospitalSuggestionSettings: ModelOrdersOn bit default 0, HistoryOn bit default 0, HistoryMinVisits int default 30 (5..1000), HistorySharePct int default 50 (1..100); CK_HospitalSuggestionSettings_History. HospitalSuggestionEvaluations.Kind nvarchar(10) default 'Diagnosis' (Diagnosis|Order); CK_HospitalSuggestionEvaluations_Kind. CK_HospitalSuggestionDecisions_Source dropped and recreated with 'ModelOrder' and 'History', and CK_HospitalSuggestionDecisions_Model with 'ModelOrder', only while they do not name them. No data written. Guard THROW 53986; read-back THROW 53987."
+    },
+    {
+      "sliceId": "SQL-205",
+      "slice": "hospital_cashier_shift_review.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner 2026-12-30: the amount that should be in the drawer is seen only by the supervisor who closes the shift): the cashier counts the drawer blind and names who takes it, the supervisor reviews the count and closes the shift or asks for it again, and every count is kept.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: waits for the owner's word. Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice; refused: an unknown status, a closed shift with no count, a drawer left to nobody, a drawer taken twice.",
+      "gatesCorePath": "No: nine nullable columns on HospitalCashierShifts, a widened status check, two new checks, one filtered index and one new table.",
+      "requiredByPublishedCode": "HARD for every hospital payment, deposit and shift from this build on: HospitalCashierShift maps the new columns, so the bill, the front desk and the cashier fail (207) until the slice lands. Cut-over: apply SQL-205, then start on the build.",
+      "note": "HospitalCashierShifts: CountedAt, CountedByEmployeeId FK Employee, RecountNote nvarchar(300), ClosedByEmployeeId FK Employee, VarianceReason nvarchar(300), LeftInDrawer decimal(18,4), HandoverToEmployeeId FK Employee, TakenFromShiftId FK self, FloatVariance decimal(18,4), all NULL. CK_HospitalCashierShifts_Status dropped and recreated with 'Counted' and 'Recount' only while it does not name them; CK_HospitalCashierShifts_Counted (a counted or closed shift has its count); CK_HospitalCashierShifts_Left (what is left is within the count and names who takes it); UX_HospitalCashierShifts_TakenFrom (filtered unique). HospitalShiftCounts (ID, CompanyId, ShiftId FK, Kind Cashier|Recount|Supervisor, Counted, CountJson, Note, At, ByEmployeeId FK Employee). No data written. Guard THROW 53988; read-back THROW 53989."
     }
 
 

@@ -454,6 +454,7 @@ namespace CrossBuy.Tests
 			["GestationWeeks"] = F8,
 			["Gravida"] = F2,
 			["GroupMax"] = F2,
+			["HandoverTo"] = F3,       // SQL-205: who takes a counted drawer
 			["HeartRate"] = F2,
 			["HolterHours"] = F8,
 			["BagHangHours"] = F8,
@@ -615,6 +616,7 @@ namespace CrossBuy.Tests
 			["SurgeonId"] = F5,
 			["SveBeats"] = F2,
 			["SystolicBp"] = F2,
+			["TakeFrom"] = "a cashier's shift",   // SQL-205: the drawer taken over
 			["Taper"] = F2,
 			["TechnicianEmployeeId"] = F3,
 			["TemplateId"] = F1,

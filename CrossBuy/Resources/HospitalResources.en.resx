@@ -15694,4 +15694,79 @@
   <data name="From the hospital's rules and the model on its server. You decide; each decision is recorded." xml:space="preserve">
     <value>From the hospital's rules and the model on its server. You decide; each decision is recorded.</value>
   </data>
+  <data name="A drawer was left for you. Count what is in it before you start: the supervisor compares your count with what was left." xml:space="preserve"><value>A drawer was left for you. Count what is in it before you start: the supervisor compares your count with what was left.</value></data>
+  <data name="Another drawer, with a new float" xml:space="preserve"><value>Another drawer, with a new float</value></data>
+  <data name="Another supervisor reviews and closes your own shift" xml:space="preserve"><value>Another supervisor reviews and closes your own shift</value></data>
+  <data name="Ask for the count again" xml:space="preserve"><value>Ask for the count again</value></data>
+  <data name="Cashier shift review" xml:space="preserve"><value>Cashier shift review</value></data>
+  <data name="Choose someone who works at the cashier" xml:space="preserve"><value>Choose someone who works at the cashier</value></data>
+  <data name="Choose who takes the drawer" xml:space="preserve"><value>Choose who takes the drawer</value></data>
+  <data name="Close this shift? A difference of {0} {1} posts to the cash over/short account." xml:space="preserve"><value>Close this shift? A difference of {0} {1} posts to the cash over/short account.</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>Close this shift? The count matches.</value></data>
+  <data name="Closed by" xml:space="preserve"><value>Closed by</value></data>
+  <data name="Closed shifts" xml:space="preserve"><value>Closed shifts</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>Count it for the cashier</value></data>
+  <data name="Count the notes and coins in the drawer. The supervisor reviews the count and closes the shift." xml:space="preserve"><value>Count the notes and coins in the drawer. The supervisor reviews the count and closes the shift.</value></data>
+  <data name="Count your drawer at the cashier first, then hand over" xml:space="preserve"><value>Count your drawer at the cashier first, then hand over</value></data>
+  <data name="Counted at" xml:space="preserve"><value>Counted at</value></data>
+  <data name="Counted, waiting for you" xml:space="preserve"><value>Counted, waiting for you</value></data>
+  <data name="Differences by cashier" xml:space="preserve"><value>Differences by cashier</value></data>
+  <data name="Drawers not counted yet" xml:space="preserve"><value>Drawers not counted yet</value></data>
+  <data name="days:7" xml:space="preserve"><value>The last 7 days</value></data>
+  <data name="days:30" xml:space="preserve"><value>The last 30 days</value></data>
+  <data name="My count" xml:space="preserve"><value>My count</value></data>
+  <data name="My receipts in this shift" xml:space="preserve"><value>My receipts in this shift</value></data>
+  <data name="My shifts" xml:space="preserve"><value>My shifts</value></data>
+  <data name="Net cash taken" xml:space="preserve"><value>Net cash taken</value></data>
+  <data name="No amount is shown before the count." xml:space="preserve"><value>No amount is shown before the count.</value></data>
+  <data name="No drawer is waiting for a review." xml:space="preserve"><value>No drawer is waiting for a review.</value></data>
+  <data name="No shift is open." xml:space="preserve"><value>No shift is open.</value></data>
+  <data name="No shift was closed in this period." xml:space="preserve"><value>No shift was closed in this period.</value></data>
+  <data name="Nobody: it all goes to the treasury" xml:space="preserve"><value>Nobody: it all goes to the treasury</value></data>
+  <data name="On taking the drawer" xml:space="preserve"><value>On taking the drawer</value></data>
+  <data name="Open for more than a day" xml:space="preserve"><value>Open for more than a day</value></data>
+  <data name="Over" xml:space="preserve"><value>Over</value></data>
+  <data name="Receipts today" xml:space="preserve"><value>Receipts today</value></data>
+  <data name="Save the count" xml:space="preserve"><value>Save the count</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>Send a count of {0}? It cannot be changed after it is sent.</value></data>
+  <data name="Send the count to the supervisor" xml:space="preserve"><value>Send the count to the supervisor</value></data>
+  <data name="Send the drawer back to be counted again?" xml:space="preserve"><value>Send the drawer back to be counted again?</value></data>
+  <data name="Short" xml:space="preserve"><value>Short</value></data>
+  <data name="Stays in the drawer" xml:space="preserve"><value>Stays in the drawer</value></data>
+  <data name="The count matches: no reason is needed" xml:space="preserve"><value>The count matches: no reason is needed</value></data>
+  <data name="The drawer" xml:space="preserve"><value>The drawer</value></data>
+  <data name="The drawer is not counted yet" xml:space="preserve"><value>The drawer is not counted yet</value></data>
+  <data name="The next cashier has taken this drawer: it can no longer be counted again" xml:space="preserve"><value>The next cashier has taken this drawer: it can no longer be counted again</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>The reason for the difference</value></data>
+  <data name="The shift changed meanwhile; open the page again" xml:space="preserve"><value>The shift changed meanwhile; open the page again</value></data>
+  <data name="The supervisor asked for the drawer to be counted again" xml:space="preserve"><value>The supervisor asked for the drawer to be counted again</value></data>
+  <data name="The supervisor asked for your last drawer to be counted again: count it first" xml:space="preserve"><value>The supervisor asked for your last drawer to be counted again: count it first</value></data>
+  <data name="This drawer is counted already: the supervisor reviews it" xml:space="preserve"><value>This drawer is counted already: the supervisor reviews it</value></data>
+  <data name="This drawer is no longer waiting for you" xml:space="preserve"><value>This drawer is no longer waiting for you</value></data>
+  <data name="This is your own shift: another supervisor reviews it, and its amounts are not shown to you." xml:space="preserve"><value>This is your own shift: another supervisor reviews it, and its amounts are not shown to you.</value></data>
+  <data name="To the treasury" xml:space="preserve"><value>To the treasury</value></data>
+  <data name="What I counted in the drawer" xml:space="preserve"><value>What I counted in the drawer</value></data>
+  <data name="What stays in the drawer is between nothing and what was counted" xml:space="preserve"><value>What stays in the drawer is between nothing and what was counted</value></data>
+  <data name="When this cashier took the drawer, the count differed from what was left in it by" xml:space="preserve"><value>When this cashier took the drawer, the count differed from what was left in it by</value></data>
+  <data name="Who takes the drawer" xml:space="preserve"><value>Who takes the drawer</value></data>
+  <data name="Why it is counted again" xml:space="preserve"><value>Why it is counted again</value></data>
+  <data name="With a difference" xml:space="preserve"><value>With a difference</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>Write the reason for the difference</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>Write what you counted in the drawer; zero when it is empty</value></data>
+  <data name="Write why the drawer is counted again" xml:space="preserve"><value>Write why the drawer is counted again</value></data>
+  <data name="Your cash shift is still open: count the drawer at the cashier, then hand over." xml:space="preserve"><value>Your cash shift is still open: count the drawer at the cashier, then hand over.</value></data>
+  <data name="Your drawer is counted: open a new shift before taking a payment" xml:space="preserve"><value>Your drawer is counted: open a new shift before taking a payment</value></data>
+  <data name="Your own shift: its amounts are not shown" xml:space="preserve"><value>Your own shift: its amounts are not shown</value></data>
+  <data name="Zero when the whole drawer goes to the treasury" xml:space="preserve"><value>Zero when the whole drawer goes to the treasury</value></data>
+  <data name="drawer:for" xml:space="preserve"><value>for</value></data>
+  <data name="drawer:taken" xml:space="preserve"><value>taken</value></data>
+  <data name="drawer:waiting" xml:space="preserve"><value>not taken yet</value></data>
+  <data name="every desk of the hospital" xml:space="preserve"><value>every desk of the hospital</value></data>
+  <data name="shift:Counted" xml:space="preserve"><value>Waiting for the supervisor</value></data>
+  <data name="shift:Recount" xml:space="preserve"><value>To count again</value></data>
+  <data name="count:Cashier" xml:space="preserve"><value>The cashier's count</value></data>
+  <data name="count:Recount" xml:space="preserve"><value>Counted again</value></data>
+  <data name="count:Supervisor" xml:space="preserve"><value>Counted by the supervisor for the cashier</value></data>
+  <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>Cash supervisor</value></data>
+  <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0}: from {1}, counted {2}</value></data>
 </root>

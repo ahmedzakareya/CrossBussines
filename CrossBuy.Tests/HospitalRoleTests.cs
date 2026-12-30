@@ -52,6 +52,24 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public async Task A_cash_supervisor_reviews_the_drawers_and_takes_no_money_and_a_cashier_or_a_desk_does_not_review()
+		{
+			using var host = new PlatformTestHost();
+			await Grant(host, 44, HospitalRoles.HospitalCashSupervisor);
+			await Grant(host, 45, HospitalRoles.HospitalCashier);
+			await Grant(host, 46, HospitalRoles.HospitalStaff);
+			await Grant(host, 47, HospitalRoles.HospitalReception);
+			await Grant(host, 48, HospitalRoles.HospitalAdministrator);
+			var a = Access(host);
+			foreach (var yes in new[] { HospitalActions.Read, HospitalActions.CashSupervise })
+				Assert.True(await a.CanAsync(Ctx(44), yes, null), yes);
+			foreach (var no in new[] { HospitalActions.ClinicalRead, HospitalActions.Bill, HospitalActions.Register, HospitalActions.Manage })
+				Assert.False(await a.CanAsync(Ctx(44), no, null), no);
+			foreach (var who in new[] { 45, 46, 47 }) Assert.False(await a.CanAsync(Ctx(who), HospitalActions.CashSupervise, null), who.ToString());
+			Assert.True(await a.CanAsync(Ctx(48), HospitalActions.CashSupervise, null));
+		}
+
+		[Fact]
 		public async Task The_existing_roles_keep_what_they_had()
 		{
 			using var host = new PlatformTestHost();

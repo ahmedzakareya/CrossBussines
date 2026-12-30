@@ -3,13 +3,11 @@
 @using CrossBuy.Models.Context.Hospital
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
 @* H165 — hand over my shift: what I hold (queue items taken, check-in gaps, the overdue among them, the handoffs I sent
-   still open), the cash (an open shift must be counted at the cashier first; the closed one is copied in), the colleague
+   still open), the cash (an open shift must be counted at the cashier first; no amount is shown), the colleague
    who takes over (select2) and a note; the last handovers I gave or received. *@
 @{
     var h = (HospitalHoldings)ViewBag.Holdings; var people = ViewBag.People as IReadOnlyList<HospitalDeskPerson> ?? Array.Empty<HospitalDeskPerson>();
     var recent = ViewBag.Recent as IReadOnlyList<HospitalHandoverRow> ?? Array.Empty<HospitalHandoverRow>(); int me = ViewBag.Me;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; int dp = ViewBag.MoneyDp is int d0 ? d0 : 2; string cur = ViewBag.Currency as string ?? "";
-    string Money(decimal? v) => (v ?? 0).ToString("N" + dp, inv);
     var tiles = new[] { (T["Queue items I took"].Value, h.QueueItems, "ki-questionnaire-tablet", false), (T["Check-in gaps I own"].Value, h.Gaps, "ki-notepad-edit", false),
         (T["Overdue"].Value, h.Overdue, "ki-time", h.Overdue > 0), (T["Handoffs I sent, still open"].Value, h.OpenHandoffs, "ki-send", false) };
 }
@@ -27,17 +25,16 @@
     {
         <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-5 mb-6">
             <i class="ki-outline ki-wallet fs-2tx text-danger me-4"></i>
-            <div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["Your cash shift is still open: count the drawer and close it at the cashier, then hand over."]</div>
+            <div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["Your cash shift is still open: count the drawer at the cashier, then hand over."]</div>
             <a href="@Url.Action("Cashier", "Hospital")" class="btn btn-sm btn-danger">@T["Cashier"]</a>
         </div>
     }
-    else if (h.ClosedShift is HospitalCashierShift s)
+    else if (h.CountedShift is HospitalCashierShift s)
     {
+        @* SQL-205: that the drawer was counted and when, never an amount *@
         <div class="d-flex flex-wrap gap-6 bg-light rounded p-4 mb-6 fs-7">
-            <div><div class="text-muted fs-8">@T["Expected"]</div><div class="fw-bold"><span class="hp-num">@Money(s.ExpectedCash)</span> <span class="text-muted fs-8">@cur</span></div></div>
-            <div><div class="text-muted fs-8">@T["Counted"]</div><div class="fw-bold"><span class="hp-num">@Money(s.CountedCash)</span> <span class="text-muted fs-8">@cur</span></div></div>
-            <div><div class="text-muted fs-8">@T["Difference"]</div><div class="fw-bold @((s.Variance ?? 0) != 0 ? "text-danger" : "")"><span class="hp-num" dir="ltr">@Money(s.Variance)</span> <span class="text-muted fs-8">@cur</span></div></div>
-            <div><div class="text-muted fs-8">@T["Closed at"]</div><div class="fw-bold hp-num" dir="ltr">@s.ClosedAt?.ToLocalTime().ToString("HH:mm")</div></div>
+            <div><div class="text-muted fs-8">@T["Counted at"]</div><div class="fw-bold hp-num" dir="ltr">@HospitalNursingService.UtcToWard(s.CountedAt!.Value).ToString("HH:mm")</div></div>
+            <div><div class="text-muted fs-8">@T["Status"]</div><div class="fw-bold">@T["shift:" + s.Status]</div></div>
         </div>
     }
     else {<div class="text-muted fs-7 mb-6">@T["No cash shift today."]</div>}

@@ -9253,4 +9253,5 @@
   <data name="The smallest coin is one of the coins the till is counted in: {0}" xml:space="preserve">
     <value>La plus petite pièce est l'une des pièces avec lesquelles la caisse est comptée : {0}</value>
   </data>
+  <data name="Cashier shift review" xml:space="preserve"><value>Contrôle des services de caisse</value></data>
 </root>

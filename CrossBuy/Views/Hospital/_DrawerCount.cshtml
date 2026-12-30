@@ -1,0 +1,42 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@* SQL-205 — the count of a drawer, blind: the notes and coins, what stays in the drawer and who takes it. Used by the
+   cashier for their own drawer and by the supervisor for an absent cashier's. It never says what was expected: neither
+   does the server that renders it. js/hospital/drawer-count.js adds it up. *@
+@{
+    var currency = ViewBag.Currency as HospitalCurrency;
+    var denoms = (ViewBag.Denominations as IReadOnlyList<decimal>) ?? Array.Empty<decimal>();
+    var staff = (ViewBag.CashStaff as IReadOnlyList<HospitalCashPerson>) ?? Array.Empty<HospitalCashPerson>();
+    string cur = currency?.Label(DisplayName.IsArabic) ?? "";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="row g-5 g-xl-8" data-drawer data-dp="@(currency?.Decimals ?? 2)">
+    <div class="col-xl-7">
+        <div class="table-responsive"><table class="table align-middle gs-0 gy-2 mb-0">
+            <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Denomination"]</th><th class="w-125px">@T["Count"]</th><th class="text-end pe-4 rounded-end">@T["Value"]</th></tr></thead>
+            <tbody>
+                @foreach (var d in denoms)
+                {
+                    <tr><td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num" dir="ltr">@d.ToString(d < 1 ? "0.000" : "0", inv)</span></td>
+                        <td><input type="number" min="0" step="1" class="form-control form-control-sm form-control-solid hp-num w-100px" dir="ltr" data-denom="@d.ToString(inv)" value="0" aria-label="@d.ToString(d < 1 ? "0.000" : "0", inv)" /></td>
+                        <td class="text-end pe-4"><span class="text-gray-800 fw-bold hp-num" dir="ltr" data-value></span></td></tr>
+                }
+            </tbody>
+        </table></div>
+    </div>
+    <div class="col-xl-5">
+        <div class="bg-light rounded p-5 mb-5">
+            <div class="d-flex flex-stack"><span class="text-gray-800 fw-bold fs-6">@T["Counted"]</span>
+                <span class="text-gray-900 fw-bolder fs-2"><span class="hp-num" dir="ltr" data-counted>0</span> <span class="fs-7 text-muted fw-semibold">@cur</span></span></div>
+            <div class="separator separator-dashed my-3"></div>
+            <div class="d-flex flex-stack"><span class="text-gray-700 fw-semibold fs-6">@T["To the treasury"]</span>
+                <span class="text-gray-800 fw-bold fs-5"><span class="hp-num" dir="ltr" data-treasury>0</span> <span class="fs-7 text-muted fw-semibold">@cur</span></span></div>
+        </div>
+        <label class="fs-6 fw-semibold mb-2">@T["Stays in the drawer"]</label>
+        <div class="input-group input-group-solid mb-1"><input type="number" min="0" step="any" class="form-control form-control-solid hp-num" dir="ltr" data-f="leftInDrawer" value="0" /><span class="input-group-text">@cur</span></div>
+        <div class="text-muted fs-7 mb-5">@T["Zero when the whole drawer goes to the treasury"]</div>
+        <label class="fs-6 fw-semibold mb-2">@T["Who takes the drawer"]</label>
+        <select class="form-select form-select-solid" data-f="handoverTo"><option value="">@T["Nobody: it all goes to the treasury"]</option>@foreach (var p in staff) {<option value="@p.Id">@DisplayName.Of(p.Name, p.NameEn)</option>}</select>
+    </div>
+</div>

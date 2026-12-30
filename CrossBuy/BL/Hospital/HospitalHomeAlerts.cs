@@ -135,7 +135,7 @@ namespace CrossBuy.BL.Hospital
 		/// p137b: the hospital roles that read the clinical file (HospitalAccessService's `clinical`): reception and the
 		/// cashier read the administrative file only, so an alert about values never goes to them.
 		public static readonly IReadOnlyList<string> ClinicalRoles = HospitalRoles.All
-			.Where(r => r != HospitalRoles.HospitalReception && r != HospitalRoles.HospitalCashier).ToList();
+			.Where(r => r != HospitalRoles.HospitalReception && r != HospitalRoles.HospitalCashier && r != HospitalRoles.HospitalCashSupervisor).ToList();
 
 		public const string OwnerField = "homeAlertEmployeeId";
 		public const string OwnerRefused = "Choose a member of the hospital's clinical staff";

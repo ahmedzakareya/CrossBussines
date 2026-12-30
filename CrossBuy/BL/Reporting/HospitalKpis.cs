@@ -41,7 +41,8 @@ namespace CrossBuy.BL.Reporting
                 "Bed stays open now", "Company; one row per ward", None);
             yield return new(Revenue, Owner, HospitalReportCodes.Revenue, "Gross", ReportAggregate.Sum, M,
                 "Lines of the bills closed within From/To", "Company; one row per bill line, before VAT", None);
-            yield return new(Collected, Owner, HospitalReportCodes.CashierCollection, "Amount", ReportAggregate.Sum, M,
+            yield return new(Collected, Owner, HospitalReportCodes.CashierCollection, "Amount", ReportAggregate.Sum, HospitalReportPermissions.Cash,   // SQL-205
+               
                 "Receipts within From/To", "Company; one row per receipt, in the base currency", None);
             yield return new(Claimed, Owner, HospitalReportCodes.PayerPerformance, "Claimed", ReportAggregate.Sum, M,
                 "Claim batches created within From/To, past draft", "Company; one row per insurer", None);

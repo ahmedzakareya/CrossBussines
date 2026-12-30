@@ -219,7 +219,8 @@ namespace CrossBuy.BL.Hospital
 					var s = await _billing.SettingsAsync(ctx, ct);
 					string? stop = shift == null ? "The bill is already paid: the cashier records this return, so the excess goes to the patient's deposit"
 						: s.PatientDepositAccountId == null ? "Map the patient deposits account in billing settings"
-						: s.ReceivableAccountId == null ? "Map the cash, bank and receivable accounts in billing settings" : null;
+						: s.ReceivableAccountId == null ? "Map the cash, bank and receivable accounts in billing settings"
+						: !await HospitalShiftGuard.HoldOpenAsync(_db, ctx.CompanyId, shift.ID, ct) ? HospitalShiftGuard.Counted : null;   // SQL-205
 					if (stop != null) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return HospitalResult.Fail(stop); }
 					var dep = new HospitalPatientDeposit
 					{

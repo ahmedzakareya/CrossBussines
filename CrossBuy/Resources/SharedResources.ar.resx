@@ -11110,4 +11110,5 @@
   <data name="The smallest coin is one of the coins the till is counted in: {0}" xml:space="preserve">
     <value>أصغر عملة معدنية واحدةٌ من الفئات التي يُعَدّ بها الصندوق: {0}</value>
   </data>
+  <data name="Cashier shift review" xml:space="preserve"><value>مراجعة ورديات الخزينة</value></data>
 </root>
