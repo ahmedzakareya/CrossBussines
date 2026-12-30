@@ -145,6 +145,25 @@ namespace CrossBuy.BL.Platform.Ai
 		/// Weighing the act against the asking words on one scale is what keeps that sentence with
 		/// the Ask layer instead of offering to register somebody.
 		/// </remarks>
+		private static readonly string[] ThereIs =
+		{
+			"فيه", "في حد", "هل فيه", "هل يوجد", "يوجد", "هناك", "هل هناك", "عندي", "عندنا", "هل عندي", "هل عندنا", "لدي", "هل لدي", "لدينا", "هل لدينا",
+			"is there", "are there", "do i have", "do we have", "have i got", "any ",
+		};
+
+		/// <summary>The sentence opens with "is there / do I have" and ends with a question mark.</summary>
+		public static bool AsksWhetherThereIs(string? question)
+		{
+			var q = (question ?? "").Trim();
+			if (q.Length < 4 || !(q.EndsWith('?') || q.EndsWith('؟'))) return false;
+			var lower = q.ToLowerInvariant();
+			foreach (var w in ThereIs)
+				if (lower.StartsWith(w, StringComparison.Ordinal)
+					&& (w.EndsWith(' ') || lower.Length == w.Length || !char.IsLetter(lower[w.Length])))
+					return true;
+			return false;
+		}
+
 		public static bool IsAnInstruction(Named named, string? question, bool elsewhere = false)
 		{
 			if (named.Key == null || named.Weight == 0) return false;
@@ -157,6 +176,13 @@ namespace CrossBuy.BL.Platform.Ai
 			// "Can I…?" is judged on the sentence as typed; everything else on it without its polite
 			// opening, exactly as Pick read it — the two must weigh the same words.
 			if (ArabicAbility.Asked(question)) return false;
+
+			// "IS THERE…?" / "DO I HAVE…?" ASKS WHETHER SOMETHING EXISTS (measured live 2026-12-30). «فيه سند قبض اتعمل
+			// النهارده؟» was offered as "open Receipts and I will prepare one", and «عندي طلب إجازة معلّق؟» as a new leave
+			// request: each names an act's object while asking whether one already exists. Only a sentence that OPENS with
+			// the existential word AND ends with a question mark — «فيه …؟», «عندي …؟», "is there …?" — so an order that
+			// merely contains «فيه» or «عندي» is untouched.
+			if (AsksWhetherThereIs(question)) return false;
 
 			// AN IRREVERSIBLE ACT NEEDS ITS VERB AND ITS OBJECT — never one word (plan item 5, risk tiers).
 			//
