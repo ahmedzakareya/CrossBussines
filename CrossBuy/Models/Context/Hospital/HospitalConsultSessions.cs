@@ -116,7 +116,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalConsultSessions");
 				e.Property(x => x.Status).HasMaxLength(10);
 				e.Property(x => x.EndReason).HasMaxLength(10);
-				e.HasIndex(x => new { x.CompanyId, x.GrantId }).IsUnique().HasFilter("[Status] = N'Live'").HasDatabaseName("UX_HospitalConsultSessions_LiveGrant");
+				e.HasIndex(x => new { x.CompanyId, x.GrantId }).IsUnique().HasFilter("[Status] = 'Live'").HasDatabaseName("UX_HospitalConsultSessions_LiveGrant");
 			});
 			b.Entity<HospitalConsultSessionSignal>(e =>
 			{
