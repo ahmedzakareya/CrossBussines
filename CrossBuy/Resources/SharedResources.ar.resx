@@ -11111,4 +11111,33 @@
     <value>أصغر عملة معدنية واحدةٌ من الفئات التي يُعَدّ بها الصندوق: {0}</value>
   </data>
   <data name="Cashier shift review" xml:space="preserve"><value>مراجعة ورديات الخزينة</value></data>
+  <data name="Tills counted, waiting for the manager" xml:space="preserve"><value>أدراج معدودة تنتظر المدير</value></data>
+  <data name="No till is waiting for a review." xml:space="preserve"><value>لا درج ينتظر المراجعة.</value></data>
+  <data name="Shift opened at" xml:space="preserve"><value>فُتحت الوردية</value></data>
+  <data name="Counted at" xml:space="preserve"><value>وقت العدّ</value></data>
+  <data name="Counted by" xml:space="preserve"><value>عدّه</value></data>
+  <data name="This is your own shift: another manager reviews it, and its amounts are not shown to you." xml:space="preserve"><value>هذه ورديتك أنت: يراجعها مدير آخر، ولا تظهر لك مبالغها.</value></data>
+  <data name="Opening cash" xml:space="preserve"><value>عهدة الافتتاح</value></data>
+  <data name="Should be in the drawer" xml:space="preserve"><value>النقد المتوقع</value></data>
+  <data name="Counted in the drawer" xml:space="preserve"><value>المعدود في الدرج</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>هل تُغلق الوردية؟ العدّ مطابق.</value></data>
+  <data name="Close this shift? A difference of {0} posts to the cash over/short account." xml:space="preserve"><value>هل تُغلق الوردية؟ يُرحَّل فرق قدره {0} إلى حساب عجز وزيادة النقدية.</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>سبب الفرق</value></data>
+  <data name="Close the shift" xml:space="preserve"><value>إغلاق الوردية</value></data>
+  <data name="Count the drawer" xml:space="preserve"><value>عدّ الدرج</value></data>
+  <data name="Count the whole drawer, the opening cash included. The manager reviews the count and closes the shift." xml:space="preserve"><value>عُدّ الدرج كله، ومعه عهدة الافتتاح. يراجع المدير العدّ ويغلق الوردية.</value></data>
+  <data name="Send the count to the manager" xml:space="preserve"><value>إرسال العدّ إلى المدير</value></data>
+  <data name="Cash receipts" xml:space="preserve"><value>إيصالات نقدية</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>اكتب ما عددته في الدرج، أو صفرًا إن كان فارغًا</value></data>
+  <data name="Your count was sent to the manager, who closes the shift" xml:space="preserve"><value>أُرسل عدّك إلى المدير، وهو من يغلق الوردية</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>هل تُرسل عدًّا قدره {0}؟ لا يمكن تعديله بعد الإرسال.</value></data>
+  <data name="Send the count? It cannot be changed after it is sent." xml:space="preserve"><value>هل تُرسل العدّ؟ لا يمكن تعديله بعد الإرسال.</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>عدّه نيابةً عن الكاشير</value></data>
+  <data name="The count is saved and waits for the review" xml:space="preserve"><value>حُفظ العدّ وينتظر المراجعة</value></data>
+  <data name="This till is counted already: the manager reviews it" xml:space="preserve"><value>هذا الدرج معدود بالفعل، والمدير يراجعه</value></data>
+  <data name="The till is not counted yet" xml:space="preserve"><value>لم يُعدّ الدرج بعد</value></data>
+  <data name="Another manager reviews and closes your own shift" xml:space="preserve"><value>ورديتك أنت يراجعها ويغلقها مدير آخر</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>اكتب سبب الفرق</value></data>
+  <data name="Shift not found" xml:space="preserve"><value>لم يُعثر على الوردية</value></data>
+  <data name="The shift is already closed" xml:space="preserve"><value>الوردية مغلقة بالفعل</value></data>
 </root>

@@ -1249,6 +1249,8 @@ namespace CrossBuy.Controllers
 				var openShifts = new Dictionary<int, CrossBuy.Models.Context.Pos.PosShift?>();
 				foreach (var t in terminals) openShifts[t.ID] = await _pos.GetOpenShiftAsync(t.ID);
 				ViewBag.OpenShifts = openShifts;
+				var gate = await PosGateAsync("manage", branchId.Value);   // SQL-206: the counted tills, to a manager of this branch only
+				ViewBag.Review = gate.Ok ? await _pos.ShiftsToReviewAsync(gate.CompanyId, branchId.Value, gate.EmployeeId) : null;
 			}
 			return View();
 		}
@@ -1285,22 +1287,29 @@ namespace CrossBuy.Controllers
 			return RedirectToAction(nameof(Terminals), new { branchId });
 		}
 
+		// SQL-206: a drawer the cashier left without counting. The manager counts it blind too: the screen shows no amount.
 		[HttpPost][ValidateAntiForgeryToken]
-		public async Task<IActionResult> CloseShift(int branchId, int terminalId, int shiftId, decimal? closingFloat = null)
+		public async Task<IActionResult> CountShift(int branchId, int terminalId, int shiftId, decimal? counted = null)
 		{
-			var gate = await PosGateAsync("manage", branchId, requireAccountingPost: true);
+			var gate = await PosGateAsync("manage", branchId);
 			if (!gate.Ok) return PosDenied(nameof(Terminals), new { branchId });
-
-			// admin close: if no counted cash is provided, close at expected (variance 0 → no JE)
-			decimal cf = closingFloat ?? 0m;
-			if (closingFloat == null)
-			{
-				var sh = await _context.PosShifts.AsNoTracking().FirstOrDefaultAsync(x => x.ID == shiftId && x.TerminalId == terminalId);
-				if (sh != null) cf = await _pos.ExpectedCashAsync(gate.CompanyId, sh);
-			}
-			var (ok, err) = await _pos.CloseShiftAsync(gate.CompanyId, terminalId, shiftId, cf, null, DateTime.Today, null);
-			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Shift closed"].Value : err;
+			var (ok, err) = await _pos.CountShiftAsync(gate.CompanyId, terminalId, shiftId, counted ?? -1m, gate.EmployeeId);
+			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["The count is saved and waits for the review"].Value : err;
 			return RedirectToAction(nameof(Terminals), new { branchId });
+		}
+
+		// SQL-206: the manager closes a COUNTED till. The figure is the cashier's count, never one typed here, and not the
+		// manager's own shift; so "manage" on the branch is the authority. (Before, a manager typed the figure, or let the
+		// close invent one equal to what was expected, and that asked for the accounting "post" right as well.)
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> CloseShift(int branchId, int terminalId, int shiftId, string? reason = null, string? returnTo = null)
+		{
+			var gate = await PosGateAsync("manage", branchId);
+			if (!gate.Ok) return PosDenied(nameof(Terminals), new { branchId });
+			var (ok, err) = await _pos.ReviewShiftAsync(gate.CompanyId, branchId, terminalId, shiftId, gate.EmployeeId ?? 0, reason);
+			bool hyper = returnTo == "zreport";
+			TempData[hyper ? (ok ? "HyperMsg" : "HyperErr") : (ok ? "PosMsg" : "PosErr")] = ok ? L["Shift closed"].Value : err;
+			return hyper ? RedirectToAction("ZReport", "Hyper", new { branchId, shiftId }) : RedirectToAction(nameof(Terminals), new { branchId });
 		}
 
 		// NOTE: cashier OPERATION (selling) moved OUT of the admin panel into the independent /pos environment

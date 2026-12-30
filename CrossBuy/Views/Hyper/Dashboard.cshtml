@@ -137,7 +137,7 @@
                                                     <td class="text-end @(d.MovedOut > 0 ? "text-danger" : "text-gray-400")" style="font-variant-numeric:tabular-nums">
                                                         @(d.MovedOut > 0 ? "−" + d.MovedOut.ToString(dFmt) : "—")
                                                     </td>
-                                                    <td class="text-end fw-bolder text-gray-900" style="font-variant-numeric:tabular-nums">@d.ExpectedCash.ToString(dFmt)</td>
+                                                    <td class="text-end fw-bolder text-gray-900" style="font-variant-numeric:tabular-nums">@(d.ExpectedCash?.ToString(dFmt) ?? "—")</td>
                                                     <td class="text-end pe-2">
                                                         <a href="/hyper/cash?branchId=@(branch?.ID)&amp;shiftId=@d.ShiftId" class="btn btn-sm btn-light">@T("الدرج", "Drawer")</a>
                                                     </td>

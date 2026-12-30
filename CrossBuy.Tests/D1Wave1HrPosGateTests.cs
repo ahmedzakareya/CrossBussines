@@ -390,7 +390,8 @@ namespace CrossBuy.Tests
 
         [Theory]
         [InlineData("OpenShift", false)]
-        [InlineData("CloseShift", true)]        // posts a cash-variance journal
+        [InlineData("CountShift", false)]       // SQL-206: a blind count; no journal
+        [InlineData("CloseShift", false)]       // SQL-206: posts the difference between the cashier's own count and the expected cash - no figure is typed here
         [InlineData("PrepareFinished", true)]   // moves stock and posts cost
         [InlineData("PrepareSemi", true)]
         public void Every_remediated_pos_admin_action_is_gated_and_free_of_the_company_literal(

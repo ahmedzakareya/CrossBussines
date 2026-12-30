@@ -8039,5 +8039,34 @@
     <value>The smallest coin is one of the coins the till is counted in: {0}</value>
   </data>
   <data name="Cashier shift review" xml:space="preserve"><value>Cashier shift review</value></data>
+  <data name="Tills counted, waiting for the manager" xml:space="preserve"><value>Tills counted, waiting for the manager</value></data>
+  <data name="No till is waiting for a review." xml:space="preserve"><value>No till is waiting for a review.</value></data>
+  <data name="Shift opened at" xml:space="preserve"><value>Shift opened at</value></data>
+  <data name="Counted at" xml:space="preserve"><value>Counted at</value></data>
+  <data name="Counted by" xml:space="preserve"><value>Counted by</value></data>
+  <data name="This is your own shift: another manager reviews it, and its amounts are not shown to you." xml:space="preserve"><value>This is your own shift: another manager reviews it, and its amounts are not shown to you.</value></data>
+  <data name="Opening cash" xml:space="preserve"><value>Opening cash</value></data>
+  <data name="Should be in the drawer" xml:space="preserve"><value>Should be in the drawer</value></data>
+  <data name="Counted in the drawer" xml:space="preserve"><value>Counted in the drawer</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>Close this shift? The count matches.</value></data>
+  <data name="Close this shift? A difference of {0} posts to the cash over/short account." xml:space="preserve"><value>Close this shift? A difference of {0} posts to the cash over/short account.</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>The reason for the difference</value></data>
+  <data name="Close the shift" xml:space="preserve"><value>Close the shift</value></data>
+  <data name="Count the drawer" xml:space="preserve"><value>Count the drawer</value></data>
+  <data name="Count the whole drawer, the opening cash included. The manager reviews the count and closes the shift." xml:space="preserve"><value>Count the whole drawer, the opening cash included. The manager reviews the count and closes the shift.</value></data>
+  <data name="Send the count to the manager" xml:space="preserve"><value>Send the count to the manager</value></data>
+  <data name="Cash receipts" xml:space="preserve"><value>Cash receipts</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>Write what you counted in the drawer; zero when it is empty</value></data>
+  <data name="Your count was sent to the manager, who closes the shift" xml:space="preserve"><value>Your count was sent to the manager, who closes the shift</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>Send a count of {0}? It cannot be changed after it is sent.</value></data>
+  <data name="Send the count? It cannot be changed after it is sent." xml:space="preserve"><value>Send the count? It cannot be changed after it is sent.</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>Count it for the cashier</value></data>
+  <data name="The count is saved and waits for the review" xml:space="preserve"><value>The count is saved and waits for the review</value></data>
+  <data name="This till is counted already: the manager reviews it" xml:space="preserve"><value>This till is counted already: the manager reviews it</value></data>
+  <data name="The till is not counted yet" xml:space="preserve"><value>The till is not counted yet</value></data>
+  <data name="Another manager reviews and closes your own shift" xml:space="preserve"><value>Another manager reviews and closes your own shift</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>Write the reason for the difference</value></data>
+  <data name="Shift not found" xml:space="preserve"><value>Shift not found</value></data>
+  <data name="The shift is already closed" xml:space="preserve"><value>The shift is already closed</value></data>
 </root>
 

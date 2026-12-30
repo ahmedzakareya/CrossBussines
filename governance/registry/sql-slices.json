@@ -1971,6 +1971,16 @@
       "gatesCorePath": "No: nine nullable columns on HospitalCashierShifts, a widened status check, two new checks, one filtered index and one new table.",
       "requiredByPublishedCode": "HARD for every hospital payment, deposit and shift from this build on: HospitalCashierShift maps the new columns, so the bill, the front desk and the cashier fail (207) until the slice lands. Cut-over: apply SQL-205, then start on the build.",
       "note": "HospitalCashierShifts: CountedAt, CountedByEmployeeId FK Employee, RecountNote nvarchar(300), ClosedByEmployeeId FK Employee, VarianceReason nvarchar(300), LeftInDrawer decimal(18,4), HandoverToEmployeeId FK Employee, TakenFromShiftId FK self, FloatVariance decimal(18,4), all NULL. CK_HospitalCashierShifts_Status dropped and recreated with 'Counted' and 'Recount' only while it does not name them; CK_HospitalCashierShifts_Counted (a counted or closed shift has its count); CK_HospitalCashierShifts_Left (what is left is within the count and names who takes it); UX_HospitalCashierShifts_TakenFrom (filtered unique). HospitalShiftCounts (ID, CompanyId, ShiftId FK, Kind Cashier|Recount|Supervisor, Counted, CountJson, Note, At, ByEmployeeId FK Employee). No data written. Guard THROW 53988; read-back THROW 53989."
+    },
+    {
+      "sliceId": "SQL-206",
+      "slice": "pos_shift_blind_count.sql",
+      "tree": "CANONICAL",
+      "owner": "POS, restaurant and hypermarket (owner 2026-12-30: the amount that should be in the drawer is seen only by the one who closes the shift): the cashier counts the till blind, and a branch manager who did not work the shift reviews the count and closes it.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: waits for the owner's word. Before it: PARSEONLY exit 0 and a rolled-back dry run on local CrossBuyDB2, the slice run twice; refused: an unknown status, a counted shift with no count, with a negative count, with no time.",
+      "gatesCorePath": "Yes: every till reads PosShifts.",
+      "requiredByPublishedCode": "HARD for every POS shift from this build on: PosShift maps the new columns, so the tills fail (207) until the slice lands. Cut-over: apply SQL-206, then start on the build.",
+      "note": "PosShifts: CountedAt datetime2, CountedByEmployeeId FK Employee, VarianceReason nvarchar(300), all NULL; CK_PosShifts_Counted (Open, Closed, or Counted with a count of zero or more and its time). No data written. Guard THROW 53990; read-back THROW 53991."
     }
 
 

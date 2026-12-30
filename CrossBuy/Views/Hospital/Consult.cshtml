@@ -622,7 +622,7 @@
                         : '<div class="text-gray-600 fw-semibold fs-7 mb-2">' + esc(s.reason) + '</div>') +
                     (s.lines.length ? '<div class="text-gray-500 fs-8 fw-semibold mb-1">' + esc(SG.adds) + '</div><ul class="text-gray-700 fs-7 mb-3 ps-5">' + s.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
                     '<div class="d-flex gap-2" data-sg-acts><button type="button" class="btn btn-sm btn-light-primary" data-sg-yes="' + i + '"><i class="ki-outline ki-check fs-4"></i>' + esc(SG.yes) + '</button>' +
-                    '<button type="button" class="btn btn-sm btn-light-danger" data-sg-no="' + i + '"><i class="ki-outline ki-cross fs-4"></i>' + esc(SG.no) + '</button></div>' +
+                    '<button type="button" class="btn btn-sm btn-light-danger" data-sg-no="' + i + '"><i class="ki-outline ki-minus-circle fs-4"></i>' + esc(SG.no) + '</button></div>' +
                     '<div class="d-none mt-3" data-sg-why><label class="fs-7 fw-semibold mb-1 form-label required">' + esc(SG.why) + '</label>' +
                     '<select class="form-select form-select-solid form-select-sm mb-2" name="reason"><option value="">' + esc(SG.pick) + '</option>' + SG.reasons.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
                     '<input class="form-control form-control-solid form-control-sm mb-2" name="note" maxlength="200" placeholder="' + esc(SG.note) + '" />' +

@@ -15916,4 +15916,5 @@
   <data name="count:Supervisor" xml:space="preserve"><value>عدّ المشرف نيابةً عنه</value></data>
   <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>مشرف الخزينة</value></data>
   <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0}: من {1}، عُدّ ⁦{2}⁩</value></data>
+  <data name="person:Cashier" xml:space="preserve"><value>أمين الخزينة</value></data>
 </root>

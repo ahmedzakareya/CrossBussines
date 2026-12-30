@@ -331,7 +331,7 @@ namespace CrossBuy.Models.Context.Pos
 		public int ID { get; set; }
 		public int TerminalId { get; set; }
 		public string ShiftType { get; set; } = "Morning";   // Morning / Evening / ...
-		public string Status { get; set; } = "Open";          // Open / Closed
+		public string Status { get; set; } = "Open";          // Open / Counted (SQL-206: waits for a manager) / Closed
 		public int? OpenedByEmployeeId { get; set; }
 		public decimal OpeningFloat { get; set; }             // drawer opening cash — a figure only (no GL movement)
 		public DateTime OpenedAt { get; set; }
@@ -344,6 +344,11 @@ namespace CrossBuy.Models.Context.Pos
 		public decimal? CashVariance { get; set; }            // ClosingFloat − ExpectedCash (over>0 / short<0); posted to 520111
 		public int? ClosedByEmployeeId { get; set; }
 		public int? VarianceJournalEntryId { get; set; }      // the over/short JE (null if variance == 0)
+
+		// SQL-206: counted blind by the cashier, closed by a manager
+		public DateTime? CountedAt { get; set; }
+		public int? CountedByEmployeeId { get; set; }
+		[System.ComponentModel.DataAnnotations.StringLength(300)] public string? VarianceReason { get; set; }
 	}
 
 	// ===== Payment methods (setup only) — which methods a branch accepts + their target GL account. =====

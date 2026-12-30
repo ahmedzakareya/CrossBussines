@@ -179,6 +179,10 @@ namespace CrossBuy.BL
 		Task<ZReportDto?> GetShiftZReportAsync(int companyId, int terminalId, int shiftId);   // RC-6b (read-only)
 		Task<(bool ok, string? error)> CloseShiftAsync(int companyId, int terminalId, int shiftId, decimal closingFloat, int? closedByEmployeeId, DateTime date, string? userId);
 		Task<(bool ok, string? error, bool alreadyClosed)> SyncShiftCloseAsync(int companyId, int terminalId, int shiftId, decimal closingFloat, int? closedByEmployeeId, DateTime date, string? userId);   // POS-9e
+		// SQL-206: the cashier's blind count, the tills waiting for a manager, and the manager's close
+		Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId);
+		Task<List<PosShiftReviewRow>> ShiftsToReviewAsync(int companyId, int branchId, int? viewerEmployeeId);
+		Task<(bool ok, string? error)> ReviewShiftAsync(int companyId, int branchId, int terminalId, int shiftId, int managerEmployeeId, string? reason);
 		Task<List<SyncConflictDto>> GetSyncConflictsAsync(int companyId, bool includeAcknowledged);   // POS-9e manager review
 		Task<(bool ok, string? error)> AcknowledgeSyncConflictAsync(int companyId, int conflictId, int? employeeId);   // POS-9e
 	}
@@ -217,6 +221,31 @@ namespace CrossBuy.BL
 		// reconcile it from an opening float of 200 and takings of 1,800 while a 500 safe drop stays invisible.
 		// A number a reader cannot reproduce is one they stop trusting, variance and all.
 		public decimal CashMovedIn { get; set; } public decimal CashMovedOut { get; set; }
+
+		/// SQL-206: true when the amounts that give the drawer away were taken out of this answer.
+		public bool AmountsHidden { get; set; }
+
+		/// What a cashier may be sent (owner 2026-12-30): no expected cash, no variance, and nothing it can be worked out from -
+		/// the sales total less the cards IS the cash. How many receipts, the card takings and their own count stay.
+		public ZReportDto ForCashier()
+		{
+			AmountsHidden = true;
+			ExpectedCash = 0m; CashVariance = null;
+			SubTotal = ServiceAmount = TaxTotal = GrandTotal = ReturnsTotal = TipsTotal = CashMovedIn = CashMovedOut = 0m;
+			foreach (var p in Payments) if (p.Method == "Cash") p.Amount = 0m;
+			return this;
+		}
+	}
+
+	// SQL-206: a till that was counted and waits for a manager. Mine = the reader worked this shift: no amount is filled in.
+	public class PosShiftReviewRow
+	{
+		public int ShiftId { get; set; } public int TerminalId { get; set; } public string Terminal { get; set; } = "";
+		public string Cashier { get; set; } = "—"; public string? CountedBy { get; set; }
+		public DateTime OpenedAt { get; set; } public DateTime CountedAt { get; set; } public bool Mine { get; set; }
+		public decimal OpeningFloat { get; set; } public decimal Expected { get; set; } public decimal Counted { get; set; } public decimal Variance { get; set; }
+		public int Decimals { get; set; } = 2;
+		public string Money(decimal v) => v.ToString("N" + Decimals, System.Globalization.CultureInfo.InvariantCulture);
 	}
 	// POS-9e: a sync conflict shaped for the manager review screen (read/acknowledge; never gates selling)
 	public class SyncConflictDto
@@ -1431,7 +1460,7 @@ namespace CrossBuy.BL
 			// A CLOSED SHIFT IS SETTLED. Its ExpectedCash and variance are already stored and its variance JE is
 			// already posted; a movement added afterwards would change the expectation that was reconciled against
 			// and silently invalidate a figure a manager has already signed off.
-			if (s.Status == "Closed") return (false, "That shift is closed — a cash movement can only be recorded on an open shift.", null);
+			if (s.Status != "Open") return (false, "That shift is closed — a cash movement can only be recorded on an open shift.", null);
 
 			int? shiftBranchCo = await _db.PosTerminals.Where(t => t.ID == terminalId)
 				.Join(_db.Branches, t => t.BranchId, b => b.ID, (t, b) => (int?)b.CompanyID).FirstOrDefaultAsync();
@@ -1783,6 +1812,7 @@ namespace CrossBuy.BL
 			int? shiftBranchCo = await _db.PosTerminals.Where(t => t.ID == terminalId).Join(_db.Branches, t => t.BranchId, b => b.ID, (t, b) => (int?)b.CompanyID).FirstOrDefaultAsync();
 			if (shiftBranchCo != companyId) return (false, L["This terminal belongs to another company — cross-company operations are blocked."]);
 			int? shiftBranchId = await _db.PosTerminals.Where(t => t.ID == terminalId).Select(t => (int?)t.BranchId).FirstOrDefaultAsync();   // item 17
+			if (s.Status == "Counted") closingFloat = s.ClosingFloat ?? 0m;   // SQL-206: the cashier's own count, never a figure sent with the close
 			if (closingFloat < 0) closingFloat = 0;
 
 			// HM-2 (4-ب): counted cash / expected / variance are in the DOCUMENT currency (Rd); the JE posts the SINGLE variance
@@ -1830,7 +1860,7 @@ namespace CrossBuy.BL
 			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.PosShift, s.ID,
 				CrossBuy.BL.Platform.Orchestration.PosWorkEvents.ShiftClosed,
 				new CrossBuy.BL.Platform.Orchestration.PosShiftClosedPayload(terminalName, s.ShiftType, s.OpenedByEmployeeId, closedByEmployeeId,
-					s.OpenedAt, s.ClosedAt.Value, salesCount, salesTotal, variance),
+					s.OpenedAt, s.CountedAt ?? s.ClosedAt.Value, salesCount, salesTotal, variance),   // SQL-206: the cashier's work ended at the count
 				companyId, "close", s.ClosedAt.Value, default);
 			await tx.CommitAsync();
 			return (true, null);
@@ -1842,9 +1872,93 @@ namespace CrossBuy.BL
 		{
 			var s = await _db.PosShifts.AsNoTracking().FirstOrDefaultAsync(x => x.ID == shiftId && x.TerminalId == terminalId);
 			if (s == null) return (false, "Shift not found", false);
-			if (s.Status == "Closed") return (true, null, true);   // already synced/closed — idempotent
-			var (ok, err) = await CloseShiftAsync(companyId, terminalId, shiftId, closingFloat, closedByEmployeeId, date, userId);
+			if (s.Status != "Open") return (true, null, true);   // already synced, counted or closed — idempotent
+			// SQL-206: what the device queued is the cashier's COUNT; a manager closes the shift
+			var (ok, err) = await CountShiftAsync(companyId, terminalId, shiftId, closingFloat, closedByEmployeeId);
 			return (ok, err, false);
+		}
+
+		// ==================== SQL-206: COUNTED BLIND, CLOSED BY A MANAGER (owner 2026-12-30) ====================
+		// The cashier's side: what is in the drawer, and nothing back about what should be in it. The till is free for the next
+		// shift from here; nothing posts until a manager closes this one.
+		public async Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId)
+		{
+			if (counted < 0) return (false, L["Write what you counted in the drawer; zero when it is empty"].Value);
+			var s = await ShiftOfCompanyAsync(companyId, null, terminalId, shiftId);
+			if (s == null) return (false, L["Shift not found"].Value);
+			if (s.Status != "Open") return (false, L["This till is counted already: the manager reviews it"].Value);
+			var (_, _, ddp, _) = await ShiftCurrencyAsync(companyId, terminalId);
+			s.ClosingFloat = Math.Round(counted, ddp, MidpointRounding.AwayFromZero);
+			s.Status = "Counted"; s.CountedAt = DateTime.UtcNow; s.CountedByEmployeeId = employeeId;
+			await _db.SaveChangesAsync();
+			return (true, null);
+		}
+
+		public async Task<List<PosShiftReviewRow>> ShiftsToReviewAsync(int companyId, int branchId, int? viewerEmployeeId)
+		{
+			var rows = await (from s in _db.PosShifts.AsNoTracking()
+							  join t in _db.PosTerminals.AsNoTracking() on s.TerminalId equals t.ID
+							  join b in _db.Branches.AsNoTracking() on t.BranchId equals b.ID
+							  where b.ID == branchId && b.CompanyID == companyId && s.Status == "Counted"
+							  orderby s.CountedAt
+							  select new { s, t.Code, t.Name, t.NameEn }).ToListAsync();
+			var ids = rows.SelectMany(r => new[] { r.s.OpenedByEmployeeId, r.s.CountedByEmployeeId }).Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
+			var names = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName, e.FullNameEn));
+			var list = new List<PosShiftReviewRow>();
+			foreach (var r in rows)
+			{
+				var s = r.s;
+				var row = new PosShiftReviewRow
+				{
+					ShiftId = s.ID, TerminalId = s.TerminalId, Terminal = r.Code + " · " + DisplayName.Of(r.Name, r.NameEn), OpenedAt = s.OpenedAt, CountedAt = s.CountedAt ?? s.OpenedAt,
+					Cashier = s.OpenedByEmployeeId is int o && names.TryGetValue(o, out var on) ? on : "—",
+					CountedBy = s.CountedByEmployeeId is int c && c != s.OpenedByEmployeeId && names.TryGetValue(c, out var cn) ? cn : null,
+					Mine = viewerEmployeeId == null || viewerEmployeeId == s.OpenedByEmployeeId,
+				};
+				if (!row.Mine)
+				{
+					var (_, _, ddp, _) = await ShiftCurrencyAsync(companyId, s.TerminalId);
+					row.Decimals = ddp; row.OpeningFloat = s.OpeningFloat; row.Counted = s.ClosingFloat ?? 0m;
+					row.Expected = await ExpectedCashAsync(companyId, s);
+					row.Variance = Math.Round(row.Counted - row.Expected, ddp, MidpointRounding.AwayFromZero);
+				}
+				list.Add(row);
+			}
+			return list;
+		}
+
+		// The manager's side: closes a COUNTED till at the count the cashier gave. Never their own shift; a difference carries its
+		// reason. The close itself, its entry and its event stay CloseShiftAsync's.
+		public async Task<(bool ok, string? error)> ReviewShiftAsync(int companyId, int branchId, int terminalId, int shiftId, int managerEmployeeId, string? reason)
+		{
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			// holds the row until the close is saved, so two managers pressing together post one difference: the second reads Closed
+			await _db.PosShifts.Where(x => x.ID == shiftId && x.TerminalId == terminalId && x.Status == "Counted").ExecuteUpdateAsync(u => u.SetProperty(x => x.VarianceReason, x => x.VarianceReason));
+			var s = await ShiftOfCompanyAsync(companyId, branchId, terminalId, shiftId);
+			string? refusal = s == null ? "Shift not found"
+				: s.Status == "Open" ? "The till is not counted yet"
+				: s.Status != "Counted" ? "The shift is already closed"
+				: managerEmployeeId <= 0 || managerEmployeeId == s.OpenedByEmployeeId ? "Another manager reviews and closes your own shift" : null;
+			if (refusal != null) return (false, L[refusal].Value);
+			reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+			if (reason?.Length > 300) reason = reason[..300];
+			var (_, _, ddp, _) = await ShiftCurrencyAsync(companyId, terminalId);
+			decimal gap = Math.Round((s!.ClosingFloat ?? 0m) - await ExpectedCashAsync(companyId, s), ddp, MidpointRounding.AwayFromZero);
+			if (gap != 0m && reason == null) return (false, L["Write the reason for the difference"].Value);
+			s.VarianceReason = gap == 0m ? null : reason;
+			var (ok, err) = await CloseShiftAsync(companyId, terminalId, shiftId, s.ClosingFloat ?? 0m, managerEmployeeId, DateTime.Today, null);
+			if (!ok) { await tx.RollbackAsync(); return (false, err); }
+			await tx.CommitAsync();
+			return (true, null);
+		}
+
+		private async Task<PosShift?> ShiftOfCompanyAsync(int companyId, int? branchId, int terminalId, int shiftId)
+		{
+			bool here = await (from t in _db.PosTerminals.AsNoTracking()
+							   join b in _db.Branches.AsNoTracking() on t.BranchId equals b.ID
+							   where t.ID == terminalId && b.CompanyID == companyId && (branchId == null || b.ID == branchId)
+							   select t.ID).AnyAsync();
+			return here ? await _db.PosShifts.FirstOrDefaultAsync(x => x.ID == shiftId && x.TerminalId == terminalId) : null;
 		}
 
 		// POS-9e: manager review of sync conflicts (Open first, most recent first). Read-only — never affects the posted sale.

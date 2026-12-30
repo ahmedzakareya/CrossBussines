@@ -2,6 +2,7 @@
 @using CrossBuy.Models.Context.Pos
 @using CrossBuy.Controllers
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     Layout = "~/Views/Shared/_LayoutPos.cshtml";
     // derive from the SAME culture the localizer uses for text, so direction and text never diverge
@@ -75,7 +76,7 @@
                 }
                 @if ((bool?)ViewBag.CanSell == true)
                 {
-                    <a href="#" id="btnCloseShift"><i class="ki-outline ki-lock-2 fs-4"></i>@Localizer["Close shift (Z)"]</a>
+                    <a href="#" id="btnCloseShift"><i class="ki-outline ki-lock-2 fs-4"></i>@SR["Count the drawer"]</a>
                 }
                 <a href="/pos/start"><i class="ki-outline ki-arrows-circle fs-4"></i>@Localizer["Switch terminal"]</a>
                 <a href="/Account/SetLanguage?culture=@_nextLang&returnUrl=/pos/terminal"><i class="ki-outline ki-flag fs-4"></i>@_nextLangName</a>
@@ -548,21 +549,22 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header py-4">
-                <h3 class="modal-title fs-3">@Localizer["Close shift (Z)"]</h3>
+                <h3 class="modal-title fs-3">@SR["Count the drawer"]</h3>
                 <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
             </div>
             <div class="modal-body">
                 <div id="zBody"></div>
                 <div class="separator my-4"></div>
                 <div class="d-flex align-items-center justify-content-between">
-                    <label class="fw-bold fs-5">@Localizer["Counted cash"]</label>
-                    <input type="number" step="0.01" min="0" id="zCounted" class="form-control form-control-solid text-end" style="max-width:160px" placeholder="0.00">
+                    <label class="required fw-bold fs-5">@SR["Counted in the drawer"]</label>
+                    <input type="number" step="any" min="0" id="zCounted" autocomplete="off" class="form-control form-control-solid text-end" style="max-width:160px">
                 </div>
-                <div id="zVariancePreview" class="text-end mt-2 fs-6"></div>
+                <div id="zCountedError" class="invalid-feedback text-end fs-7"></div>
+                <div class="text-muted fs-7 mt-3">@SR["Count the whole drawer, the opening cash included. The manager reviews the count and closes the shift."]</div>
             </div>
             <div class="modal-footer">
                 <button type="button" id="zPrintOnly" class="btn btn-light fs-5"><i class="ki-outline ki-printer fs-2"></i>@Localizer["Print"]</button>
-                <button type="button" id="zConfirmClose" class="btn btn-danger fs-5"><i class="ki-outline ki-lock-2 fs-2"></i>@Localizer["Close shift (Z)"]</button>
+                <button type="button" id="zConfirmClose" class="btn btn-danger fs-5"><i class="ki-outline ki-lock-2 fs-2"></i>@SR["Send the count to the manager"]</button>
             </div>
         </div>
     </div>
@@ -699,17 +701,16 @@ window.POS = {
     modAdd: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Add to order"].Value)),
     modRequired: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Required"].Value)),
     modPickOne: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Please complete the required choices"].Value)),
-    zTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Close shift (Z)"].Value)),
+    zTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Count the drawer"].Value)),
     zSales: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Total sales"].Value)),
     zOrders: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Orders"].Value)),
-    zExpected: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Expected cash"].Value)),
     zCounted: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Counted cash"].Value)),
-    zVariance: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Variance"].Value)),
-    zOver: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Over"].Value)),
-    zShort: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Short"].Value)),
-    zClosed: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Shift closed"].Value)),
+    zCashReceipts: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Cash receipts"].Value)),
+    zNeed: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Write what you counted in the drawer; zero when it is empty"].Value)),
+    zSend: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Send the count to the manager"].Value)),
+    zClosed: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Your count was sent to the manager, who closes the shift"].Value)),
     zTips: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(isAr ? "الإكراميات" : "Tips")),
-    zConfirmClose: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Close the shift? This cannot be undone."].Value)),
+    zConfirmClose: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Send a count of {0}? It cannot be changed after it is sent."].Value)),
     recentTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Recent sales"].Value)),
     voidFull: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Void invoice"].Value)),
     partialReturn: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Partial return"].Value)),

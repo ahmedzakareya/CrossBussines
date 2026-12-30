@@ -15797,4 +15797,5 @@
   <data name="count:Supervisor" xml:space="preserve"><value>Compte du superviseur à sa place</value></data>
   <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>Superviseur de caisse</value></data>
   <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0} : de {1}, compté à {2}</value></data>
+  <data name="person:Cashier" xml:space="preserve"><value>Caissier</value></data>
 </root>

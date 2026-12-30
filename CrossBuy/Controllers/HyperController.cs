@@ -502,6 +502,12 @@ namespace CrossBuy.Controllers
 				.ToListAsync();
 			ViewBag.Shifts = shifts;
 
+			// SQL-206: this page asked nobody who they were. Only a manager of the branch reads the amounts, and not those of a
+			// shift they worked themselves; anyone else reads how many receipts and the cards.
+			bool canManage = await CanManagePosAsync(bid);
+			int? me = (await _company.ResolveAsync())?.EmployeeId;
+			ViewBag.Review = canManage ? await _pos.ShiftsToReviewAsync(PosCompanyId, bid, me) : null;
+
 			if (shiftId is > 0)
 			{
 				// Re-check the shift belongs to this branch: the list is a convenience, never the authority.
@@ -518,7 +524,9 @@ namespace CrossBuy.Controllers
 						}).FirstOrDefaultAsync();
 				if (sh != null)
 				{
-					ViewBag.Z = await _pos.GetShiftZReportAsync(PosCompanyId, sh.TerminalId, sh.Id);
+					var z = await _pos.GetShiftZReportAsync(PosCompanyId, sh.TerminalId, sh.Id);
+					var openedBy = await _db.PosShifts.AsNoTracking().Where(x => x.ID == sh.Id).Select(x => x.OpenedByEmployeeId).FirstOrDefaultAsync();
+					ViewBag.Z = canManage && me != null && me != openedBy ? z : z?.ForCashier();
 					ViewBag.ShiftId = sh.Id;
 				}
 				else TempData["HyperErr"] = "shift-not-here";
@@ -746,7 +754,9 @@ namespace CrossBuy.Controllers
 				ViewBag.Shift = sel;
 				ViewBag.Movements = await _pos.GetShiftCashMovementsAsync(PosCompanyId, sel.Id);
 				var shift = await _db.PosShifts.AsNoTracking().FirstAsync(x => x.ID == sel.Id);
-				ViewBag.Expected = await _pos.ExpectedCashAsync(PosCompanyId, shift);
+				// SQL-206: what the drawer should hold, to a manager who did not work this shift
+				int? me = (await _company.ResolveAsync())?.EmployeeId;
+				ViewBag.Expected = me != null && me != shift.OpenedByEmployeeId && await CanManagePosAsync(bid) ? await _pos.ExpectedCashAsync(PosCompanyId, shift) : (decimal?)null;
 			}
 
 			// The other side of the entry. Cash, bank and expense leaves are what a drop or a payout actually
@@ -1012,6 +1022,9 @@ namespace CrossBuy.Controllers
 			// The open drawers, each with what it SHOULD hold right now. This is the one number on the page a
 			// manager can act on before close rather than after it.
 			var drawers = new List<HyperDrawerRow>();
+			// SQL-206: a drawer's amount only to a manager of the branch, and not for a shift they work themselves
+			bool canManage = await CanManagePosAsync(bid);
+			int? me = (await _company.ResolveAsync())?.EmployeeId;
 			foreach (var t in terminals)
 			{
 				var sh = open.TryGetValue(t.ID, out var o2) ? o2 : null;
@@ -1021,7 +1034,7 @@ namespace CrossBuy.Controllers
 				{
 					ShiftId = sh.ID, TerminalCode = t.Code, ShiftType = sh.ShiftType, OpenedAt = sh.OpenedAt,
 					OpeningFloat = sh.OpeningFloat,
-					ExpectedCash = await _pos.ExpectedCashAsync(PosCompanyId, sh),
+					ExpectedCash = canManage && me != null && me != sh.OpenedByEmployeeId ? await _pos.ExpectedCashAsync(PosCompanyId, sh) : null,
 					MovedOut = mv.Where(m => m.Kind == "Out").Sum(m => m.Amount),
 					MovedIn = mv.Where(m => m.Kind == "In").Sum(m => m.Amount),
 					OrphanMovements = mv.Count(m => m.CounterAccountMissing)
@@ -1288,7 +1301,7 @@ namespace CrossBuy.Controllers
 		{
 			public int ShiftId { get; set; } public string TerminalCode { get; set; } = "";
 			public string ShiftType { get; set; } = ""; public DateTime OpenedAt { get; set; }
-			public decimal OpeningFloat { get; set; } public decimal ExpectedCash { get; set; }
+			public decimal OpeningFloat { get; set; } public decimal? ExpectedCash { get; set; }   // null = not for this reader (SQL-206)
 			public decimal MovedOut { get; set; } public decimal MovedIn { get; set; }
 			public int OrphanMovements { get; set; }
 		}

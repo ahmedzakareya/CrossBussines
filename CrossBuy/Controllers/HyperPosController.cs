@@ -188,7 +188,7 @@ namespace CrossBuy.Controllers
 			// Z report (read-only) for the current/last shift
 			ZReportDto? z = null;
 			int sid = openShift?.ID ?? c.ShiftId ?? 0;
-			if (sid != 0) z = await _pos.GetShiftZReportAsync(PosCompanyId, c.TerminalId.Value, sid);
+			if (sid != 0) z = (await _pos.GetShiftZReportAsync(PosCompanyId, c.TerminalId.Value, sid))?.ForCashier();   // SQL-206: never what the drawer should hold
 			ViewBag.HasCapConfig = await _pos.HasCapabilityConfigAsync(c.BranchId);
 			// HM-1: the open cart for this lane session (server holds/computes it; the view only displays). Clear a stale ref.
 			PosOrderDto? order = null;
@@ -277,13 +277,13 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("shift/close")][ValidateAntiForgeryToken]
-		public async Task<IActionResult> ShiftClose(decimal closingFloat)
+		public async Task<IActionResult> ShiftClose(decimal? closingFloat = null)   // SQL-206: the cashier's blind count; a manager closes
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return RedirectToAction(nameof(Login));
 			if (!_access.CanSell(c.Roles)) { TempData["PosErr"] = L["This role is not allowed to operate orders"].Value; return RedirectToAction(nameof(Lane)); }
-			var (ok, err) = await _pos.CloseShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat, c.EmployeeId, DateTime.Today, null);
+			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat ?? -1m, c.EmployeeId);
 			if (!ok) { TempData["PosErr"] = err; return RedirectToAction(nameof(Lane)); }
-			TempData["PosMsg"] = L["Shift closed"].Value;
+			TempData["PosMsg"] = L["Your count was sent to the manager, who closes the shift"].Value;
 			return RedirectToAction(nameof(Lane));
 		}
 

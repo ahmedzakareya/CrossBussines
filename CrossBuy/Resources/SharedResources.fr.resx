@@ -9254,4 +9254,33 @@
     <value>La plus petite pièce est l'une des pièces avec lesquelles la caisse est comptée : {0}</value>
   </data>
   <data name="Cashier shift review" xml:space="preserve"><value>Contrôle des services de caisse</value></data>
+  <data name="Tills counted, waiting for the manager" xml:space="preserve"><value>Caisses comptées, en attente du responsable</value></data>
+  <data name="No till is waiting for a review." xml:space="preserve"><value>Aucune caisse n'attend de contrôle.</value></data>
+  <data name="Shift opened at" xml:space="preserve"><value>Poste ouvert le</value></data>
+  <data name="Counted at" xml:space="preserve"><value>Comptée le</value></data>
+  <data name="Counted by" xml:space="preserve"><value>Comptée par</value></data>
+  <data name="This is your own shift: another manager reviews it, and its amounts are not shown to you." xml:space="preserve"><value>C'est votre propre poste : un autre responsable le contrôle, et ses montants ne vous sont pas montrés.</value></data>
+  <data name="Opening cash" xml:space="preserve"><value>Fonds de caisse</value></data>
+  <data name="Should be in the drawer" xml:space="preserve"><value>Montant attendu</value></data>
+  <data name="Counted in the drawer" xml:space="preserve"><value>Compté dans le tiroir</value></data>
+  <data name="Close this shift? The count matches." xml:space="preserve"><value>Clôturer ce poste ? Le compte est exact.</value></data>
+  <data name="Close this shift? A difference of {0} posts to the cash over/short account." xml:space="preserve"><value>Clôturer ce poste ? Un écart de {0} est passé au compte des écarts de caisse.</value></data>
+  <data name="The reason for the difference" xml:space="preserve"><value>La raison de l'écart</value></data>
+  <data name="Close the shift" xml:space="preserve"><value>Clôturer le poste</value></data>
+  <data name="Count the drawer" xml:space="preserve"><value>Compter le tiroir</value></data>
+  <data name="Count the whole drawer, the opening cash included. The manager reviews the count and closes the shift." xml:space="preserve"><value>Comptez tout le tiroir, fonds de caisse compris. Le responsable contrôle le compte et clôture le poste.</value></data>
+  <data name="Send the count to the manager" xml:space="preserve"><value>Envoyer le compte au responsable</value></data>
+  <data name="Cash receipts" xml:space="preserve"><value>Reçus en espèces</value></data>
+  <data name="Write what you counted in the drawer; zero when it is empty" xml:space="preserve"><value>Écrivez ce que vous avez compté dans le tiroir ; zéro s'il est vide</value></data>
+  <data name="Your count was sent to the manager, who closes the shift" xml:space="preserve"><value>Votre compte est envoyé au responsable, qui clôture le poste</value></data>
+  <data name="Send a count of {0}? It cannot be changed after it is sent." xml:space="preserve"><value>Envoyer un compte de {0} ? Il ne peut plus être modifié ensuite.</value></data>
+  <data name="Send the count? It cannot be changed after it is sent." xml:space="preserve"><value>Envoyer le compte ? Il ne peut plus être modifié ensuite.</value></data>
+  <data name="Count it for the cashier" xml:space="preserve"><value>Compter à la place du caissier</value></data>
+  <data name="The count is saved and waits for the review" xml:space="preserve"><value>Le compte est enregistré et attend le contrôle</value></data>
+  <data name="This till is counted already: the manager reviews it" xml:space="preserve"><value>Cette caisse est déjà comptée : le responsable la contrôle</value></data>
+  <data name="The till is not counted yet" xml:space="preserve"><value>La caisse n'est pas encore comptée</value></data>
+  <data name="Another manager reviews and closes your own shift" xml:space="preserve"><value>Un autre responsable contrôle et clôture votre propre poste</value></data>
+  <data name="Write the reason for the difference" xml:space="preserve"><value>Écrivez la raison de l'écart</value></data>
+  <data name="Shift not found" xml:space="preserve"><value>Poste introuvable</value></data>
+  <data name="The shift is already closed" xml:space="preserve"><value>Le poste est déjà clôturé</value></data>
 </root>

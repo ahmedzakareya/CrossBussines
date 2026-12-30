@@ -47,6 +47,12 @@
             </div>
         }
 
+        @if (ViewBag.Review is List<PosShiftReviewRow> review)
+        {
+            <partial name="_PosShiftReview" model="review" view-data='@(new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["BranchId"] = branch?.ID ?? 0, ["ReturnTo"] = "zreport" })' />
+        }
+        @if (TempData["HyperMsg"] != null) {<div class="alert alert-primary mb-6">@TempData["HyperMsg"]</div>}
+
         <div class="row g-5 g-xl-8">
             <div class="col-xl-4">
                 <div class="card">
@@ -89,6 +95,10 @@
                                         @if (sh.Status == "Open")
                                         {
                                             <span class="badge badge-light-success fs-8">@(isAr ? "مفتوحة" : "Open")</span>
+                                        }
+                                        else if (sh.Status == "Counted")
+                                        {
+                                            <span class="badge badge-light-danger fs-8">@(isAr ? "تنتظر المراجعة" : "Waiting for review")</span>
                                         }
                                         else
                                         {
@@ -138,7 +148,11 @@
                             <div class="d-flex flex-stack flex-wrap gap-4">
                                 <div>
                                     <div class="fs-7 text-muted">@(isAr ? "فرق الصندوق" : "Cash variance")</div>
-                                    @if (z.CashVariance == null)
+                                    @if (z.AmountsHidden)
+                                    {
+                                        <div class="fs-6 fw-semibold text-gray-700 mt-2 mw-400px">@(isAr ? "المتوقع والفرق يراهما مدير الفرع الذي لم يعمل في هذه الوردية." : "The expected cash and the difference are for a branch manager who did not work this shift.")</div>
+                                    }
+                                    else if (z.CashVariance == null)
                                     {
                                         <div class="fs-2hx fw-bolder text-gray-500">—</div>
                                         <div class="fs-8 text-muted">@(isAr ? "لم تُغلق الوردية بعد" : "The shift is not closed yet")</div>
@@ -161,7 +175,7 @@
                                         @z.OpenedAt.ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
                                         @if (z.ClosedAt.HasValue) { <text> — @z.ClosedAt.Value.ToString("HH:mm")</text> }
                                     </div>
-                                    <span class="badge @(z.Status == "Open" ? "badge-light-success" : "badge-light") fs-8 mt-1">@(z.Status == "Open" ? (isAr ? "مفتوحة" : "Open") : (isAr ? "مغلقة" : "Closed"))</span>
+                                    <span class="badge @(z.Status == "Open" ? "badge-light-success" : "badge-light") fs-8 mt-1">@(z.Status == "Open" ? (isAr ? "مفتوحة" : "Open") : z.Status == "Counted" ? (isAr ? "تنتظر المراجعة" : "Waiting for review") : (isAr ? "مغلقة" : "Closed"))</span>
                                 </div>
                             </div>
                         </div>
@@ -184,7 +198,7 @@
                                     {
                                         <div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "نقد أُخرج (توريد/دفعات)" : "Cash taken out (drops / payouts)")</span><span class="text-danger" style="font-variant-numeric:tabular-nums">−@z.CashMovedOut.ToString(fmt)</span></div>
                                     }
-                                    <div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "النقد المتوقع" : "Expected cash")</span><span class="fw-bold" style="font-variant-numeric:tabular-nums">@z.ExpectedCash.ToString(fmt)</span></div>
+                                    @if (!z.AmountsHidden) {<text><div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "النقد المتوقع" : "Expected cash")</span><span class="fw-bold" style="font-variant-numeric:tabular-nums">@z.ExpectedCash.ToString(fmt)</span></div></text>}
                                     <div class="d-flex justify-content-between py-1">
                                         <span class="text-muted">@(isAr ? "المعدود عند الإغلاق" : "Counted at close")</span>
                                         <span style="font-variant-numeric:tabular-nums">@(z.ClosingFloat?.ToString(fmt) ?? "—")</span>
@@ -197,6 +211,7 @@
                                 <div class="card-header min-h-45px align-items-center"><h3 class="card-title fs-6 fw-bold">@(isAr ? "المبيعات" : "Sales")</h3></div>
                                 <div class="card-body pt-3 fs-7">
                                     <div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "عدد الفواتير" : "Receipts")</span><span style="font-variant-numeric:tabular-nums">@z.OrderCount</span></div>
+                                    @if (!z.AmountsHidden) {<text>
                                     <div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "قبل الضريبة" : "Subtotal")</span><span style="font-variant-numeric:tabular-nums">@z.SubTotal.ToString(fmt)</span></div>
                                     <div class="d-flex justify-content-between py-1"><span class="text-muted">@(isAr ? "الضريبة" : "Tax")</span><span style="font-variant-numeric:tabular-nums">@z.TaxTotal.ToString(fmt)</span></div>
                                     @if (z.ReturnsTotal != 0)
@@ -205,6 +220,7 @@
                                     }
                                     <div class="separator separator-dashed my-2"></div>
                                     <div class="d-flex justify-content-between"><span class="fw-bold">@(isAr ? "الإجمالي" : "Grand total")</span><span class="fw-bolder fs-5" style="font-variant-numeric:tabular-nums">@z.GrandTotal.ToString(fmt)</span></div>
+                                    </text>}
                                 </div>
                             </div>
                         </div>
@@ -232,7 +248,7 @@
                                                 <tr>
                                                     <td class="ps-4 fw-bold text-gray-800">@pay.Method</td>
                                                     <td class="text-end" style="font-variant-numeric:tabular-nums">@pay.Count</td>
-                                                    <td class="text-end pe-4 fw-bold" style="font-variant-numeric:tabular-nums">@pay.Amount.ToString(fmt)</td>
+                                                    <td class="text-end pe-4 fw-bold" style="font-variant-numeric:tabular-nums">@(z.AmountsHidden && pay.Method == "Cash" ? "—" : pay.Amount.ToString(fmt))</td>
                                                 </tr>
                                             }
                                         </tbody>

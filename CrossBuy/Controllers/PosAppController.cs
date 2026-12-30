@@ -403,6 +403,7 @@ namespace CrossBuy.Controllers
 			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value });
 			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
 			if (payload == null) return Json(new { ok = false, error = L["Invalid data"].Value });
+			// SQL-206: it lands as the cashier's count; a manager closes the shift
 			var (ok, err, alreadyClosed) = await _pos.SyncShiftCloseAsync(PosCompanyId, payload.TerminalId, payload.ShiftId, payload.ClosingFloat, c.EmployeeId, DateTime.Today, null);
 			return Json(new { ok, error = err, alreadyClosed });
 		}
@@ -443,20 +444,20 @@ namespace CrossBuy.Controllers
 			if (sid == 0) return Json(new { ok = false, error = L["No open shift"].Value });
 			var z = await _pos.GetShiftZReportAsync(PosCompanyId, c.TerminalId.Value, sid);
 			if (z == null) return Json(new { ok = false, error = L["Shift not found"].Value });
-			return Json(new { ok = true, report = z });
+			return Json(new { ok = true, report = z.ForCashier() });   // SQL-206: the till never shows what the drawer should hold, to anybody
 		}
 
-		// RC-6b: cashier closes their own shift with a counted drawer → RC-6a CloseShiftAsync (posts the variance JE),
-		// then returns the final Z report. After this the shift is closed → the client redirects to /pos/start.
+		// SQL-206: the cashier COUNTS the drawer, blind; the shift waits for a manager, who sees the difference and closes it
+		// (/Pos/Terminals). The till is free for the next shift → the client redirects to /pos/start.
 		[HttpPost("shift/close")][ValidateAntiForgeryToken]
 		public async Task<IActionResult> ShiftClose(decimal closingFloat)
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value });
 			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
-			var (ok, err) = await _pos.CloseShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat, c.EmployeeId, DateTime.Today, null);
+			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat, c.EmployeeId);
 			if (!ok) return Json(new { ok = false, error = err });
 			var z = await _pos.GetShiftZReportAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value);
-			return Json(new { ok = true, report = z });
+			return Json(new { ok = true, report = z?.ForCashier() });
 		}
 
 		[HttpPost("order/setqty")][ValidateAntiForgeryToken]

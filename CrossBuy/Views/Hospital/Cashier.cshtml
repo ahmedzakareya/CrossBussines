@@ -85,7 +85,7 @@
                     <div class="col-md-3"><label class="fs-6 fw-semibold mb-2">@T["Cashier desk"]</label><input class="form-control form-control-solid" data-desk value="@(waiting.Count > 0 ? waiting[0].Desk : T["Clinics desk"].Value)" maxlength="100" /></div>
                     <div class="col-md-3"><label class="fs-6 fw-semibold mb-2">@T["What I counted in the drawer"]</label>
                         <div class="input-group input-group-solid"><input type="number" min="0" step="any" class="form-control form-control-solid hp-num" dir="ltr" data-f="openingFloat" /><span class="input-group-text">@cur</span></div></div>
-                    <div class="col-md-2"><button type="button" class="btn btn-primary w-100" data-open><i class="ki-outline ki-lock-3 fs-4"></i>@T["Open the shift"]</button></div>
+                    <div class="col-md-auto"><button type="button" class="btn btn-primary text-nowrap" data-open><i class="ki-outline ki-lock-3 fs-4"></i>@T["Open the shift"]</button></div>
                 </div>
             </div></div>
         }
@@ -131,7 +131,7 @@
                 else
                 {
                     <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
-                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cashier desk"]</th><th>@T["shift:opened"]</th><th>@T["Counted at"]</th><th class="text-end">@T["My count"]</th><th class="pe-4 rounded-end text-end">@T["Status"]</th></tr></thead>
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Cashier desk"]</th><th>@T["Opened"]</th><th>@T["Counted at"]</th><th class="text-end">@T["My count"]</th><th class="pe-4 rounded-end text-end">@T["Status"]</th></tr></thead>
                         <tbody>
                             @foreach (var x in Model)
                             {

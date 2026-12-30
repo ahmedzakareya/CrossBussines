@@ -39,6 +39,10 @@
         }
         else
         {
+            @if (ViewBag.Review is List<PosShiftReviewRow> review)
+            {
+                <partial name="_PosShiftReview" model="review" view-data='@(new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["BranchId"] = fB ?? 0 })' />
+            }
             <div class="row g-5">
                 <div class="col-lg-4">
                     <div class="card"><div class="card-header"><div class="card-title"><h3 id="tFormTitle">@Localizer["Add terminal"]</h3></div>
@@ -94,8 +98,11 @@
                                         {
                                             <div class="d-flex align-items-center justify-content-between">
                                                 <span class="badge badge-light-primary"><i class="ki-outline ki-time fs-7 me-1"></i>@Localizer["Shift open"] · @(sh.ShiftType == "Evening" ? Localizer["Evening"].Value : Localizer["Morning"].Value)</span>
-                                                <form asp-action="CloseShift" method="post" data-cb-confirm data-cb-action="approve" data-cb-text="@Localizer["Close shift?"]">@Html.AntiForgeryToken()<input type="hidden" name="branchId" value="@fB" /><input type="hidden" name="terminalId" value="@t.ID" /><input type="hidden" name="shiftId" value="@sh.ID" /><button class="btn btn-sm btn-light-danger">@Localizer["Close shift"]</button></form>
                                             </div>
+                                            <form asp-action="CountShift" method="post" class="d-flex align-items-end gap-2 mt-3" data-cb-confirm data-cb-action="approve" data-cb-text="@SR["Send the count? It cannot be changed after it is sent."]">@Html.AntiForgeryToken()<input type="hidden" name="branchId" value="@fB" /><input type="hidden" name="terminalId" value="@t.ID" /><input type="hidden" name="shiftId" value="@sh.ID" />
+                                                <div><label class="required fw-semibold fs-8 mb-1 d-block">@SR["Counted in the drawer"]</label><input type="number" step="any" min="0" required name="counted" autocomplete="off" class="form-control form-control-solid form-control-sm w-125px" /></div>
+                                                <button class="btn btn-sm btn-light-primary text-nowrap">@SR["Count it for the cashier"]</button>
+                                            </form>
                                         }
                                         else
                                         {

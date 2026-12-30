@@ -960,47 +960,29 @@
     });
     // ────────────────────────────────────────────────────────────────────
 
-    // ── RC-6b: Z report / shift close (read-only report; close calls RC-6a) ──
+    // ── RC-6b + SQL-206: the shift's count. The till never knows what the drawer should hold: the answer carries no expected
+    // cash, no difference and no sales total; the cashier counts, and a manager sees the difference and closes the shift. ──
     var zCur = null;
     function money(n) { return fmt(n) + ' ' + CUR; }
-    function varianceText(v) {
-        if (Math.abs(v) < 0.005) return '<span class="text-muted">' + money(0) + '</span>';
-        return v > 0 ? '<span class="text-success fw-bold">' + (L.zOver || 'Over') + ' ' + money(v) + '</span>'
-                     : '<span class="text-danger fw-bold">' + (L.zShort || 'Short') + ' ' + money(-v) + '</span>';
+    function zLines(z, row) {
+        return row(L.zOrders || 'Orders', z.orderCount) + (z.payments || []).map(function (p) {
+            return p.method === 'Cash' ? row(L.zCashReceipts || 'Cash receipts', p.count) : row(esc(p.method) + ' (' + p.count + ')', fmt(p.amount));
+        }).join('');
+    }
+    function zCountedValue() {
+        var el = document.getElementById('zCounted'), err = document.getElementById('zCountedError'), v = parseFloat(el.value), bad = isNaN(v) || v < 0;
+        el.classList.toggle('is-invalid', bad); err.textContent = bad ? (L.zNeed || '') : ''; err.style.display = bad ? 'block' : 'none';
+        return bad ? null : v;
     }
     function renderZ(z) {
-        var pays = (z.payments || []).map(function (p) {
-            return '<div class="d-flex justify-content-between py-1"><span>' + esc(p.method) + ' <span class="text-muted fs-8">(' + p.count + ')</span></span><span class="fw-bold">' + money(p.amount) + '</span></div>';
-        }).join('') || '<div class="text-muted">—</div>';
-        var box = document.getElementById('zBody');
-        box.innerHTML =
-            '<div class="d-flex justify-content-between py-1"><span class="text-muted">' + esc(z.terminalCode) + ' · ' + esc(z.shiftType) + '</span><span class="badge badge-light-' + (z.status === 'Closed' ? 'success' : 'primary') + '">#' + z.shiftId + '</span></div>'
+        document.getElementById('zBody').innerHTML =
+            '<div class="d-flex justify-content-between py-1"><span class="text-muted">' + esc(z.terminalCode) + ' · ' + esc(z.shiftType) + '</span><span class="badge badge-light-primary">#' + z.shiftId + '</span></div>'
             + '<div class="separator my-3"></div>'
-            + '<div class="d-flex justify-content-between py-1"><span>' + (L.zOrders || 'Orders') + '</span><span class="fw-bold">' + z.orderCount + '</span></div>'
-            + '<div class="d-flex justify-content-between py-1"><span>' + (L.subtotal || 'Subtotal') + '</span><span>' + money(z.subTotal) + '</span></div>'
-            + (z.serviceAmount > 0 ? '<div class="d-flex justify-content-between py-1"><span>' + (L.service || 'Service') + '</span><span>' + money(z.serviceAmount) + '</span></div>' : '')
-            + '<div class="d-flex justify-content-between py-1"><span>' + (L.vat || 'VAT') + '</span><span>' + money(z.taxTotal) + '</span></div>'
-            + '<div class="d-flex justify-content-between py-1 fs-5 fw-bold"><span>' + (L.zSales || 'Total sales') + '</span><span>' + money(z.grandTotal) + '</span></div>'
-            + (z.returnsTotal > 0 ? '<div class="d-flex justify-content-between py-1 text-danger"><span>' + (L.zShort || '') + '</span><span>-' + money(z.returnsTotal) + '</span></div>' : '')
-            + '<div class="separator my-3"></div>'
-            + '<div class="fw-bold mb-2">' + (L.paid || 'Payments') + '</div>' + pays
-            + (z.tipsTotal > 0 ? '<div class="d-flex justify-content-between py-1 text-success"><span>' + (L.zTips || 'Tips') + '</span><span>' + money(z.tipsTotal) + '</span></div>' : '')
-            + '<div class="separator my-3"></div>'
-            + '<div class="d-flex justify-content-between py-1"><span class="text-muted">' + (L.zExpected || 'Expected cash') + '</span><span>' + money(z.expectedCash) + '</span></div>';
-        // prefill counted with expected + live variance preview
-        var ci = document.getElementById('zCounted');
-        if (z.status === 'Closed') { ci.value = (z.closingFloat != null ? z.closingFloat : ''); ci.disabled = true; }
-        else { ci.value = z.expectedCash.toFixed(2); ci.disabled = false; }
-        previewVariance();
-        // hide close button for an already-closed shift
-        var cb = document.getElementById('zConfirmClose'); if (cb) cb.style.display = (z.status === 'Closed') ? 'none' : '';
-    }
-    function previewVariance() {
-        if (!zCur) return;
-        var counted = parseFloat((document.getElementById('zCounted') || {}).value) || 0;
-        var v = Math.round((counted - zCur.expectedCash) * 100) / 100;
-        var el = document.getElementById('zVariancePreview');
-        if (el) el.innerHTML = (L.zVariance || 'Variance') + ': ' + varianceText(v);
+            + zLines(z, function (a, b) { return '<div class="d-flex justify-content-between py-1"><span>' + a + '</span><span class="fw-bold">' + b + '</span></div>'; });
+        var open = z.status === 'Open', ci = document.getElementById('zCounted'), cb = document.getElementById('zConfirmClose');
+        ci.value = open || z.closingFloat == null ? '' : z.closingFloat; ci.disabled = !open; ci.classList.remove('is-invalid');
+        document.getElementById('zCountedError').style.display = 'none';
+        if (cb) cb.style.display = open ? '' : 'none';
     }
     function openZReport() {
         fetch(U.shiftZ, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -1008,43 +990,35 @@
             zCur = j.report; renderZ(zCur); var m = modal('zModal'); if (m) m.show();
         });
     }
-    function zReceiptHtml(z, counted, variance) {
+    function zReceiptHtml(z, counted) {
         var W = (RECEIPT.paperWidth == 58 ? 58 : 80), pad = (W == 58 ? 2 : 4);
-        var rows = (z.payments || []).map(function (p) { return '<div class="row"><span>' + esc(p.method) + ' (' + p.count + ')</span><span>' + fmt(p.amount) + '</span></div>'; }).join('');
+        var row = function (a, b) { return '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>'; };
         var css = '@page{size:' + W + 'mm auto;margin:0}body{width:' + W + 'mm;margin:0;padding:' + pad + 'mm;font-family:Cairo,monospace;color:#000;font-size:' + (W == 58 ? 11 : 12) + 'px;line-height:1.5}.c{text-align:center}.b{font-weight:700}.row{display:flex;justify-content:space-between}hr{border:0;border-top:1px dashed #000;margin:5px 0}';
         return '<!doctype html><html dir="' + (RTL ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><style>' + css + '</style></head><body>'
             + '<div class="c b">' + esc(RECEIPT.name || '') + '</div><div class="c">' + (L.zTitle || 'Z') + ' · ' + esc(z.terminalCode) + ' #' + z.shiftId + '</div><hr>'
-            + '<div class="row"><span>' + (L.zOrders || 'Orders') + '</span><span>' + z.orderCount + '</span></div>'
-            + '<div class="row"><span>' + (L.subtotal || '') + '</span><span>' + fmt(z.subTotal) + '</span></div>'
-            + '<div class="row"><span>' + (L.vat || '') + '</span><span>' + fmt(z.taxTotal) + '</span></div>'
-            + '<div class="row b"><span>' + (L.zSales || '') + '</span><span>' + fmt(z.grandTotal) + '</span></div><hr>' + rows
-            + (z.tipsTotal > 0 ? '<div class="row"><span>' + (L.zTips || 'Tips') + '</span><span>' + fmt(z.tipsTotal) + '</span></div>' : '') + '<hr>'
-            + '<div class="row"><span>' + (L.zExpected || '') + '</span><span>' + fmt(z.expectedCash) + '</span></div>'
-            + '<div class="row"><span>' + (L.zCounted || '') + '</span><span>' + fmt(counted) + '</span></div>'
-            + '<div class="row b"><span>' + (L.zVariance || '') + '</span><span>' + fmt(variance) + '</span></div>'
+            + zLines(z, row) + '<hr>' + (counted == null ? '' : '<div class="b">' + row(L.zCounted || '', fmt(counted)) + '</div>')
             + '<hr><div class="c">' + new Date().toLocaleString() + '</div></body></html>';
     }
-    function printZ(z, counted, variance) {
+    function printZ(z, counted) {
         var f = document.createElement('iframe'); f.style.position = 'fixed'; f.style.right = '-9999px'; document.body.appendChild(f);
-        f.contentDocument.open(); f.contentDocument.write(zReceiptHtml(z, counted, variance)); f.contentDocument.close();
+        f.contentDocument.open(); f.contentDocument.write(zReceiptHtml(z, counted)); f.contentDocument.close();
         setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } }, 350);
     }
     var btnCloseShift = document.getElementById('btnCloseShift');
     if (btnCloseShift) btnCloseShift.addEventListener('click', function (e) { e.preventDefault(); openZReport(); });
-    var zCountedEl = document.getElementById('zCounted'); if (zCountedEl) zCountedEl.addEventListener('input', previewVariance);
     var zPrintOnly = document.getElementById('zPrintOnly');
-    if (zPrintOnly) zPrintOnly.addEventListener('click', function () { if (!zCur) return; var c = parseFloat((document.getElementById('zCounted') || {}).value) || zCur.expectedCash; printZ(zCur, c, Math.round((c - zCur.expectedCash) * 100) / 100); });
+    if (zPrintOnly) zPrintOnly.addEventListener('click', function () { if (!zCur) return; var c = parseFloat((document.getElementById('zCounted') || {}).value); printZ(zCur, isNaN(c) ? null : c); });
     var zConfirmClose = document.getElementById('zConfirmClose');
     if (zConfirmClose) zConfirmClose.addEventListener('click', function () {
         if (!zCur || busy) return;
-        var counted = parseFloat((document.getElementById('zCounted') || {}).value) || 0;
+        var counted = zCountedValue(); if (counted == null) return;
         var go = function () {
             busy = true;
-            // POS-9e: offline → queue the close (server posts the variance JE at sync). Print a local Z from the offline figures.
+            // POS-9e: offline → queue the count; it reaches the manager at sync.
             if (off()) {
                 window.CBLO.queueShiftClose(counted).then(function () {
                     toast('success', L.zClosed || '');
-                    printZ(zCur, counted, Math.round((counted - zCur.expectedCash) * 100) / 100);
+                    printZ(zCur, counted);
                     setTimeout(function () { location.href = '/pos/start'; }, 700);
                 }).finally(function () { busy = false; });
                 return;
@@ -1052,12 +1026,12 @@
             post(U.shiftClose, { closingFloat: counted }).then(function (j) {
                 if (!j.ok) { toast('error', j.error || ''); return; }
                 var z = j.report; toast('success', L.zClosed || '');
-                printZ(z, z.closingFloat != null ? z.closingFloat : counted, z.cashVariance != null ? z.cashVariance : 0);
+                printZ(z || zCur, z && z.closingFloat != null ? z.closingFloat : counted);
                 setTimeout(function () { location.href = '/pos/start'; }, 700);
             }).finally(function () { busy = false; });
         };
-        if (window.Swal) { Swal.fire({ text: L.zConfirmClose || 'Close?', icon: 'warning', showCancelButton: true, confirmButtonText: L.zTitle || 'Close', cancelButtonText: L.cancel || 'Cancel' }).then(function (r) { if (r.isConfirmed) go(); }); }
-        else if (confirm(L.zConfirmClose || 'Close?')) go();
+        if (window.Swal) { Swal.fire({ text: (L.zConfirmClose || '{0}?').replace('{0}', money(counted)), icon: 'warning', showCancelButton: true, confirmButtonText: L.zSend || 'Send', cancelButtonText: L.cancel || 'Cancel' }).then(function (r) { if (r.isConfirmed) go(); }); }
+        else if (confirm((L.zConfirmClose || '{0}?').replace('{0}', money(counted)))) go();
     });
     // ────────────────────────────────────────────────────────────────────
 
