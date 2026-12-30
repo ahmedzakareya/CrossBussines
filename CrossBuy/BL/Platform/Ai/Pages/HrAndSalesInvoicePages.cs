@@ -139,6 +139,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public string Url => Me.Url;
 		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.HrPayroll };
 
+		public Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default) =>
+			HrPayrollPeriod.AnswerAsync(_sp.GetRequiredService<CrossDbContext>(), question, scope.CompanyId, ct);
+
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
 			var db = _sp.GetRequiredService<CrossDbContext>();
@@ -174,6 +177,46 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		}
 	}
 
+	internal static class HrPayrollPeriod
+	{
+		/// <summary>Payroll for the months the question names (AskPeriod); null when it names none.</summary>
+		/// <remarks>
+		/// «كم صافي رواتب شهر نوفمبر؟» was answered with whichever month was posted last (live 2026-12-30). Payslips are
+		/// kept by year and month, so a period is read as the months it touches — «الشهر الماضي» is one month, «هذه السنة»
+		/// each posted month this year, «اليوم» the current month.
+		/// </remarks>
+		public static async Task<PageAnswer?> AnswerAsync(CrossDbContext db, string question, int companyId, CancellationToken ct)
+		{
+			var period = AskPeriod.Read(question, DateTime.Today);
+			if (period == null) return null;
+			int from = period.From.Year * 100 + period.From.Month, to = period.To.Year * 100 + period.To.Month;
+			var months = await db.Payslips.AsNoTracking()
+				.Where(p => p.CompanyID == companyId && p.ReversedAt == null && p.Year * 100 + p.Month >= from && p.Year * 100 + p.Month <= to)
+				.GroupBy(p => new { p.Year, p.Month })
+				.Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count(), Gross = g.Sum(x => x.GrossEarnings), Net = g.Sum(x => x.Net) })
+				.OrderBy(g => g.Year).ThenBy(g => g.Month).ToListAsync(ct);
+			string N(int v) => PageText.N(v);
+			string M(decimal v) => PageText.Money(v);
+			if (months.Count == 0)
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of($"لا توجد كشوف رواتب مرحَّلة عن {period.Label.Ar}.", $"No payroll is posted for {period.Label.En}."),
+				};
+			int count = months.Sum(m => m.Count);
+			decimal gross = months.Sum(m => m.Gross), net = months.Sum(m => m.Net);
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = AskText.Of(
+					$"رواتب {period.Label.Ar}: {N(count)} قسيمة، الإجمالي ⁦{M(gross)}⁩ والصافي ⁦{M(net)}⁩.",
+					$"Payroll for {period.Label.En}: {N(count)} payslip(s), gross {M(gross)}, net {M(net)}."),
+				Facts = months.Count < 2 ? Array.Empty<string>()
+					: months.Select(m => $"- ⁦{N(m.Year)}/{m.Month:00}⁩: {N(m.Count)} — {M(m.Gross)} / {M(m.Net)}").ToList(),
+			};
+		}
+	}
+
 	public sealed class AccSalesInvoicesPage : IPageAi
 	{
 		public const string PageKey = "acc.salesinvoices";
@@ -189,6 +232,36 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Where => Me.Where;
 		public string Url => Me.Url;
 		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.SalesInvoices };
+
+		/// <summary>Posted sales invoices in the period the question names (AskPeriod); null when it names none.</summary>
+		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var period = AskPeriod.Read(question, DateTime.Today);
+			if (period == null) return null;
+			var db = _sp.GetRequiredService<CrossDbContext>();
+			DateTime start = period.From, until = period.Until;
+			var rows = await (from i in db.SalesInvoices.AsNoTracking()
+							  where i.CompanyID == scope.CompanyId && i.Status == "Posted" && i.InvoiceDate >= start && i.InvoiceDate < until
+							  join c in db.Customers.AsNoTracking() on i.CustomerId equals c.ID into cj
+							  from c in cj.DefaultIfEmpty()
+							  orderby i.InvoiceDate descending, i.ID descending
+							  select new { i.InvoiceNo, i.InvoiceDate, Amount = i.GrandTotalBase ?? i.GrandTotal,
+								  Name = i.CustomerNameOverride ?? (c == null ? "" : c.Name), NameEn = c == null ? null : c.NameEn })
+							 .ToListAsync(ct);
+			string M(decimal v) => PageText.Money(v);
+			bool ar = PageText.IsAr;
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = rows.Count == 0
+					? AskText.Of($"لا توجد فواتير مبيعات مرحَّلة خلال {period.Label.Ar}.", $"No posted sales invoices in {period.Label.En}.")
+					: AskText.Of($"فواتير المبيعات المرحَّلة خلال {period.Label.Ar}: {PageText.N(rows.Count)}، بإجمالي ⁦{M(rows.Sum(i => i.Amount))}⁩.",
+						$"{PageText.N(rows.Count)} posted sales invoice(s) in {period.Label.En}, totalling {M(rows.Sum(i => i.Amount))}."),
+				Facts = rows.Take(8).Select(i => ar
+					? $"- ⁦{i.InvoiceNo}⁩ — {i.Name} — ⁦{M(i.Amount)}⁩ (⁦{i.InvoiceDate:yyyy-MM-dd}⁩)"
+					: $"- {i.InvoiceNo} — {(string.IsNullOrWhiteSpace(i.NameEn) ? i.Name : i.NameEn)} — {M(i.Amount)} ({i.InvoiceDate:yyyy-MM-dd})").ToList(),
+			};
+		}
 
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{

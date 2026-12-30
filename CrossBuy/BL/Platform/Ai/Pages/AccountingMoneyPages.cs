@@ -41,6 +41,38 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			CrossDbContext db, int companyId, DateTime since, CancellationToken ct);
 		protected abstract AskText Lead(int count, string total);
 		protected abstract AskText None { get; }
+		/// «سندات القبض» / "receipts": the noun a period answer is said with.
+		protected abstract AskText Noun { get; }
+		/// «سندات قبض»: the same noun without the article, for "there are none".
+		protected abstract string Indefinite { get; }
+
+		/// <summary>THE PERIOD THE QUESTION NAMES, when it names one (AskPeriod); otherwise the report's month.</summary>
+		/// <remarks>
+		/// Measured live 2026-12-30: «ما سندات القبض هذا الأسبوع؟» and «ما المدفوعات التي صرفناها اليوم؟» were answered
+		/// with the whole month. The same rows, the same base amounts, cut to the days the person said, and the period
+		/// named in the reply so a reader sees which stretch the figure covers.
+		/// </remarks>
+		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var period = AskPeriod.Read(question, DateTime.Today);
+			if (period == null) return null;
+			var rows = (await MonthAsync(Sp.GetRequiredService<CrossDbContext>(), scope.CompanyId, period.From, ct))
+				.Where(r => period.Holds(r.Date)).ToList();
+			var total = Money(rows.Sum(r => r.Amount));
+			var spoken = rows.Count == 0
+				? AskText.Of($"لا توجد {Indefinite} خلال {period.Label.Ar}.", $"No {Noun.En} in {period.Label.En}.")
+				: AskText.Of($"عدد {Noun.Ar} خلال {period.Label.Ar}: {N(rows.Count)}، وإجماليها ⁦{total}⁩.",
+					$"{N(rows.Count)} {Noun.En} in {period.Label.En}, totalling {total}.");
+			bool ar = IsAr;
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = spoken,
+				Facts = rows.Take(8).Select(r => ar
+					? $"- ⁦{r.No}⁩ — {r.Party} — ⁦{Money(r.Amount)}⁩ (⁦{r.Date:yyyy-MM-dd}⁩)"
+					: $"- {r.No} — {r.Party} — {Money(r.Amount)} ({r.Date:yyyy-MM-dd})").ToList(),
+			};
+		}
 
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
@@ -90,6 +122,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		protected override AskText Lead(int count, string total) => AskText.Of(
 			$"سندات القبض هذا الشهر: {N(count)}، إجماليها {total}.", $"{N(count)} receipt(s) this month, totalling {total}.");
 		protected override AskText None => AskText.Of("لا سندات قبض هذا الشهر بعد.", "No receipts this month yet.");
+		protected override AskText Noun => AskText.Of("سندات القبض", "receipt(s)");
+		protected override string Indefinite => "سندات قبض";
 	}
 
 	public sealed class AccPaymentsPage : AccountingMoneyPageBase
@@ -117,5 +151,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		protected override AskText Lead(int count, string total) => AskText.Of(
 			$"سندات الدفع هذا الشهر: {N(count)}، إجماليها {total}.", $"{N(count)} payment(s) this month, totalling {total}.");
 		protected override AskText None => AskText.Of("لا سندات دفع هذا الشهر بعد.", "No payments this month yet.");
+		protected override AskText Noun => AskText.Of("سندات الدفع", "payment(s)");
+		protected override string Indefinite => "سندات دفع";
 	}
 }
