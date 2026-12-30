@@ -1,5 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using CrossBuy.BL.Platform.Ai;
+using CrossBuy.BL.Platform.Ai.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace CrossBuy.Tests
@@ -38,6 +41,20 @@ namespace CrossBuy.Tests
 		[InlineData("may I see the receipts?")]                 // permission, not the month
 		[InlineData("")]
 		public void A_sentence_with_no_period_reads_null(string said) => Assert.Null(AskPeriod.Read(said, Today));
+
+		// A PERIOD ALONE CLAIMS NOTHING (live 2026-12-30): «كم صافي المرتبات الشهر اللي فات؟» was answered by the payments
+		// screen. A screen whose subject the sentence does not name stays silent — before it reads a single row.
+		[Theory]
+		[InlineData("كم صافي المرتبات الشهر اللي فات؟")]
+		[InlineData("كم صفقة متوقع تتقفل الشهر ده؟")]
+		public async Task A_screen_whose_subject_is_not_named_says_nothing_for_a_period(string said)
+		{
+			var none = new ServiceCollection().BuildServiceProvider();
+			var scope = new AskScope { CompanyId = 1 };
+			Assert.Null(await new AccPaymentsPage(none).AnswerAsync(said, scope));
+			Assert.Null(await new AccReceiptsPage(none).AnswerAsync(said, scope));
+			Assert.Null(await new AccSalesInvoicesPage(none).AnswerAsync(said, scope));
+		}
 
 		[Fact]
 		public void A_month_not_yet_come_is_last_years()

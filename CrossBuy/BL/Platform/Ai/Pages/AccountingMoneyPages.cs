@@ -45,6 +45,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		protected abstract AskText Noun { get; }
 		/// «سندات قبض»: the same noun without the article, for "there are none".
 		protected abstract string Indefinite { get; }
+		/// Words that name this screen's subject; a period answer needs one of them in the sentence.
+		protected abstract string[] SubjectWords { get; }
 
 		/// <summary>THE PERIOD THE QUESTION NAMES, when it names one (AskPeriod); otherwise the report's month.</summary>
 		/// <remarks>
@@ -54,15 +56,19 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// </remarks>
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
+			// ONLY ABOUT THIS SCREEN'S OWN SUBJECT (live 2026-12-30: «كم صافي المرتبات الشهر اللي فات؟» was answered by the
+			// payments screen, because the sentence named a period). A period alone claims nothing; the sentence must also
+			// name what this screen holds, or the page stays silent and the next reading / report has it.
+			if (!PageText.Has(question, SubjectWords)) return null;
 			var period = AskPeriod.Read(question, DateTime.Today);
 			if (period == null) return null;
 			var rows = (await MonthAsync(Sp.GetRequiredService<CrossDbContext>(), scope.CompanyId, period.From, ct))
 				.Where(r => period.Holds(r.Date)).ToList();
 			var total = Money(rows.Sum(r => r.Amount));
 			var spoken = rows.Count == 0
-				? AskText.Of($"لا توجد {Indefinite} خلال {period.Label.Ar}.", $"No {Noun.En} in {period.Label.En}.")
+				? AskText.Of($"لا توجد {Indefinite} خلال {period.Label.Ar}.", $"No {Noun.En} for {period.Label.En}.")
 				: AskText.Of($"عدد {Noun.Ar} خلال {period.Label.Ar}: {N(rows.Count)}، وإجماليها ⁦{total}⁩.",
-					$"{N(rows.Count)} {Noun.En} in {period.Label.En}, totalling {total}.");
+					$"{N(rows.Count)} {Noun.En} for {period.Label.En}, totalling {total}.");
 			bool ar = IsAr;
 			return new PageAnswer
 			{
@@ -124,6 +130,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		protected override AskText None => AskText.Of("لا سندات قبض هذا الشهر بعد.", "No receipts this month yet.");
 		protected override AskText Noun => AskText.Of("سندات القبض", "receipt(s)");
 		protected override string Indefinite => "سندات قبض";
+		protected override string[] SubjectWords => new[] { "قبض", "مقبوض", "استلم", "تحصيل", "حصلنا", "حصّلنا", "receipt", "received", "collected" };
 	}
 
 	public sealed class AccPaymentsPage : AccountingMoneyPageBase
@@ -153,5 +160,6 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		protected override AskText None => AskText.Of("لا سندات دفع هذا الشهر بعد.", "No payments this month yet.");
 		protected override AskText Noun => AskText.Of("سندات الدفع", "payment(s)");
 		protected override string Indefinite => "سندات دفع";
+		protected override string[] SubjectWords => new[] { "دفع", "مدفوع", "صرف", "سداد", "سددنا", "payment", "paid", "pay out", "disburse" };
 	}
 }

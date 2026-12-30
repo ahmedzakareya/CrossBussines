@@ -51,9 +51,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// </remarks>
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
+			// ONLY ABOUT THIS SCREEN'S OWN SUBJECT (live 2026-12-30: «كم صافي المرتبات الشهر اللي فات؟» was answered by the
+			// payments screen, because the sentence named a period). A period alone claims nothing; the sentence must also
+			// name what this screen holds, or the page stays silent and the next reading / report has it.
+			var folded = AskSearch.Normalise(question);
+			if (!new[] { "صفق", "فرص", "فرصه", "deal", "opportunit", "pipeline" }.Any(w => folded.Contains(AskSearch.Normalise(w), StringComparison.Ordinal))) return null;
 			var period = AskPeriod.Read(question, DateTime.Today);
 			if (period == null) return null;
-			var folded = AskSearch.Normalise(question);
 			bool lost = new[] { "خسر", "خسرنا", "خسرناها", "المفقوده", "lost", "lose" }.Any(w => folded.Contains(AskSearch.Normalise(w), StringComparison.Ordinal));
 			bool won = !lost && new[] { "كسبنا", "كسبناها", "ربحنا", "فزنا", "الرابحه", "won", "win" }.Any(w => folded.Contains(AskSearch.Normalise(w), StringComparison.Ordinal));
 
@@ -81,9 +85,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				Answered = true,
 				Spoken = hit.Count == 0
-					? AskText.Of($"لا توجد {noun.Ar} خلال {period.Label.Ar}{byDate.Ar}.", $"No {noun.En} in {period.Label.En}{byDate.En}.")
+					? AskText.Of($"لا توجد {noun.Ar} خلال {period.Label.Ar}{byDate.Ar}.", $"No {noun.En} for {period.Label.En}{byDate.En}.")
 					: AskText.Of($"{noun.Ar} خلال {period.Label.Ar}: {N(hit.Count)}، قيمتها ⁦{value}⁩{byDate.Ar}.",
-						$"{N(hit.Count)} {noun.En} in {period.Label.En}, worth {value}{byDate.En}."),
+						$"{N(hit.Count)} {noun.En} for {period.Label.En}, worth {value}{byDate.En}."),
 				Facts = hit.Take(8).Select(d => ar
 					? $"- {d.Title} — ⁦{CrmDeals.Money(d.Amount)}⁩ — ⁦{d.Close:yyyy-MM-dd}⁩"
 					: $"- {d.Shown(false)} — {CrmDeals.Money(d.Amount)} — {d.Close:yyyy-MM-dd}").ToList(),

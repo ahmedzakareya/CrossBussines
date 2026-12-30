@@ -187,6 +187,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// </remarks>
 		public static async Task<PageAnswer?> AnswerAsync(CrossDbContext db, string question, int companyId, CancellationToken ct)
 		{
+			// ONLY ABOUT THIS SCREEN'S OWN SUBJECT (live 2026-12-30: «كم صافي المرتبات الشهر اللي فات؟» was answered by the
+			// payments screen, because the sentence named a period). A period alone claims nothing; the sentence must also
+			// name what this screen holds, or the page stays silent and the next reading / report has it.
+			if (!PageText.Has(question, "رواتب", "راتب", "مرتب", "قسيم", "قسائم", "payroll", "salar", "payslip", "wage")) return null;
 			var period = AskPeriod.Read(question, DateTime.Today);
 			if (period == null) return null;
 			int from = period.From.Year * 100 + period.From.Month, to = period.To.Year * 100 + period.To.Month;
@@ -236,6 +240,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// <summary>Posted sales invoices in the period the question names (AskPeriod); null when it names none.</summary>
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
+			// ONLY ABOUT THIS SCREEN'S OWN SUBJECT (live 2026-12-30: «كم صافي المرتبات الشهر اللي فات؟» was answered by the
+			// payments screen, because the sentence named a period). A period alone claims nothing; the sentence must also
+			// name what this screen holds, or the page stays silent and the next reading / report has it.
+			if (!PageText.Has(question, "فاتور", "فواتير", "مبيعات", "مبيع", "بعنا", "invoice", "sales", "sold", "billed")) return null;
 			var period = AskPeriod.Read(question, DateTime.Today);
 			if (period == null) return null;
 			var db = _sp.GetRequiredService<CrossDbContext>();
@@ -254,9 +262,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				Answered = true,
 				Spoken = rows.Count == 0
-					? AskText.Of($"لا توجد فواتير مبيعات مرحَّلة خلال {period.Label.Ar}.", $"No posted sales invoices in {period.Label.En}.")
+					? AskText.Of($"لا توجد فواتير مبيعات مرحَّلة خلال {period.Label.Ar}.", $"No posted sales invoices for {period.Label.En}.")
 					: AskText.Of($"فواتير المبيعات المرحَّلة خلال {period.Label.Ar}: {PageText.N(rows.Count)}، بإجمالي ⁦{M(rows.Sum(i => i.Amount))}⁩.",
-						$"{PageText.N(rows.Count)} posted sales invoice(s) in {period.Label.En}, totalling {M(rows.Sum(i => i.Amount))}."),
+						$"{PageText.N(rows.Count)} posted sales invoice(s) for {period.Label.En}, totalling {M(rows.Sum(i => i.Amount))}."),
 				Facts = rows.Take(8).Select(i => ar
 					? $"- ⁦{i.InvoiceNo}⁩ — {i.Name} — ⁦{M(i.Amount)}⁩ (⁦{i.InvoiceDate:yyyy-MM-dd}⁩)"
 					: $"- {i.InvoiceNo} — {(string.IsNullOrWhiteSpace(i.NameEn) ? i.Name : i.NameEn)} — {M(i.Amount)} ({i.InvoiceDate:yyyy-MM-dd})").ToList(),
