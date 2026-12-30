@@ -138,6 +138,14 @@ namespace CrossBuy.BL.Platform.Ai
 		/// </remarks>
 		public int Slots { get; set; } = 1;
 
+		/// <summary>The engine's host-memory prompt cache, in MiB (llama-server --cache-ram). 0 turns it off.</summary>
+		/// <remarks>
+		/// OFF BY DEFAULT, MEASURED 2026-12-30. On this machine the card shares system memory, and before every request
+		/// the engine copied the slot's ~420 MiB state into that cache: about 3 s a request, more than the 1.4 s the
+		/// answer itself took. Each slot already keeps its own prompt, which is all the screen chooser needs.
+		/// </remarks>
+		public int CacheRamMiB { get; set; } = 0;
+
 		/// <summary>How long a caller may wait for a slot before giving up on the model.</summary>
 		/// <remarks>
 		/// WHY THERE IS A LIMIT AT ALL. llama-server cannot say "busy": its deferred queue is an
@@ -279,7 +287,7 @@ namespace CrossBuy.BL.Platform.Ai
 					{
 						"-m", _opt.ModelPath, "--host", "127.0.0.1", "--port", _opt.Port.ToString(),
 						"-ngl", _opt.GpuLayers.ToString(), "-c", _opt.Context.ToString(),
-						"--parallel", _opt.Slots.ToString(), "--no-webui",
+						"--parallel", _opt.Slots.ToString(), "--cache-ram", _opt.CacheRamMiB.ToString(), "--no-webui",
 					}) psi.ArgumentList.Add(a);
 
 					_engine = Process.Start(psi);

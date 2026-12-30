@@ -313,11 +313,15 @@ namespace CrossBuy.Tests
 			var http = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
 				.GetRequiredService<System.Net.Http.IHttpClientFactory>(
 					Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(sp));
-			var chat = new LocalChat(new LocalChatOptions { Port = port }, http, NullLogger<LocalChat>.Instance);
-			Skip.IfNot(chat.Ready, $"No model answers on port {port}.");
-			var pages = PageAiInstances.All<IPageAi>();
 			// CROSSBUY_SCREENS_TWO=1 reads the catalogue in two orders; a disagreement is scored as a "did you mean".
 			bool two = Environment.GetEnvironmentVariable("CROSSBUY_SCREENS_TWO") == "1";
+			// The client gate must match the engine's slots, as the app's does (AiService:LocalChat:Slots); left at one,
+			// the two readings queue behind each other and the measured time is the one-slot time.
+			int slots = int.TryParse(Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_SLOTS"), out var sl) ? sl : two ? 2 : 1;
+			var chat = new LocalChat(new LocalChatOptions { Port = port, Slots = slots }, http, NullLogger<LocalChat>.Instance);
+			Skip.IfNot(chat.Ready, $"No model answers on port {port}.");
+			var pages = PageAiInstances.All<IPageAi>();
+			var timer = System.Diagnostics.Stopwatch.StartNew();
 			int sureRight = 0, sureWrong = 0, unsure = 0, unsureCovered = 0;
 
 			var lines = new List<string>();
@@ -358,6 +362,7 @@ namespace CrossBuy.Tests
 			foreach (var kv in byArea) lines.Add($"  {kv.Key,-12} {kv.Value.Right}/{kv.Value.Total}");
 			lines.Add($"  none recall {noneFound}/{noneWanted}, none precision {noneSaidRight}/{noneSaid}");
 			if (two) lines.Add($"  two orders: sure-right {sureRight}, sure-wrong {sureWrong}, unsure {unsure} (right one offered {unsureCovered})");
+			lines.Add($"  slots {slots}, two orders {two}, {timer.ElapsedMilliseconds / Math.Max(1, total)} ms a question on average");
 			lines.Add($"{right}/{total}");
 			var outDir = Environment.GetEnvironmentVariable("CROSSBUY_AI_EVAL_OUT") is { Length: > 0 } o ? o : @"C:\temp\cb-ai-eval";
 			System.IO.Directory.CreateDirectory(outDir);
