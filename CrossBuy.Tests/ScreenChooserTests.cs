@@ -279,6 +279,25 @@ namespace CrossBuy.Tests
 			Assert.Equal(said, answer?.Spoken?.Ar);
 		}
 
+		// AN AGREED CHOICE KEEPS THE CATALOGUE TO ITS OWN MODULE: «فيه اجتماع بكرة الصبح؟» was answered with the item
+		// categories. Same module stands; another module, or any module under an agreed "none", is not shown.
+		[Fact]
+		public void An_agreed_choice_holds_back_a_catalogue_answer_from_another_module()
+		{
+			AskAnswer From(string module) => new AskAnswer
+			{
+				Answered = true, Spoken = AskText.Of("x", "x"),
+				Provenance = new AskProvenance { Authority = module + ":read" },
+			};
+			var calendar = new ScreenChoice(true, "calendar.events", Agreed: true, Module: EntityRegistry.ScopeCalendar);
+			Assert.True(ScreenChooser.Distrusts(calendar, From(EntityRegistry.ScopeInventory)));
+			Assert.False(ScreenChooser.Distrusts(calendar, From(EntityRegistry.ScopeCalendar)));
+			Assert.True(ScreenChooser.Distrusts(new ScreenChoice(true, null, Agreed: true), From(EntityRegistry.ScopeInventory)));
+			// one reading, or two that disagreed: as before (only a guess is held back)
+			Assert.False(ScreenChooser.Distrusts(calendar with { Agreed = false }, From(EntityRegistry.ScopeInventory)));
+			Assert.False(ScreenChooser.Distrusts(ScreenChoice.NotRun, From(EntityRegistry.ScopeInventory)));
+		}
+
 		private sealed class Unanswering : IAskService
 		{
 			public Task<AskAnswer> AskAsync(AskRequest request, CancellationToken ct = default) => AskTextAsync("", null, ct);

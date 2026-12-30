@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Platform.Ai
 	// =================================================================================================
 
 	/// <summary>The engine's choice. <see cref="Ran"/> false: no engine, use the word lists. Page null: none.</summary>
-	public sealed record ScreenChoice(bool Ran, string? Page, string? Alternative = null, bool Agreed = false)
+	public sealed record ScreenChoice(bool Ran, string? Page, string? Alternative = null, bool Agreed = false, string? Module = null)
 	{
 		public static readonly ScreenChoice NotRun = new(false, null);
 
@@ -94,9 +94,26 @@ namespace CrossBuy.BL.Platform.Ai
 		/// <summary>The engine read the question as being about a screen other than the stores (where items and their
 		/// names live), or about none — and the catalogue guessed. Then the guess is not shown.</summary>
 		public static bool Distrusts(ScreenChoice choice, AskAnswer answer) =>
-			choice.Ran
+			(choice.Ran
 			&& (choice.Page == null || !choice.Page.StartsWith("inventory.", StringComparison.OrdinalIgnoreCase))
-			&& Guessed(answer);
+			&& Guessed(answer))
+			|| OffModule(choice, answer);
+
+		/// <summary>Both readings agreed, and the catalogue answered from ANOTHER module — or from any, when both said "none".</summary>
+		/// <remarks>
+		/// MEASURED LIVE 2026-12-30: when the chosen screen had nothing to say, the catalogue answered «فيه اجتماع بكرة
+		/// الصبح؟» with «You have 49 categories» and «how many staff do we have?» with the most common job title — the
+		/// owner's first complaint, «اسأل في موضوع يرد في موضوع آخر». An answer from the module the engine chose may stand;
+		/// an answer from elsewhere is not shown, and the caller says which screen the question belongs to instead.
+		/// </remarks>
+		public static bool OffModule(ScreenChoice choice, AskAnswer answer)
+		{
+			if (!choice.Ran || !choice.Agreed || !answer.Answered) return false;
+			if (choice.Page == null) return true;
+			if (string.IsNullOrWhiteSpace(choice.Module)) return false;
+			var from = (answer.Provenance?.Authority ?? "").Split(':')[0];
+			return !string.Equals(from, choice.Module, StringComparison.OrdinalIgnoreCase);
+		}
 
 		public async Task<ScreenChoice> ChooseAsync(string question, string? onPage, CancellationToken ct = default)
 		{
@@ -178,7 +195,7 @@ namespace CrossBuy.BL.Platform.Ai
 				if (string.Equals(id, None, StringComparison.OrdinalIgnoreCase)) return new ScreenChoice(true, null);
 				// The schema already holds it to the list; checked again because a schema is the engine's promise.
 				var page = _pages.FirstOrDefault(p => string.Equals(p.Page, id, StringComparison.OrdinalIgnoreCase));
-				return page == null ? ScreenChoice.NotRun : new ScreenChoice(true, page.Page);
+				return page == null ? ScreenChoice.NotRun : new ScreenChoice(true, page.Page, Module: page.Module);
 			}
 			catch (JsonException) { return ScreenChoice.NotRun; }
 		}
