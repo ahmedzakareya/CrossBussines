@@ -261,6 +261,24 @@ namespace CrossBuy.Tests
 			Assert.Equal(said, answer?.Spoken?.Ar);
 		}
 
+		// TWO READINGS THAT AGREE ARE TRUSTED WITH THE REPORT, even when the sentence uses none of the screen's words.
+		// One reading alone still needs the words (A_chosen_screen_speaks_its_report_only_when_the_words_agree).
+		[Theory]
+		[InlineData(true, "تقرير z.staff")]
+		[InlineData(false, null)]
+		public async Task Two_readings_that_agree_read_the_screens_report_without_its_words(bool two, string? said)
+		{
+			var screens = new IPageAi[] { new Quiet("z.staff", "الموظفون والحضور", AskVocabulary.HrEmployees), new Quiet("z.leave", "إجازاتي") };
+			var model = new Model();
+			model.Says.Enqueue("{\"page\":\"z.staff\"}");
+			model.Says.Enqueue("{\"page\":\"z.staff\"}");
+			var pages = new PageAssistant(new Company(), new Context(), screens, Array.Empty<IPageAction>(),
+				new IModuleAccessService[] { new Module() }, new Plans(), NullLogger<PageAssistant>.Instance,
+				chooser: new ScreenChooser(model, screens, twoOrders: two));
+			var answer = await pages.AnswerAnywhereAsync("", "فين طلبات العملاء اللي لسه ماتشحنتش؟");
+			Assert.Equal(said, answer?.Spoken?.Ar);
+		}
+
 		private sealed class Unanswering : IAskService
 		{
 			public Task<AskAnswer> AskAsync(AskRequest request, CancellationToken ct = default) => AskTextAsync("", null, ct);

@@ -287,8 +287,13 @@ namespace CrossBuy.BL.Platform.Ai
 					// ONLY WHEN THE WORDS AGREE WITH THE ENGINE. A wrong choice («ما أوامر البيع التي لم تُشحن؟» → the sales
 					// reps) would otherwise read out a whole unrelated report. The report is said when the sentence also names
 					// that screen or one of its subjects; otherwise the caller says honestly that no answer came back.
+					//
+					// OR WHEN BOTH READINGS AGREE (2026-12-30). Measured live on the development set, 37 of 177 questions came
+					// back with nothing: the right screen was chosen, had no answer of its own, and the words did not match
+					// its vocabulary («ما الأصناف التي قاربت على النفاد؟» → the stock screen). Two readings in two orders that
+					// name the same screen were wrong 3 times in 60 on the held-out set — trusted enough to read its report.
 					var picked = _pages.FirstOrDefault(p => string.Equals(p.Page, choice.Page, StringComparison.OrdinalIgnoreCase));
-					if (picked != null && (Names(question, picked) > 0 || Claims(ArabicLexicon.Said(question), picked) > 0)
+					if (picked != null && (choice.Agreed || Names(question, picked) > 0 || Claims(ArabicLexicon.Said(question), picked) > 0)
 						&& await ReportAnswerAsync(choice.Page, ct) is PageAnswer told) return told;
 
 					// THE SECOND READING GETS ITS TURN (AI plan, phase 1, owner 2026-12-30 «نعم»). With the catalogue read in two
