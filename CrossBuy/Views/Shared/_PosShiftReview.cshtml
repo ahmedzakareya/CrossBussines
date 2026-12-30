@@ -19,7 +19,7 @@
         {
             <div class="border border-dashed border-gray-300 rounded p-5 mb-4" data-shift="@r.ShiftId">
                 <div class="fw-bold fs-6 text-gray-900"><bdi>@r.Cashier</bdi> <span class="text-muted fs-7 fw-semibold">· <bdi>@r.Terminal</bdi></span></div>
-                <div class="text-muted fs-7 fw-semibold mb-4">@R["Shift opened at"] <span dir="ltr">@r.OpenedAt.ToString("yyyy/MM/dd HH:mm", inv)</span> · @R["Counted at"] <span dir="ltr">@r.CountedAt.ToString("yyyy/MM/dd HH:mm", inv)</span>@if (r.CountedBy != null) {<text> · @R["Counted by"] <bdi>@r.CountedBy</bdi></text>}</div>
+                <div class="text-muted fs-7 fw-semibold mb-4">@R["Shift opened at"] <span dir="ltr">@r.OpenedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", inv)</span> · @R["Counted at"] <span dir="ltr">@r.CountedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", inv)</span>@if (r.CountedBy != null) {<text> · @R["Counted by"] <bdi>@r.CountedBy</bdi></text>}</div>
                 @if (r.Mine)
                 {
                     <div class="d-flex align-items-center bg-light rounded p-4"><i class="ki-outline ki-information-5 fs-2x text-primary me-3"></i><div class="fs-7 fw-semibold text-gray-800">@R["This is your own shift: another manager reviews it, and its amounts are not shown to you."]</div></div>

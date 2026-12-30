@@ -529,7 +529,7 @@
         {
             <!--begin::Z report-->
             <div class="card card-flush shadow-sm mt-6">
-                <div class="card-header pt-6"><h3 class="card-title fw-bold text-gray-900">@(isAr ? "إيصالات الوردية" : "This shift's receipts")</h3><div class="card-toolbar"><span class="badge badge-light fs-8">#@z.ShiftId · @z.Status</span></div></div>
+                <div class="card-header pt-6"><h3 class="card-title fw-bold text-gray-900">@(isAr ? "إيصالات الوردية" : "This shift's receipts")</h3><div class="card-toolbar"><span class="badge badge-light fs-8">#@z.ShiftId · @(z.Status == "Open" ? (isAr ? "مفتوحة" : "Open") : z.Status == "Counted" ? (isAr ? "تنتظر المدير" : "Waiting for the manager") : (isAr ? "مغلقة" : "Closed"))</span></div></div>
                 <div class="card-body pt-2">
                     <div class="row g-4">
                         <div class="col-6 col-md-3"><div class="fs-8 text-muted">@(isAr ? "عدد الطلبات" : "Orders")</div><div class="fs-4 fw-bold text-gray-900">@z.OrderCount</div></div>
@@ -548,6 +548,7 @@
 </div>
 
 @section Scripts {
+<script src="~/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
 <script>
 (function () {
     'use strict';

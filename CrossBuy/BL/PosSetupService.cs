@@ -180,7 +180,7 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error)> CloseShiftAsync(int companyId, int terminalId, int shiftId, decimal closingFloat, int? closedByEmployeeId, DateTime date, string? userId);
 		Task<(bool ok, string? error, bool alreadyClosed)> SyncShiftCloseAsync(int companyId, int terminalId, int shiftId, decimal closingFloat, int? closedByEmployeeId, DateTime date, string? userId);   // POS-9e
 		// SQL-206: the cashier's blind count, the tills waiting for a manager, and the manager's close
-		Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId);
+		Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId, bool atTill = false);
 		Task<List<PosShiftReviewRow>> ShiftsToReviewAsync(int companyId, int branchId, int? viewerEmployeeId);
 		Task<(bool ok, string? error)> ReviewShiftAsync(int companyId, int branchId, int terminalId, int shiftId, int managerEmployeeId, string? reason);
 		Task<List<SyncConflictDto>> GetSyncConflictsAsync(int companyId, bool includeAcknowledged);   // POS-9e manager review
@@ -1874,14 +1874,14 @@ namespace CrossBuy.BL
 			if (s == null) return (false, "Shift not found", false);
 			if (s.Status != "Open") return (true, null, true);   // already synced, counted or closed — idempotent
 			// SQL-206: what the device queued is the cashier's COUNT; a manager closes the shift
-			var (ok, err) = await CountShiftAsync(companyId, terminalId, shiftId, closingFloat, closedByEmployeeId);
+			var (ok, err) = await CountShiftAsync(companyId, terminalId, shiftId, closingFloat, closedByEmployeeId, atTill: true);
 			return (ok, err, false);
 		}
 
 		// ==================== SQL-206: COUNTED BLIND, CLOSED BY A MANAGER (owner 2026-12-30) ====================
 		// The cashier's side: what is in the drawer, and nothing back about what should be in it. The till is free for the next
 		// shift from here; nothing posts until a manager closes this one.
-		public async Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId)
+		public async Task<(bool ok, string? error)> CountShiftAsync(int companyId, int terminalId, int shiftId, decimal counted, int? employeeId, bool atTill = false)
 		{
 			if (counted < 0) return (false, L["Write what you counted in the drawer; zero when it is empty"].Value);
 			var s = await ShiftOfCompanyAsync(companyId, null, terminalId, shiftId);
@@ -1889,6 +1889,7 @@ namespace CrossBuy.BL
 			if (s.Status != "Open") return (false, L["This till is counted already: the manager reviews it"].Value);
 			var (_, _, ddp, _) = await ShiftCurrencyAsync(companyId, terminalId);
 			s.ClosingFloat = Math.Round(counted, ddp, MidpointRounding.AwayFromZero);
+			if (atTill) s.OpenedByEmployeeId ??= employeeId;   // opened from the back office with no name: it is the shift of whoever counts it at the till, who may then not close it
 			s.Status = "Counted"; s.CountedAt = DateTime.UtcNow; s.CountedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync();
 			return (true, null);

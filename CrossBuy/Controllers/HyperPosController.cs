@@ -281,7 +281,7 @@ namespace CrossBuy.Controllers
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return RedirectToAction(nameof(Login));
 			if (!_access.CanSell(c.Roles)) { TempData["PosErr"] = L["This role is not allowed to operate orders"].Value; return RedirectToAction(nameof(Lane)); }
-			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat ?? -1m, c.EmployeeId);
+			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat ?? -1m, c.EmployeeId, atTill: true);
 			if (!ok) { TempData["PosErr"] = err; return RedirectToAction(nameof(Lane)); }
 			TempData["PosMsg"] = L["Your count was sent to the manager, who closes the shift"].Value;
 			return RedirectToAction(nameof(Lane));

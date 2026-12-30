@@ -71,6 +71,9 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("ExpectedCash", count);
 			Assert.Contains("s.Status = \"Counted\"", count);
 			Assert.Contains("if (s.Status != \"Open\")", count);
+			Assert.Contains("if (atTill) s.OpenedByEmployeeId ??= employeeId;", count);   // a nameless shift belongs to who counts it at the till
+			foreach (var f in new[] { "PosAppController.cs", "HyperPosController.cs" }) Assert.Contains("c.EmployeeId, atTill: true)", Src("Controllers", f));
+			Assert.Contains("crossbuy-confirm.js", Src("Views", "Hyper", "PosLane.cshtml"));
 			Assert.Contains("CountShiftAsync(", sync);
 			Assert.DoesNotContain("CloseShiftAsync(companyId", sync);
 			Assert.Contains("managerEmployeeId == s.OpenedByEmployeeId ?", review);

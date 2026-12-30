@@ -454,7 +454,7 @@ namespace CrossBuy.Controllers
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value });
 			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
-			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat, c.EmployeeId);
+			var (ok, err) = await _pos.CountShiftAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value, closingFloat, c.EmployeeId, atTill: true);
 			if (!ok) return Json(new { ok = false, error = err });
 			var z = await _pos.GetShiftZReportAsync(PosCompanyId, c.TerminalId.Value, c.ShiftId.Value);
 			return Json(new { ok = true, report = z?.ForCashier() });
