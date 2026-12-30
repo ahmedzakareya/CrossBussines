@@ -43,6 +43,53 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		private static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
+		/// <summary>Deals by the period the question names (AskPeriod): open ones due to close in it, or won / lost ones.</summary>
+		/// <remarks>
+		/// «كم صفقة متوقع تتقفل الشهر ده؟» and «وش الصفقات اللي خسرناها الشهر هذا؟» were answered with the whole open
+		/// pipeline (live 2026-12-30). Open deals are cut by their expected close date. A won or lost deal keeps NO date of
+		/// its own closing, so it is counted by its expected close date too, and the reply says so rather than imply more.
+		/// </remarks>
+		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var period = AskPeriod.Read(question, DateTime.Today);
+			if (period == null) return null;
+			var folded = AskSearch.Normalise(question);
+			bool lost = new[] { "خسر", "خسرنا", "خسرناها", "المفقوده", "lost", "lose" }.Any(w => folded.Contains(AskSearch.Normalise(w), StringComparison.Ordinal));
+			bool won = !lost && new[] { "كسبنا", "كسبناها", "ربحنا", "فزنا", "الرابحه", "won", "win" }.Any(w => folded.Contains(AskSearch.Normalise(w), StringComparison.Ordinal));
+
+			var db = _sp.GetRequiredService<CrossDbContext>();
+			var visible = await CrmDeals.VisibleAsync(_sp, _context, ct);
+			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			List<CrmDeals.Deal> deals;
+			AskText noun;
+			if (lost || won)
+			{
+				deals = await CrmDeals.ClosedAsync(db, visible, scope.CompanyId, won, ct);
+				noun = won ? AskText.Of("صفقات مكسوبة", "won deal(s)") : AskText.Of("صفقات خاسرة", "lost deal(s)");
+			}
+			else
+			{
+				deals = await CrmDeals.OpenAsync(db, visible, scope.CompanyId, ct);
+				noun = AskText.Of("صفقات مفتوحة يُتوقَّع إغلاقها", "open deal(s) expected to close");
+			}
+			var hit = deals.Where(d => d.Close is DateTime c && period.Holds(c)).OrderBy(d => d.Close).ToList();
+			var value = CrmDeals.Money(hit.Sum(d => d.Amount));
+			var byDate = lost || won
+				? AskText.Of(" (بحسب تاريخ الإغلاق المتوقع؛ لا يحفظ النظام تاريخ الإغلاق الفعلي)", " (by expected close date; the system keeps no actual closing date)")
+				: AskText.Of("", "");
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = hit.Count == 0
+					? AskText.Of($"لا توجد {noun.Ar} خلال {period.Label.Ar}{byDate.Ar}.", $"No {noun.En} in {period.Label.En}{byDate.En}.")
+					: AskText.Of($"{noun.Ar} خلال {period.Label.Ar}: {N(hit.Count)}، قيمتها ⁦{value}⁩{byDate.Ar}.",
+						$"{N(hit.Count)} {noun.En} in {period.Label.En}, worth {value}{byDate.En}."),
+				Facts = hit.Take(8).Select(d => ar
+					? $"- {d.Title} — ⁦{CrmDeals.Money(d.Amount)}⁩ — ⁦{d.Close:yyyy-MM-dd}⁩"
+					: $"- {d.Shown(false)} — {CrmDeals.Money(d.Amount)} — {d.Close:yyyy-MM-dd}").ToList(),
+			};
+		}
+
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
 			var db = _sp.GetRequiredService<CrossDbContext>();
@@ -145,6 +192,22 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 								  o.Stage, s == null ? null : s.NameEn, s == null ? 0 : s.Sort, o.PipelineId, o.Amount, o.ExpectedCloseDate, o.OwnerEmployeeId))
 							 .Take(500).ToListAsync(ct);
 			return rows;
+		}
+
+		/// Won (or lost) deals, by the stage row when there is one and by the legacy word when not; same visibility as OpenAsync.
+		internal static async Task<List<Deal>> ClosedAsync(CrossDbContext db, HashSet<int>? visible, int cid, bool won, CancellationToken ct)
+		{
+			var word = won ? "Won" : "Lost";
+			var q = db.Opportunities.AsNoTracking().Where(o => o.CompanyID == cid);
+			if (visible != null) q = q.Where(o => visible.Count > 0 && (o.OwnerEmployeeId == null || visible.Contains(o.OwnerEmployeeId.Value)));
+			return await (from o in q
+						  join s in db.CrmPipelineStages.AsNoTracking() on o.StageId equals (int?)s.ID into sj
+						  from s in sj.DefaultIfEmpty()
+						  where s == null ? o.Stage == word : (won ? s.IsWon : s.IsLost)
+						  orderby o.ID descending
+						  select new Deal(o.ID, o.Title, o.TitleEn, null, null,
+							  o.Stage, s == null ? null : s.NameEn, s == null ? 0 : s.Sort, o.PipelineId, o.Amount, o.ExpectedCloseDate, o.OwnerEmployeeId))
+						 .Take(500).ToListAsync(ct);
 		}
 
 		/// A stage's two names. The stored name is a CODE the screens localize through the shared resources
