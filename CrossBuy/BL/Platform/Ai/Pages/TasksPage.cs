@@ -236,6 +236,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			bool askUrgent = Says(new[] { "عاجلة", "عاجل", "العاجلة", "urgent" });
 			bool askToday = Says(new[] { "اليوم", "النهارده", "النهاردة", "today" });
 			bool askTomorrow = Says(new[] { "غدا", "بكره", "بكرة", "الغد", "tomorrow" });
+			// A WEEK OF TASKS LOOKS FORWARD (live 2026-12-30: «ايه المهام اللي عليا الأسبوع ده؟» was read every open task).
+			// For work that is DUE, "this week" is the seven days from today and "next week" the seven after — unlike a
+			// voucher or an invoice, whose "this week" is the seven days just gone (AskPeriod).
+			// AN EXACT PHRASE, not Says: «ده» and «هذا» are too short to be stems, so Says would read any «الأسبوع» —
+			// «الأسبوع الماضي» included — as this one.
+			var phrase = AskSearch.Normalise(question);
+			bool Phrase(params string[] ps) => ps.Any(p => phrase.Contains(AskSearch.Normalise(p), StringComparison.Ordinal));
+			bool askNextWeek = Phrase("الاسبوع الجاي", "الاسبوع القادم", "الاسبوع المقبل", "next week");
+			bool askWeek = !askNextWeek && Phrase("الاسبوع ده", "هذا الاسبوع", "الاسبوع هذا", "هالاسبوع", "this week");
 			var today = DateTime.Today;
 
 			List<CrossBuy.BL.TaskRowDto> rows;
@@ -262,6 +271,17 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				spoken = rows.Count == 0
 					? AskText.Of("لا مهمة موعدها غدًا.", "Nothing is due tomorrow.")
 					: AskText.Of($"المهام التي موعدها غدًا: {N(rows.Count)}.", $"Due tomorrow: {N(rows.Count)}.");
+			}
+			else if (askWeek || askNextWeek)
+			{
+				var start = askNextWeek ? today.AddDays(7) : today;
+				var end = start.AddDays(6);
+				rows = open.Where(t => t.DueDate is DateTime d && d.Date >= start && d.Date <= end).OrderBy(t => t.DueDate).ToList();
+				var when = AskText.Of($"بين ⁦{start:yyyy-MM-dd}⁩ و⁦{end:yyyy-MM-dd}⁩", $"between {start:yyyy-MM-dd} and {end:yyyy-MM-dd}");
+				spoken = rows.Count == 0
+					? AskText.Of($"لا مهمة مفتوحة موعدها {when.Ar}. المتأخرة: {N(late.Count)}.", $"No open task is due {when.En}. Past due: {N(late.Count)}.")
+					: AskText.Of($"المهام المفتوحة التي موعدها {when.Ar}: {N(rows.Count)}. والمتأخرة: {N(late.Count)}.",
+						$"Open tasks due {when.En}: {N(rows.Count)}. Past due: {N(late.Count)}.");
 			}
 			else if (askToday)
 			{
