@@ -284,7 +284,8 @@ namespace CrossBuy.BL.Hospital
 		{
 			var term = (q ?? "").Trim();
 			var codes = _db.HospitalDiagnosisCodes.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.IsActive);
-			if (term.Length > 0) codes = codes.Where(c => c.Code.Contains(term) || c.Name.Contains(term) || c.NameEn.Contains(term));
+			string dotted = HospitalIcd10List.IsCodeLike(term) ? HospitalIcd10List.Dotted(term) : term;   // "e1165" finds E11.65
+			if (term.Length > 0) codes = codes.Where(c => c.Code.Contains(term) || c.Code.StartsWith(dotted) || c.Name.Contains(term) || c.NameEn.Contains(term));
 			var own = await codes.OrderBy(c => c.Code).Take(30).ToListAsync(ct);
 			own.AddRange(await HospitalIcd10List.SearchAsync(_db, ctx.CompanyId, term, 30 - own.Count, ct));   // SQL-207: then the full ICD-10-CM list
 			return own;

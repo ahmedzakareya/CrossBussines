@@ -524,7 +524,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var other in running)
 				if (outside.Between(me.Text, other.Text) is { } o)
 					alerts.Add(new(HospitalAlertKind.Interaction, o.Severity, HospitalInteractionSeverity.Blocks(o.Severity), "{0} with {1}", new[] { drug, other.Display }, HospitalPairReferenceRules.EffectAr, HospitalPairReferenceRules.EffectEn,
-						$"{o.DrugA} + {o.DrugB} — {o.Severity} — DDInter", true));
+						$"{o.DrugA} + {o.DrugB} — {o.Severity} — DDInter"));   // its effect names DDInter: no pharmacist approves that list pair by pair
 			int? perDay = asNeeded ? null : HospitalNursingRules.ParseHours(hours)?.Count;
 			foreach (var (limit, daily, value) in HospitalDrugSafetyRules.DoseHits(me.Text, dose, route, perDay, limits))
 			{
