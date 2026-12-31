@@ -73,14 +73,17 @@ namespace CrossBuy.Tests
 		public void Pews_items_and_total()
 		{
 			Assert.Equal(new[] { 0, 1, 2, 4 }, new[] { "Normal", "Mild", "Moderate", "Severe" }.Select(HospitalEarlyWarningRules.PewsEffort));
-			Assert.Equal(new[] { 0, 2, 4 }, new[] { "None", "Low", "High" }.Select(HospitalEarlyWarningRules.PewsOxygen));
-			Assert.Equal(new[] { 0, 1, 1, 2 }, new[] { 95, 94, 91, 90 }.Select(HospitalEarlyWarningRules.PewsSat));
+			Assert.Equal(new[] { 0, 2, 4 }, new[] { "None", "Low", "High" }.Select(x => HospitalEarlyWarningRules.PewsOxygen(x)));
+			Assert.Equal(new[] { 0, 1, 1, 2 }, new[] { 95, 94, 91, 90 }.Select(x => HospitalEarlyWarningRules.PewsSat(x)));
 			Assert.Equal(4, HospitalEarlyWarningRules.PewsRefill(true));
 
 			var well = Child();
 			Assert.Equal(0, HospitalEarlyWarningRules.Pews(well, 4));
 			var ill = Child(); ill.HeartRate = 125; ill.CapRefillSlow = true; ill.RespRate = 18; ill.RespEffort = "Mild"; ill.SpO2 = 92; ill.OxygenFlow = "Low";
 			Assert.Equal(2 + 0 + 4 + 1 + 1 + 1 + 2, HospitalEarlyWarningRules.Pews(ill, 4));
+			// owner 2026-12-30: the hospital's own points for refill, saturation and oxygen replace the published ones, nothing else
+			Assert.Equal(HospitalEarlyWarningRules.Pews(ill, 4), HospitalEarlyWarningRules.Pews(ill, 4, HospitalPewsPoints.Published));
+			Assert.Equal(0, HospitalEarlyWarningRules.Pews(well, 4, new HospitalPewsPoints(3, 3, 3, 3, 3)));
 		}
 
 		[Fact]

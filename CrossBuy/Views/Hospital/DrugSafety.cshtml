@@ -70,6 +70,32 @@
                         <div class="card-body pt-2">@foreach (var (w, n) in st.TopPrescribers) {<div class="d-flex align-items-center gap-3 py-2">@CrossBuy.BL.Hospital.HospitalUi.Avatar(w.Photo, HospitalUi.Name(w.Name ?? "—", w.NameEn), 30)<span class="fw-semibold text-gray-800 flex-grow-1">@HospitalUi.Name(w.Name ?? "—", w.NameEn)</span><span class="badge badge-light fs-7 hp-num">@n</span></div>}</div></div></div>
                 </div>
             }
+            @if (ViewBag.Outside is HospitalPairReferenceState { Installed: true } outside && (canKeep || outside.LoadedAt != null))
+            {
+                @* SQL-207: DDInter, an outside list kept apart from the hospital's own table; not for commercial use without a licence *@
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                <div class="card card-flush mb-5" data-outside><div class="card-body d-flex flex-stack flex-wrap gap-4 py-5">
+                    <div class="d-flex align-items-center mw-lg-75"><div class="symbol symbol-45px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-data fs-2x text-primary"></i></span></div>
+                        <div class="d-flex flex-column gap-1"><span class="fw-bold fs-6 text-gray-900">@T["The outside list"] <bdi dir="ltr">DDInter</bdi></span>
+                            <span class="fs-7 text-gray-700">@T["Read for two medicines the hospital's own table says nothing about: a major pair stops the order, a moderate one only warns. It gives no description of the effect."]</span>
+                            @if (outside.LoadedAt is DateTime at)
+                            {
+                                <span class="d-flex flex-wrap gap-2 mt-1"><span class="badge badge-light-danger fs-7 fw-bold">@T["sev:Major"] <bdi class="hp-num ms-1">@outside.Major.ToString("N0", inv)</bdi></span>
+                                    <span class="badge badge-light-primary fs-7 fw-bold">@T["sev:Moderate"] <bdi class="hp-num ms-1">@outside.Moderate.ToString("N0", inv)</bdi></span>
+                                    <span class="badge badge-light fs-7 fw-bold">@T["Knows {0} of the hospital's {1} medicines", outside.DrugsMet, outside.Drugs]</span>
+                                    <span class="badge badge-light fs-7 fw-bold">@T["Loaded on"] <bdi class="hp-num ms-1" dir="ltr">@at.ToLocalTime().ToString("yyyy-MM-dd", inv)</bdi></span></span>
+                            }
+                            <span class="fs-8 fw-semibold text-danger">@T["Licence CC BY-NC-SA 4.0: for trial only. Buy a licence or remove the list before commercial use."]</span></div></div>
+                    @if (canKeep)
+                    {
+                        <div class="d-flex flex-column align-items-end gap-1"><div class="d-flex gap-2">
+                            @if (outside.LoadedAt != null) { <button type="button" class="btn btn-sm btn-light-danger" data-outside-remove><i class="ki-outline ki-trash fs-4"></i>@T["Remove the list"]</button> }
+                            <button type="button" class="btn btn-sm @(outside.LoadedAt == null ? "btn-primary" : "btn-light-primary")" data-outside-load><i class="ki-outline ki-file-up fs-4"></i>@(outside.LoadedAt == null ? T["Load the DDInter files"] : T["Load again"])</button>
+                            <input type="file" class="d-none" multiple accept=".csv" data-outside-files /></div>
+                            <div class="text-danger fs-7 fw-semibold d-none" data-outside-err></div></div>
+                    }
+                </div></div>
+            }
             <div class="card card-flush">
                 <div class="card-header pt-5 flex-wrap gap-3">
                     <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@(tab == "limits" ? T["Dose limits"] : tab == "overrides" ? T["Alerts gone past"] : T["Interactions"])</span>
@@ -162,6 +188,22 @@
             var list = cbServerList({ url: @Json.Serialize(Url.Action("DrugSafetyData")), isAr: @(isAr ? "true" : "false"),
                 addParams: function (p) { p.set('tab', tab); var s = document.getElementById('f_sev'); if (s) p.set('severity', s.value); var ap = document.getElementById('f_appr'); if (ap && ap.value) p.set('approval', ap.value); } });
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
+            var O = { load: @Json.Serialize(T["Load the pairs of {0} DDInter files? They replace the list loaded before, never the hospital's own table."].Value), remove: @Json.Serialize(T["Remove every pair of the outside list? The hospital's own table stays as it is."].Value),
+                loadUrl: @Json.Serialize(Url.Action("LoadOutsidePairs")), removeUrl: @Json.Serialize(Url.Action("RemoveOutsidePairs")), failed: @Json.Serialize(T["The change could not be saved"].Value) };
+            function outside(url, body, btn) {
+                var err = document.querySelector('[data-outside-err]'); err.classList.add('d-none'); btn.disabled = true;
+                btn.insertAdjacentHTML('afterbegin', '<span class="spinner-border spinner-border-sm me-2" data-wait></span>');
+                fetch(url, { method: 'POST', body: body, headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value } })
+                    .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; })
+                    .then(function (res) { if (res.ok) { location.reload(); return; }
+                        btn.disabled = false; btn.querySelector('[data-wait]').remove(); err.textContent = res.error || O.failed; err.classList.remove('d-none'); });
+            }
+            var pickFiles = document.querySelector('[data-outside-files]');
+            if (pickFiles) pickFiles.addEventListener('change', function () {
+                if (!pickFiles.files.length) return;
+                var body = new FormData(); Array.prototype.forEach.call(pickFiles.files, function (f) { body.append('files', f); });
+                cbConfirm(O.load.replace('{0}', pickFiles.files.length), { kind: 'primary' }).then(function (ok) { pickFiles.value = ''; if (ok) outside(O.loadUrl, body, document.querySelector('[data-outside-load]')); });
+            });
             // SQL-143: the starter list, and a pharmacist's approval of a pair; each asks first, a refusal is red beside the button
             var S = { starter: @Json.Serialize(T["Add {0} well-known serious interactions to the list? Each one awaits a pharmacist's approval, and warns until then all the same."].Value),
                 approve: @Json.Serialize(T["Approve the interaction {0} ({1}) as the pharmacist?"].Value), added: @Json.Serialize(T["{0} interactions added, awaiting a pharmacist's approval"].Value),
@@ -169,6 +211,10 @@
             function sfmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
             function spost(u) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: '{}' }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             document.addEventListener('click', function (e) {
+                // SQL-207: the outside list, loaded from its files or removed whole
+                if (e.target.closest('[data-outside-load]')) { document.querySelector('[data-outside-files]').click(); return; }
+                var rm = e.target.closest('[data-outside-remove]');
+                if (rm) { cbConfirm(O.remove, { kind: 'delete' }).then(function (ok) { if (ok) outside(O.removeUrl, null, rm); }); return; }
                 var st = e.target.closest('[data-ds-starter]');
                 if (st) { var se = document.querySelector('[data-starter-err]'); se.classList.add('d-none');
                     cbConfirm(sfmt(S.starter, st.getAttribute('data-ds-starter'))).then(function (ok) { if (!ok) return; st.disabled = true;

@@ -15917,4 +15917,34 @@
   <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>مشرف الخزينة</value></data>
   <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0}: من {1}، عُدّ ⁦{2}⁩</value></data>
   <data name="person:Cashier" xml:space="preserve"><value>أمين الخزينة</value></data>
+  <data name="The full ICD-10-CM list" xml:space="preserve"><value>القائمة الكاملة ICD-10-CM</value></data>
+  <data name="The doctor searches the hospital's codes first, then this list. A code picked from it is added to the hospital's codes. Its names are in English." xml:space="preserve"><value>يبحث الطبيب في رموز المستشفى أولًا، ثم في هذه القائمة. والرمز الذي يختاره منها يُضاف إلى رموز المستشفى. أسماؤها بالإنجليزية.</value></data>
+  <data name="{0} codes loaded" xml:space="preserve"><value>{0} رمزًا محمّلًا</value></data>
+  <data name="Load the full list" xml:space="preserve"><value>تحميل القائمة الكاملة</value></data>
+  <data name="Load the full ICD-10-CM list? The hospital's own codes do not change." xml:space="preserve"><value>هل تُحمَّل القائمة الكاملة ICD-10-CM؟ لا تتغير رموز المستشفى.</value></data>
+  <data name="The full list is already loaded" xml:space="preserve"><value>القائمة الكاملة محمّلة من قبل</value></data>
+  <data name="The reference lists are not created yet (SQL-207)" xml:space="preserve"><value>القوائم المرجعية لم تُنشأ بعد (SQL-207)</value></data>
+  <data name="The outside list" xml:space="preserve"><value>القائمة الخارجية</value></data>
+  <data name="Read for two medicines the hospital's own table says nothing about: a major pair stops the order, a moderate one only warns. It gives no description of the effect." xml:space="preserve"><value>تُقرأ حين لا يذكر جدول المستشفى شيئًا عن الدواءين: التداخل الشديد يوقف الطلب، والمتوسط ينبّه فقط. ولا تصف القائمة أثر التداخل.</value></data>
+  <data name="Knows {0} of the hospital's {1} medicines" xml:space="preserve"><value>تعرف {0} من أدوية المستشفى وعددها {1}</value></data>
+  <data name="Loaded on" xml:space="preserve"><value>تاريخ التحميل</value></data>
+  <data name="Licence CC BY-NC-SA 4.0: for trial only. Buy a licence or remove the list before commercial use." xml:space="preserve"><value>ترخيص CC BY-NC-SA 4.0: للتجربة فقط. اشترِ ترخيصًا أو احذف القائمة قبل الاستخدام التجاري.</value></data>
+  <data name="Remove the list" xml:space="preserve"><value>حذف القائمة</value></data>
+  <data name="Load the DDInter files" xml:space="preserve"><value>تحميل ملفات DDInter</value></data>
+  <data name="Load again" xml:space="preserve"><value>إعادة التحميل</value></data>
+  <data name="Load the pairs of {0} DDInter files? They replace the list loaded before, never the hospital's own table." xml:space="preserve"><value>هل تُحمَّل أزواج الأدوية من ملفات DDInter وعددها {0}؟ تحل محل القائمة المحمّلة من قبل، ولا تمس جدول المستشفى.</value></data>
+  <data name="Remove every pair of the outside list? The hospital's own table stays as it is." xml:space="preserve"><value>هل تُحذف كل أزواج القائمة الخارجية؟ يبقى جدول المستشفى كما هو.</value></data>
+  <data name="Choose the DDInter CSV files" xml:space="preserve"><value>اختر ملفات DDInter بصيغة CSV</value></data>
+  <data name="These files are not DDInter interaction files" xml:space="preserve"><value>هذه الملفات ليست ملفات تداخلات DDInter</value></data>
+  <data name="The files are larger than 20 MB together" xml:space="preserve"><value>حجم الملفات معًا أكبر من 20 ميجابايت</value></data>
+  <data name="area:Paediatrics" xml:space="preserve"><value>الأطفال</value></data>
+  <data name="unit:points" xml:space="preserve"><value>نقاط</value></data>
+  <data name="param:pewsRefill" xml:space="preserve"><value>عودة امتلاء الشعيرات في 3 ثوانٍ أو أكثر</value></data>
+  <data name="param:pewsSatMid" xml:space="preserve"><value>تشبع الأكسجين من 91 إلى 94٪</value></data>
+  <data name="param:pewsSatLow" xml:space="preserve"><value>تشبع الأكسجين 90٪ أو أقل</value></data>
+  <data name="param:pewsOxygenLow" xml:space="preserve"><value>أكسجين منخفض التدفق (أقل من 4 لترات في الدقيقة)</value></data>
+  <data name="param:pewsOxygenHigh" xml:space="preserve"><value>أكسجين عالي التدفق (4 لترات في الدقيقة أو أكثر)</value></data>
+  <data name="rule:pews:name" xml:space="preserve"><value>الإنذار المبكر للأطفال (PEWS)</value></data>
+  <data name="rule:pews:covers" xml:space="preserve"><value>يحسب لمن دون 16 سنة مجموع سبعة قياسات حسب العمر. من 4 إلى 6 يراجعه الطبيب، و7 فأكثر مراجعة عاجلة. نقاط امتلاء الشعيرات والتشبع والأكسجين يعتمدها طبيب الأطفال هنا، ويُعمل بها من القياس التالي.</value></data>
+  <data name="rule:pews:limits" xml:space="preserve"><value>النسخة المتاحة من البحث لم تُظهر نقاط هذه القياسات الثلاثة بوضوح، فيلزم أن يراجعها طبيب الأطفال. القياسات المحفوظة من قبل لا يُعاد حسابها. الدرجة تنبيه ولا تغني عن فحص الطفل.</value></data>
 </root>

@@ -17,7 +17,8 @@ namespace CrossBuy.BL.Hospital
 	// systolic pressure and respiration are banded by age (0–<3 months, 3–<12 months, 1–4 years, >4–12 years, >12 years)
 	// and were read from the table. Capillary refill (<3 s 0, ≥3 s 4), saturation (>94 0, 91–94 1, ≤90 2) and oxygen
 	// (room air 0, any to <4 L/min or <50% 2, ≥4 L/min or ≥50% 4) are the published scoring whose points the readable copy
-	// of the table did not print; the paper's 0–26 range agrees with them. CLINICAL SIGN-OFF IS STILL OPEN on those three.
+	// of the table did not print; the paper's 0–26 range agrees with them. Owner 2026-12-30: those five points are the
+	// hospital's to set. They are the rule "pews" of the clinical rule register: the values below until a doctor approves others.
 	// The paper sets no action thresholds (it tested 7 and 8); the hospital's response is: 0–3 low (4-hourly), 4–6 medium
 	// (hourly, the doctor reviews), 7+ high (urgent review).
 	//
@@ -27,6 +28,19 @@ namespace CrossBuy.BL.Hospital
 	// respiration <10 or >30 / 21–30; SpO₂ <95 / —; consciousness pain or unresponsive / voice (new confusion read as
 	// voice). One red or two yellows trigger an urgent review.
 	// ==========================================================================================
+	/// The five PEWS points a hospital may set (the clinical rule register, rule "pews"), each 0 to 4.
+	public sealed record HospitalPewsPoints(int RefillSlow, int SatMid, int SatLow, int OxygenLow, int OxygenHigh)
+	{
+		public static readonly HospitalPewsPoints Published = new(4, 1, 2, 2, 4);
+
+		/// The approved points of this company, else the published ones.
+		public static async Task<HospitalPewsPoints> ForAsync(CrossDbContext db, int companyId, CancellationToken ct)
+		{
+			var v = await HospitalClinicalRuleCatalog.ValuesAsync(db, companyId, HospitalClinicalRuleCatalog.Pews, ct);
+			return new((int)v["pewsRefill"], (int)v["pewsSatMid"], (int)v["pewsSatLow"], (int)v["pewsOxygenLow"], (int)v["pewsOxygenHigh"]);
+		}
+	}
+
 	public static class HospitalEarlyWarningRules
 	{
 		public const int ObstetricDays = 42;
@@ -77,16 +91,16 @@ namespace CrossBuy.BL.Hospital
 		public static int PewsSystolic(int sbp, int band) => Banded(sbp, SbpCut[band]);
 		public static int PewsResp(int rr, int band) => Banded(rr, RrCut[band]);
 		public static int PewsEffort(string effort) => effort switch { HospitalRespEffort.Mild => 1, HospitalRespEffort.Moderate => 2, HospitalRespEffort.Severe => 4, _ => 0 };
-		public static int PewsRefill(bool slow) => slow ? 4 : 0;
-		public static int PewsSat(int s) => s > 94 ? 0 : s >= 91 ? 1 : 2;
-		public static int PewsOxygen(string flow) => flow switch { HospitalOxygenFlow.Low => 2, HospitalOxygenFlow.High => 4, _ => 0 };
+		public static int PewsRefill(bool slow, HospitalPewsPoints? p = null) => slow ? (p ?? HospitalPewsPoints.Published).RefillSlow : 0;
+		public static int PewsSat(int s, HospitalPewsPoints? p = null) => s > 94 ? 0 : s >= 91 ? (p ?? HospitalPewsPoints.Published).SatMid : (p ?? HospitalPewsPoints.Published).SatLow;
+		public static int PewsOxygen(string flow, HospitalPewsPoints? p = null) => flow switch { HospitalOxygenFlow.Low => (p ?? HospitalPewsPoints.Published).OxygenLow, HospitalOxygenFlow.High => (p ?? HospitalPewsPoints.Published).OxygenHigh, _ => 0 };
 
 		/// The Bedside PEWS total, or null while any of the seven items is missing (an incomplete set is not scored).
-		public static int? Pews(HospitalObservationInput i, int band)
+		public static int? Pews(HospitalObservationInput i, int band, HospitalPewsPoints? p = null)
 		{
 			if (i.HeartRate is not int hr || i.SystolicBp is not int sbp || i.CapRefillSlow is not bool crt || i.RespRate is not int rr
 				|| !HospitalRespEffort.All.Contains(i.RespEffort ?? "") || i.SpO2 is not int sp || !HospitalOxygenFlow.All.Contains(i.OxygenFlow ?? "")) return null;
-			return PewsHeart(hr, band) + PewsSystolic(sbp, band) + PewsRefill(crt) + PewsResp(rr, band) + PewsEffort(i.RespEffort!) + PewsSat(sp) + PewsOxygen(i.OxygenFlow!);
+			return PewsHeart(hr, band) + PewsSystolic(sbp, band) + PewsRefill(crt, p) + PewsResp(rr, band) + PewsEffort(i.RespEffort!) + PewsSat(sp, p) + PewsOxygen(i.OxygenFlow!, p);
 		}
 
 		public static string PewsRisk(int total) => total >= 7 ? HospitalNews2Risk.High : total >= 4 ? HospitalNews2Risk.Medium : HospitalNews2Risk.Low;

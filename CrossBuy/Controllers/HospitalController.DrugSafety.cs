@@ -14,6 +14,9 @@ namespace CrossBuy.Controllers
 		private HospitalDrugSafetyService? _drugSafetySvc;
 		private HospitalDrugSafetyService DrugSafetySvc => _drugSafetySvc ??= ActivatorUtilities.CreateInstance<HospitalDrugSafetyService>(HttpContext.RequestServices);
 
+		private HospitalReferenceListService? _referenceListSvc;
+		private HospitalReferenceListService ReferenceListSvc => _referenceListSvc ??= ActivatorUtilities.CreateInstance<HospitalReferenceListService>(HttpContext.RequestServices);
+
 		private static readonly string[] DrugSafetyTabs = { "interactions", "limits", "overrides" };
 
 		[HttpGet("DrugSafety")]
@@ -31,6 +34,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Tab = DrugSafetyTabs.Contains(tab) ? tab : "interactions";
 			ViewBag.CanKeep = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			ViewBag.StarterMissing = ready && ViewBag.CanKeep == true ? await DrugSafetySvc.StarterMissingAsync(ctx, ct) : 0;   // SQL-143
+			ViewBag.Outside = ready && (string)ViewBag.Tab == "interactions" ? await ReferenceListSvc.PairsStateAsync(ctx, ct) : null;   // SQL-207
 			if ((string)ViewBag.Tab == "overrides") ViewBag.OverrideStats = await DrugSafetySvc.OverrideStatsAsync(ctx, 90, DateTime.UtcNow, ct);   // H236
 			return View();
 		}
@@ -71,6 +75,27 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await DrugSafetySvc.AddStarterAsync(ctx, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-207: the DDInter files the hospital downloaded, loaded beside its own table; a second load replaces the first.
+		[HttpPost("DrugSafety/Outside"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[RequestSizeLimit(22_000_000)]
+		[NotAPatientRecord("an outside list of drug interactions")]
+		public async Task<IActionResult> LoadOutsidePairs(List<IFormFile>? files, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var open = (files ?? new()).Where(f => f.Length > 0).Select(f => (f.Length, Content: f.OpenReadStream())).ToList();
+			try { return Result(await ReferenceListSvc.LoadPairsAsync(ctx, open, DateTime.UtcNow, ct)); }
+			finally { foreach (var f in open) await f.Content.DisposeAsync(); }
+		}
+
+		[HttpPost("DrugSafety/Outside/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> RemoveOutsidePairs(CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ReferenceListSvc.RemovePairsAsync(ctx, ct));
 		}
 
 		/// SQL-143: a pharmacist approves a pair.

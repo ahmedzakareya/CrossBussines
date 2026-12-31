@@ -27,13 +27,13 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Only_the_pairs_a_company_does_not_have_are_added_whatever_their_order()
 		{
-			int all = HospitalInteractionStarter.Pairs.Count;
+			int all = HospitalInteractionStarter.All.Count();
 			Assert.Equal(all, HospitalInteractionStarter.Missing(Array.Empty<(string, string)>()).Count);
 			var some = HospitalInteractionStarter.Missing(new[] { ("aspirin", "warfarin"), ("simvastatin", "clarithromycin"), ("paracetamol", "ibuprofen") });
 			Assert.Equal(all - 2, some.Count);
 			Assert.DoesNotContain(some, p => (p.A, p.B) == HospitalDrugSafetyRules.Pair("warfarin", "aspirin"));
 			Assert.All(some, p => Assert.Equal((p.A, p.B), HospitalDrugSafetyRules.Pair(p.A, p.B)));   // stored A before B, as the table keeps them
-			Assert.Empty(HospitalInteractionStarter.Missing(HospitalInteractionStarter.Pairs.Select(p => (p.B, p.A))));
+			Assert.Empty(HospitalInteractionStarter.Missing(HospitalInteractionStarter.All.Select(p => (p.B, p.A))));
 		}
 
 		[Fact]
@@ -62,6 +62,26 @@ namespace CrossBuy.Tests
 				foreach (var k in new[] { "Awaiting pharmacist approval", HospitalDrugSafetyService.StarterAllThere, HospitalDrugSafetyService.AlreadyApproved })
 					Assert.Contains("name=\"" + k + "\"", resx);
 			}
+		}
+
+		[Fact]
+		public void The_review_list_of_2026_12_27_is_all_there_well_formed_and_never_repeats_a_starter_pair()
+		{
+			// owner 2026-12-30: the 78 reviewed pairs, loaded awaiting a pharmacist (10 contraindicated, 41 major, 27 moderate)
+			var r = HospitalInteractionStarter.Review;
+			Assert.Equal(78, r.Count);
+			Assert.Equal(10, r.Count(p => p.Severity == HospitalInteractionSeverity.Contraindicated));
+			Assert.Equal(41, r.Count(p => p.Severity == HospitalInteractionSeverity.Major));
+			Assert.Equal(27, r.Count(p => p.Severity == HospitalInteractionSeverity.Moderate));
+			foreach (var p in r)
+			{
+				Assert.Null(HospitalDrugSafetyRules.InteractionRefusal(new HospitalInteractionInput { DrugA = p.A, DrugB = p.B, Severity = p.Severity, EffectAr = p.Ar, EffectEn = p.En }));
+				Assert.Equal(p.A, p.A.ToLowerInvariant());
+				Assert.True(p.Ar.Length is > 0 and <= 400 && p.En.Length is > 0 and <= 400);
+			}
+			var all = HospitalInteractionStarter.All.Select(p => HospitalDrugSafetyRules.Pair(p.A, p.B)).ToList();
+			Assert.Equal(25 + 78, all.Count);
+			Assert.Equal(all.Count, all.Distinct().Count());
 		}
 	}
 }

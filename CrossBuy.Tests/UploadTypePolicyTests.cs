@@ -184,6 +184,7 @@ namespace CrossBuy.Tests
             ["ConstructionDailySiteReportsController.cs"] = "HasExpectedSignature(",
             ["Api/ReportStudioApiController.cs"] = "_assets.UploadAsync",          // ReportAssetService sniffs the bytes
             // parsed and never stored
+            ["HospitalController.DrugSafety.cs"] = "ReferenceListSvc.LoadPairsAsync(",   // the DDInter csv: its own header or refused, 20 MB together
             ["AccountingController.BankStatements.cs"] = "BankStatementService.Extensions",
             ["AccountingController.LedgerImport.cs"] = "ms.Position = 0",
             ["AdminController.AttendanceImport.cs"] = "ImportAsync",

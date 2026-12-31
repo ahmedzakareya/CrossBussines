@@ -69,6 +69,18 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? ApprovedByEmployeeId { get; set; }
 	}
 
+	/// SQL-207: a pair of an outside reference list (DDInter), kept apart from the hospital's own table so the whole list can
+	/// be found and removed. Source names the list and its licence. The hospital's own pairs always win over it.
+	public class HospitalDrugPairReference
+	{
+		public int CompanyId { get; set; }
+		public string DrugA { get; set; } = "";
+		public string DrugB { get; set; } = "";
+		public string Severity { get; set; } = HospitalInteractionSeverity.Moderate;
+		public string Source { get; set; } = "";
+		public DateTime LoadedAt { get; set; }
+	}
+
 	public class HospitalDoseLimit
 	{
 		public int ID { get; set; }
@@ -134,6 +146,22 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.EffectAr).HasMaxLength(400);
 				e.Property(x => x.EffectEn).HasMaxLength(400);
 				e.HasIndex(x => new { x.CompanyId, x.DrugA, x.DrugB }).IsUnique();
+			});
+			b.Entity<HospitalDrugPairReference>(e =>
+			{
+				e.ToTable("HospitalDrugPairReferences");
+				e.HasKey(x => new { x.CompanyId, x.DrugA, x.DrugB });
+				e.Property(x => x.DrugA).HasMaxLength(100);
+				e.Property(x => x.DrugB).HasMaxLength(100);
+				e.Property(x => x.Severity).HasMaxLength(10);
+				e.Property(x => x.Source).HasMaxLength(60);
+			});
+			b.Entity<HospitalIcd10Reference>(e =>
+			{
+				e.ToTable("HospitalIcd10References");
+				e.HasKey(x => x.Code);
+				e.Property(x => x.Code).HasMaxLength(20);
+				e.Property(x => x.NameEn).HasMaxLength(300);
 			});
 			b.Entity<HospitalDoseLimit>(e =>
 			{

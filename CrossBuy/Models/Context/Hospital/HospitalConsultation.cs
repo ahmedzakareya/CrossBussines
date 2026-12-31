@@ -35,6 +35,14 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? SnomedCode { get; set; }
 	}
 
+	/// SQL-207: the full ICD-10-CM list (US, public domain), the same for every company: the doctor's search reads it after
+	/// the hospital's own codes, and a code picked from it joins them (HospitalIcd10List.AdoptAsync). No patient is linked to it.
+	public class HospitalIcd10Reference
+	{
+		public string Code { get; set; } = "";
+		public string NameEn { get; set; } = "";
+	}
+
 	public class HospitalEncounter
 	{
 		public int ID { get; set; }

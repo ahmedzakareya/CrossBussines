@@ -41,6 +41,20 @@
                 <span class="fs-7 text-gray-700">@T["The system ships no SNOMED CT code. Enter the concept that matches each ICD-10 code from your hospital's licensed SNOMED CT release. A diagnosis picked afterwards carries the concept with its code; one recorded before keeps what it had."]</span></div>
         </div>
 
+        @* SQL-207: the full ICD-10-CM list, a reference the doctor's search reads after the hospital's own codes *@
+        @if (ViewBag.Icd10Loaded is int loaded)
+        {
+            <div class="card card-flush mb-5" data-icd10-full><div class="card-body d-flex flex-stack flex-wrap gap-4 py-5">
+                <div class="d-flex align-items-center"><div class="symbol symbol-45px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-book fs-2x text-primary"></i></span></div>
+                    <div class="d-flex flex-column"><span class="fw-bold fs-6 text-gray-900">@T["The full ICD-10-CM list"] <bdi class="text-muted fs-7 fw-semibold" dir="ltr">FY2027</bdi></span>
+                        <span class="fs-7 text-gray-700">@T["The doctor searches the hospital's codes first, then this list. A code picked from it is added to the hospital's codes. Its names are in English."]</span></div></div>
+                <div class="d-flex flex-column align-items-end gap-1">
+                    @if (loaded > 0) { <span class="badge badge-light-primary fs-7 fw-bold">@T["{0} codes loaded", loaded.ToString("N0", inv)]</span> }
+                    else { <button type="button" class="btn btn-sm btn-primary" data-icd10-load><i class="ki-outline ki-file-down fs-4"></i>@T["Load the full list"]</button><div class="text-danger fs-7 fw-semibold d-none" data-icd10-err></div> }
+                </div>
+            </div></div>
+        }
+
         <div class="card card-flush">
             <div class="card-header align-items-center pt-5 gap-2 gap-md-5 border-0">
                 <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["The diagnosis codes"]</span>
@@ -81,6 +95,18 @@
             cbServerList({ url: @Json.Serialize(Url.Action("DiagnosisCodeRows")), isAr: @(isAr ? "true" : "false"),
                 addParams: function (p) { var v = document.getElementById('f_coded').value; if (v) p.set('filter', v); },
                 onReset: function () { document.getElementById('f_coded').value = ''; } });
+            // SQL-207: loading the full list, once; a refusal is red under the button
+            var full = document.querySelector('[data-icd10-load]');
+            if (full) full.addEventListener('click', function () {
+                var err = document.querySelector('[data-icd10-err]'); err.classList.add('d-none');
+                cbConfirm(@Json.Serialize(T["Load the full ICD-10-CM list? The hospital's own codes do not change."].Value), { kind: 'primary' }).then(function (ok) {
+                    if (!ok) return; full.disabled = true; full.insertAdjacentHTML('afterbegin', '<span class="spinner-border spinner-border-sm me-2" data-wait></span>');
+                    fetch(@Json.Serialize(Url.Action("LoadFullIcd10")), { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } })
+                        .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; })
+                        .then(function (res) { if (res.ok) { location.reload(); return; }
+                            full.disabled = false; full.querySelector('[data-wait]').remove(); err.textContent = res.error || W.failed; err.classList.remove('d-none'); });
+                });
+            });
             // each row saves on its own, after a confirm naming the code (an isolate keeps «J45.9 — name» whole) and the concept;
             // a refusal is written in red under the row's own box, never a toast
             document.getElementById('rows').addEventListener('click', function (e) {

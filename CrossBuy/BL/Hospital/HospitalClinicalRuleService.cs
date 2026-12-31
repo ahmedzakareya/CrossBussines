@@ -33,7 +33,10 @@ namespace CrossBuy.BL.Hospital
 	public static class HospitalClinicalRuleCatalog
 	{
 		public const string Kdigo = "kdigo", EgfrDosing = "egfr-dosing", Burns = "burns", Labour = "labour", AfStroke = "af-stroke",
-			Carboplatin = "carboplatin", Immunotherapy = "immunotherapy";
+			Carboplatin = "carboplatin", Immunotherapy = "immunotherapy", Pews = "pews";
+
+		/// Points of a score: whole numbers only.
+		public const string Points = "points";
 
 		public static readonly IReadOnlyList<HospitalRuleDef> All = new HospitalRuleDef[]
 		{
@@ -51,6 +54,9 @@ namespace CrossBuy.BL.Hospital
 				"rule:carboplatin:covers", "rule:carboplatin:limits", new[] { new HospitalRuleParam("gfrCap", 125, 60, 150, "mL/min") }),
 			new(Immunotherapy, "rule:immunotherapy:name", "Allergy", "The clinic's allergen immunotherapy protocol (after the EAACI 2017 guideline)", "2",
 				"rule:immunotherapy:covers", "rule:immunotherapy:limits", new[] { new HospitalRuleParam("restartStepsDown", 2, 1, 6, "steps"), new HospitalRuleParam("largeLocalMm", 25, 10, 50, "mm") }),
+			new(Pews, "rule:pews:name", "Paediatrics", "Bedside PEWS — Parshuram CS et al., Crit Care 2011;15:R184", "1",
+				"rule:pews:covers", "rule:pews:limits", new[] { new HospitalRuleParam("pewsRefill", 4, 0, 4, Points), new HospitalRuleParam("pewsSatMid", 1, 0, 4, Points),
+					new HospitalRuleParam("pewsSatLow", 2, 0, 4, Points), new HospitalRuleParam("pewsOxygenLow", 2, 0, 4, Points), new HospitalRuleParam("pewsOxygenHigh", 4, 0, 4, Points) }),
 		};
 
 		public static HospitalRuleDef? Of(string code) => All.FirstOrDefault(r => r.Code == code);
@@ -62,7 +68,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var p in def.Params)
 			{
 				if (values == null || !values.TryGetValue(p.Key, out var v) || v is not decimal) return "Enter every value of the rule";
-				if (v < p.Min || v > p.Max) return "A value is outside what the rule allows";
+				if (v < p.Min || v > p.Max || (p.Unit == Points && v != Math.Floor(v.Value))) return "A value is outside what the rule allows";
 			}
 			return null;
 		}
@@ -76,7 +82,10 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// A rule's value for this company: the approved one for the current version, else the published default.
-		public static async Task<decimal> ParamAsync(CrossDbContext db, int companyId, string code, string key, CancellationToken ct)
+		public static async Task<decimal> ParamAsync(CrossDbContext db, int companyId, string code, string key, CancellationToken ct) => (await ValuesAsync(db, companyId, code, ct))[key];
+
+		/// Every value of a rule for this company, read once.
+		public static async Task<IReadOnlyDictionary<string, decimal>> ValuesAsync(CrossDbContext db, int companyId, string code, CancellationToken ct)
 		{
 			var def = Of(code) ?? throw new ArgumentException(code);
 			HospitalClinicalRuleApproval? latest = null;
@@ -86,7 +95,7 @@ namespace CrossBuy.BL.Hospital
 					.OrderByDescending(a => a.ApprovedAt).ThenByDescending(a => a.ID).FirstOrDefaultAsync(ct);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { }   // the register's table not created yet: the defaults
-			return Values(def, latest)[key];
+			return Values(def, latest);
 		}
 	}
 

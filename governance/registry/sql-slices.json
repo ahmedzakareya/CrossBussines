@@ -1981,6 +1981,16 @@
       "gatesCorePath": "Yes: every till reads PosShifts.",
       "requiredByPublishedCode": "HARD for every POS shift from this build on: PosShift maps the new columns, so the tills fail (207) until the slice lands. Cut-over: apply SQL-206, then start on the build.",
       "note": "PosShifts: CountedAt datetime2, CountedByEmployeeId FK Employee, VarianceReason nvarchar(300), all NULL; CK_PosShifts_Counted (Open, Closed, or Counted with a count of zero or more and its time). No data written. Guard THROW 53990; read-back THROW 53991."
+    },
+    {
+      "sliceId": "SQL-207",
+      "slice": "hospital_reference_lists.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner 2026-12-30): the full ICD-10-CM list as an addition the doctor picks from, and the DDInter interaction list for trial, kept apart from the hospital's own table so it can be found and removed.",
+      "appliedStatus": "Applied to local CrossBuyDB2 only, from the landing commit's blob. NOT on live: waits for the owner's word. DDInter is never loaded on live without a licence.",
+      "gatesCorePath": "No: two new tables.",
+      "requiredByPublishedCode": "SOFT: until the slice lands the two load panels stay hidden and the searches and checks read the hospital's own lists only.",
+      "note": "HospitalIcd10References (Code PK nvarchar(20), NameEn nvarchar(300)), no company: public reference. HospitalDrugPairReferences (PK CompanyId, DrugA, DrugB nvarchar(100); Severity Major|Moderate; Source nvarchar(60); LoadedAt). No data written. Guard THROW 53992; read-back THROW 53993."
     }
 
 

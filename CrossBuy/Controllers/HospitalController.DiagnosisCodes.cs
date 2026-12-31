@@ -23,7 +23,17 @@ namespace CrossBuy.Controllers
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
 			ViewBag.SnomedImports = await SnomedImportService.RecentAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalSnomedImportKind.Dx, 10, ct);   // sg53: the latest imports, each with its file
+			ViewBag.Icd10Loaded = await ReferenceListSvc.Icd10CountAsync(ct);   // SQL-207
 			return View(await DxCatalogService.CountsAsync(ctx, ct));
+		}
+
+		/// SQL-207: the full ICD-10-CM list that ships with the product, loaded once for the doctor's search.
+		[HttpPost("Settings/DiagnosisCodes/FullList"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> LoadFullIcd10(CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ReferenceListSvc.LoadIcd10Async(ctx, ct));
 		}
 
 		/// The codes list (cbServerList): the search matches the code, either name or the concept id; the filter narrows it

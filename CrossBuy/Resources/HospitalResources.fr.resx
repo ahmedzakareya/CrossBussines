@@ -15798,4 +15798,34 @@
   <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>Superviseur de caisse</value></data>
   <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0} : de {1}, compté à {2}</value></data>
   <data name="person:Cashier" xml:space="preserve"><value>Caissier</value></data>
+  <data name="The full ICD-10-CM list" xml:space="preserve"><value>La liste complète CIM-10-CM</value></data>
+  <data name="The doctor searches the hospital's codes first, then this list. A code picked from it is added to the hospital's codes. Its names are in English." xml:space="preserve"><value>Le médecin cherche d'abord dans les codes de l'hôpital, puis dans cette liste. Un code qui y est choisi rejoint les codes de l'hôpital. Ses libellés sont en anglais.</value></data>
+  <data name="{0} codes loaded" xml:space="preserve"><value>{0} codes chargés</value></data>
+  <data name="Load the full list" xml:space="preserve"><value>Charger la liste complète</value></data>
+  <data name="Load the full ICD-10-CM list? The hospital's own codes do not change." xml:space="preserve"><value>Charger la liste complète CIM-10-CM ? Les codes de l'hôpital ne changent pas.</value></data>
+  <data name="The full list is already loaded" xml:space="preserve"><value>La liste complète est déjà chargée</value></data>
+  <data name="The reference lists are not created yet (SQL-207)" xml:space="preserve"><value>Les listes de référence ne sont pas encore créées (SQL-207)</value></data>
+  <data name="The outside list" xml:space="preserve"><value>La liste externe</value></data>
+  <data name="Read for two medicines the hospital's own table says nothing about: a major pair stops the order, a moderate one only warns. It gives no description of the effect." xml:space="preserve"><value>Consultée quand la table de l'hôpital ne dit rien des deux médicaments : une interaction majeure arrête la prescription, une modérée avertit seulement. Elle ne décrit pas l'effet.</value></data>
+  <data name="Knows {0} of the hospital's {1} medicines" xml:space="preserve"><value>Connaît {0} des {1} médicaments de l'hôpital</value></data>
+  <data name="Loaded on" xml:space="preserve"><value>Chargée le</value></data>
+  <data name="Licence CC BY-NC-SA 4.0: for trial only. Buy a licence or remove the list before commercial use." xml:space="preserve"><value>Licence CC BY-NC-SA 4.0 : pour essai seulement. Achetez une licence ou supprimez la liste avant tout usage commercial.</value></data>
+  <data name="Remove the list" xml:space="preserve"><value>Supprimer la liste</value></data>
+  <data name="Load the DDInter files" xml:space="preserve"><value>Charger les fichiers DDInter</value></data>
+  <data name="Load again" xml:space="preserve"><value>Charger à nouveau</value></data>
+  <data name="Load the pairs of {0} DDInter files? They replace the list loaded before, never the hospital's own table." xml:space="preserve"><value>Charger les paires de {0} fichiers DDInter ? Elles remplacent la liste déjà chargée, jamais la table de l'hôpital.</value></data>
+  <data name="Remove every pair of the outside list? The hospital's own table stays as it is." xml:space="preserve"><value>Supprimer toutes les paires de la liste externe ? La table de l'hôpital reste telle quelle.</value></data>
+  <data name="Choose the DDInter CSV files" xml:space="preserve"><value>Choisissez les fichiers CSV de DDInter</value></data>
+  <data name="These files are not DDInter interaction files" xml:space="preserve"><value>Ces fichiers ne sont pas des fichiers d'interactions DDInter</value></data>
+  <data name="The files are larger than 20 MB together" xml:space="preserve"><value>Les fichiers dépassent 20 Mo au total</value></data>
+  <data name="area:Paediatrics" xml:space="preserve"><value>Pédiatrie</value></data>
+  <data name="unit:points" xml:space="preserve"><value>points</value></data>
+  <data name="param:pewsRefill" xml:space="preserve"><value>Recoloration capillaire de 3 s ou plus</value></data>
+  <data name="param:pewsSatMid" xml:space="preserve"><value>Saturation de 91 à 94 %</value></data>
+  <data name="param:pewsSatLow" xml:space="preserve"><value>Saturation de 90 % ou moins</value></data>
+  <data name="param:pewsOxygenLow" xml:space="preserve"><value>Oxygène à faible débit (moins de 4 L/min)</value></data>
+  <data name="param:pewsOxygenHigh" xml:space="preserve"><value>Oxygène à haut débit (4 L/min ou plus)</value></data>
+  <data name="rule:pews:name" xml:space="preserve"><value>Alerte précoce pédiatrique (PEWS)</value></data>
+  <data name="rule:pews:covers" xml:space="preserve"><value>Avant 16 ans, additionne sept mesures selon l'âge. De 4 à 6, le médecin revoit l'enfant ; 7 ou plus, revue urgente. Les points de la recoloration, de la saturation et de l'oxygène sont validés ici par le pédiatre et s'appliquent dès la mesure suivante.</value></data>
+  <data name="rule:pews:limits" xml:space="preserve"><value>La copie disponible de l'article ne montrait pas clairement les points de ces trois mesures : le pédiatre doit les vérifier. Les mesures déjà enregistrées ne sont pas recalculées. Le score alerte et ne remplace pas l'examen de l'enfant.</value></data>
 </root>

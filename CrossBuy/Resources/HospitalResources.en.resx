@@ -15770,4 +15770,34 @@
   <data name="hrole:HospitalCashSupervisor" xml:space="preserve"><value>Cash supervisor</value></data>
   <data name="{0}: from {1}, counted {2}" xml:space="preserve"><value>{0}: from {1}, counted {2}</value></data>
   <data name="person:Cashier" xml:space="preserve"><value>Cashier</value></data>
+  <data name="The full ICD-10-CM list" xml:space="preserve"><value>The full ICD-10-CM list</value></data>
+  <data name="The doctor searches the hospital's codes first, then this list. A code picked from it is added to the hospital's codes. Its names are in English." xml:space="preserve"><value>The doctor searches the hospital's codes first, then this list. A code picked from it is added to the hospital's codes. Its names are in English.</value></data>
+  <data name="{0} codes loaded" xml:space="preserve"><value>{0} codes loaded</value></data>
+  <data name="Load the full list" xml:space="preserve"><value>Load the full list</value></data>
+  <data name="Load the full ICD-10-CM list? The hospital's own codes do not change." xml:space="preserve"><value>Load the full ICD-10-CM list? The hospital's own codes do not change.</value></data>
+  <data name="The full list is already loaded" xml:space="preserve"><value>The full list is already loaded</value></data>
+  <data name="The reference lists are not created yet (SQL-207)" xml:space="preserve"><value>The reference lists are not created yet (SQL-207)</value></data>
+  <data name="The outside list" xml:space="preserve"><value>The outside list</value></data>
+  <data name="Read for two medicines the hospital's own table says nothing about: a major pair stops the order, a moderate one only warns. It gives no description of the effect." xml:space="preserve"><value>Read for two medicines the hospital's own table says nothing about: a major pair stops the order, a moderate one only warns. It gives no description of the effect.</value></data>
+  <data name="Knows {0} of the hospital's {1} medicines" xml:space="preserve"><value>Knows {0} of the hospital's {1} medicines</value></data>
+  <data name="Loaded on" xml:space="preserve"><value>Loaded on</value></data>
+  <data name="Licence CC BY-NC-SA 4.0: for trial only. Buy a licence or remove the list before commercial use." xml:space="preserve"><value>Licence CC BY-NC-SA 4.0: for trial only. Buy a licence or remove the list before commercial use.</value></data>
+  <data name="Remove the list" xml:space="preserve"><value>Remove the list</value></data>
+  <data name="Load the DDInter files" xml:space="preserve"><value>Load the DDInter files</value></data>
+  <data name="Load again" xml:space="preserve"><value>Load again</value></data>
+  <data name="Load the pairs of {0} DDInter files? They replace the list loaded before, never the hospital's own table." xml:space="preserve"><value>Load the pairs of {0} DDInter files? They replace the list loaded before, never the hospital's own table.</value></data>
+  <data name="Remove every pair of the outside list? The hospital's own table stays as it is." xml:space="preserve"><value>Remove every pair of the outside list? The hospital's own table stays as it is.</value></data>
+  <data name="Choose the DDInter CSV files" xml:space="preserve"><value>Choose the DDInter CSV files</value></data>
+  <data name="These files are not DDInter interaction files" xml:space="preserve"><value>These files are not DDInter interaction files</value></data>
+  <data name="The files are larger than 20 MB together" xml:space="preserve"><value>The files are larger than 20 MB together</value></data>
+  <data name="area:Paediatrics" xml:space="preserve"><value>Paediatrics</value></data>
+  <data name="unit:points" xml:space="preserve"><value>points</value></data>
+  <data name="param:pewsRefill" xml:space="preserve"><value>Capillary refill of 3 s or more</value></data>
+  <data name="param:pewsSatMid" xml:space="preserve"><value>Oxygen saturation 91 to 94%</value></data>
+  <data name="param:pewsSatLow" xml:space="preserve"><value>Oxygen saturation 90% or less</value></data>
+  <data name="param:pewsOxygenLow" xml:space="preserve"><value>Low-flow oxygen (under 4 L/min)</value></data>
+  <data name="param:pewsOxygenHigh" xml:space="preserve"><value>High-flow oxygen (4 L/min or more)</value></data>
+  <data name="rule:pews:name" xml:space="preserve"><value>Paediatric early warning (PEWS)</value></data>
+  <data name="rule:pews:covers" xml:space="preserve"><value>Under 16 years, adds seven readings by age. At 4 to 6 the doctor reviews the child; at 7 or more the review is urgent. The points for capillary refill, saturation and oxygen are approved here by the paediatrician and apply from the next set of readings.</value></data>
+  <data name="rule:pews:limits" xml:space="preserve"><value>The available copy of the paper did not clearly show the points of these three readings, so the paediatrician must check them. Sets already recorded are not scored again. The score is an alert and does not replace examining the child.</value></data>
 </root>

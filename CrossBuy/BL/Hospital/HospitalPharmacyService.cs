@@ -312,11 +312,14 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			var codeMembers = codedAllergies.Count == 0 ? new() : await HospitalSnomedAllergyReader.MembersAsync(_db, ctx.CompanyId, masters.Values.Select(x => x.SnomedSubstance), ct);
 			// sg93: what runs now - the active orders of an active stay, and of an open emergency visit (the inner join on the
 			// stay alone would miss an emergency dose)
-			var running = kbPairs.Count == 0 ? new List<string>() : await _db.Set<HospitalMedOrder>().AsNoTracking()
+			var outsideNames = await HospitalPairLookup.NamesAsync(_db, ctx.CompanyId, ct);   // SQL-207
+			var running = kbPairs.Count == 0 && outsideNames.Length == 0 ? new List<string>() : await _db.Set<HospitalMedOrder>().AsNoTracking()
 				.Where(o => o.CompanyId == ctx.CompanyId && o.PatientId == d.PatientId && o.Status == HospitalMedOrderStatus.Active
 					&& (_db.HospitalAdmissions.Any(a => a.ID == o.AdmissionId && a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active)
 						|| _db.Set<HospitalErVisit>().Any(v => v.ID == o.ErVisitId && v.CompanyId == ctx.CompanyId && v.Stage != HospitalErStage.Closed)))
 				.Select(o => o.Drug).ToListAsync(ct);
+			// SQL-207: the outside list warns the pharmacist of its major pairs only; its moderate ones would mark nearly every line
+			var outsideList = await HospitalPairLookup.ForAsync(_db, ctx.CompanyId, lines.Select(Words).Concat(running), ct);
 			var views = new List<HospitalRxLineView>();
 			var outside = new HashSet<int>();   // lines priced off the payer's list: the cover does not take them
 			foreach (var l in lines)
@@ -329,7 +332,9 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				if (byCode.Count > 0) w.Add(WarnAllergyCode);
 				if (HospitalAllergyMatch.CrossHits(words, p.Allergies).Count > 0) w.Add(WarnAllergyCross);   // sg110
 				if (l.ItemId != null && lines.Count(x => x.ItemId == l.ItemId) > 1) w.Add(WarnDuplicate);
-				if (kbPairs.Count > 0 && HospitalDrugSafetyRules.Interactions(words, lines.Where(x => x.ID != l.ID).Select(Words).Concat(running), kbPairs).Count > 0) w.Add(WarnInteraction);
+				var others = lines.Where(x => x.ID != l.ID).Select(Words).Concat(running).ToList();
+				if ((kbPairs.Count > 0 && HospitalDrugSafetyRules.Interactions(words, others, kbPairs).Count > 0)
+					|| others.Any(o => outsideList.Between(words, o)?.Severity == HospitalInteractionSeverity.Major)) w.Add(WarnInteraction);
 				if (m?.FormularyStatus == HospitalFormularyStatus.Unavailable) w.Add(WarnUnavailable);
 				if (m?.FormularyStatus == HospitalFormularyStatus.NonFormulary) w.Add(WarnNonFormulary);
 				if (m?.FormularyStatus == HospitalFormularyStatus.Restricted) w.Add(WarnRestricted);

@@ -138,6 +138,7 @@
   <ItemGroup>
     <EmbeddedResource Include="BL\Reporting\Fonts\*.ttf" />
     <EmbeddedResource Include="BL\Hospital\Growth\*.txt" />   <!-- H95: the WHO growth references (LMS) -->
+    <EmbeddedResource Include="BL\Hospital\Reference\icd10cm-2027.txt.gz" LogicalName="icd10cm-2027.txt.gz" />   <!-- SQL-207: ICD-10-CM FY2027, public domain -->
   </ItemGroup>
 
   <!-- THE ASSISTANT'S OWN SKILLS (Agent Skills format, SKILL.md per folder). Read from the content root

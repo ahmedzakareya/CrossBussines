@@ -260,7 +260,7 @@ namespace CrossBuy.BL.Hospital
 			(int Red, int Yellow)? meows = null;
 			if (scale == HospitalEwsScale.Pews)
 			{
-				total = HospitalEarlyWarningRules.Pews(input, HospitalEarlyWarningRules.Band(birth!.Value, today));
+				total = HospitalEarlyWarningRules.Pews(input, HospitalEarlyWarningRules.Band(birth!.Value, today), await HospitalPewsPoints.ForAsync(_db, ctx.CompanyId, ct));
 				if (total is int pt) { risk = HospitalEarlyWarningRules.PewsRisk(pt); title = $"PEWS|{risk}|{pt}"; }
 			}
 			else if (scale == HospitalEwsScale.Meows)

@@ -157,6 +157,7 @@ namespace CrossBuy.BL.Hospital
 				if (s?.Status == HospitalDischargeSummaryStatus.Signed) return HospitalResult.Fail("This summary is signed and cannot change");
 				// the codes, resolved against the hospital's catalogue (the visit's list): an unknown code is refused, never stored
 				var wanted = codes.Select(c => c.Code).ToList();
+				await HospitalIcd10List.AdoptAsync(_db, ctx.CompanyId, wanted, ct);   // SQL-207
 				var catalogue = wanted.Count == 0 ? new Dictionary<string, HospitalDiagnosisCode>(StringComparer.OrdinalIgnoreCase)
 					: (await _db.HospitalDiagnosisCodes.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && wanted.Contains(c.Code)).ToListAsync(ct))
 						.GroupBy(c => c.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);

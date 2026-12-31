@@ -285,7 +285,9 @@ namespace CrossBuy.BL.Hospital
 			var term = (q ?? "").Trim();
 			var codes = _db.HospitalDiagnosisCodes.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.IsActive);
 			if (term.Length > 0) codes = codes.Where(c => c.Code.Contains(term) || c.Name.Contains(term) || c.NameEn.Contains(term));
-			return await codes.OrderBy(c => c.Code).Take(30).ToListAsync(ct);
+			var own = await codes.OrderBy(c => c.Code).Take(30).ToListAsync(ct);
+			own.AddRange(await HospitalIcd10List.SearchAsync(_db, ctx.CompanyId, term, 30 - own.Count, ct));   // SQL-207: then the full ICD-10-CM list
+			return own;
 		}
 
 		public Task<int> CodeCountAsync(BusinessContext ctx, CancellationToken ct = default)
@@ -394,6 +396,7 @@ namespace CrossBuy.BL.Hospital
 			// The diagnoses, resolved against the catalogue: an unknown code is refused, never stored.
 			var codes = input.Diagnoses.Select(d => (d.Code ?? "").Trim()).Where(c => c.Length > 0).ToList();
 			if (codes.Count != codes.Distinct(StringComparer.OrdinalIgnoreCase).Count()) return HospitalResult.Fail("A diagnosis is listed twice");
+			await HospitalIcd10List.AdoptAsync(_db, ctx.CompanyId, codes, ct);   // SQL-207: a code picked from the full list joins the hospital's
 			var catalogue = await _db.HospitalDiagnosisCodes.AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && codes.Contains(c.Code)).ToDictionaryAsync(c => c.Code, ct);
 			var unknown = codes.FirstOrDefault(c => !catalogue.ContainsKey(c));
 			if (unknown != null) return HospitalResult.Fail("Unknown diagnosis code: {0}", unknown);

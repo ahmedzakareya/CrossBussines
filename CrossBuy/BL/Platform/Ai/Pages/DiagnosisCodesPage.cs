@@ -49,6 +49,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public static AskText Waiting(int n) => AskText.Of($"ملفات استيراد لرموز التشخيص قُرئت ولم تُطبَّق بعد: {N(n)} — طبّقها من «آخر عمليات الاستيراد» أو اتركها.",
 			$"{N(n)} diagnosis code import files read but not applied yet — apply them from “The latest imports”, or leave them.");
 
+		public static readonly AskText FullListMissing = AskText.Of("القائمة الكاملة ICD-10-CM لم تُحمَّل بعد: لا يجد الطبيب إلا رموز المستشفى. حمّلها من زر «تحميل القائمة الكاملة».",
+			"The full ICD-10-CM list is not loaded yet: a doctor finds the hospital's own codes only. Load it with “Load the full list”.");
+
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
 			var ctx = await _context.TryGetCurrentAsync(ct);
@@ -61,6 +64,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (c.Installed && c.Codes > 0 && c.WithSnomed == 0)
 				findings.Add(new PageFinding(AskText.Of("لا يحمل أي رمز مفهوم SNOMED CT بعد: التشخيصات تُسجَّل بـ ICD-10 وحده حتى تُدخَل المفاهيم من إصدار SNOMED CT المرخَّص للمستشفى.",
 					"No code carries a SNOMED CT concept yet: diagnoses are recorded with ICD-10 alone until concepts from the hospital's licensed SNOMED CT release are entered.")));
+			// SQL-207: the full ICD-10-CM list the doctor's search reads after the hospital's own codes
+			var full = await ActivatorUtilities.CreateInstance<HospitalReferenceListService>(_sp).Icd10CountAsync(ct);
+			if (full == 0) findings.Add(new PageFinding(FullListMissing));
 			var waiting = await ActivatorUtilities.CreateInstance<HospitalSnomedImportService>(_sp).WaitingAsync(ctx, HospitalSnomedImportKind.Dx, ct);   // sg53
 			if (waiting > 0) findings.Add(new PageFinding(Waiting(waiting)));
 			return new PageReport
@@ -70,6 +76,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Figures = new List<PageFigure>
 				{
 					new("codes", AskText.Of("رموز ICD-10", "ICD-10 codes"), N(c.Codes)),
+					new("fullList", AskText.Of("رموز القائمة الكاملة ICD-10-CM", "Codes of the full ICD-10-CM list"), N(full ?? 0)),
 					new("withSnomed", AskText.Of("تحمل مفهوم SNOMED CT", "With a SNOMED CT concept"), N(c.WithSnomed)),
 				},
 				Findings = findings,
@@ -77,7 +84,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Provenance = new AskProvenance
 				{
 					CompanyId = scope.CompanyId,
-					Sources = new[] { "HospitalDiagnosisCodes", "HospitalSnomedImports" },
+					Sources = new[] { "HospitalDiagnosisCodes", "HospitalSnomedImports", "HospitalIcd10References" },
 					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.Manage,
 				},
 			};

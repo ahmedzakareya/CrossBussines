@@ -111,7 +111,7 @@ namespace CrossBuy.Tests
 			var cp = Src("BL", "Hospital", "HospitalCarePlanService.cs");
 			Assert.Contains("var snomed = dx != null ? dx.SnomedCode : HospitalSnomed.Clean(input.SnomedCode);", cp);   // the catalogue wins over the box
 			Assert.Contains("if (dx == null && snomed != null && HospitalSnomed.Refusal(snomed) is string badSnomed) return HospitalResult.FailAt(\"snomedCode\", badSnomed);", cp);
-			Assert.Contains("NameEn = dx?.NameEn, SnomedCode = snomed,", cp);
+			Assert.Contains("NameEn = Short(dx?.NameEn), SnomedCode = snomed,", cp);
 		}
 
 		[Fact]

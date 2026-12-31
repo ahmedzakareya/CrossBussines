@@ -169,6 +169,9 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// A doctor adds a problem to the patient's list (from the stay they are treating).
+		/// A problem's name holds 200 characters; a few ICD-10-CM names are longer.
+		private static string? Short(string? s) => s?.Length > 200 ? s[..199] + "…" : s;
+
 		public async Task<HospitalResult> AddProblemAsync(BusinessContext ctx, HospitalProblemInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
@@ -178,6 +181,7 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(input.Code))
 			{
 				var code = input.Code.Trim();
+				await HospitalIcd10List.AdoptAsync(_db, ctx.CompanyId, new[] { code }, ct);   // SQL-207
 				dx = await _db.Set<HospitalDiagnosisCode>().AsNoTracking().FirstOrDefaultAsync(d => d.CompanyId == ctx.CompanyId && d.Code == code && d.IsActive, ct);
 				if (dx == null) return HospitalResult.Fail("Choose the diagnosis or write the problem");
 			}
@@ -190,7 +194,7 @@ namespace CrossBuy.BL.Hospital
 					return HospitalResult.Fail("This problem is already on the list");
 				var row = new HospitalProblem
 				{
-					CompanyId = ctx.CompanyId, PatientId = adm.PatientId, Code = dx?.Code, Name = dx?.Name ?? input.Name!.Trim(), NameEn = dx?.NameEn, SnomedCode = snomed,
+					CompanyId = ctx.CompanyId, PatientId = adm.PatientId, Code = dx?.Code, Name = Short(dx?.Name) ?? input.Name!.Trim(), NameEn = Short(dx?.NameEn), SnomedCode = snomed,
 					Kind = input.Kind!, Status = HospitalProblemStatus.Active, OnsetDate = input.OnsetDate?.Date, Note = Clip(input.Note, 500),
 					CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
 				};
