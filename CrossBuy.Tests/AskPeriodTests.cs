@@ -56,6 +56,25 @@ namespace CrossBuy.Tests
 			Assert.Null(await new AccSalesInvoicesPage(none).AnswerAsync(said, scope));
 		}
 
+		// THE JOURNAL SCREEN ANSWERS ITS OWN ANGLES: a question that names no entries claims nothing and never reads;
+		// a question about drafts / the latest entry / entries in a period does read (the empty provider has no
+		// database, so reaching it throws — which is the proof the branch was taken).
+		[Theory]
+		[InlineData("كم صافي المرتبات الشهر اللي فات؟", false)]
+		[InlineData("كم قيد سجل؟", false)]
+		[InlineData("ما القيود اليومية غير المرحلة؟", true)]
+		[InlineData("فيه قيود لسه مسودة؟", true)]
+		[InlineData("ما آخر قيد يومية رُحِّل؟", true)]
+		[InlineData("كم قيد سجل الأسبوع الماضي؟", true)]
+		[InlineData("show unposted journal entries", true)]
+		public async Task The_journal_screen_reads_only_for_its_own_angles(string said, bool reads)
+		{
+			var page = new AccJournalsPage(new ServiceCollection().BuildServiceProvider());
+			var scope = new AskScope { CompanyId = 1 };
+			if (reads) await Assert.ThrowsAsync<InvalidOperationException>(() => page.AnswerAsync(said, scope));
+			else Assert.Null(await page.AnswerAsync(said, scope));
+		}
+
 		[Fact]
 		public void A_month_not_yet_come_is_last_years()
 		{

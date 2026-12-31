@@ -110,7 +110,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
 			var words = ArabicText.Words(question);
-			if (!AccSay.Has(words, "عكس", "اعكس", "يعكس", "العكس", "reverse", "revers")) return null;
+			if (!AccSay.Has(words, "عكس", "اعكس", "يعكس", "العكس", "reverse", "revers"))
+				return await AngleAsync(question, scope, ct);
 			var db = _sp.GetRequiredService<CrossDbContext>();
 			bool ar = IsAr;
 
@@ -171,6 +172,68 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Spoken = AskText.Of($"القيد ⁦{e.No}⁩ أنشأه مستند من نوع «{e.SourceType}»، فلا يُعكس من هنا. ألغِ المستند من شاشته: الإلغاء يعكس القيد ويغلق المستند معًا.",
 					$"Entry {e.No} was made by a «{e.SourceType}» document, so it is not reversed here. Cancel that document from its own screen: that reverses the entry and closes the document together."),
 			};
+		}
+
+		// ---- the question's own angle (live eval 2026-12-30) -------------------------------------------------
+		// «ما القيود اليومية غير المرحلة؟», «فيه قيود لسه مسودة؟» → the drafts, of any date (a draft from last month
+		// still waits); «ما آخر قيد يومية رُحِّل؟» → the latest posted entry; «كم قيد سُجّل الأسبوع الماضي؟» → that
+		// period. Anything else returns null and the month's report answers, as before.
+		private async Task<PageAnswer?> AngleAsync(string question, AskScope scope, CancellationToken ct)
+		{
+			// resolved only once a branch reads: a question that claims nothing never touches the database
+			CrossDbContext Db() => _sp.GetRequiredService<CrossDbContext>();
+			bool ar = IsAr;
+			string No(string? no) => no ?? (ar ? "مسودة" : "Draft");
+			string What(string? a, string? e) => ar ? (a ?? e ?? "") : DisplayName.Or(e, a ?? "");
+
+			if (PageText.Has(question, "غير المرحل", "غير مرحل", "لم ترحل", "لم يرحل", "ما اترحل", "مارحلت", "مسود", "unposted", "not posted", "draft", "awaiting posting"))
+			{
+				var drafts = await Db().JournalEntries.AsNoTracking()
+					.Where(j => j.CompanyID == scope.CompanyId && (j.Status == "Draft" || j.Status == "Submitted"))
+					.OrderByDescending(j => j.EntryDate).ThenByDescending(j => j.ID)
+					.Select(j => new { j.EntryNo, j.EntryDate, j.Description, j.DescriptionEn, Total = j.Lines.Sum(l => l.Debit) })
+					.Take(50).ToListAsync(ct);
+				if (drafts.Count == 0)
+					return AccSay.Say(AskText.Of("لا توجد قيود يومية غير مرحّلة؛ كل القيود مرحّلة أو معكوسة.", "There are no unposted journal entries; every entry is posted or reversed."));
+				var lines = string.Join("\n", drafts.Take(6).Select(d => ar
+						? $"⁦{No(d.EntryNo)}⁩ — {What(d.Description, d.DescriptionEn)} — ⁦{Money(d.Total)}⁩ (⁦{d.EntryDate:yyyy-MM-dd}⁩)"
+						: $"{No(d.EntryNo)} — {What(d.Description, d.DescriptionEn)} — {Money(d.Total)} ({d.EntryDate:yyyy-MM-dd})"));
+				var oldest = drafts.Min(d => d.EntryDate);
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of($"قيود غير مرحّلة: {N(drafts.Count)}{(drafts.Count == 50 ? " أو أكثر" : "")}، أقدمها بتاريخ ⁦{oldest:yyyy-MM-dd}⁩.",
+						$"{N(drafts.Count)}{(drafts.Count == 50 ? " or more" : "")} unposted journal entr(ies); the oldest is dated {oldest:yyyy-MM-dd}."),
+					Notes = AskText.Of(lines, lines),
+				};
+			}
+
+			if (PageText.Has(question, "اخر قيد", "آخر قيد", "احدث قيد", "أحدث قيد", "last journal", "latest journal", "last entry", "latest entry", "last posted", "latest posted"))
+			{
+				var last = await Db().JournalEntries.AsNoTracking()
+					.Where(j => j.CompanyID == scope.CompanyId && j.Status == "Posted")
+					.OrderByDescending(j => j.EntryDate).ThenByDescending(j => j.ID)
+					.Select(j => new { j.EntryNo, j.EntryDate, j.Description, j.DescriptionEn, Total = j.Lines.Sum(l => l.Debit) })
+					.FirstOrDefaultAsync(ct);
+				if (last == null)
+					return AccSay.Say(AskText.Of("لا يوجد قيد مرحّل بعد.", "No journal entry is posted yet."));
+				return AccSay.Say(AskText.Of($"آخر قيد مرحّل: ⁦{No(last.EntryNo)}⁩ بتاريخ ⁦{last.EntryDate:yyyy-MM-dd}⁩ — {What(last.Description, last.DescriptionEn)} — بمبلغ ⁦{Money(last.Total)}⁩.",
+					$"The latest posted entry: {No(last.EntryNo)} dated {last.EntryDate:yyyy-MM-dd} — {What(last.Description, last.DescriptionEn)} — for {Money(last.Total)}."));
+			}
+
+			// a period answers only when the sentence names entries (a period alone claims nothing — b406f7f5)
+			if (!PageText.Has(question, "قيد", "قيود", "journal", "entries", "entry")) return null;
+			var period = AskPeriod.Read(question, DateTime.Today);
+			if (period == null) return null;
+			DateTime start = period.From, until = period.Until;
+			var rows = await Db().JournalEntries.AsNoTracking()
+				.Where(j => j.CompanyID == scope.CompanyId && j.EntryDate >= start && j.EntryDate < until)
+				.Select(j => j.Status).ToListAsync(ct);
+			if (rows.Count == 0)
+				return AccSay.Say(AskText.Of($"لا توجد قيود يومية خلال {period.Label.Ar}.", $"No journal entries for {period.Label.En}."));
+			int posted = rows.Count(r => r == "Posted"), waiting = rows.Count(r => r is "Draft" or "Submitted"), reversed = rows.Count(r => r == "Reversed");
+			return AccSay.Say(AskText.Of($"قيود {period.Label.Ar}: {N(rows.Count)}؛ مُرحَّلة {N(posted)}، ومعكوسة {N(reversed)}، ومسودات بانتظار الترحيل {N(waiting)}.",
+				$"{N(rows.Count)} journal entr(ies) for {period.Label.En}: {N(posted)} posted, {N(reversed)} reversed, {N(waiting)} drafts awaiting posting."));
 		}
 	}
 
